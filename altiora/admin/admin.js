@@ -77,13 +77,89 @@
     box.appendChild(lab); box.appendChild(sel);
     return [box, sel];
   }
-  function card(s, cards){
-    var box = el('div', null, 'box sub'), left = el('div'), right = el('div'), pick = null;
-    if(s.files && s.files.photo_full){
-      var im = el('img'); im.alt = 'Picture sent with this profile';
-      api('submissions/' + s.id + '/file/photo_full').then(function(b){ im.src = URL.createObjectURL(b); });
-      left.appendChild(im);
+  function blobOf(b64){
+    var t = atob(b64), u = new Uint8Array(t.length);
+    for(var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+    return new Blob([u], {type: t.slice(0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'});
+  }
+  function shown(im, blob){
+    if(im.src) URL.revokeObjectURL(im.src);
+    if(blob) im.src = URL.createObjectURL(blob); else im.removeAttribute('src');
+  }
+  function picture(s, box, left){
+    var full = el('img'), small = el('img', null, 'small-copy'), copies = el('div', null, 'copies'), sent = {}, st = {pending: null, editing: false};
+    small.alt = '';
+    copies.appendChild(small); copies.appendChild(document.createTextNode('As on the team page'));
+    left.appendChild(full); left.appendChild(copies);
+    var note = null, open = null, panel = null, ed = null, use = null;
+    function show(){
+      var p = st.pending;
+      shown(full, p ? blobOf(p.full) : sent.full);
+      shown(small, p ? blobOf(p.small) : sent.small);
+      copies.hidden = !(p || sent.small);
+      full.alt = p ? 'The edited picture, as it will be published' : 'Picture sent with this profile';
+      if(note){
+        note.textContent = p ? 'Edited. This is the picture that will be published.' : 'As the member sent it.';
+        note.className = 'pic-note' + (p ? ' edited' : '');
+        open.textContent = p ? 'Edit again' : 'Edit picture';
+      }
     }
+    var ready = Promise.all([api('submissions/' + s.id + '/file/photo_full'),
+                             s.files.photo_small ? api('submissions/' + s.id + '/file/photo_small') : null]).then(function(x){
+      sent.full = x[0]; sent.small = x[1]; show(); return x[0];
+    });
+    ready.catch(function(e){ msg(e.message, true); });
+    var tpl = $('picture-editor');
+    if(s.status !== 'waiting' || !tpl || !window.AltioraAvatar) return null;
+    note = el('p', 'As the member sent it.', 'pic-note');
+    open = el('button', 'Edit picture', 'ghost'); open.type = 'button';
+    left.appendChild(note); left.appendChild(open);
+    function close(){ panel.hidden = true; st.editing = false; show(); open.focus(); }
+    function build(){
+      panel = el('div', null, 'picture-edit');
+      panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Edit the picture');
+      panel.appendChild(el('h3', 'Edit the picture'));
+      panel.appendChild(el('p', 'Drag the picture, or use the arrow keys, to move it inside the circle. Zoom goes up to 2 times, so the picture stays sharp. Back to the sent picture puts it back exactly as the member sent it. Nothing is saved until you approve.', 'muted'));
+      var frag = tpl.content.cloneNode(true), root = frag.querySelector('[data-avatar]'), zoom = root.querySelector('[data-zoom]');
+      root.setAttribute('data-avatar', 'review-' + s.id);
+      zoom.id = 'zoom-' + s.id; root.querySelector('.zoom label').htmlFor = zoom.id;
+      panel.appendChild(frag);
+      var btns = el('div', null, 'row'), cancel = el('button', 'Cancel', 'ghost');
+      use = el('button', 'Use this picture'); use.type = cancel.type = 'button'; use.disabled = true;
+      btns.appendChild(use); btns.appendChild(cancel); panel.appendChild(btns);
+      box.insertBefore(panel, box.firstChild);
+      ed = window.AltioraAvatar.attach(root);
+      ready.then(function(b){
+        ed.load(b, function(err){ if(!err){ use.disabled = false; if(st.pending) ed.view(st.pending.view); } });
+      });
+      cancel.addEventListener('click', close);
+      use.addEventListener('click', function(){
+        var v = ed.view();
+        if(v.zoom === 1 && v.x === 0 && v.y === 0){ st.pending = null; close(); msg('The picture will be published as the member sent it.'); return; }
+        panel.inert = true; msg('Preparing the picture\u2026');
+        ed.export().then(function(p){
+          if(!p) throw new Error('The picture is not ready yet. Try again in a moment.');
+          st.pending = {full: p.full, small: p.small, view: v};
+          panel.inert = false; close(); msg('Picture edited. Check it on the left, then approve when you are ready.');
+        }).catch(function(e){ panel.inert = false; msg(e.message || 'The picture could not be prepared.', true); });
+      });
+    }
+    open.addEventListener('click', function(){
+      st.editing = true;
+      if(!panel) return build();
+      panel.hidden = false;
+      ed.view(st.pending ? st.pending.view : {zoom: 1, x: 0, y: 0});
+      panel.querySelector('[data-crop]').focus();
+    });
+    return {
+      editing: function(){ return st.editing; },
+      pending: function(){ return st.pending ? {full: st.pending.full, small: st.pending.small} : null; },
+      focus: function(){ (use || open).focus(); }
+    };
+  }
+  function card(s, cards){
+    var box = el('div', null, 'box sub'), left = el('div'), right = el('div'), pick = null, pic = null;
+    if(s.files && s.files.photo_full) pic = picture(s, box, left);
     right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.member_id : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'muted'));
     if(s.needs_card && s.status === 'waiting'){
       var who = el('p', null, 'who'); who.appendChild(document.createTextNode('Says it is from: ')); var nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); right.appendChild(who);
@@ -99,6 +175,8 @@
         var b = el('button', a[0], a[2]); b.addEventListener('click', function(){
           var body = {};
           if(a[1] === 'delete' && !confirm('Delete these answers and pictures for good?')) return;
+          if(a[1] === 'approve' && pic && pic.editing()){ msg('Finish the picture first: press Use this picture, or Cancel.', true); pic.focus(); return; }
+          if(a[1] === 'approve' && pic && pic.pending()) body.images = pic.pending();
           if(a[1] === 'approve' && pick){
             body.member_id = pick[1].value;
             if(!body.member_id){ msg('Choose which card these answers update, or Add as a new member.', true); pick[1].focus(); return; }

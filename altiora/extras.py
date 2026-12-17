@@ -12,6 +12,27 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------------------------------------------------------- forms
 
+EDITOR = ''' <div class="edit" data-edit hidden>
+  <div class="edit-row">
+   <div>
+    <div class="crop" data-crop tabindex="0" role="application" aria-roledescription="picture editor"
+         aria-label="Picture position. Drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
+    <div class="zoom"><label for="%(fid)s-zoom">Zoom</label><input type="range" id="%(fid)s-zoom" min="1" max="%(zoom)s" step="0.01" value="1" data-zoom></div>
+    <div class="btns" style="margin-top:8px">%(buttons)s</div>
+   </div>
+   <div class="previews" aria-hidden="true"><div class="big"><canvas width="256" height="256"></canvas></div><div class="tiny"><canvas width="80" height="80"></canvas></div><p class="small muted">%(look)s</p></div>
+  </div>
+ </div>
+'''
+MEMBER_BUTTONS = ('<button type="button" class="btn small" data-reset>Reset position</button>'
+                  '<button type="button" class="btn small" data-change>Choose another</button>'
+                  '<button type="button" class="btn small" data-remove>Remove</button>')
+
+
+def picture_editor(fid, zoom=4, buttons=MEMBER_BUTTONS, look='How it will look'):
+    return EDITOR % {'fid': fid, 'zoom': zoom, 'buttons': buttons, 'look': look}
+
+
 def field_html(fl):
     n, t = fl['name'], fl['type']
     fid = 'f-' + n
@@ -47,20 +68,10 @@ def field_html(fl):
   <input type="file" id="%(fid)s" accept="image/jpeg,image/png,image/webp" class="sr-only"%(desc)s>
   <p class="small muted">JPEG, PNG or WebP, up to 15 MB</p>
  </div>
- <div class="edit" data-edit hidden>
-  <div class="edit-row">
-   <div>
-    <div class="crop" data-crop tabindex="0" role="application" aria-roledescription="picture editor"
-         aria-label="Picture position. Drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
-    <div class="zoom"><label for="%(fid)s-zoom">Zoom</label><input type="range" id="%(fid)s-zoom" min="1" max="4" step="0.01" value="1" data-zoom></div>
-    <div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-reset>Reset position</button><button type="button" class="btn small" data-change>Choose another</button><button type="button" class="btn small" data-remove>Remove</button></div>
-   </div>
-   <div class="previews" aria-hidden="true"><div class="big"><canvas width="256" height="256"></canvas></div><div class="tiny"><canvas width="80" height="80"></canvas></div><p class="small muted">How it will look</p></div>
-  </div>
- </div>
- <p class="small" data-current hidden></p>
+%(editor)s <p class="small" data-current hidden></p>
  <p class="small" data-status aria-live="polite"></p>
-</div>%(err)s</fieldset>''' % {'n': n, 'label': h(fl['label']), 'star': star, 'hint': hint, 'fid': fid, 'desc': desc, 'err': err}
+</div>%(err)s</fieldset>''' % {'n': n, 'label': h(fl['label']), 'star': star, 'hint': hint, 'fid': fid, 'desc': desc, 'err': err,
+                                                         'editor': picture_editor(fid)}
     else:
         return ''
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s%s</div>' % (n, fid, h(fl['label']), star, hint, ctl, err)

@@ -21,8 +21,9 @@ import types
 import unittest
 import uuid
 
-from tests.helpers import TempContent, fixture, load, save
-from altiora.server import App, make_handler
+from tests.helpers import REPO, TempContent, fixture, gradient, load, png, save
+from altiora.extras import picture_editor
+from altiora.server import PHOTO, REVIEW_MAX_ZOOM, App, clean_photo, make_handler
 
 ADMIN = 'test-admin-token-0123456789abcdef'
 
@@ -345,6 +346,143 @@ class Server(unittest.TestCase):
         b['images']['photo']['full'] = 'not base64 !!'
         st, j, _ = self.req('POST', '/api/forms/member-profile', b, headers=h)
         self.assertEqual(st, 422)
+
+    # ---------------------------------------------------------------- editing the picture on the review page
+    def sent(self, name, picture=True):
+        token, h = self.shared()
+        b = self.profile_body(name)
+        if not picture:
+            b['images'] = {}
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', b, headers=h)[0], 200)
+        return self.waiting(name)[0]
+
+    def stored(self, sid):
+        return {k: self.app.store.file(sid, k) for k in ('photo_full', 'photo_small')}
+
+    def published(self, mid):
+        content, cleanup = self.app.store.materialize(self.tc.content)
+        try:
+            m = load(os.path.join(content, 'members', mid + '.json'))
+            pics = {}
+            for k in ('photo', 'photo_small'):
+                with open(m[k] if os.path.isabs(m[k]) else os.path.join(REPO, m[k]), 'rb') as f:
+                    pics[k] = f.read()
+            return m, pics
+        finally:
+            cleanup()
+
+    @staticmethod
+    def edit(**kw):
+        pics = {'full': gradient(512, b'Comment\x00synthetic-edit-note'), 'small': gradient(128, b'Comment\x00synthetic-edit-note')}
+        pics.update(kw)
+        return {k: v if isinstance(v, str) else base64.b64encode(v).decode() for k, v in pics.items()}
+
+    def test_an_edited_picture_is_published_in_place_of_the_sent_one(self):
+        sub = self.sent('Synthetic Cropper')
+        sent = self.stored(sub['id'])
+        edit = self.edit()
+        st, j, _ = self.decide(sub['id'], member_id='new', images=edit)
+        self.assertEqual(st, 200, j)
+        rec = self.app.store.get(sub['id'])
+        self.assertEqual(rec['status'], 'approved')
+        m, pics = self.published(rec['member_id'])
+        want = clean_photo(edit)
+        self.assertEqual((pics['photo'], pics['photo_small']), (want['full'][1], want['small'][1]))
+        self.assertNotEqual(pics['photo'], sent['photo_full'][1])
+        for k, side in (('photo', 512), ('photo_small', 128)):
+            self.assertNotIn(b'synthetic-edit-note', pics[k])
+            self.assertIn(hashlib.sha256(pics[k]).hexdigest()[:8], m[k])
+        self.assertEqual(self.stored(sub['id']), {'photo_full': want['full'], 'photo_small': want['small']})
+        self.assertIn(sub['id'], [e.get('id') for e in self.app.store.events() if e['event'] == 'picture_edited'])
+        fresh = self.make_app(admin_token=ADMIN, preview=True, build=True)
+        ok, msg = fresh.rebuild()
+        self.assertTrue(ok, msg)
+        with open(os.path.join(self.tc.out, 'team', 'index.html'), encoding='utf-8') as f:
+            team = f.read()
+        src = re.search(r'src="\.\./(assets/%s-small-[^"]+)"' % rec['member_id'], team).group(1)
+        with open(os.path.join(self.tc.out, src), 'rb') as f:
+            self.assertEqual(f.read(), pics['photo_small'])
+        st, page, _ = self.req('GET', '/' + src)
+        self.assertEqual((st, page), (200, pics['photo_small']))
+
+    def test_approving_without_editing_publishes_the_picture_the_member_sent(self):
+        for name, extra in (('Synthetic Keeper', {}), ('Synthetic Keeper Two', {'images': None})):
+            sub = self.sent(name)
+            sent = self.stored(sub['id'])
+            st, j, _ = self.decide(sub['id'], member_id='new', **extra)
+            self.assertEqual(st, 200, j)
+            rec = self.app.store.get(sub['id'])
+            m, pics = self.published(rec['member_id'])
+            self.assertEqual((pics['photo'], pics['photo_small']), (sent['photo_full'][1], sent['photo_small'][1]))
+            self.assertEqual((rec['files'], self.stored(sub['id'])), (sub['files'], sent))
+            self.assertNotIn(sub['id'], [e.get('id') for e in self.app.store.events() if e['event'] == 'picture_edited'])
+
+    def test_an_edited_picture_that_fails_the_server_checks_is_refused_and_nothing_changes(self):
+        sub = self.sent('Synthetic Refused')
+        before, members = self.stored(sub['id']), sorted(self.app.store.members())
+        bad = {
+            'not a picture': self.edit(full=fixture('not-an-image.png')),
+            'not square': self.edit(full=fixture('wide.png')),
+            'larger than 512': self.edit(full=gradient(600)),
+            'a small copy that is not 128': self.edit(small=gradient(512)),
+            'too many bytes': self.edit(full=png(512, 512, lambda y: os.urandom(1536))),
+            'animated': self.edit(full=fixture('animated.webp')),
+            'damaged': self.edit(full='not base64 !!'),
+            'only one copy': {'full': self.edit()['full']},
+            'not a pair of copies': 'a picture',
+        }
+        for why, images in bad.items():
+            with self.subTest(why):
+                st, j, _ = self.decide(sub['id'], member_id='new', images=images)
+                self.assertEqual(st, 400, j)
+                self.assertFalse(j['ok'])
+        st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % sub['id'], {'member_id': 'new', 'images': self.edit()})
+        self.assertEqual(st, 401)
+        self.assertEqual(self.app.store.get(sub['id'])['status'], 'waiting')
+        self.assertEqual(self.stored(sub['id']), before)
+        self.assertEqual(sorted(self.app.store.members()), members)
+
+    def test_only_a_waiting_answer_with_a_picture_can_have_its_picture_edited(self):
+        bare = self.sent('Synthetic Bare', picture=False)
+        st, j, _ = self.decide(bare['id'], member_id='new', images=self.edit())
+        self.assertEqual(st, 400, j)
+        self.assertEqual((self.app.store.get(bare['id'])['status'], self.app.store.get(bare['id'])['files']), ('waiting', {}))
+        done = self.sent('Synthetic Decided')
+        self.assertEqual(self.decide(done['id'], 'reject')[0], 200)
+        st, j, _ = self.decide(done['id'], member_id='new', images=self.edit())
+        self.assertEqual(st, 409, j)
+        self.assertEqual(self.app.store.get(done['id'])['status'], 'rejected')
+
+    def test_the_review_page_uses_the_members_editor_with_zoom_up_to_2(self):
+        st, page, r = self.req('GET', '/admin/')
+        self.assertEqual(r.getheader('Content-Security-Policy'),
+                         "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+        page = page.decode()
+        tpl = re.search(r'<template id="picture-editor">(.*?)</template>', page, re.S).group(1)
+        self.assertIn('max="%s" step="0.01" value="1" data-zoom' % REVIEW_MAX_ZOOM, tpl)
+        for part in ('data-crop', 'data-reset', 'class="previews"', 'data-status'):
+            self.assertIn(part, tpl)
+        for part in ('type="file"', 'data-change', 'data-remove', 'data-drop'):
+            self.assertNotIn(part, tpl)
+        self.assertLess(page.index('/admin/avatar.js'), page.index('/admin.js'))
+        for path, fn in (('/admin/avatar.js', 'avatar.js'), ('/admin/avatar.css', 'avatar.css')):
+            with open(os.path.join(REPO, 'static', fn), 'rb') as f:
+                self.assertEqual(self.req('GET', path)[1], f.read())
+        with open(os.path.join(self.tc.out, 'forms', 'member-profile', 'index.html'), encoding='utf-8') as f:
+            self.assertIn(picture_editor('f-photo'), f.read())
+        self.assertIn('max="4" step="0.01" value="1" data-zoom', picture_editor('f-photo'))
+        with open(os.path.join(REPO, 'static', 'avatar.js'), encoding='utf-8') as f:
+            self.assertIn('Math.min(+zoomEl.max || 4, nz)', f.read())
+        with open(os.path.join(REPO, 'static', 'avatar.css'), encoding='utf-8') as f:
+            editor_css = f.read()
+        built = [fn for fn in os.listdir(os.path.join(self.tc.out, 'assets')) if fn.startswith('site.') and fn.endswith('.css')]
+        with open(os.path.join(self.tc.out, 'assets', built[0]), encoding='utf-8') as f:
+            css = f.read()
+        self.assertIn(editor_css, css)
+        self.assertNotIn('/*INCLUDE:', css)
+        V, side = 720, PHOTO['full']['side']
+        self.assertEqual(REVIEW_MAX_ZOOM, 2)
+        self.assertLessEqual(max(V / side, V / side) * REVIEW_MAX_ZOOM * side / V, 2)
 
     def test_wrong_answers_come_back_by_field(self):
         token, h = self.shared()

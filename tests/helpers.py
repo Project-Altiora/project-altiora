@@ -2,9 +2,11 @@
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURES = os.path.join(REPO, 'tests', 'fixtures')
@@ -15,6 +17,19 @@ sys.path.insert(0, REPO)
 def fixture(name):
     with open(os.path.join(FIXTURES, name), 'rb') as f:
         return f.read()
+
+
+def png(w, h, row, text=None):
+    data = b''.join(b'\x00' + row(y) for y in range(h))
+
+    def chunk(kind, body):
+        return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+            + (chunk(b'tEXt', text) if text else b'') + chunk(b'IDAT', zlib.compress(data, 9)) + chunk(b'IEND', b''))
+
+
+def gradient(side, text=None):
+    return png(side, side, lambda y: bytes(v for x in range(side) for v in (x * 255 // (side - 1), y * 255 // (side - 1), 128)), text)
 
 
 def load(path):

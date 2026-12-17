@@ -253,6 +253,28 @@ class Store(_Members):
         with open(os.path.join(self._sub_dir(sid), fn), 'rb') as f:
             return fn.rsplit('.', 1)[1], f.read()
 
+    def replace_files(self, sid, files):
+        with self.lock:
+            d = self._sub_dir(sid)
+            rec = self.get(sid)
+            old = dict(rec['files'])
+            missing = [name for name in files if name not in old]
+            if missing:
+                raise KeyError(missing[0])
+            tag = secrets.token_hex(4)
+            for name, (ext, data) in files.items():
+                fn = '%s-%s.%s' % (name, tag, ext)
+                with open(os.path.join(d, fn), 'wb') as f:
+                    f.write(data)
+                rec['files'][name] = fn
+            dump_json(os.path.join(d, 'record.json'), rec)
+            for name in files:
+                try:
+                    os.remove(os.path.join(d, old[name]))
+                except OSError:
+                    pass
+        return rec
+
     def set_status(self, sid, status, by='', member_id=None):
         with self.lock:
             rec = self.get(sid)

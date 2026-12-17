@@ -245,6 +245,16 @@ class PgStore:
             raise KeyError(name)
         return row[0], bytes(row[1])
 
+    def replace_files(self, sid, files):
+        with self._conn() as c:
+            with c.transaction():
+                for name, (ext, data) in files.items():
+                    n = c.execute('update altiora_files set ext = %s, data = %s where submission = %s and name = %s',
+                                  (ext, data, str(sid), name)).rowcount
+                    if n != 1:
+                        raise KeyError(name)
+        return self.get(sid)
+
     def set_status(self, sid, status, by='', member_id=None):
         with self._conn() as c:
             n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '

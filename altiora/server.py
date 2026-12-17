@@ -40,12 +40,14 @@ import urllib.parse
 
 from . import forms as F
 from . import images as I
+from .extras import picture_editor
 from .store import RateLimit, iso, now, open_store
 from .util import load_json
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
+REVIEW_MAX_ZOOM = 2
 MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}
 REASON = {
     'missing': 'This form opens only from the link the team gave you. Open that link again, exactly as it is.',
@@ -62,6 +64,25 @@ class Refused(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code, self.message = code, message
+
+
+def clean_photo(pics):
+    out = {}
+    for size, spec in PHOTO.items():
+        raw = base64.b64decode(str(pics.get(size, '')), validate=True)
+        kind, w, h, clean = I.inspect_and_clean(raw, spec['max_bytes'], min_side=spec['side'], max_side=spec['side'], square=True)
+        out[size] = (I.EXT[kind], clean)
+    return out
+
+
+def admin_page():
+    with open(os.path.join(HERE, 'altiora', 'admin', 'admin.html'), encoding='utf-8') as f:
+        page = f.read()
+    editor = picture_editor('review', zoom=REVIEW_MAX_ZOOM,
+                            buttons='<button type="button" class="ghost" data-reset>Back to the sent picture</button>')
+    return page.replace('<template id="picture-editor"></template>',
+                        '<template id="picture-editor"><div class="avatar-editor" data-avatar="review">\n%s'
+                        ' <p class="small" data-status aria-live="polite"></p>\n</div></template>' % editor)
 
 
 def same_name(name):
@@ -251,10 +272,8 @@ class App:
                     errors[fl['name']] = 'Please add a picture.'
                 continue
             try:
-                for size, spec in PHOTO.items():
-                    raw = base64.b64decode(str(pics.get(size, '')), validate=True)
-                    kind, w, h, clean = I.inspect_and_clean(raw, spec['max_bytes'], min_side=spec['side'], max_side=spec['side'], square=True)
-                    files['%s_%s' % (fl['name'], size)] = (I.EXT[kind], clean)
+                for size, v in clean_photo(pics).items():
+                    files['%s_%s' % (fl['name'], size)] = v
             except (I.ImageError, ValueError) as e:
                 errors[fl['name']] = 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')
         if errors:
@@ -295,11 +314,25 @@ class App:
                                'that %s sent these answers.' % (card['name'], card['name']))
         return card['id']
 
-    def approve(self, sid, by='admin', member_id=None, replace_live=False):
+    def edited_photo(self, rec, form, images):
+        if rec.get('status') != 'waiting':
+            raise Refused(409, 'Only answers that are waiting for review can have their picture edited.')
+        if form['target'] != 'member' or not {'photo_full', 'photo_small'} <= set(rec['files']):
+            raise Refused(400, 'These answers came without a picture, so there is no picture to edit.')
+        if not isinstance(images, dict) or not all(isinstance(images.get(size), str) for size in PHOTO):
+            raise Refused(400, 'Send both copies of the edited picture, made together in the editor.')
+        try:
+            return clean_photo(images)
+        except (I.ImageError, ValueError) as e:
+            raise Refused(400, 'The edited picture could not be used: %s. Nothing was published.' % (
+                str(e) if isinstance(e, I.ImageError) else 'it arrived damaged'))
+
+    def approve(self, sid, by='admin', member_id=None, replace_live=False, images=None):
         rec = self.store.get(sid)
         form = self.forms.get(rec['form'])
         if not form:
             return False, 'The form for this answer no longer exists.'
+        edited = None if images is None else self.edited_photo(rec, form, images)
         mid = None
         if form['target'] == 'member':
             mid = self.choose_card(rec, member_id, replace_live)
@@ -312,9 +345,12 @@ class App:
             pictures = {}
             if 'photo_full' in rec['files']:
                 for size, key in (('full', 'photo'), ('small', 'photo_small')):
-                    ext, data = self.store.file(sid, 'photo_' + size)
+                    ext, data = edited[size] if edited else self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
             self.store.put_member(mid, new, pictures)
+            if edited:
+                self.store.replace_files(sid, {'photo_' + size: v for size, v in edited.items()})
+                self.store.log('picture_edited', id=sid, member=mid, by=by)
         self.store.set_status(sid, 'approved', by=by, member_id=mid)
         return self.rebuild()
 
@@ -424,15 +460,21 @@ def make_handler(app):
                     return
                 return self.admin_get(path)
             if path in ('/admin', '/admin/'):
-                return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.html'), 'text/html; charset=utf-8',
-                                        {'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
+                return self.send_bytes(admin_page().encode('utf-8'), 'text/html; charset=utf-8',
+                                       {'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
             if path == '/admin.js':
                 return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.js'), 'text/javascript; charset=utf-8')
+            if path == '/admin/avatar.js':
+                return self.static_file(os.path.join(HERE, 'static', 'avatar.js'), 'text/javascript; charset=utf-8')
+            if path == '/admin/avatar.css':
+                return self.static_file(os.path.join(HERE, 'static', 'avatar.css'), 'text/css; charset=utf-8')
             return self.site_file(path)
 
         def static_file(self, fp, ctype, extra=None):
             with open(fp, 'rb') as f:
-                b = f.read()
+                self.send_bytes(f.read(), ctype, extra)
+
+        def send_bytes(self, b, ctype, extra=None):
             self.head(200, ctype, len(b), dict({'Cache-Control': 'no-store'}, **(extra or {})))
             self.wfile.write(b)
 
@@ -539,7 +581,7 @@ def make_handler(app):
                 if act == 'approve':
                     try:
                         ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40], member_id=body.get('member_id') or None,
-                                              replace_live=body.get('replace_live') is True)
+                                              replace_live=body.get('replace_live') is True, images=body.get('images'))
                     except Refused as e:
                         return self.json(e.code, {'ok': False, 'message': e.message})
                     return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
