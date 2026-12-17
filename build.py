@@ -79,10 +79,12 @@ class Assets:
 
 
 def scholars_for_page(scholars):
-    """The home page script reads each scholar as {name, bio, photo, focus:[[foundation, interest, programme]]}."""
+    """The home page script reads each scholar as {name, bio, statement, photo, focus:[[foundation, interest, programme]]}."""
     out = []
     for s in scholars:
         item = {'name': s['name'], 'bio': s.get('bio', '')}
+        if s.get('statement'):
+            item['statement'] = s['statement']
         if s.get('photo'):
             item['photo'] = s['photo']
         item['focus'] = [[f['foundation'], f['interest'], f.get('programme', '')] for f in s['focus']]

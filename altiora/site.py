@@ -143,9 +143,12 @@ def home_slots(ctx, asset):
     slots['<!--FOOTER-LINKS-->'] = footer_links(ctx, '')
     slots['/*LEGACY*/{}'] = js_json({k: {'to': v['to'], 'note': v['note']} for k, v in ctx['legacy'].items()})
     # scholars on the home page get an approved onboarding photo, if one exists
+    # only members with an approved profile appear on the home page
     home = []
     for p in ctx['team']:
-        q = {'name': p['name'], 'bio': p.get('bio', ''), 'focus': p['focus']}
+        if not p.get('profile'):
+            continue
+        q = {'name': p['name'], 'bio': p.get('bio', ''), 'statement': p.get('statement', ''), 'focus': p['focus']}
         photo = p.get('photo_small') or p.get('photo')
         if photo:
             q['photo'] = asset(os.path.join(HERE, photo)) if not photo.startswith(('http', 'data:')) else photo

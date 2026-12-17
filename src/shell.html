@@ -192,6 +192,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---------- scholars ---------- */
 .scholars{background:var(--tint);padding:104px 0}
+.scholar-body .statement{margin:10px 0 12px;font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.3}
 .scholar-grid{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;align-items:start}
 .scholar{background:var(--paper);border-radius:20px;border:1px solid var(--line);overflow:hidden;transition:box-shadow .25s ease,border-color .25s ease}
 .scholar[open],.scholar:hover{border-color:#E3B9C1;box-shadow:0 18px 34px -26px rgba(42,22,32,.6)}
@@ -566,6 +567,9 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
 .sec-grid{margin-top:48px;display:grid;grid-template-columns:auto minmax(220px,var(--pw,360px)) minmax(0,1fr);gap:28px clamp(28px,4vw,64px);align-items:start}
 .sec[data-shape="wide"]{--pw:520px}
 .sec.mirror .sec-grid{grid-template-columns:minmax(0,1fr) minmax(220px,var(--pw,360px)) auto}
+.sec.no-people .picker-box{display:none}
+.sec.no-people .sec-grid{grid-template-columns:minmax(220px,var(--pw,360px)) minmax(0,1fr)}
+.sec.mirror.no-people .sec-grid{grid-template-columns:minmax(0,1fr) minmax(220px,var(--pw,360px))}
 .sec.mirror .who-text{order:1}.sec.mirror .portrait{order:2}.sec.mirror .picker-box{order:3}
 .picker-label{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:12px}
 .picker{display:grid;grid-template-columns:repeat(var(--cols,1),56px);gap:10px}
@@ -610,6 +614,7 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
   .portrait,.sec[data-shape="wide"] .portrait,.sec[data-shape="tall"] .portrait{grid-area:art;aspect-ratio:4/3;font-size:120px;max-width:none}
   .who-text,.sec.mirror .who-text{grid-area:text;order:0;margin-top:12px}
   .sec.mirror .portrait,.sec.mirror .picker-box{order:0}
+  .sec.no-people .sec-grid,.sec.mirror.no-people .sec-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "text"}
 }
 @media (max-width:560px){
   .picker{grid-template-columns:repeat(var(--mcols,1),44px);gap:8px}
@@ -841,7 +846,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
   <div class="wrap">
     <p class="eyebrow rv">The scholars</p>
     <h2 class="h2 rv" style="--i:1;margin-top:14px">The scholars and what they work on</h2>
-    <p class="sub rv" style="--i:2">Open a name to see what each scholar works on. Personal intros are still being written.</p>
+    <p class="sub rv" style="--i:2">Open a name to read what each scholar stands for.</p>
     <div class="scholar-grid" id="scholar-grid"></div>
   </div>
 </section>
@@ -936,7 +941,7 @@ var LEGACY = /*LEGACY*/{};
       h.innerHTML = '<a href="#'+r+'" data-route="'+r+'">'+esc(h.textContent)+'</a>';
     });
   });
-  var nameRe = new RegExp('\\b('+SCHOLARS.map(function(s){return s.name}).join('|')+')\\b','g');
+  var nameRe = SCHOLARS.length?new RegExp('\\b('+SCHOLARS.map(function(s){return s.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')\\b','g'):/(?!)/g;
   document.querySelectorAll('.who').forEach(function(w){
     w.innerHTML = '<span>'+w.innerHTML.replace(/<b>([^<]*)<\/b>/g,function(m,t){
       return '<b>'+t.replace(nameRe,'<a href="#scholars" data-scholar="$1">$1</a>')+'</b>';
@@ -947,17 +952,18 @@ var LEGACY = /*LEGACY*/{};
 
   /* ---- scholars ---- */
   var grid = document.getElementById('scholar-grid');
+  if(!SCHOLARS.length)document.getElementById('scholars').hidden=true;
   grid.innerHTML = SCHOLARS.map(function(s, n){
     var mine = SECTORS.filter(function(k){return s.focus.some(function(f){return f[0]===k})});
-    var step = 360 / mine.length;
-    var ring = 'conic-gradient(' + mine.map(function(k,i){return FILL[k]+' '+(i*step)+'deg '+((i+1)*step)+'deg'}).join(',') + ')';
+    var step = 360 / Math.max(1,mine.length);
+    var ring = mine.length?'conic-gradient(' + mine.map(function(k,i){return FILL[k]+' '+(i*step)+'deg '+((i+1)*step)+'deg'}).join(',') + ')':'var(--rose)';
     return '<details class="scholar rv" id="scholar-'+esc(s.name.toLowerCase())+'" style="--i:'+(n%3)+'">'+
       '<summary><span class="mono" style="background:'+ring+'" aria-hidden="true"><span>'+esc(s.name.charAt(0))+'</span></span>'+
       '<span class="scholar-name"><b>'+esc(s.name)+'</b><small>'+mine.map(function(k){return LABEL[k]}).join(' · ')+'</small></span>'+
       '<span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l5 5 5-5"/></svg></span></summary>'+
-      '<div class="scholar-body"><h4>What '+esc(s.name)+' stands for</h4><ul class="focus">'+
+      '<div class="scholar-body"><h4>What '+esc(s.name)+' stands for</h4>'+(s.statement?'<p class="statement" dir="auto">&ldquo;'+esc(s.statement)+'&rdquo;</p>':'')+(s.focus.length?'<ul class="focus">':'')+
       s.focus.map(function(f){var r=f[2]||AREA[f[0]+'|'+norm(f[1])]||f[0];return '<li><a href="#'+r+'" data-route="'+r+'" data-sector="'+f[0]+'" title="Open the programme this belongs to">'+LABEL[f[0]]+'</a><span>'+esc(f[1])+'</span></li>'}).join('')+
-      '</ul><p class="bio'+(s.bio?'':' empty')+'">'+(s.bio?esc(s.bio):'Intro not written yet.')+'</p></div></details>';
+      (s.focus.length?'</ul>':'')+(s.bio?'<p class="bio" dir="auto">'+esc(s.bio)+'</p>':'')+'</div></details>';
   }).join('');
 
   /* ---- router: #health, #knowledge, #opportunity, anything else is home ---- */
@@ -973,6 +979,7 @@ var LEGACY = /*LEGACY*/{};
     return p[1]&&find(p[0],p[1])>-1 ? p[0]+'/'+p[1] : p[0];
   }
   function two(n){return (n<10?'0':'')+n}
+  function count(n){return n?'<span><b>'+n+'</b> scholar'+(n===1?'':'s')+'</span>':'<span></span>'}
   function renderArea(k,slug){
     var list=AREAS[k], i=find(k,slug), a=list[i], prev=list[i-1], next=list[i+1];
     var words=a.title.split(' ').map(function(w,n){return '<span class="word" style="--i:'+n+'">'+esc(w)+'</span>'}).join(' ');
@@ -982,7 +989,7 @@ var LEGACY = /*LEGACY*/{};
     var qs=a.questions.map(function(q,n){return '<li class="rv" style="--i:'+n+'"><span>'+esc(q)+'</span></li>'}).join('');
     var rel=(a.related||[]).map(function(r,n){
       var p=r.split('/'), j=find(p[0],p[1]); if(j<0)return ''; var b=AREAS[p[0]][j];
-      return '<a class="area rv" style="--i:'+n+'" data-sector="'+p[0]+'" href="#'+r+'" data-route="'+r+'"><div class="eyebrow">'+LABEL[p[0]]+'</div><h3>'+esc(b.title)+'</h3><p>'+esc(b.promise)+'</p><div class="who"><span><b>'+b.leads.length+'</b> scholars</span><span class="area-open">Open page'+ARROW+'</span></div></a>';
+      return '<a class="area rv" style="--i:'+n+'" data-sector="'+p[0]+'" href="#'+r+'" data-route="'+r+'"><div class="eyebrow">'+LABEL[p[0]]+'</div><h3>'+esc(b.title)+'</h3><p>'+esc(b.promise)+'</p><div class="who">'+count(b.leads.length)+'<span class="area-open">Open page'+ARROW+'</span></div></a>';
     }).join('');
     function pg(b,cls,label){
       var r=b?k+'/'+b.slug:k;
@@ -995,7 +1002,7 @@ var LEGACY = /*LEGACY*/{};
         '<div class="crumb"><a href="#" data-route="home">Home</a><span class="sep">/</span><a href="#'+k+'" data-route="'+k+'">'+LABEL[k]+'</a><span class="sep">/</span><span>'+two(i+1)+' of '+two(list.length)+'</span>'+(a.reviewed?'':'<span class="draft" title="A first draft. Waiting for the group to revise.">Draft page</span>')+'<button type="button" class="copy" data-copy aria-live="polite">Copy link</button></div>'+
         '<h1 class="a-title">'+words+'</h1>'+
         '<p class="a-promise enter" style="--d:.5s">'+esc(a.promise)+'</p>'+
-        '<div class="a-leads enter" style="--d:.7s"><span>Scholars</span>'+leads+'</div>'+
+        (leads?'<div class="a-leads enter" style="--d:.7s"><span>Scholars</span>'+leads+'</div>':'')+
       '</div></div>'+
       '<div class="block tint"><div class="wrap"><div class="trio">'+trio+'</div></div></div>'+
       (a.covers?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">What it takes in</p><h2 class="h2" style="margin-top:14px">The scholars&rsquo; interests behind this programme</h2><ul class="covers">'+a.covers.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></div></div>':'')+
@@ -1082,6 +1089,7 @@ var LEGACY = /*LEGACY*/{};
     if(art)portrait.insertAdjacentHTML('beforeend','<img class="art" data-art="'+k+'" data-step="0" src="'+esc(art.file)+'" alt="" loading="lazy" decoding="async">');
     var baseText=text.innerHTML, basePortrait=portrait.innerHTML, current=null;
     var people=SCHOLARS.filter(function(s){return s.focus.some(function(f){return f[0]===k})});
+    sec.classList.toggle('no-people',!people.length);
     picker.style.setProperty('--cols',people.length>6?2:1);
     picker.style.setProperty('--mcols',people.length>5?2:1);
     /* small boxes: the photo, else the initial, or more letters when two scholars here share one */
@@ -1359,7 +1367,7 @@ var LEGACY = /*LEGACY*/{};
     return '<a class="prog" data-sector="'+k+'" href="#'+r+'" data-route="'+r+'">'+
       '<span class="prog-art">'+(art?'<img src="'+art+'" alt="" loading="lazy">':'')+'</span>'+
       '<span class="prog-body"><span class="eyebrow">'+LABEL[k]+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.promise)+'</p>'+
-      '<span class="prog-foot"><span><b>'+a.leads.length+'</b> scholars</span><span class="area-open">Open the programme'+ARROW+'</span></span></span></a>';
+      '<span class="prog-foot">'+count(a.leads.length)+'<span class="area-open">Open the programme'+ARROW+'</span></span></span></a>';
   }
   document.querySelectorAll('[data-programmes]').forEach(function(box){
     var want=box.getAttribute('data-programmes');

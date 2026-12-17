@@ -1,4 +1,5 @@
 """The whole build: what is published, what never is, and the switches in modules.json."""
+import json
 import os
 import re
 import unittest
@@ -153,6 +154,24 @@ class Refuses(unittest.TestCase):
             self.assertNotIn('programme', card)
             self.assertIn('1 scholar from around the world works on', team)
             self.assertNotIn('Each card shows the programmes', team)
+        finally:
+            tc.cleanup()
+
+    def test_the_home_page_lists_only_members_with_an_approved_profile(self):
+        tc = TempContent()
+        try:
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            home = tc.read_all()['index.html']
+            self.assertIn('var SCHOLARS = [];', home)
+            save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            home = tc.read_all()['index.html']
+            data = json.loads(re.search(r'var SCHOLARS = (\[.*?\]);\n', home, re.S).group(1))
+            self.assertEqual([s['name'] for s in data], ['Kimberly'])
+            self.assertEqual(data[0]['statement'], 'A synthetic statement.')
+            self.assertTrue(data[0]['focus'])
         finally:
             tc.cleanup()
 
