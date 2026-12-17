@@ -1,389 +1,41 @@
 [
  {
-  "slug": "entrepreneurship",
-  "title": "Entrepreneurship and equal opportunity",
-  "leads": [
-   "Neer"
+  "slug": "youth-innovation-entrepreneurship",
+  "title": "Youth Innovation & Entrepreneurship",
+  "leads": [],
+  "promise": "Routes in for young people with ideas and ability but few contacts.",
+  "who": "Young people who have ideas or skills but no mentor, network or clear first step.",
+  "gap": "Opportunity often depends on who you know. Many capable young people never hear about the programmes, mentors or funding open to them.",
+  "aim": "Mentorship, shared resources and a digital platform where young people can find and create opportunities.",
+  "covers": [
+   "Entrepreneurship and equal opportunity",
+   "Youth innovation and community development",
+   "Mentorship and resources for young innovators",
+   "A digital platform for finding and creating opportunities",
+   "Social and AI-driven entrepreneurship"
   ],
-  "promise": "Any young person with a good idea should have a fair chance to start something, whatever their background.",
-  "who": "Young people with a business or project idea who have no family contacts, savings or backing to fall back on. It is also for those who have never pictured themselves as founders because no one around them has started anything.",
-  "gap": "Starting something often depends on advice, money and introductions that some young people get at home and others never see. Those without them tend to give up early, or never begin, even when their ideas are strong.",
-  "aim": "Neer aims to make the first steps of starting something clear and open to anyone, with plain guidance, stories from other young founders and pointers to the kinds of support that exist.",
   "first": [
    {
-    "t": "Starting-out guide for young founders",
-    "d": "A short guide to the first steps of testing an idea, from talking to possible users to building something simple."
+    "t": "A shared opportunities list",
+    "d": "One place collecting programmes, competitions and resources open to young people."
    },
    {
-    "t": "Plain-language business glossary",
-    "d": "A glossary that explains common startup and small business words without jargon."
+    "t": "Mentor conversations",
+    "d": "Short sessions or written pieces from people a few steps ahead."
    },
    {
-    "t": "Peer survey on barriers",
-    "d": "A survey of young people about what has stopped them from starting a project or business."
+    "t": "A starter kit for young founders",
+    "d": "A plain guide to turning an idea or a skill into a first project."
    }
   ],
   "questions": [
-   "Which age group should the first guides speak to, and how much do they already know?",
-   "How can we share stories of young founders from very different backgrounds without making success look easy?",
-   "Where do young people without business contacts look for help, so we can reach them there?"
+   "What should the platform do first, and what can wait?",
+   "How will mentors be found and matched fairly?",
+   "How can the work reach young people with no existing network?"
   ],
   "related": [
-   "opportunity/mentorship",
-   "opportunity/digital-platform",
-   "knowledge/financial-literacy"
-  ]
- },
- {
-  "slug": "youth-innovation",
-  "title": "Youth innovation and community development",
-  "leads": [
-   "Victoria"
-  ],
-  "promise": "Young people should be able to turn their ideas for their own neighbourhoods into projects that last.",
-  "who": "Young people who see something in their town or neighbourhood that could be better and want to act on it. It is also for the communities who would use, and help run, what they build.",
-  "gap": "Young people often have useful ideas about where they live but are rarely asked, or given the means to try them. When projects do start, they can fade once the people who began them move on.",
-  "aim": "Residents are heard first. Victoria then aims to help young people turn local ideas into projects their communities can use and keep running, with the hand-over planned from the start.",
-  "first": [
-   {
-    "t": "Community listening guide",
-    "d": "A short guide to asking neighbours what they need, with sample questions and tips on listening well."
-   },
-   {
-    "t": "Local project planning template",
-    "d": "A simple template that takes a local idea from problem to a small first test to a plan for keeping it going."
-   },
-   {
-    "t": "Local idea workshop outline",
-    "d": "An outline for a session where young people and residents share problems and sketch possible projects together."
-   }
-  ],
-  "questions": [
-   "How do we make sure projects answer what residents say they need, rather than what we assume?",
-   "What does it take for a youth-led project to keep running after its founders leave?",
-   "How can the same tools be adapted for very different places, from large cities to small rural towns?"
-  ],
-  "related": [
-   "opportunity/mentorship",
-   "opportunity/entrepreneurship",
-   "health/food-security"
-  ]
- },
- {
-  "slug": "digital-platform",
-  "title": "Digital platform for accessing and creating opportunities",
-  "leads": [
-   "Neer",
-   "Jerry", "Simon"
-  ],
-  "promise": "Finding an opportunity, or offering one, should be possible for any young person with an internet connection.",
-  "who": "Young people who struggle to find openings such as programmes, competitions, internships or volunteer roles. It is also for people and groups who want to offer opportunities and reach young people they would otherwise miss.",
-  "gap": "Opportunities are often shared by word of mouth, through well-connected schools or on scattered sites that are hard to search. Young people outside those circles may never hear about them, or hear too late.",
-  "aim": "The plan is one place online where opportunities can be found, shared and created. It would start small, with each step tested by young people, and grow alongside the wider network.",
-  "first": [
-   {
-    "t": "Opportunity listing template",
-    "d": "A standard format for posting an opportunity that covers who it is for, any cost, deadlines and how to apply."
-   },
-   {
-    "t": "Prototype search page",
-    "d": "A simple prototype page where young people can browse sample listings and give feedback."
-   },
-   {
-    "t": "Survey on finding opportunities",
-    "d": "A peer survey on where young people currently look for opportunities and what gets in their way."
-   }
-  ],
-  "questions": [
-   "How will we check that listed opportunities are genuine and safe for young people?",
-   "Which languages and devices does the platform need to work on for the people we most want to reach?",
-   "How do we keep listings up to date without a large team?"
-  ],
-  "related": [
-   "opportunity/mentorship",
-   "opportunity/entrepreneurship",
-   "opportunity/legal-accessibility"
-  ]
- },
- {
-  "slug": "legal-accessibility",
-  "title": "Legal accessibility and socioeconomic equity",
-  "leads": [
-   "Amaroo"
-  ],
-  "promise": "No one should face legal proceedings alone or confused because of where they come from or what they can afford.",
-  "who": "People going through legal proceedings at an especially difficult time in their lives. The focus is on those from lower socioeconomic backgrounds, who often have the least support around them.",
-  "gap": "Legal processes can be hard to follow and stressful, and people with less money or fewer contacts often face them with little help. Plenty of useful general material is available online, but it is scattered and hard to find when someone is already under strain.",
-  "aim": "Amaroo aims to support people through legal proceedings, starting with a collaborative platform that gathers general, accessible material in one place so it is easier to find under strain.",
-  "first": [
-   {
-    "t": "Collaborative resource platform prototype",
-    "d": "A prototype page that gathers publicly available general legal information in one place, clearly marked as information rather than advice."
-   },
-   {
-    "t": "Plain-language process explainers",
-    "d": "A set of short explainer posts describing in general terms what legal proceedings can involve and the words that often come up."
-   },
-   {
-    "t": "Support services directory template",
-    "d": "A template for listing the kinds of free and low-cost help people can look for locally, such as legal aid services and community advice centres."
-   }
-  ],
-  "questions": [
-   "How do we make clear that we share general information only and that people should seek qualified legal help for their own situation?",
-   "Which kinds of legal proceedings should the platform cover first, given that rules differ from place to place?",
-   "How can the platform feel supportive to someone who is stressed and short of time while staying accurate?"
-  ],
-  "related": [
-   "knowledge/legal-information",
-   "opportunity/digital-platform"
-  ]
- },
- {
-  "slug": "mentorship",
-  "title": "Mentorship and resources for aspiring young innovators",
-  "leads": [
-   "Neer",
-   "Victoria",
-   "Jerry"
-  ],
-  "promise": "Every young person with an idea should have someone to ask and somewhere to find what they need.",
-  "who": "Young people with ideas who have no one around them to ask for guidance. It is also for people with experience who want to give some of their time to help.",
-  "gap": "Mentors often come through family, school or social circles, so young people without those links miss out. Useful resources exist but are spread out, and it is hard to know which ones to trust.",
-  "aim": "Mentors matched with young innovators, and useful resources gathered in one place. Neer, Victoria and Jerry plan to set out clear, safe ways for the two sides to meet and work together.",
-  "first": [
-   {
-    "t": "Mentor and mentee guide",
-    "d": "A short guide setting out what each side can expect, how often to meet and how to keep conversations safe and respectful."
-   },
-   {
-    "t": "Reviewed resource list",
-    "d": "A checked list of free guides, courses and tools for young people starting projects, sorted by topic."
-   },
-   {
-    "t": "Matching form prototype",
-    "d": "A simple form that asks mentees about their goals and mentors about their skills, to test how matching could work."
-   }
-  ],
-  "questions": [
-   "What safeguarding steps do we need in place before adults and young people are matched?",
-   "How do we find mentors from many backgrounds and fields, rather than only people similar to us?",
-   "What makes a mentoring relationship useful to a young person, and how will we know if it is working?"
-  ],
-  "related": [
-   "opportunity/entrepreneurship",
-   "opportunity/digital-platform",
-   "opportunity/youth-innovation"
-  ]
- },
- {
-  "slug": "healthcare-bridges",
-  "title": "Bridging communities with healthcare professionals and institutions",
-  "leads": [
-   "Ney"
-  ],
-  "promise": "People should be able to reach healthcare professionals and institutions with confidence, whatever community they come from.",
-  "who": "Communities that find healthcare professionals and institutions hard to reach, whether because of distance, language, cost or past experience. It is also for young people interested in health careers who want to work alongside these communities.",
-  "gap": "Many people are unsure how health systems work, who to contact or what to ask, and some have reasons to feel uneasy about approaching them. This can lead people to put off seeking help or miss services that are meant for them.",
-  "aim": "Ney aims to build links that make healthcare professionals and institutions easier to approach, through clear general information and conversations between community members and health workers.",
-  "first": [
-   {
-    "t": "Guide to finding local healthcare",
-    "d": "A short general guide to the kinds of health services that commonly exist and how people usually reach them, with no medical advice."
-   },
-   {
-    "t": "Questions for an appointment",
-    "d": "A printable sheet of general questions people can bring to an appointment so they feel more prepared."
-   },
-   {
-    "t": "Community listening survey",
-    "d": "A survey asking community members what makes healthcare feel hard to reach for them."
-   }
-  ],
-  "questions": [
-   "Which communities should we start with, and who from those communities should help shape the work?",
-   "Which languages and formats will make our materials usable for the people who need them most?",
-   "How can young people approach healthcare professionals and institutions in a way that respects their time?"
-  ],
-  "related": [
-   "knowledge/health-cancer-literacy",
-   "health/invisible-disabilities",
-   "opportunity/neurodivergent-women-policy"
-  ]
- },
- {
-  "slug": "neurodivergent-women-policy",
-  "title": "Healthcare policy reform and advocacy for neurodivergent women",
-  "leads": [
-   "Nidhi"
-  ],
-  "promise": "Neurodivergent women should receive healthcare that listens to them and takes their experiences seriously.",
-  "who": "Neurodivergent women and girls whose needs are often overlooked in healthcare. It is also for families, carers and young advocates who want to stand alongside them.",
-  "gap": "Neurodivergent women and girls can find that their experiences are missed or dismissed in healthcare settings. Their voices are also often absent from the conversations where health policy is shaped.",
-  "aim": "The area starts by listening. What it hears is meant to become clear, respectful advocacy material that raises neurodivergent women's voices in health policy and pushes for care that takes their experiences seriously.",
-  "first": [
-   {
-    "t": "Lived experience story collection",
-    "d": "A collection of short, anonymised accounts, shared with consent, about what good and poor healthcare experiences felt like."
-   },
-   {
-    "t": "Policy explainer series",
-    "d": "A set of explainer posts on how health policy is made, in general terms, and where young advocates can take part."
-   },
-   {
-    "t": "Advocacy letter template",
-    "d": "A template people can adapt to write to decision-makers about the healthcare needs of neurodivergent women."
-   }
-  ],
-  "questions": [
-   "How do we gather personal experiences safely and with consent, especially from younger people?",
-   "Which policy questions matter most to neurodivergent women themselves?",
-   "How can the work include women with different kinds of neurodivergence and different support needs?"
-  ],
-  "related": [
-   "knowledge/neurodivergence",
-   "health/invisible-disabilities",
-   "opportunity/healthcare-bridges"
-  ]
- },
- {
-  "slug": "drug-prevention-awareness",
-  "title": "Early drug prevention education and substance use awareness",
-  "leads": [
-   "Maven"
-  ],
-  "promise": "Every young person should have access to clear, judgement-free prevention education and know where support can be found.",
-  "who": "Young people and the communities around them who are offered little or no prevention education. It is also for parents, carers and youth workers who want to talk about substance use but are unsure where to begin.",
-  "gap": "Whether a young person receives good prevention education often depends on which school or community they happen to be part of. Those who miss out may also not know where to turn for support, or may worry about being judged if they ask.",
-  "aim": "The target is young people and communities that prevention education does not reach today. Maven plans to build on the shared education materials, find new ways in and point people towards trusted help.",
-  "first": [
-   {
-    "t": "Community reach map template",
-    "d": "A template for noting which local clubs, groups and spaces could share prevention information with young people who miss out at school."
-   },
-   {
-    "t": "Where to find support guide",
-    "d": "A short general guide that encourages young people to talk to trusted adults or health professionals and describes the kinds of confidential help that commonly exist."
-   },
-   {
-    "t": "Community session outline",
-    "d": "An outline for an informal, judgement-free session that youth groups or community spaces could run with trusted adults present."
-   }
-  ],
-  "questions": [
-   "Which young people and communities are least likely to receive prevention education now, and how can we find out respectfully?",
-   "How do we make sure materials are accurate and checked by people with the right expertise before we share them?",
-   "Which languages, formats and settings will help information reach young people outside school?"
-  ],
-  "related": [
-   "knowledge/drug-prevention-education",
-   "health/substance-use-recovery",
-   "opportunity/healthcare-bridges"
-  ]
- },
- {
-  "slug": "social-entrepreneurship",
-  "title": "Social entrepreneurship and turning grassroots skills into income-generating opportunities",
-  "leads": [
-   "Vidushi"
-  ],
-  "promise": "A skill someone already has should be able to earn them a fair income.",
-  "who": "People with practical skills learned at home or in their community, such as cooking, sewing, farming, crafting or repairing. It is also for young people who want to help a parent, neighbour or local group earn from work they already do well.",
-  "gap": "These skills are often treated as chores or hobbies, so the people who hold them are rarely shown how to price their work, find buyers or keep simple records. Guidance on starting a venture is mostly written for people with funding and formal training.",
-  "aim": "Vidushi aims to show, in plain steps, how a grassroots skill can become a small venture that pays fairly and serves its community. The area will share general guidance and examples, and will not give personal financial advice.",
-  "first": [
-   {
-    "t": "Skill-to-income starter guide",
-    "d": "A short guide to the first steps of earning from a skill, from naming what you offer to setting a fair price."
-   },
-   {
-    "t": "Community skills survey",
-    "d": "A survey template for finding out which skills people nearby have and what stops them earning from them."
-   },
-   {
-    "t": "Simple venture record sheet",
-    "d": "A one-page template for tracking costs, sales and time, written for someone who has never kept accounts."
-   }
-  ],
-  "questions": [
-   "Which skills and communities should the first guide be written around?",
-   "How can the guidance stay useful where people have little money to start with and no bank account?",
-   "How do we make sure the people whose skills are featured keep control of their work and their earnings?"
-  ],
-  "related": [
-   "opportunity/entrepreneurship",
-   "opportunity/youth-innovation",
-   "knowledge/financial-literacy"
-  ]
- },
- {
-  "slug": "womens-financial-independence",
-  "title": "Challenging gender-based stigma and barriers to women's financial independence",
-  "leads": [
-   "Vidushi"
-  ],
-  "promise": "Women and girls should be free to earn, save and decide about money without being judged for it.",
-  "who": "Women and girls who are discouraged from working, earning or handling money because of what is expected of them. It is also for the families, partners and communities around them, whose attitudes shape what is possible.",
-  "gap": "Stigma is often unspoken: a woman who earns or manages money may be seen as neglecting her role, and a girl may never be taught about money at all. Practical barriers follow, from having no say over household spending to being left out of training and opportunities.",
-  "aim": "Vidushi aims to name these attitudes plainly and share what helps women gain control of their own money, in their own words where they choose to tell their stories. The area offers general information and discussion, and will not give personal financial advice.",
-  "first": [
-   {
-    "t": "Explainer on money stigma",
-    "d": "A short, respectful explainer on the attitudes that hold women back from earning and managing money, and where they come from."
-   },
-   {
-    "t": "Conversation guide for families",
-    "d": "A set of questions that help a family or group talk openly about who earns, who decides and why."
-   },
-   {
-    "t": "Collected stories, shared with consent",
-    "d": "A small collection of accounts from women about earning and managing their own money, published only with their agreement."
-   }
-  ],
-  "questions": [
-   "How do we talk about stigma in different cultures without speaking over the women who live with it?",
-   "How can stories be shared safely, so that nobody is identified or put at risk by taking part?",
-   "Who needs to hear this first: women and girls themselves, or the people around them?"
-  ],
-  "related": [
-   "knowledge/financial-literacy",
-   "opportunity/social-entrepreneurship",
-   "opportunity/entrepreneurship"
-  ]
- },
- {
-  "slug": "ai-entrepreneurship",
-  "title": "AI-driven entrepreneurship and equitable access to economic opportunities",
-  "leads": [
-   "Vidushi"
-  ],
-  "promise": "AI tools should help anyone with an idea start something, not only people who already have an advantage.",
-  "who": "Young people and small community ventures who could use AI tools to plan, make or sell, but have never been shown how. It is also for those with limited internet access, older devices or little English, who are usually left out of new technology.",
-  "gap": "AI can now help with tasks that once needed paid specialists, such as drafting a plan, designing a poster or translating a message. That help reaches people with good devices, training and confidence first, which can widen the gap it could have closed.",
-  "aim": "Vidushi aims to explain, in plain language, how AI tools can support a small venture and where they should not be trusted. The area will stress checking AI output, protecting personal information and keeping people in charge of decisions.",
-  "first": [
-   {
-    "t": "AI for small ventures guide",
-    "d": "A plain-language guide to everyday tasks an AI tool can help a small venture with, and the checks to make before relying on it."
-   },
-   {
-    "t": "Access and barriers survey",
-    "d": "A survey of young people about which AI tools they can reach, on what devices, and what stops them using them."
-   },
-   {
-    "t": "Prompt sheet for first-time users",
-    "d": "A one-page set of example requests for planning, writing and translating, written for someone who has never used an AI tool."
-   }
-  ],
-  "questions": [
-   "Which tools can people with older phones and patchy internet really use?",
-   "How do we teach people to check AI output and avoid sharing private information?",
-   "How can this work alongside the AI literacy area so the two do not repeat each other?"
-  ],
-  "related": [
-   "knowledge/ai-literacy",
-   "opportunity/digital-platform",
-   "opportunity/entrepreneurship"
+   "knowledge/financial-digital-literacy",
+   "health/health-medical"
   ]
  }
 ]

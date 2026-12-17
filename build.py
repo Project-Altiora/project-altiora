@@ -44,6 +44,9 @@ for k in SECTORS + ['intro']:
 frames_dir = os.path.join(HERE, 'frames')
 frames = sorted(n for n in os.listdir(frames_dir) if n.endswith('.webp')) if os.path.isdir(frames_dir) else []
 page = page.replace('/*FRAMES*/[]', json.dumps(['frames/' + n for n in frames]))
+prog_dir = os.path.join(SRC, 'media', 'programmes')
+prog = sorted(n for n in os.listdir(prog_dir) if n.endswith('.jpg')) if os.path.isdir(prog_dir) else []
+page = page.replace('/*PROGART*/{}', json.dumps({n[:-4]: data_uri('programmes/' + n, 'image/jpeg') for n in prog}))
 stops_file = os.path.join(SRC, 'media', 'stops.json')
 if os.path.exists(stops_file):
     page = page.replace('/*STOPS*/null', json.dumps(json.load(open(stops_file))))

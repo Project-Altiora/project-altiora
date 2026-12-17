@@ -446,6 +446,54 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
 .panel{animation:none}
 .panel+.panel{margin-top:40px;padding-top:40px;border-top:1px solid var(--line)}
 
+/* ---------- the diagram: one purpose, three foundations, four programmes ---------- */
+.build{background:var(--tint);border-top:2px solid var(--ink)}
+.build-stick{padding:72px 0 80px}
+.build.live{height:calc(100svh + 190vh)}
+.build.live .build-stick{position:sticky;top:0;height:100svh;padding:calc(69px + 12px) 0 16px;display:flex;align-items:center}
+.build .wrap{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.4vh,14px);text-align:center}
+.b-level{width:100%}
+.b-one{padding:clamp(18px,2.6vh,30px) clamp(18px,3vw,40px);border-radius:var(--r-lg);background:var(--paper);box-shadow:0 20px 50px -34px rgba(107,69,75,.6)}
+.b-one h2{margin-top:6px;font-family:var(--display);font-weight:400;font-size:clamp(34px,4.6vw,64px);line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.b-line{margin:clamp(8px,1.4vh,14px) auto 0;max-width:900px;font-family:var(--display);font-size:clamp(20px,2.4vw,34px);line-height:1.16;color:var(--ink)}
+.b-line b{font-weight:400;color:var(--c)}
+.b-tag{display:inline-flex;align-items:center;gap:10px;margin:0;font-size:14px;font-weight:500;color:var(--rose-deep)}
+.b-tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--rose-deep);color:#fff;font-style:normal;font-size:13px}
+.b-arrow{color:var(--rose);flex:none}
+.b-three{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.b-tile{display:grid;place-items:center;min-height:clamp(48px,7vh,72px);border-radius:var(--r-md);background:var(--c-fill);color:var(--on-fill);font-family:var(--display);font-size:clamp(20px,2.2vw,30px);text-decoration:none;transition:transform .16s ease}
+.b-tile:hover,.b-card:hover{transform:translateY(-2px)}
+.b-four{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.b-card{display:flex;flex-direction:column;border-radius:var(--r-md);background:var(--paper);overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:transform .16s ease}
+.b-art{display:block;aspect-ratio:16/10;background:var(--c-soft);overflow:hidden}
+.b-art img{width:100%;height:100%;object-fit:cover;object-position:50% 68%;display:block;transition:transform .5s ease}
+.b-card:hover .b-art img{transform:scale(1.03)}
+.b-name{display:flex;align-items:center;justify-content:center;flex:1;padding:12px 10px;font-weight:500;font-size:clamp(14px,1.25vw,17px);line-height:1.25;border-top:3px solid var(--c-fill)}
+@media (max-height:760px) and (min-width:821px){.b-art{aspect-ratio:16/7}}
+@media (max-width:820px){
+  .build.live .build-stick{padding-top:calc(96px + 8px)}
+  .b-three{gap:8px}.b-four{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .b-art{aspect-ratio:16/8}.b-name{padding:8px 6px;font-size:13px}
+  .b-tile{font-size:18px}
+}
+@media (max-width:820px) and (max-height:700px){.b-art{aspect-ratio:16/4.4}.b-one{padding:12px 14px}.b-one h2{font-size:30px}.b-line{font-size:18px;margin-top:6px}.b-tile{min-height:40px}.build .wrap{gap:6px}.b-arrow{height:14px}}
+/* ---------- programme cards ---------- */
+.progs{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.prog{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);background:var(--paper);border-radius:var(--r-lg);overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);transition:transform .16s ease,box-shadow .25s ease}
+.prog:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--line),0 14px 26px -22px var(--c-deep)}
+.prog-art{display:block;min-height:220px;background:var(--c-soft);overflow:hidden}
+.prog-art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}
+.prog:hover .prog-art img{transform:scale(1.03)}
+.prog-body{display:flex;flex-direction:column;padding:24px}
+.prog-body .eyebrow{display:block}
+.prog-body h3{margin-top:10px;font-family:var(--display);font-weight:400;font-size:clamp(24px,2.2vw,32px);line-height:1.08}
+.prog-body p{margin-top:10px;font-size:16px;color:var(--body);flex:1}
+.prog-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:18px;font-size:14px;font-weight:500}
+.progs>.prog:only-child{grid-template-columns:minmax(0,46%) minmax(0,1fr)}
+.covers{margin:28px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px}
+.covers li{padding:10px 16px;border-radius:999px;background:var(--c-soft);font-size:16px;color:var(--ink)}
+@media (max-width:560px){.prog,.progs>.prog:only-child{grid-template-columns:1fr}.prog-art{min-height:0;aspect-ratio:16/9}}
+
 /* ---------- the climb: a film moved by scrolling ---------- */
 .climb{position:relative;height:calc(100svh + 850vh);background:var(--tint)}
 .climb-stick{position:sticky;top:0;height:100svh;overflow:hidden}
@@ -599,7 +647,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
       <a href="#health" data-route="health" data-sector="health"><i></i>Health</a>
       <a href="#knowledge" data-route="knowledge" data-sector="knowledge"><i></i>Knowledge</a>
       <a href="#opportunity" data-route="opportunity" data-sector="opportunity"><i></i>Opportunity</a>
-      <a href="#explore" data-route="explore">All areas</a>
+      <a href="#explore" data-route="explore">What we do</a>
       <a href="#scholars" data-scroll="scholars">Scholars</a>
     </nav>
   </div>
@@ -625,21 +673,21 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
         <div class="wrap"><div class="card">
           <h2><span>01:</span> Health</h2>
           <p>Free, plain-language health resources for people left out of health conversations.</p>
-          <a class="btn solid" href="#health" data-route="health">See the 7 health focus areas</a>
+          <a class="btn solid" href="#health" data-route="health">See what Health covers</a>
         </div></div>
       </div>
       <div class="stage right" data-stop="2" data-sector="knowledge">
         <div class="wrap"><div class="card">
           <h2><span>02:</span> Knowledge</h2>
           <p>Clear, free explanations of the things young people are expected to know but are rarely taught.</p>
-          <a class="btn solid" href="#knowledge" data-route="knowledge">See the 9 knowledge focus areas</a>
+          <a class="btn solid" href="#knowledge" data-route="knowledge">See what Knowledge covers</a>
         </div></div>
       </div>
       <div class="stage" data-stop="3" data-sector="opportunity">
         <div class="wrap"><div class="card">
           <h2><span>03:</span> Opportunity</h2>
           <p>Routes in for young people with ideas and ability but few contacts.</p>
-          <a class="btn solid" href="#opportunity" data-route="opportunity">See the 11 opportunity focus areas</a>
+          <a class="btn solid" href="#opportunity" data-route="opportunity">See what Opportunity covers</a>
         </div></div>
       </div>
       <div class="stage stage-summit" data-stop="4">
@@ -650,12 +698,26 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
     </div>
   </section>
 
-  <!-- 2. What Project Altiora is: its own section below the film, so nothing covers the summit -->
-  <section class="define" id="home-about">
-    <div class="wrap">
-      <p class="eyebrow">What Project Altiora is</p>
-      <p class="define-text">A global youth-led organisation uniting young people across borders to address inequalities in <b data-sector="health">health</b>, <b data-sector="knowledge">knowledge</b> and <b data-sector="opportunity">opportunity</b> through innovative solutions and locally driven initiatives.</p>
-    </div>
+  <!-- 2. How Project Altiora is built: one purpose, three foundations, four programmes.
+       Scrolling builds the diagram level by level. -->
+  <section class="build" id="home-about" aria-label="How Project Altiora is built">
+    <div class="build-stick"><div class="wrap">
+      <div class="b-level b-one" data-at="-1">
+        <p class="b-tag"><i>1</i>Why we exist</p>
+        <h2>Project Altiora</h2>
+        <p class="b-line">Empowering young people through equitable access to <b data-sector="health">health</b>, <b data-sector="knowledge">knowledge</b> and <b data-sector="opportunity">opportunity</b>.</p>
+      </div>
+      <svg class="b-arrow" data-at=".10" aria-hidden="true" width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v19M2 14l6 6 6-6"/></svg>
+      <p class="b-tag" data-at=".14"><i>2</i>Our foundations</p>
+      <div class="b-three">
+        <a class="b-tile" data-at=".18" data-sector="health" href="#health" data-route="health">Health</a>
+        <a class="b-tile" data-at=".24" data-sector="knowledge" href="#knowledge" data-route="knowledge">Knowledge</a>
+        <a class="b-tile" data-at=".30" data-sector="opportunity" href="#opportunity" data-route="opportunity">Opportunity</a>
+      </div>
+      <svg class="b-arrow" data-at=".46" aria-hidden="true" width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v19M2 14l6 6 6-6"/></svg>
+      <p class="b-tag" data-at=".50"><i>3</i>What we actually do</p>
+      <div class="b-four" id="b-four"></div>
+    </div></div>
   </section>
 
   <!-- 3. Three spaces, as in the sketch: profiles, a large box, text. The second is mirrored. -->
@@ -670,7 +732,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
         <div class="who-text" aria-live="polite">
           <h3>Free, plain-language health resources for people left out of health conversations.</h3>
           <p class="bio">That includes young people, men facing stigma and families short of food or care. The scholars plan to start with mental health and widen to the other areas from there.</p>
-          <a class="sec-link" href="#health" data-route="health">See the 7 health focus areas <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
+          <a class="sec-link" href="#health" data-route="health">See what Health covers <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
         </div>
       </div>
     </div>
@@ -686,7 +748,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
         <div class="who-text" aria-live="polite">
           <h3>Clear, free explanations of the things young people are expected to know but are rarely taught.</h3>
           <p class="bio">The sector covers health, science, money, law and AI for young people who meet these subjects with no background. The scholars plan to write plain-language resources for each area, starting with short explainers.</p>
-          <a class="sec-link" href="#knowledge" data-route="knowledge">See the 9 knowledge focus areas <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
+          <a class="sec-link" href="#knowledge" data-route="knowledge">See what Knowledge covers <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
         </div>
       </div>
     </div>
@@ -702,7 +764,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
         <div class="who-text" aria-live="polite">
           <h3>Routes in for young people with ideas and ability but few contacts.</h3>
           <p class="bio">Many have no mentor and no clear route to the people who could help. The scholars aim to build those routes, from mentorship and a shared opportunities platform to clearer paths into legal help, healthcare and policy.</p>
-          <a class="sec-link" href="#opportunity" data-route="opportunity">See the 11 opportunity focus areas <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
+          <a class="sec-link" href="#opportunity" data-route="opportunity">See what Opportunity covers <svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg></a>
         </div>
       </div>
     </div>
@@ -716,32 +778,19 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
 
 <!--OPPORTUNITY-->
 
-<!-- ======================= ALL AREAS (search and filter) ======================= -->
+<!-- ======================= WHAT WE DO (the four programmes) ======================= -->
 <section class="view" data-view="explore" hidden>
   <div class="wrap">
     <div class="s-hero" style="padding-bottom:0">
-      <div class="crumb"><a href="#" data-route="home">Home</a><span class="sep">/</span><span>All areas</span></div>
-      <h1 class="x-title"><span class="word" style="--i:0">Every</span> <span class="word" style="--i:1">focus</span> <span class="word" style="--i:2">area</span></h1>
-      <div class="x-tools enter" style="--d:.4s">
-        <label class="x-search"><span hidden>Search focus areas</span>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
-          <input id="x-q" type="search" placeholder="Search by topic, e.g. mental health, law, AI" autocomplete="off" aria-label="Search focus areas">
-        </label>
-        <select id="x-who" aria-label="Filter by scholar"><option value="">Any scholar</option></select>
-      </div>
-      <div class="x-filters enter" style="--d:.5s" id="x-sectors">
-        <button type="button" data-x="" aria-pressed="true">All sectors</button>
-        <button type="button" data-x="health" data-sector="health" aria-pressed="false">Health</button>
-        <button type="button" data-x="knowledge" data-sector="knowledge" aria-pressed="false">Knowledge</button>
-        <button type="button" data-x="opportunity" data-sector="opportunity" aria-pressed="false">Opportunity</button>
-      </div>
-      <p class="x-count" id="x-count" aria-live="polite"></p>
+      <div class="crumb"><a href="#" data-route="home">Home</a><span class="sep">/</span><span>What we do</span></div>
+      <h1 class="x-title"><span class="word" style="--i:0">What</span> <span class="word" style="--i:1">we</span> <span class="word" style="--i:2">do</span></h1>
+      <p class="sub enter" style="--d:.4s">Four programmes carry the work. Each sits under one of the three foundations: Health, Knowledge or Opportunity.</p>
     </div>
-    <div class="x-list" id="x-list"></div>
+    <div class="progs" data-programmes="all" style="margin-bottom:96px"></div>
   </div>
 </section>
 
-<!-- ======================= FOCUS-AREA PAGE (filled in from the AREAS data at the bottom of this file) ======================= -->
+<!-- ======================= PROGRAMME PAGE (filled in from the AREAS data at the bottom of this file) ======================= -->
 <section class="view" data-view="area" hidden><div id="area-root"></div></section>
 
 </main>
@@ -750,7 +799,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
 <section class="scholars" id="scholars">
   <div class="wrap">
     <p class="eyebrow rv">The scholars</p>
-    <h2 class="h2 rv" style="--i:1;margin-top:14px">The thirteen scholars and their areas</h2>
+    <h2 class="h2 rv" style="--i:1;margin-top:14px">The scholars and what they work on</h2>
     <p class="sub rv" style="--i:2">Open a name to see what each scholar works on. Personal intros are still being written.</p>
     <div class="scholar-grid" id="scholar-grid"></div>
   </div>
@@ -773,14 +822,17 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
    name  : shown on the card
    bio   : leave '' until the intro is ready, then type it in
    photo : optional. Add  photo:'ney.jpg'  (a picture uploaded next to index.html) to show it in the profile boxes
-   focus : [sector, focus area] pairs. sector is 'health', 'knowledge' or 'opportunity'
+   focus : [foundation, the scholar's own interest, the programme page it belongs to]. foundation is 'health', 'knowledge' or 'opportunity'
    ============================================================ */
 /* ============================================================
-   EDIT FOCUS-AREA PAGES HERE
-   One entry per focus area, grouped by sector. Change any text between the quotes.
+   EDIT PROGRAMME PAGES HERE
+   One entry per programme, grouped by foundation. Change any text between the quotes.
    Add  "reviewed": true  to an entry to remove its "Draft page" tag once the lead has checked it.
    ============================================================ */
 var AREAS = /*AREAS*/;
+
+/* A picture for each programme (built from src/media/programmes/<slug>.jpg). */
+var PROG_ART = /*PROGART*/{};
 
 /* ============================================================
    SECTOR PICTURES (the large box in each home-page space)
@@ -811,20 +863,20 @@ var SECTOR_ART = {
 };
 
 var SCHOLARS = [
-  {name:'Ney', bio:'', focus:[['knowledge','Health and cancer literacy and education'],['knowledge','Scientific communication and accessible medical education'],['opportunity','Bridging communities with healthcare professionals and institutions']]},
-  {name:'Sophia', bio:'', focus:[['health','Youth mental health'],['knowledge','Mental health education'],['knowledge','AI literacy']]},
-  {name:'Simon', bio:'', focus:[['health','Food security and nutrition'],['health',"Men's mental health"],['knowledge','AI literacy'],['opportunity','Digital platform for accessing and creating opportunities']]},
-  {name:'Michalina', bio:'', focus:[['health','Invisible disabilities and healthcare accessibility']]},
-  {name:'Agastya', bio:'', focus:[['health',"Women's physical health and fitness technology"],['knowledge','Financial literacy']]},
-  {name:'Kole', bio:'', focus:[['health','Biomedical engineering and healthcare innovation'],['knowledge','Biomedical and scientific education']]},
-  {name:'Maven', bio:'', focus:[['health','Youth substance use prevention and addiction recovery'],['knowledge','Early drug prevention education and substance use awareness'],['opportunity','Early drug prevention education and substance use awareness']]},
-  {name:'Jerry', bio:'', focus:[['knowledge','AI literacy'],['opportunity','Digital platform for accessing and creating opportunities'],['opportunity','Mentorship and resources for aspiring young innovators']]},
-  {name:'Neer', bio:'', focus:[['knowledge','AI literacy'],['opportunity','Entrepreneurship and equal opportunity'],['opportunity','Digital platform for accessing and creating opportunities'],['opportunity','Mentorship and resources for aspiring young innovators']]},
-  {name:'Amaroo', bio:'', focus:[['health','Youth mental health'],['knowledge','Accessible legal information'],['opportunity','Legal accessibility and socioeconomic equity']]},
-  {name:'Nidhi', bio:'', focus:[['knowledge','Neurodivergence education, research and awareness'],['opportunity','Healthcare policy reform and advocacy for neurodivergent women']]},
-  {name:'Victoria', bio:'', focus:[['opportunity','Youth innovation and community development'],['opportunity','Mentorship and resources for aspiring young innovators']]},
-  {name:'Vidushi', bio:'', focus:[['opportunity',"Social entrepreneurship and turning grassroots skills into income-generating opportunities"],['opportunity',"Challenging gender-based stigma and barriers to women's financial independence"],['opportunity',"AI-driven entrepreneurship and equitable access to economic opportunities"]]},
-  {name:'Kimberly', bio:'', focus:[['health','Youth mental health']]}
+  {name:'Ney', bio:'', focus:[['health','Health in general','health/health-medical'],['health','Youth mental health','health/mental-health-wellbeing'],['knowledge','Health and cancer literacy and education','health/health-medical'],['knowledge','Scientific communication and accessible medical education','health/health-medical'],['opportunity','Bridging communities with healthcare professionals and institutions','health/health-medical']]},
+  {name:'Sophia', bio:'', focus:[['health','Youth mental health','health/mental-health-wellbeing'],['knowledge','Mental health education','health/mental-health-wellbeing'],['knowledge','AI literacy','knowledge/financial-digital-literacy']]},
+  {name:'Simon', bio:'', focus:[['health','Food security and nutrition','health/health-medical'],['health',"Men's mental health",'health/mental-health-wellbeing'],['knowledge','AI literacy','knowledge/financial-digital-literacy'],['opportunity','Digital platform for accessing and creating opportunities','opportunity/youth-innovation-entrepreneurship']]},
+  {name:'Michalina', bio:'', focus:[['health','Invisible disabilities and healthcare accessibility','health/health-medical']]},
+  {name:'Agastya', bio:'', focus:[['health',"Women's physical health and fitness technology",'health/health-medical'],['knowledge','Financial literacy','knowledge/financial-digital-literacy']]},
+  {name:'Kole', bio:'', focus:[['health','Biomedical engineering and healthcare innovation','health/health-medical'],['knowledge','Biomedical and scientific education','health/health-medical']]},
+  {name:'Maven', bio:'', focus:[['health','Youth substance use prevention and addiction recovery','health/mental-health-wellbeing'],['knowledge','Early drug prevention education and substance use awareness','health/mental-health-wellbeing'],['opportunity','Early drug prevention education and substance use awareness','health/mental-health-wellbeing']]},
+  {name:'Jerry', bio:'', focus:[['knowledge','AI literacy','knowledge/financial-digital-literacy'],['opportunity','Digital platform for accessing and creating opportunities','opportunity/youth-innovation-entrepreneurship'],['opportunity','Mentorship and resources for aspiring young innovators','opportunity/youth-innovation-entrepreneurship']]},
+  {name:'Neer', bio:'', focus:[['knowledge','AI literacy','knowledge/financial-digital-literacy'],['opportunity','Entrepreneurship and equal opportunity','opportunity/youth-innovation-entrepreneurship'],['opportunity','Digital platform for accessing and creating opportunities','opportunity/youth-innovation-entrepreneurship'],['opportunity','Mentorship and resources for aspiring young innovators','opportunity/youth-innovation-entrepreneurship']]},
+  {name:'Amaroo', bio:'', focus:[['health','Youth mental health in relation to family law cases','health/mental-health-wellbeing'],['knowledge','Accessible legal information','knowledge/financial-digital-literacy'],['opportunity','Legal accessibility and socioeconomic equity','knowledge/financial-digital-literacy']]},
+  {name:'Nidhi', bio:'', focus:[['knowledge','Neurodivergence education, research and awareness','health/mental-health-wellbeing'],['opportunity','Healthcare policy reform and advocacy for neurodivergent women','health/health-medical']]},
+  {name:'Victoria', bio:'', focus:[['opportunity','Youth innovation and community development','opportunity/youth-innovation-entrepreneurship'],['opportunity','Mentorship and resources for aspiring young innovators','opportunity/youth-innovation-entrepreneurship']]},
+  {name:'Vidushi', bio:'', focus:[['opportunity','Social entrepreneurship and turning grassroots skills into income-generating opportunities','opportunity/youth-innovation-entrepreneurship'],['opportunity',"Challenging gender-based stigma and barriers to women's financial independence",'knowledge/financial-digital-literacy'],['opportunity','AI-driven entrepreneurship and equitable access to economic opportunities','opportunity/youth-innovation-entrepreneurship']]},
+  {name:'Kimberly', bio:'', focus:[['health','Youth mental health','health/mental-health-wellbeing']]}
 ];
 
 (function(){
@@ -842,7 +894,10 @@ var SCHOLARS = [
   var ARROW = '<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg>';
   function find(k,slug){var l=AREAS[k]||[];for(var i=0;i<l.length;i++)if(l[i].slug===slug)return i;return -1}
   SECTORS.forEach(function(k){
-    AREAS[k].forEach(function(a){AREA[k+'|'+norm(a.title)] = k+'/'+a.slug});
+    AREAS[k].forEach(function(a){
+      AREA[k+'|'+norm(a.title)] = k+'/'+a.slug;
+      var r=k+'/'+a.slug; a.leads=SCHOLARS.filter(function(s){return s.focus.some(function(f){return f[2]===r})}).map(function(s){return s.name});
+    });
     document.querySelectorAll('.view[data-view="'+k+'"] .area').forEach(function(el,i){
       var a = AREAS[k][i]; if(!a)return;
       var r = k+'/'+a.slug, h = el.querySelector('h3');
@@ -870,8 +925,8 @@ var SCHOLARS = [
       '<span class="scholar-name"><b>'+esc(s.name)+'</b><small>'+mine.map(function(k){return LABEL[k]}).join(' · ')+'</small></span>'+
       '<span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l5 5 5-5"/></svg></span></summary>'+
       '<div class="scholar-body"><h4>What '+esc(s.name)+' stands for</h4><ul class="focus">'+
-      s.focus.map(function(f){var r=AREA[f[0]+'|'+norm(f[1])]||f[0];return '<li><a href="#'+r+'" data-route="'+r+'" data-sector="'+f[0]+'" title="Open this focus area">'+LABEL[f[0]]+'</a><span>'+esc(f[1])+'</span></li>'}).join('')+
-      '</ul><a class="see-all" href="#explore" data-route="explore" data-who="'+esc(s.name)+'">See '+esc(s.name)+'&rsquo;s areas in one list</a><p class="bio'+(s.bio?'':' empty')+'">'+(s.bio?esc(s.bio):'Intro not written yet.')+'</p></div></details>';
+      s.focus.map(function(f){var r=f[2]||AREA[f[0]+'|'+norm(f[1])]||f[0];return '<li><a href="#'+r+'" data-route="'+r+'" data-sector="'+f[0]+'" title="Open the programme this belongs to">'+LABEL[f[0]]+'</a><span>'+esc(f[1])+'</span></li>'}).join('')+
+      '</ul><p class="bio'+(s.bio?'':' empty')+'">'+(s.bio?esc(s.bio):'Intro not written yet.')+'</p></div></details>';
   }).join('');
 
   /* ---- router: #health, #knowledge, #opportunity, anything else is home ---- */
@@ -894,7 +949,7 @@ var SCHOLARS = [
     var qs=a.questions.map(function(q,n){return '<li class="rv" style="--i:'+n+'"><span>'+esc(q)+'</span></li>'}).join('');
     var rel=(a.related||[]).map(function(r,n){
       var p=r.split('/'), j=find(p[0],p[1]); if(j<0)return ''; var b=AREAS[p[0]][j];
-      return '<a class="area rv" style="--i:'+n+'" data-sector="'+p[0]+'" href="#'+r+'" data-route="'+r+'"><div class="eyebrow">'+LABEL[p[0]]+'</div><h3>'+esc(b.title)+'</h3><p>'+esc(b.promise)+'</p><div class="who"><span>Led by <b>'+esc(b.leads.join(', '))+'</b></span><span class="area-open">Open page'+ARROW+'</span></div></a>';
+      return '<a class="area rv" style="--i:'+n+'" data-sector="'+p[0]+'" href="#'+r+'" data-route="'+r+'"><div class="eyebrow">'+LABEL[p[0]]+'</div><h3>'+esc(b.title)+'</h3><p>'+esc(b.promise)+'</p><div class="who"><span><b>'+b.leads.length+'</b> scholars</span><span class="area-open">Open page'+ARROW+'</span></div></a>';
     }).join('');
     function pg(b,cls,label){
       var r=b?k+'/'+b.slug:k;
@@ -904,16 +959,17 @@ var SCHOLARS = [
     root.parentNode.setAttribute('data-sector',k);
     root.innerHTML=
       '<div class="wrap"><div class="s-hero">'+
-        '<div class="crumb"><a href="#" data-route="home">Home</a><span class="sep">/</span><a href="#'+k+'" data-route="'+k+'">'+LABEL[k]+'</a><span class="sep">/</span><span>'+two(i+1)+' of '+two(list.length)+'</span>'+(a.reviewed?'':'<span class="draft" title="Written from the area title. Waiting for the lead to revise.">Draft page</span>')+'<button type="button" class="copy" data-copy>Copy link</button></div>'+
+        '<div class="crumb"><a href="#" data-route="home">Home</a><span class="sep">/</span><a href="#'+k+'" data-route="'+k+'">'+LABEL[k]+'</a><span class="sep">/</span><span>'+two(i+1)+' of '+two(list.length)+'</span>'+(a.reviewed?'':'<span class="draft" title="A first draft. Waiting for the group to revise.">Draft page</span>')+'<button type="button" class="copy" data-copy>Copy link</button></div>'+
         '<h1 class="a-title">'+words+'</h1>'+
         '<p class="a-promise enter" style="--d:.5s">'+esc(a.promise)+'</p>'+
-        '<div class="a-leads enter" style="--d:.7s"><span>Led by</span>'+leads+'</div>'+
+        '<div class="a-leads enter" style="--d:.7s"><span>Scholars</span>'+leads+'</div>'+
       '</div></div>'+
       '<div class="block tint"><div class="wrap"><div class="trio">'+trio+'</div></div></div>'+
+      (a.covers?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">What it takes in</p><h2 class="h2" style="margin-top:14px">The scholars&rsquo; interests behind this programme</h2><ul class="covers">'+a.covers.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></div></div>':'')+
       '<div class="block"><div class="wrap"><p class="eyebrow rv">First things to make</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Three starting points</h2><div class="steps">'+first+'</div></div></div>'+
-      '<div class="band"><div class="wrap"><p class="eyebrow rv">Open questions</p><h2 class="rv" style="--i:1;margin-top:14px">What the lead is working out <span class="sweep">before anything is published.</span></h2><ol class="qs">'+qs+'</ol></div></div>'+
-      (rel?'<div class="block"><div class="wrap"><p class="eyebrow rv">Connected areas</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Areas that share this work</h2><div class="areas">'+rel+'</div></div></div>':'')+
-      '<nav class="a-pager" aria-label="More focus areas">'+pg(prev,'prev','Previous area')+pg(next,'next','Next area')+'</nav>';
+      '<div class="band"><div class="wrap"><p class="eyebrow rv">Open questions</p><h2 class="rv" style="--i:1;margin-top:14px">What the group is working out <span class="sweep">before anything is published.</span></h2><ol class="qs">'+qs+'</ol></div></div>'+
+      (rel?'<div class="block"><div class="wrap"><p class="eyebrow rv">The other programmes</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Programmes that share this work</h2><div class="areas">'+rel+'</div></div></div>':'')+
+      '<nav class="a-pager" aria-label="More programmes">'+pg(prev,'prev','Previous programme')+pg(next,'next','Next programme')+'</nav>';
     return a;
   }
   function paint(route){
@@ -926,7 +982,7 @@ var SCHOLARS = [
     if(view==='home'){var cl=document.getElementById('climb');if(cl&&cl._redraw)requestAnimationFrame(cl._redraw)}
     var plain = route==='home'||route==='explore';
     if(plain)document.body.removeAttribute('data-sector');else document.body.setAttribute('data-sector',k);
-    document.title = (route==='home'?'Project Altiora':route==='explore'?'All focus areas · Project Altiora':(a?a.title+' · ':'')+LABEL[k]+' · Project Altiora') + ' — Ad Altiora';
+    document.title = (route==='home'?'Project Altiora':route==='explore'?'What we do · Project Altiora':(a?a.title+' · ':'')+LABEL[k]+' · Project Altiora') + ' — Ad Altiora';
     watch();
   }
   function show(route, instant, target){
@@ -954,7 +1010,6 @@ var SCHOLARS = [
     var a = e.target.closest('[data-route],[data-scroll],[data-scholar]');
     if(!a)return;
     e.preventDefault();
-    if(a.dataset.who!==undefined&&a.dataset.route==='explore')setExplore('', '', a.dataset.who);
     if(a.dataset.scholar){
       var d = document.getElementById('scholar-'+a.dataset.scholar.toLowerCase());
       if(d){d.open=true;d.scrollIntoView({behavior:smooth,block:'center'});flash(d)}
@@ -995,8 +1050,8 @@ var SCHOLARS = [
       portrait.innerHTML=s.photo?'<img src="'+esc(s.photo)+'" alt="">':'<span>'+esc(s.name.charAt(0))+'</span>';
       var here=s.focus.filter(function(f){return f[0]===k});
       text.innerHTML='<button type="button" class="who-back" data-back>&larr; Back to '+LABEL[k]+'</button>'+
-        '<h3>'+esc(s.name)+'</h3><p class="role">'+(here.length>1?here.length+' focus areas':'1 focus area')+' in '+LABEL[k]+'</p>'+
-        '<ul class="who-list">'+here.map(function(f){var r=AREA[k+'|'+norm(f[1])]||k;return '<li><a href="#'+r+'" data-route="'+r+'"><span>'+esc(f[1])+'</span>'+ARROW+'</a></li>'}).join('')+'</ul>'+
+        '<h3>'+esc(s.name)+'</h3><p class="role">'+(here.length>1?here.length+' interests':'1 interest')+' in '+LABEL[k]+'</p>'+
+        '<ul class="who-list">'+here.map(function(f){var r=f[2]||AREA[k+'|'+norm(f[1])]||k;return '<li><a href="#'+r+'" data-route="'+r+'"><span>'+esc(f[1])+'</span>'+ARROW+'</a></li>'}).join('')+'</ul>'+
         '<p class="bio'+(s.bio?'':' empty')+'">'+(s.bio?esc(s.bio):'Intro not written yet.')+'</p>';
     }
     picker.addEventListener('click',function(e){var b=e.target.closest('.pick');if(b)pick(b.dataset.pick===current?null:b.dataset.pick)});
@@ -1234,29 +1289,47 @@ var SCHOLARS = [
     size(); ask();
   })();
 
-  /* ---- all areas: search and filter ---- */
-  var xq=document.getElementById('x-q'), xwho=document.getElementById('x-who'), xlist=document.getElementById('x-list'), xcount=document.getElementById('x-count'), xsec='';
-  var ALL=[]; SECTORS.forEach(function(k){AREAS[k].forEach(function(a,i){ALL.push({k:k,n:i+1,a:a,text:norm([a.title,a.promise,a.who,a.gap,a.aim,a.leads.join(' '),LABEL[k]].join(' '))})})});
-  xwho.insertAdjacentHTML('beforeend',SCHOLARS.map(function(s){return '<option>'+esc(s.name)+'</option>'}).join(''));
-  function drawExplore(){
-    var terms=xq.value.toLowerCase().split(/\s+/).map(norm).filter(Boolean), who=xwho.value;
-    var hits=ALL.filter(function(x){
-      return (!xsec||x.k===xsec)&&(!who||x.a.leads.indexOf(who)>-1)&&terms.every(function(t){return x.text.indexOf(t)>-1});
-    });
-    xcount.textContent='Showing '+hits.length+' of '+ALL.length+' focus areas';
-    xlist.innerHTML=hits.length?hits.map(function(x){
-      var r=x.k+'/'+x.a.slug;
-      return '<a class="x-row" data-sector="'+x.k+'" href="#'+r+'" data-route="'+r+'"><i>'+two(x.n)+'</i><h3>'+esc(x.a.title)+'</h3><span class="x-who">'+esc(x.a.leads.join(', '))+'</span><span class="chip">'+LABEL[x.k]+'</span><p>'+esc(x.a.promise)+'</p></a>';
-    }).join(''):'<p class="x-empty">Nothing matches yet. Try a shorter word, or clear the filters.</p>';
+  /* ---- the four programmes: cards wherever a page asks for them ---- */
+  function progCard(k,a){
+    var r=k+'/'+a.slug, art=PROG_ART[a.slug];
+    return '<a class="prog" data-sector="'+k+'" href="#'+r+'" data-route="'+r+'">'+
+      '<span class="prog-art">'+(art?'<img src="'+art+'" alt="" loading="lazy">':'')+'</span>'+
+      '<span class="prog-body"><span class="eyebrow">'+LABEL[k]+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.promise)+'</p>'+
+      '<span class="prog-foot"><span><b>'+a.leads.length+'</b> scholars</span><span class="area-open">Open the programme'+ARROW+'</span></span></span></a>';
   }
-  function setExplore(q,sec,who){
-    xq.value=q;xwho.value=who;xsec=sec;
-    document.querySelectorAll('#x-sectors button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.x===sec?'true':'false')});
-    drawExplore();
-  }
-  xq.addEventListener('input',drawExplore); xwho.addEventListener('change',drawExplore);
-  document.getElementById('x-sectors').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setExplore(xq.value,b.dataset.x,xwho.value)});
-  drawExplore();
+  document.querySelectorAll('[data-programmes]').forEach(function(box){
+    var want=box.getAttribute('data-programmes');
+    box.innerHTML=SECTORS.filter(function(k){return want==='all'||want===k}).map(function(k){return AREAS[k].map(function(a){return progCard(k,a)}).join('')}).join('');
+  });
+
+  /* ---- the diagram on the home page: scrolling builds it level by level ----
+     Every piece has data-at, the point (0 to 1) of the scroll where it starts to appear. */
+  (function(){
+    var sec=document.getElementById('home-about'), four=document.getElementById('b-four'); if(!sec||!four)return;
+    var n=0;
+    four.innerHTML=SECTORS.map(function(k){return AREAS[k].map(function(a){
+      var r=k+'/'+a.slug, art=PROG_ART[a.slug], at=(.54+.06*n++).toFixed(2);
+      return '<a class="b-card" data-at="'+at+'" data-sector="'+k+'" href="#'+r+'" data-route="'+r+'"><span class="b-art">'+(art?'<img src="'+art+'" alt="">':'')+'</span><span class="b-name">'+esc(a.title)+'</span></a>';
+    }).join('')}).join('');
+    if(reduce)return;                                   /* without motion the whole diagram simply shows */
+    var parts=[].slice.call(sec.querySelectorAll('[data-at]')).map(function(el){return {el:el,at:+el.getAttribute('data-at')}});
+    sec.classList.add('live');
+    var cur=-1, raf=0, last=0;
+    function target(){var r=sec.getBoundingClientRect(), sp=r.height-window.innerHeight; return sp>0?Math.min(1,Math.max(0,-r.top/sp)):1}
+    function draw(){
+      raf=0; var t=target(), now=performance.now(), dt=Math.min(100,now-(last||now)); last=now;
+      if(cur<0||Math.abs(t-cur)<.0005)cur=t; else cur+=(t-cur)*(1-Math.exp(-Math.max(dt,8)/110));
+      parts.forEach(function(p){
+        var v=p.at<0?1:Math.min(1,Math.max(0,(cur-p.at)/.12)), e=v*v*(3-2*v);
+        p.el.style.opacity=e; p.el.style.transform=e<1?'translateY('+((1-e)*26).toFixed(1)+'px) scale('+(.96+.04*e).toFixed(3)+')':'';
+        p.el.style.pointerEvents=e>.6?'':'none';
+      });
+      if(cur!==t)ask(); else last=0;
+    }
+    function ask(){if(!raf)raf=requestAnimationFrame(draw)}
+    window.addEventListener('scroll',ask,{passive:true}); window.addEventListener('resize',ask);
+    ask();
+  })();
 
   /* ---- reading progress bar ---- */
   var bar = document.getElementById('progress'), ticking = false;

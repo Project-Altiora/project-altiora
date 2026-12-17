@@ -1,142 +1,82 @@
 [
-  {
-    "slug": "food-security",
-    "title": "Food security and nutrition",
-    "leads": ["Simon"],
-    "promise": "Everyone should be able to understand good nutrition and find food support without shame or confusion.",
-    "who": "Families and young people who struggle to get enough good food, and anyone trying to eat well on a tight budget.",
-    "gap": "Food support can be hard to find, and nutrition advice is often written in confusing terms. People who are short of food may also feel embarrassed to ask for help.",
-    "aim": "Simon wants nutrition explained in plain language and food support made easier to reach, written so that no reader feels judged for asking.",
-    "first": [
-      {"t": "Plain nutrition basics guide", "d": "A short guide that explains the basics of a balanced diet in everyday words."},
-      {"t": "Food support directory template", "d": "A simple template that local groups could fill in to list free and low-cost food support near them."},
-      {"t": "Budget meal explainer posts", "d": "A set of shareable posts with general ideas for filling, balanced meals on a small budget."}
-    ],
-    "questions": [
-      "Which young people and families should the first resources be written for?",
-      "How can food support information stay accurate when it differs so much from place to place?",
-      "How should the resources talk about money and food without making readers feel judged?"
-    ],
-    "related": ["health/youth-mental-health", "opportunity/youth-innovation", "knowledge/financial-literacy"]
-  },
-  {
-    "slug": "youth-mental-health",
-    "title": "Youth mental health",
-    "leads": ["Sophia", "Kimberly", "Amaroo"],
-    "promise": "Young people should be able to understand mental health in their own words and know where to turn.",
-    "who": "Young people who want to learn about mental health in words that feel like their own, plus the friends, families and teachers who support them.",
-    "gap": "Much mental health information is written for adults or in clinical language. Young people can struggle to see themselves in it or to know where to start.",
-    "aim": "Clear, research-based education shaped by young people's own views. The first step is a quick shareable guide or small social campaign made with the men's mental health strand, so the two never contradict each other; a collaborative course is planned after that. Amaroo is looking at youth mental health in relation to family law cases.",
-    "first": [
-      {"t": "Shared mental health starter guide", "d": "A quick, shareable guide made with the men's mental health strand, covering the basics and pointing readers towards trusted adults and professionals."},
-      {"t": "Youth perspectives peer survey", "d": "A short, anonymous survey asking young people what they want to learn about mental health and how they prefer to learn it."},
-      {"t": "Plain-language mental health glossary", "d": "A glossary that explains common mental health terms in simple, non-stigmatising words."}
-    ],
-    "questions": [
-      "What age range should the first guide be written for, and how should the tone change across it?",
-      "How can the resource point young people towards help safely without giving anything that looks like diagnosis?",
-      "How can the guide stay relatable to young people from very different cultures and languages?"
-    ],
-    "related": ["health/mens-mental-health", "knowledge/mental-health-education", "health/substance-use-recovery"]
-  },
-  {
-    "slug": "mens-mental-health",
-    "title": "Men's mental health",
-    "leads": ["Simon"],
-    "promise": "Men and boys should feel able to talk about mental health and ask for help without stigma.",
-    "who": "Men and boys who are rarely included in mental health conversations, with a focus on those who may need support most.",
-    "gap": "Stigma and expectations about strength can stop men and boys from talking about how they feel. Many mental health messages also fail to reach them at all.",
-    "aim": "Simon aims to reduce stigma with clear, respectful messaging that reaches men where they already are. The plan begins with the guide or campaign shared with the youth strand, then a collaborative course, building towards an accessible, inclusive programme for global use.",
-    "first": [
-      {"t": "Stigma-reduction social campaign", "d": "A small set of social posts, made with the youth mental health strand, that challenge common myths and invite men to talk."},
-      {"t": "Conversation starter guide", "d": "A short guide with general tips on how to open a conversation about mental health with a friend, brother or father."},
-      {"t": "Course outline draft", "d": "An outline for the collaborative course, setting out topics both strands agree on before any lessons are written."}
-    ],
-    "questions": [
-      "Where do the men and boys this area wants to reach already spend their time, online and offline?",
-      "What wording reduces stigma without sounding preachy or pushing people away?",
-      "How should the campaign point people towards trusted professionals in a way that works across many places?"
-    ],
-    "related": ["health/youth-mental-health", "knowledge/mental-health-education", "health/substance-use-recovery"]
-  },
-  {
-    "slug": "invisible-disabilities",
-    "title": "Invisible disabilities and healthcare accessibility",
-    "leads": ["Michalina"],
-    "promise": "People with invisible disabilities should be believed, understood and able to access healthcare with ease.",
-    "who": "People whose disabilities or long-term conditions are not visible to others, and the friends, classmates and services around them.",
-    "gap": "People with invisible disabilities are often overlooked, doubted or told they look fine. Healthcare systems can also be hard to navigate when needs are not obvious.",
-    "aim": "Disabled people's own voices come first. From there, Michalina aims to build understanding of invisible disabilities and share general information that makes healthcare easier to approach, in respectful, identity-affirming language.",
-    "first": [
-      {"t": "Invisible disabilities explainer series", "d": "A set of explainer posts describing what invisible disabilities are and how to be a better ally."},
-      {"t": "Healthcare visit preparation checklist", "d": "A general checklist to help people prepare questions and notes before a healthcare appointment."},
-      {"t": "Lived experience peer survey", "d": "A survey asking people with invisible disabilities what barriers they face and what information would help."}
-    ],
-    "questions": [
-      "How can people with invisible disabilities shape the resources from the start rather than only reviewing them?",
-      "Which language do different communities prefer, and how should the resources handle those differences?",
-      "How can the resources be made accessible themselves, for screen readers, low energy and different reading needs?"
-    ],
-    "related": ["knowledge/neurodivergence", "opportunity/healthcare-bridges", "opportunity/neurodivergent-women-policy"]
-  },
-  {
-    "slug": "womens-health-fitness-tech",
-    "title": "Women's physical health and fitness technology",
-    "leads": ["Agastya"],
-    "promise": "Fitness tools and health information should be designed around women's and girls' bodies from the start.",
-    "who": "Women and girls who want fitness tools and health information that reflect their bodies, and young designers who want to build those tools well.",
-    "gap": "Women's bodies are often an afterthought in fitness technology and health research. As a result, tools and advice may not fit their needs or experiences.",
-    "aim": "Agastya plans to explore how fitness technology could be designed around women's health from the beginning, and to share general education and early design ideas, never medical advice.",
-    "first": [
-      {"t": "Fitness app review guide", "d": "A guide to questions women and girls can ask when choosing a fitness or health app."},
-      {"t": "Design principles prototype page", "d": "A prototype web page showing early design principles for women-centred fitness technology."},
-      {"t": "Peer needs survey", "d": "A survey asking young women and girls what they want from fitness tools and what puts them off."}
-    ],
-    "questions": [
-      "Which ages and activity levels should the first ideas focus on?",
-      "How can the area discuss physical health clearly while staying firmly on the side of education, not advice?",
-      "How should any prototype handle personal health data safely and respectfully?"
-    ],
-    "related": ["health/biomedical-innovation", "opportunity/youth-innovation", "opportunity/neurodivergent-women-policy"]
-  },
-  {
-    "slug": "biomedical-innovation",
-    "title": "Biomedical engineering and healthcare innovation",
-    "leads": ["Kole"],
-    "promise": "Useful medical tools should be simpler, more affordable and within reach of more communities.",
-    "who": "Communities where medical tools are too costly or hard to come by, and young people curious about how engineering can improve care.",
-    "gap": "Many medical tools are expensive, complex or designed for well-resourced settings. Communities with fewer resources can miss out on care that others take for granted.",
-    "aim": "Kole plans to explore engineering ideas that could make care simpler and cheaper, shared as education and early concepts, not as finished or tested devices.",
-    "first": [
-      {"t": "Affordable design ideas explainer", "d": "A set of explainer posts introducing how engineers think about cost, simplicity and access in healthcare design."},
-      {"t": "Biomedical engineering glossary", "d": "A plain-language glossary of key biomedical engineering terms for curious students."},
-      {"t": "Concept sketch workshop outline", "d": "An outline for a student workshop on sketching low-cost healthcare ideas responsibly."}
-    ],
-    "questions": [
-      "How can student concepts be shared openly without implying they are safe or ready for use?",
-      "Which community needs should guide the first ideas, and how will the area learn about them?",
-      "How can the material stay accessible to students without an engineering background?"
-    ],
-    "related": ["knowledge/biomedical-education", "health/womens-health-fitness-tech", "opportunity/mentorship"]
-  },
-  {
-    "slug": "substance-use-recovery",
-    "title": "Youth substance use prevention and addiction recovery",
-    "leads": ["Maven"],
-    "promise": "Young people should get factual, non-judgemental information about substances and know where to find support.",
-    "who": "Young people facing pressure around substances, people in recovery, and the friends and families who support them.",
-    "gap": "Information about substances is often either scary and preachy or hard to trust. Young people in recovery can also face stigma that makes it harder to reach out.",
-    "aim": "Maven aims to share factual, non-judgemental information in respectful, person-first language, and to steer readers towards trusted adults and professionals.",
-    "first": [
-      {"t": "Handling peer pressure guide", "d": "A short guide with general ideas for saying no and looking after friends in difficult moments."},
-      {"t": "Person-first language glossary", "d": "A glossary explaining respectful, non-stigmatising ways to talk about substance use and recovery."},
-      {"t": "Finding support directory template", "d": "A template for listing general places young people can turn to for confidential help."}
-    ],
-    "questions": [
-      "How can the resources tell the truth about substances without giving details that could cause harm?",
-      "How should the area speak to young people in recovery as well as those trying to avoid substances?",
-      "How can support information stay accurate across many different places and services?"
-    ],
-    "related": ["knowledge/drug-prevention-education", "opportunity/drug-prevention-awareness", "health/youth-mental-health"]
-  }
+ {
+  "slug": "health-medical",
+  "title": "Health & Medical",
+  "leads": [],
+  "promise": "Health information and routes to care that anyone can follow, whatever their background.",
+  "who": "Young people, families and communities who find health information hard to reach or hard to read.",
+  "gap": "Reliable health information is often written for specialists, and the route to care is unclear for many people.",
+  "aim": "Plain-language health resources and clearer routes to care, written by young people and checked against trusted sources.",
+  "covers": [
+   "Food security and nutrition",
+   "Invisible disabilities and access to healthcare",
+   "Women's physical health and fitness",
+   "Health, cancer and science literacy",
+   "Biomedical education and innovation",
+   "Links between communities and healthcare professionals",
+   "Healthcare policy and advocacy"
+  ],
+  "first": [
+   {
+    "t": "Plain-language health guides",
+    "d": "Short guides on a few everyday health topics, each checked against trusted sources."
+   },
+   {
+    "t": "A map of routes to care",
+    "d": "A simple page showing where a young person can turn for different health needs."
+   },
+   {
+    "t": "Conversations with health professionals",
+    "d": "Short question-and-answer pieces with people who work in healthcare."
+   }
+  ],
+  "questions": [
+   "Which topics should come first, given what the group can research well?",
+   "How will each resource be checked before it is shared?",
+   "How can the resources stay useful across different countries and health systems?"
+  ],
+  "related": [
+   "health/mental-health-wellbeing",
+   "knowledge/financial-digital-literacy"
+  ]
+ },
+ {
+  "slug": "mental-health-wellbeing",
+  "title": "Mental Health & Psychological Wellbeing",
+  "leads": [],
+  "promise": "Mental health explained in young people's own words, with a clear way to find support.",
+  "who": "Young people, men who are rarely included in mental health conversations, and the friends, families and teachers around them.",
+  "gap": "Much mental health information is clinical or aimed at adults, and stigma keeps many people from asking for help.",
+  "aim": "Clear, research-based education that reduces stigma and points people towards trusted adults and professionals. It never offers diagnosis.",
+  "covers": [
+   "Youth mental health and mental health education",
+   "Men's mental health and stigma",
+   "Substance use prevention and recovery",
+   "Neurodivergence education and awareness",
+   "Youth mental health in relation to family law cases"
+  ],
+  "first": [
+   {
+    "t": "Shared mental health starter guide",
+    "d": "A quick, shareable guide covering the basics and pointing readers towards trusted adults and professionals."
+   },
+   {
+    "t": "Youth perspectives survey",
+    "d": "A short, anonymous survey asking young people what they want to learn about mental health and how they prefer to learn it."
+   },
+   {
+    "t": "Plain-language glossary",
+    "d": "Common mental health terms explained in simple, non-stigmatising words."
+   }
+  ],
+  "questions": [
+   "What age range should the first guide be written for, and how should the tone change across it?",
+   "How can the resources point people towards help safely without giving anything that looks like diagnosis?",
+   "How can the guide stay relatable to young people from very different cultures and languages?"
+  ],
+  "related": [
+   "health/health-medical",
+   "knowledge/financial-digital-literacy"
+  ]
+ }
 ]
