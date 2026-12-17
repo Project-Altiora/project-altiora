@@ -1,8 +1,8 @@
 """The same store as store.py, kept in PostgreSQL instead of a folder.
 
-Used when the server is given a database address (DATABASE_URL), as on Railway. Private links,
+Used when the server is given a database address (DATABASE_URL), as on Railway. Form links,
 answers waiting for review, review decisions, approved profiles and their pictures all live in the
-database, so a redeploy or a new server loses nothing. Private links are never stored: only a
+database, so a redeploy or a new server loses nothing. Links are never stored: only a
 SHA-256 fingerprint of each one.
 
 Every table name starts with altiora_, so the database can be shared with other things.
@@ -119,7 +119,7 @@ class PgStore:
             return [dict(d, at=_t(at), event=e) for at, e, d in
                     c.execute('select at, event, detail from altiora_events order by id').fetchall()]
 
-    # -------------------------------------------------------------- private links
+    # -------------------------------------------------------------- links
     @staticmethod
     def _invite(row):
         d = dict(zip([x.strip() for x in INVITE_COLS.split(',')], row))
@@ -173,8 +173,10 @@ class PgStore:
         return out
 
     def revoke(self, ref=None, member_id=None, form_id=None):
-        """Revoke by reference (the first characters of the fingerprint), or every link of one member."""
-        if not (ref and len(ref) >= 6) and not member_id:
+        """Revoke by reference (the first characters of the fingerprint), every link of one member, or with
+        only form_id, every link of one form."""
+        whole_form = form_id and not member_id and not ref
+        if not (ref and len(ref) >= 6) and not member_id and not whole_form:
             return 0
         where, args = [], []
         if ref and len(ref) >= 6:
@@ -183,11 +185,14 @@ class PgStore:
         if member_id:
             where.append('(member_id = %s and (%s::text is null or form = %s))')
             args += [member_id, form_id, form_id]
+        if whole_form:
+            where.append('form = %s')
+            args.append(form_id)
         with self._conn() as c:
             n = c.execute('update altiora_invites set revoked = true, revoked_on = now() where not revoked and (%s)'
                           % ' or '.join(where), args).rowcount
         if n:
-            self.log('invite-revoked', ref=ref, member=member_id, count=n)
+            self.log('invite-revoked', ref=ref, member=member_id, form=form_id, count=n)
         return n
 
     # -------------------------------------------------------------- answers
@@ -240,14 +245,15 @@ class PgStore:
             raise KeyError(name)
         return row[0], bytes(row[1])
 
-    def set_status(self, sid, status, by=''):
+    def set_status(self, sid, status, by='', member_id=None):
         with self._conn() as c:
-            n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s where id = %s',
-                          (status, by, sid)).rowcount
+            n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '
+                          'member_id = coalesce(%s, member_id) where id = %s', (status, by, member_id, sid)).rowcount
         if not n:
             raise KeyError(sid)
-        self.log('decided', id=sid, status=status, by=by)
-        return self.get(sid)
+        rec = self.get(sid)
+        self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
+        return rec
 
     def submissions(self, form_id=None, status=None):
         with self._conn() as c:
@@ -345,7 +351,7 @@ class PgStore:
         return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)
 
     def dump_for_tests(self):
-        """Every text value in the link and event tables, to prove no private link is stored."""
+        """Every text value in the link and event tables, to prove no link is stored."""
         with self._conn() as c:
             rows = c.execute('select row_to_json(t)::text from altiora_invites t').fetchall()
             rows += c.execute('select row_to_json(t)::text from altiora_events t').fetchall()

@@ -34,6 +34,23 @@ class Config(unittest.TestCase):
         f.pop('consent', None)
         self.assertTrue(F.validate_config(f))
 
+    def test_the_profile_form_is_open_with_one_shared_link_and_asks_what_it_asked_before(self):
+        f = form('member-profile')
+        self.assertEqual((f['mode'], f['status'], f['enabled'], f['review_before_publish']), ('link', 'published', True, True))
+        self.assertEqual([(x['name'], x['type'], x.get('required'), x.get('min'), x.get('max')) for x in f['fields']],
+                         [('name', 'text', True, None, 60), ('statement', 'textarea', True, 20, 280),
+                          ('bio', 'textarea', False, None, 600), ('photo', 'image', False, None, None)])
+        self.assertEqual(f['limits'], {'per_hour': 20, 'min_seconds': 3})
+        self.assertEqual(F.limits(f), {'per_hour': 20, 'min_seconds': 3, 'link_per_hour': 200})
+        for text in (f['_about'], f['success_message']):
+            self.assertIn('shared link', text)
+            self.assertNotIn('private', text)
+
+    def test_a_shared_profile_link_cannot_skip_review(self):
+        f = form('member-profile')
+        f['review_before_publish'] = False
+        self.assertTrue([p for p in F.validate_config(f) if 'review_before_publish' in p])
+
     def test_public_forms_take_no_pictures_and_keep_answers_for_a_limited_time(self):
         f = form('suggest-listing')
         g = copy.deepcopy(f)

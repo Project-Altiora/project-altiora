@@ -13,7 +13,7 @@ The website for Project Altiora, a global youth-led organisation uniting young p
 | `content/` | Everything editors change: listings, local help, modules, forms, organisation details. |
 | `altiora/` | The page generator and the optional forms server. |
 | `static/` | Scripts and styles for the inner pages. |
-| `tools/` | Editor tools: `approve.py` (publish checked listings), `check.py` (weekly check), `forms.py` (private links). |
+| `tools/` | Editor tools: `approve.py` (publish checked listings), `check.py` (weekly check), `forms.py` (form links). |
 | `tests/` | Automated tests. |
 | `EDITING.md` | **The editor guide.** Start here to change anything. |
 
@@ -46,8 +46,8 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
   published yet.
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
 - The four programme pages are first drafts and carry a "Draft page" tag until the group has reviewed them.
-- Scholar statements and pictures come in through the onboarding link once Railway has its database
-  and the profile form is opened.
+- Scholar statements and pictures come in through the shared onboarding link once Railway has its
+  database and the link is posted in the group chat. The profile form is open in the code.
 
 ## Credits
 

@@ -1,11 +1,11 @@
 {
- "_about": "The member onboarding form. Each scholar gets a private link (python3 tools/forms.py invite --member <id>). What they send waits for a team member to approve it at /admin/ unless review_before_publish is false. Only name, statement, bio and photo can ever reach the team page; contact details are refused by the form engine.",
+ "_about": "The member onboarding form. Every member fills in the same form, opened from one shared link that the team posts in its group chat. Make the shared link at /admin/ (Links) or with python3 tools/forms.py invite; it works until it expires or is switched off, and making a new one switches off the old one. Each answer waits at /admin/: it shows the name the sender gave, and a team member chooses which scholar card it updates, or adds a new member, before approving it. review_before_publish must stay true. Only name, statement, bio and photo can ever reach the team page; contact details are refused by the form engine.",
  "id": "member-profile",
  "title": "Your Altiora profile",
  "intro": "This is what visitors will see about you on the team page. Write it in your own words. Nothing else about you is collected, and nothing is published until a team member has checked it.",
- "mode": "invite",
+ "mode": "link",
  "target": "member",
- "status": "review",
+ "status": "published",
  "enabled": true,
  "review_before_publish": true,
  "fields": [
@@ -15,7 +15,7 @@
   {"name": "photo", "type": "image", "label": "Profile picture", "help": "A clear picture of you, or anything that represents you. You can move and zoom it before you send it. Location and camera details are removed.", "required": false}
  ],
  "consent": {"text": "I agree that my name, statement, introduction and picture can appear on the Project Altiora website. If I am under 18, a parent or guardian agrees too.", "required": true},
- "success_message": "Thank you. A team member will check your profile, and it will appear on the team page once it is approved. You can open your link again to change anything.",
+ "success_message": "Thank you. A team member will check your profile, and it will appear on the team page once it is approved. To change anything later, open the shared link again and fill in the form once more.",
  "limits": {"per_hour": 20, "min_seconds": 3},
  "retention_days": 180,
  "owner": "web team"

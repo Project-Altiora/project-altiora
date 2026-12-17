@@ -109,22 +109,30 @@ class FormsTool(unittest.TestCase):
     def forms(self, *args):
         return run('forms.py', '--data', self.data, '--content', self.tc.content, *args)
 
-    def test_invite_list_and_revoke(self):
-        p = self.forms('invite', '--member', 'ney', '--base', 'https://example.org/')
+    def states(self):
+        return [line.split()[-1] for line in self.forms('list').stdout.splitlines() if line.strip()]
+
+    def test_one_shared_link_list_and_switch_off(self):
+        p = self.forms('invite', '--base', 'https://example.org/')
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn('https://example.org/forms/member-profile/#t=', p.stdout)
+        self.assertIn('group chat', p.stdout)
         token = p.stdout.split('#t=')[1].split()[0]
         lst = self.forms('list').stdout
         self.assertNotIn(token, lst)
-        self.assertIn('on', lst)
-        self.forms('invite', '--member', 'ney', '--base', 'https://example.org/')
-        self.assertEqual(self.forms('list').stdout.count(' off'), 1, 'a new link switches off the old one')
-        self.forms('revoke', '--member', 'ney')
-        self.assertNotIn(' on ', self.forms('list').stdout)
+        self.assertEqual(self.states(), ['on'])
+        self.forms('invite', '--base', 'https://example.org/')
+        self.assertEqual(sorted(self.states()), ['off', 'on'], 'a new link switches off the old one')
+        ref = [line.split()[0] for line in self.forms('list').stdout.splitlines() if line.split()[-1] == 'on'][0]
+        self.assertEqual(self.forms('revoke', ref).returncode, 0)
+        self.assertEqual(self.states(), ['off', 'off'])
 
-    def test_unknown_member_and_long_links_are_refused(self):
-        self.assertNotEqual(self.forms('invite', '--member', 'nobody').returncode, 0)
-        self.assertNotEqual(self.forms('invite', '--member', 'ney', '--days', '365').returncode, 0)
+    def test_links_for_one_member_and_long_links_are_refused(self):
+        p = self.forms('invite', '--member', 'ney')
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('shared link', p.stderr)
+        self.assertNotEqual(self.forms('invite', '--days', '365').returncode, 0)
+        self.assertEqual(self.states(), [])
 
     def test_withdraw_removes_the_profile_and_pictures(self):
         media = self.tc.path('members', 'media')

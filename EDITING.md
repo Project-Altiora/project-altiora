@@ -108,23 +108,42 @@ Never fill a slot with a guess, a placeholder address or an account you have not
 
 ## Member profiles and the onboarding link
 
-Each scholar can fill in their own name, statement, short bio and picture through a private link. The
-picture editor lets them crop, zoom and move the picture and shows the round result. Pictures are
-resized in their browser, then checked again on the server and stripped of camera data (location,
-device) before anything is saved.
+Every scholar fills in the same form, opened from one shared link that you post in the group chat. They
+give the name to show, a statement, a short bio and a picture. The picture editor lets them crop, zoom
+and move the picture and shows the round result. Pictures are resized in their browser, then checked
+again on the server and stripped of camera data (location, device) before anything is saved.
 
 This needs the forms server (below). On Railway, everything the onboarding keeps (links, answers
 waiting for review, decisions, approved profiles and their pictures) is in the Railway PostgreSQL
-database, so a redeploy or a restart loses nothing.
+database, so a redeploy or a restart loses nothing. The form is already open in
+`content/forms/member-profile.json` (`"status": "published"`, `"enabled": true`, `"mode": "link"`), so
+there is nothing to edit there.
 
-1. Make a private link for a scholar: on the review page (`/admin/`, section Links), or with
-   `python3 tools/forms.py invite --member <id>` (the id is in `src/data/scholars.json`). The link works
-   for 14 days, for that one person, and a new link switches off the old one. It is shown once and
-   never stored; only a fingerprint of it is kept.
-2. Send the link privately. Never post it in a group.
-3. When they send the form, it waits on the review page. Look at the picture and the text, then press
-   Approve and publish. The site is rebuilt at once with the new profile; there is nothing to commit.
-   If they send again before you review, the newer answers replace the waiting ones.
+1. Make the shared link: on the review page (`/admin/`, section Links, form "Your Altiora profile"), or
+   with `python3 tools/forms.py invite`. It works for 14 days (choose 1 to 60), for anyone who has it,
+   until it expires or you switch it off. Making a new link switches off the old one, so post the new
+   one in its place. The link is shown once and never stored; only a fingerprint of it is kept.
+2. Post the link in the group chat. Anyone who has it can open the form, so post it only where the group
+   can see it. If it reaches anyone else, switch it off on the review page (or make a new one).
+3. Each answer waits on the review page, showing the name it says it is from. Anyone with the link can
+   type any name, so check with the member that they sent it. Answers that give the same name are
+   marked. Choose which scholar card the answer updates, or **Add as a new member**, look at the picture
+   and the text, then press Approve and publish. The site is rebuilt at once with the new profile;
+   there is nothing to commit.
+4. A card that already has a live profile is only replaced after you confirm it, so one person cannot
+   overwrite someone else's profile. Nothing is replaced or published on its own: if someone sends the
+   form twice, both answers wait until you decide (approve one, and mark the other Do not publish).
+
+The shared link never shows anyone's current profile, so the form always starts empty. To change their
+profile later, a member opens the shared link again and fills in the form once more; you approve it for
+their card.
+
+A member added with **Add as a new member** gets their own card on the team page with their name,
+statement, bio and picture, and no programmes. The review page shows the card's id (for example
+`sam`); to list their programmes, add them to `src/data/scholars.json` with that id.
+
+Limits: at most 20 answers an hour from one connection, and 200 an hour through the shared link in all.
+Past either, the form says so and keeps what the person typed, so they can send it again later.
 
 On a laptop without a database (`--data`), approved profiles are written to `content/members/`
 instead; commit that folder and the rebuilt pages.
@@ -132,7 +151,8 @@ instead; commit that folder and the rebuilt pages.
 Other commands:
 
 - `python3 tools/forms.py list` lists links (by a short reference, never the link itself).
-- `python3 tools/forms.py revoke <ref>` or `revoke --member <id>` switches links off at once.
+- `python3 tools/forms.py revoke <ref>` switches a link off at once (or press Switch off on the review
+  page).
 - `python3 tools/forms.py withdraw --member <id>` takes a profile and picture off the site, for
   example when a member asks. On Railway, restart the site service afterwards (the site is rebuilt on
   every start); on a laptop, rebuild.
@@ -140,20 +160,23 @@ Other commands:
   server also does this once a day by itself.
 
 These commands work on the folder given with `--data`. To use them on the Railway database from your
-own computer, see "Running it on Railway", step 9.
+own computer, see "Running it on Railway", step 8.
 
 **Young members:** the profile form collects no email, phone, school or social handles, and the team
 page shows no contact details for anyone. The consent line on the form asks members under 18 to check
-with a parent or guardian first. The wording is a decision for the project lead.
+with a parent or guardian first. The wording is a decision for the project lead. Because the link is
+shared, the form cannot prove who sent an answer: never publish a picture or a statement for a card
+until the member has told you it is theirs.
 
 **Review before publish** is on (`"review_before_publish": true` in `content/site.json` and in each
 form). With it off, an answer would go straight to the site on the next build. Leave it on unless the
-project lead decides otherwise.
+project lead decides otherwise. The profile form cannot turn it off: with one shared link, a person has
+to choose which card each answer updates, so the build stops and the form stays closed if it is off.
 
 ## Other forms: opinions, feedback, public suggestions
 
-The same system runs any form described by a file in `content/forms/`. Two examples are included and
-switched off:
+The same system runs any form described by a file in `content/forms/`. Besides the profile form, two
+examples are included and switched off:
 
 - `feedback.json`, mode **link**: one shared link for a group, such as a class or a workshop. Answers go
   to the team and are never published.
@@ -165,8 +188,8 @@ The three modes:
 
 | Mode | Who can open it | Use it for |
 |---|---|---|
-| `invite` | One person, with their own private link | Member profiles |
-| `link` | Anyone with one shared link, until it expires | A class, a workshop, an event |
+| `invite` | One named member per link | No form uses it now |
+| `link` | Anyone with one shared link, until it expires or is switched off | Member profiles, a class, a workshop, an event |
 | `public` | Anyone | Suggestions, open questions. Expect spam. |
 
 Field types: `text`, `textarea`, `select`, `radio`, `checkbox`, `email`, `url`, `image` (invite and link
@@ -230,19 +253,19 @@ What to set up, once, in the Railway project that runs the site:
 6. **Check it.** Open the site, then `/healthz` (it should say `ok`), then `/admin/` and sign in with
    the review password. Addresses such as `/content/site.json` and `/src/shell.html` should now show the
    "page not found" page.
-7. **Open the profile form** when you are ready: in `content/forms/member-profile.json`, set
-   `"status": "published"`, commit, and let Railway deploy.
-8. **Make the first link** on the review page, section Links, and send it privately.
-9. **From your own computer (optional).** `tools/forms.py` can work on the same database. In the
+7. **Make the shared link** on the review page, section Links, and post it in the group chat. The
+   profile form is already open in the code; there is nothing to edit.
+8. **From your own computer (optional).** `tools/forms.py` can work on the same database. In the
    database service's **Variables**, copy `DATABASE_PUBLIC_URL` (this one reaches the database over
    the internet: treat it like a password), install the package once with
    `python3 -m pip install -r requirements.txt`, then for example:
    `DATABASE_URL='<the public address>' python3 tools/forms.py list`.
-10. **Backups.** Look at the backup options Railway shows on the database service. Without them, a copy
-    can be made with `pg_dump` and the public address from step 9.
+9. **Backups.** Look at the backup options Railway shows on the database service. Without them, a copy
+   can be made with `pg_dump` and the public address from step 8.
 
 To stop the forms at any time, remove `DATABASE_URL` from the site's variables, or set a form's
-`"enabled"` to `false`. The site keeps working either way.
+`"enabled"` to `false`. The site keeps working either way. To close the profile form without a deploy,
+switch its link off on the review page.
 
 ## Writing for the site
 

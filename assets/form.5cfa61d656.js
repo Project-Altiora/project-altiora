@@ -1,4 +1,4 @@
-/* Any form described in content/forms/. The private link carries its key after "#t=". The key is read
+/* Any form described in content/forms/. The link carries its key after "#t=". The key is read
    once, kept for this tab only, and removed from the address bar so it is not shared by accident. */
 (function(){
   var D = JSON.parse(document.getElementById('page-data').textContent), form = document.getElementById('the-form');
@@ -14,7 +14,7 @@
   function headers(){ var h = {'Content-Type': 'application/json'}; if(token) h.Authorization = 'Bearer ' + token; return h; }
 
   if(D.form.mode !== 'public' && !token){
-    show('This form opens only from the private link you were sent. Open that link again, exactly as it is. If you no longer have it, ask the team for a new one.', 'warn');
+    show('This form opens only from the link the team gave you. Open that link again, exactly as it is. If you no longer have it, ask the team for the current one.', 'warn');
     return;
   }
   fetch(D.api, {headers: headers(), cache: 'no-store'}).then(function(r){
@@ -28,7 +28,7 @@
     if(j.current) fill(j.current);
     if(j.expires){
       var exp = new Date(j.expires);
-      state.className = 'notice'; state.textContent = 'Your private link works until ' + exp.toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) + '.';
+      state.className = 'notice'; state.textContent = 'This link works until ' + exp.toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}) + '.';
     } else state.hidden = true;
     form.hidden = false;
     counters();
@@ -51,7 +51,7 @@
   }
 
   function clearErrors(){
-    summary.hidden = true; summary.innerHTML = '';
+    summary.hidden = true; summary.innerHTML = ''; summary.className = 'notice bad';
     [].forEach.call(form.querySelectorAll('[data-error-for]'), function(e){ e.hidden = true; e.textContent = ''; });
     [].forEach.call(form.querySelectorAll('[aria-invalid]'), function(e){ e.removeAttribute('aria-invalid'); });
   }
@@ -117,6 +117,11 @@
       }
       if(j.started) started = j.started;
       if(j.fields) showErrors(j.fields);
+      else if(code === 429){
+        var b = document.createElement('b'); b.textContent = 'Your answers are still here. ';
+        summary.className = 'notice warn'; summary.appendChild(b); summary.appendChild(document.createTextNode(j.error || 'Please try again in a little while.'));
+        summary.hidden = false; summary.focus();
+      }
       else { summary.textContent = j.error || 'Your answers could not be sent. Please try again.'; summary.hidden = false; summary.focus(); }
     }).catch(function(){
       summary.textContent = 'Your answers could not be sent: the connection failed. Nothing was saved. Check your connection and press Send again.';

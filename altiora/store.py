@@ -1,7 +1,7 @@
-"""Where form answers, private links and pictures are kept until a team member reviews them.
+"""Where form answers, form links and pictures are kept until a team member reviews them.
 
 The data folder must be outside the folder the website is served from, so nothing here can be
-fetched by a visitor. Private links are never stored: only a SHA-256 fingerprint of each one, so a
+fetched by a visitor. Links are never stored: only a SHA-256 fingerprint of each one, so a
 copy of this folder does not let anyone open a form.
 """
 import datetime
@@ -150,7 +150,7 @@ class Store(_Members):
                     out.append(fh.read())
         return '\n'.join(out)
 
-    # -------------------------------------------------------------- private links
+    # -------------------------------------------------------------- links
     def _invites(self):
         return load_json(self.invites_file) if os.path.exists(self.invites_file) else {}
 
@@ -195,20 +195,23 @@ class Store(_Members):
             return [dict(v, ref=k[:10]) for k, v in sorted(self._invites().items(), key=lambda kv: kv[1]['created'])]
 
     def revoke(self, ref=None, member_id=None, form_id=None):
-        """Revoke by reference (the first characters of the fingerprint), or every link of one member."""
+        """Revoke by reference (the first characters of the fingerprint), every link of one member, or with
+        only form_id, every link of one form."""
         n = 0
+        whole_form = form_id and not member_id and not ref
         with self.lock:
             inv = self._invites()
             for k, v in inv.items():
                 if (ref and len(ref) >= 6 and k.startswith(ref)) or (member_id and v.get('member_id') == member_id
-                                                                     and (not form_id or v['form'] == form_id)):
+                                                                     and (not form_id or v['form'] == form_id)) \
+                        or (whole_form and v['form'] == form_id):
                     if not v['revoked']:
                         v['revoked'] = True
                         v['revoked_on'] = iso(now())
                         n += 1
             dump_json(self.invites_file, inv)
         if n:
-            self.log('invite-revoked', ref=ref, member=member_id, count=n)
+            self.log('invite-revoked', ref=ref, member=member_id, form=form_id, count=n)
         return n
 
     # -------------------------------------------------------------- answers
@@ -250,14 +253,16 @@ class Store(_Members):
         with open(os.path.join(self._sub_dir(sid), fn), 'rb') as f:
             return fn.rsplit('.', 1)[1], f.read()
 
-    def set_status(self, sid, status, by=''):
+    def set_status(self, sid, status, by='', member_id=None):
         with self.lock:
             rec = self.get(sid)
             rec['status'] = status
             rec['decided'] = iso(now())
             rec['decided_by'] = by
+            if member_id:
+                rec['member_id'] = member_id
             dump_json(os.path.join(self._sub_dir(sid), 'record.json'), rec)
-        self.log('decided', id=sid, status=status, by=by)
+        self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
 
     def submissions(self, form_id=None, status=None):
