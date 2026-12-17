@@ -1,0 +1,33 @@
+# Checks the content every Monday and on every pull request. It builds the site into a temporary folder
+# and runs tools/check.py. It never deploys, commits or contacts anyone; a failed run only shows up in
+# the repository's Actions tab. The link check (--links) reads each listed page once.
+name: Content check
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build into a temporary folder
+        run: python3 build.py --out "$RUNNER_TEMP/site"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Content check (deadlines, overdue checks, broken records)
+        run: python3 tools/check.py --soon 21
+      - name: Links (information only)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: python3 tools/check.py --links
