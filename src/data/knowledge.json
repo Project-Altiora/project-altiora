@@ -1,0 +1,182 @@
+[
+  {
+    "slug": "health-cancer-literacy",
+    "title": "Health and cancer literacy and education",
+    "leads": ["Ney"],
+    "promise": "Young people and families can read health and cancer information and know what to ask a doctor.",
+    "who": "Young people and families who find health and cancer information hard to follow, including anyone supporting a relative or friend and trying to make sense of new words.",
+    "gap": "Health information is often written for experts, so many readers are left confused or frightened by what they find. People with less time, money or English can find it hardest to get clear answers.",
+    "aim": "Ney aims to explain common health and cancer terms and questions in plain language that informs without alarming. Every resource is meant as education to take to a doctor or nurse, never a diagnosis or a treatment plan.",
+    "first": [
+      {"t": "Plain-language cancer glossary", "d": "A short glossary that explains common cancer and health terms in everyday words."},
+      {"t": "Questions to ask guide", "d": "A one-page guide that helps readers prepare questions for a doctor or nurse."},
+      {"t": "Explainer post series", "d": "A set of short posts, each explaining one common health topic in a few plain sentences."}
+    ],
+    "questions": [
+      "Should the first resources speak mainly to young people, or to the families caring for someone?",
+      "How will each explainer be checked against reliable sources before it goes up?",
+      "How can the writing stay truthful about cancer without causing readers fear or distress?"
+    ],
+    "related": ["knowledge/science-communication", "health/biomedical-innovation", "opportunity/healthcare-bridges"]
+  },
+  {
+    "slug": "science-communication",
+    "title": "Scientific communication and accessible medical education",
+    "leads": ["Ney"],
+    "promise": "Anyone can read a short, accurate explanation of a medical or scientific idea without needing a background.",
+    "who": "Readers who meet medical and scientific language without the background to decode it, from students and patients to carers and anyone curious about the news they read.",
+    "gap": "Research and medical writing is often locked behind jargon, paywalls or long papers. When clear versions are missing, people may rely on rumours or misleading posts instead.",
+    "aim": "Short explanations of research and medical ideas that anyone can read, plus guidance on telling a reliable source from a weak one.",
+    "first": [
+      {"t": "Research summary template", "d": "A simple template for turning one scientific paper into a plain-language summary."},
+      {"t": "Spotting reliable sources guide", "d": "A short guide that helps readers judge whether a health or science claim is trustworthy."},
+      {"t": "Jargon buster posts", "d": "A set of explainer posts that each break down one confusing scientific term."}
+    ],
+    "questions": [
+      "How will summaries stay accurate when complex research is cut down to a few lines?",
+      "Which readers should come first: students, patients or the general public?",
+      "Could the explainers be shared in more than one language, and who would check the translations?"
+    ],
+    "related": ["knowledge/health-cancer-literacy", "knowledge/biomedical-education", "health/biomedical-innovation"]
+  },
+  {
+    "slug": "biomedical-education",
+    "title": "Biomedical and scientific education",
+    "leads": ["Kole"],
+    "promise": "Curious students everywhere can learn how the body, medicine and lab science work, whatever their school offers.",
+    "who": "Students curious about how the body, medicine and lab science work, especially those whose schools offer few science options or little lab access.",
+    "gap": "Access to good science teaching, equipment and mentors varies widely between schools and places. Many students with real interest never get a clear way into biomedical subjects.",
+    "aim": "Kole plans clear explainers and simple ways into the subject that show students what biomedical study involves and how they might take it further.",
+    "first": [
+      {"t": "Body systems explainer series", "d": "A set of short explainers that each walk through one system of the human body."},
+      {"t": "Home science activity guide", "d": "A short guide to safe, simple activities that show scientific ideas using everyday materials."},
+      {"t": "Pathways into biomedicine page", "d": "A prototype page outlining the kinds of study and careers connected to biomedical science."}
+    ],
+    "questions": [
+      "What age and level of science knowledge should the first explainers assume?",
+      "How can activities be kept safe for students learning at home without supervision?",
+      "How will students without reliable internet access be able to use these resources?"
+    ],
+    "related": ["knowledge/science-communication", "health/biomedical-innovation", "opportunity/mentorship"]
+  },
+  {
+    "slug": "financial-literacy",
+    "title": "Financial literacy",
+    "leads": ["Agastya"],
+    "promise": "Young people understand how money works before they face their first big financial decisions.",
+    "who": "Students about to earn their first wage or manage money on their own, and any young person who was never shown how to budget, save or plan.",
+    "gap": "Money skills are rarely taught at school, so many young people learn them only through mistakes. Those without family members to explain the basics are often at a greater disadvantage.",
+    "aim": "Money basics in plain language, from budgeting to how borrowing works. All of it is planned as general education about how money works, never personal financial advice.",
+    "first": [
+      {"t": "Money words glossary", "d": "A glossary that explains common terms such as interest, credit and tax in everyday language."},
+      {"t": "Student budgeting worksheet", "d": "A simple worksheet that helps a student plan income and spending for a month."},
+      {"t": "Peer money survey", "d": "A short survey asking peers which money topics they find most confusing."}
+    ],
+    "questions": [
+      "Which money topics matter most to young people first: budgeting, saving, debt or earning?",
+      "How can the material stay general when money rules differ from place to place?",
+      "How will the area make clear the difference between general education and personal advice?"
+    ],
+    "related": ["opportunity/entrepreneurship", "knowledge/legal-information", "opportunity/legal-accessibility"]
+  },
+  {
+    "slug": "ai-literacy",
+    "title": "AI literacy",
+    "leads": ["Simon", "Sophia", "Jerry", "Neer"],
+    "promise": "Every young person understands what AI can and cannot do, and uses it with care.",
+    "who": "Young people who use AI tools every day but were never taught how they work, and the teachers and parents trying to keep up with fast change.",
+    "gap": "AI tools spread faster than most schools can teach about them, so many users do not know their limits. Students without guidance may trust wrong answers, share private details or miss how the tools could help them.",
+    "aim": "Four scholars plan to explain in plain words how AI tools work and how to check their output when it goes wrong. Privacy, fairness and honest use in schoolwork are on the list too.",
+    "first": [
+      {"t": "How AI works explainer", "d": "A short explainer that describes how common AI tools produce answers, without technical jargon."},
+      {"t": "Checking AI output guide", "d": "A one-page guide to spotting errors and checking facts in AI-generated answers."},
+      {"t": "Classroom workshop outline", "d": "An outline for a short workshop that introduces students to safe and honest AI use."}
+    ],
+    "questions": [
+      "How will the resources stay current when AI tools change so quickly?",
+      "How should the guides handle questions about using AI for schoolwork honestly?",
+      "Which audience should come first: students, teachers or parents?"
+    ],
+    "related": ["knowledge/science-communication", "opportunity/digital-platform", "opportunity/youth-innovation"]
+  },
+  {
+    "slug": "legal-information",
+    "title": "Accessible legal information",
+    "leads": ["Amaroo"],
+    "promise": "People can understand their rights and how the law works, even when they cannot easily reach a lawyer.",
+    "who": "Anyone who needs to understand their rights but cannot easily reach a lawyer, especially young people meeting legal questions for the first time, such as at work or when renting.",
+    "gap": "Legal language is hard to follow, and professional help can be costly or far away. People who cannot get clear information may not know their rights or where to turn.",
+    "aim": "Amaroo plans plain-word explanations of how the law works, from basic rights to how courts and contracts operate. Each resource is intended as general information, never legal advice, and points readers to qualified help.",
+    "first": [
+      {"t": "Legal terms glossary", "d": "A glossary that explains common legal words in plain language."},
+      {"t": "Where to find help directory template", "d": "A directory template listing the kinds of free legal help people can look for locally."},
+      {"t": "Know your basics posts", "d": "A set of short posts explaining general legal ideas young people often meet, such as contracts."}
+    ],
+    "questions": [
+      "How can the information stay useful when laws differ between places?",
+      "How will each resource make clear that it is general information and not legal advice?",
+      "Which legal situations do young people most want explained first?"
+    ],
+    "related": ["opportunity/legal-accessibility", "knowledge/financial-literacy", "opportunity/healthcare-bridges"]
+  },
+  {
+    "slug": "mental-health-education",
+    "title": "Mental health education",
+    "leads": ["Sophia"],
+    "promise": "Young people understand mental health, can support their friends and know where to find proper help.",
+    "who": "Young people who want to understand their own mental health and support their friends, including anyone unsure how to start a conversation about how they feel.",
+    "gap": "Stigma and confusing information can stop young people from talking about mental health or asking for help. Many do not know the signs that a friend may be struggling or who to tell.",
+    "aim": "Sophia plans clear, kind explanations of mental health and wellbeing in everyday language. Each one is meant to point readers towards trusted adults and professionals and never to replace professional care.",
+    "first": [
+      {"t": "Mental health basics explainer", "d": "A short explainer about what mental health means and why everyone has it."},
+      {"t": "Supporting a friend guide", "d": "A guide to listening to a friend and encouraging them to reach a trusted adult."},
+      {"t": "Peer wellbeing survey", "d": "An anonymous survey asking peers what mental health topics they want to learn about."}
+    ],
+    "questions": [
+      "How will the resources handle readers who may be in crisis and need urgent help?",
+      "How can the language stay kind and free of stigma across different cultures?",
+      "Who with professional knowledge could review the material before it is shared?"
+    ],
+    "related": ["health/youth-mental-health", "health/mens-mental-health", "knowledge/neurodivergence"]
+  },
+  {
+    "slug": "neurodivergence",
+    "title": "Neurodivergence education, research and awareness",
+    "leads": ["Nidhi"],
+    "promise": "Neurodivergent young people are understood and respected, and the people around them know how to support them.",
+    "who": "Neurodivergent young people and the friends, families and teachers around them, plus anyone wondering whether they think and learn differently.",
+    "gap": "Neurodivergence is often misunderstood, and outdated ideas can lead to stigma or a lack of support. Many young people grow up without accurate information about how their own minds work.",
+    "aim": "Nidhi plans respectful, accurate information that treats neurodivergence as part of who someone is, centred on neurodivergent people's own voices. For any assessment, it points readers towards professionals.",
+    "first": [
+      {"t": "Neurodivergence terms explainer", "d": "A short explainer of common terms, written in respectful, identity-affirming language."},
+      {"t": "Classroom support guide", "d": "A guide for students and teachers on simple ways to make learning spaces more inclusive."},
+      {"t": "Lived experience survey", "d": "A survey inviting neurodivergent peers to share what they wish others understood."}
+    ],
+    "questions": [
+      "How will the area involve neurodivergent young people in shaping every resource?",
+      "Which language choices do neurodivergent readers prefer, and how will the area ask them?",
+      "How can the research side be done ethically and safely with young participants?"
+    ],
+    "related": ["opportunity/neurodivergent-women-policy", "health/invisible-disabilities", "knowledge/mental-health-education"]
+  },
+  {
+    "slug": "drug-prevention-education",
+    "title": "Early drug prevention education and substance use awareness",
+    "leads": ["Maven"],
+    "promise": "Younger students have factual, age-appropriate information about drugs before pressure to use them begins.",
+    "who": "Younger students, before pressure to use drugs begins, and the parents and teachers who want to talk with them openly.",
+    "gap": "Many young people first learn about drugs from friends or social media, where information can be wrong or one-sided. Scare tactics and silence can make it harder for them to ask questions or seek help.",
+    "aim": "Maven aims to give younger students factual, age-appropriate information so they can make informed choices, in respectful, non-stigmatising language that points them towards trusted adults and professionals for support.",
+    "first": [
+      {"t": "Facts and myths explainer", "d": "A short explainer that corrects common myths about drugs in an age-appropriate way."},
+      {"t": "Saying no workshop outline", "d": "An outline for a short workshop on handling peer pressure and making informed choices."},
+      {"t": "Who to talk to guide", "d": "A one-page guide showing young people the kinds of trusted adults they can approach."}
+    ],
+    "questions": [
+      "What age group should the first resources be written for, and how should the tone change with age?",
+      "How can the material tell the truth without being frightening or stigmatising?",
+      "How will parents and teachers be included without making students feel watched?"
+    ],
+    "related": ["health/substance-use-recovery", "opportunity/drug-prevention-awareness", "knowledge/mental-health-education"]
+  }
+]
