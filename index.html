@@ -2481,8 +2481,10 @@ var SCHOLARS = [
   })();
 
   /* ---- the climb: scrolling moves a film from the foot of the mountain to the summit ----
-     CLIMB_FRAMES holds the film as a row of small pictures. Five of them are the stops; between
-     stops the film travels, and at each stop it rests for a moment so the words can be read. */
+     CLIMB_FRAMES lists the film's pictures (files in frames/). CLIMB_STILLS holds the five stops as
+     sharp stills. Between stops the film travels; at each stop it rests so the words can be read.
+     The film glides after the scroll position instead of jumping to it, and the pictures near the
+     current position are decoded ahead of time, so drawing never has to wait. */
   (function(){
     var sec=document.getElementById('climb'); if(!sec)return;
     var stages=[].slice.call(sec.querySelectorAll('.stage')), dots=[].slice.call(document.querySelectorAll('#climb-dots li')), hint=document.getElementById('climb-hint');
@@ -2492,37 +2494,47 @@ var SCHOLARS = [
       sec.classList.add('static');
       stages.forEach(function(st,i){st.classList.add('live'); st.style.opacity=''; if(S[i])st.style.backgroundImage='url('+S[i]+')'});
     }
-    var cv=document.getElementById('climb-canvas'), ctx=cv&&cv.getContext&&cv.getContext('2d');
+    var cv=document.getElementById('climb-canvas'), ctx=cv&&cv.getContext&&cv.getContext('2d',{alpha:false});
     if(N<2||!ctx||reduce||location.protocol==='data:'||location.protocol==='blob:'||location.href==='about:srcdoc'){still();return}
-    var imgs=new Array(N), ok=new Array(N), W=0, H=0, last=-1, raf=0;
+    var imgs=new Array(N), ok=new Array(N), bmp=new Array(N), busy=new Array(N), W=0, H=0, raf=0;
+    var cur=-1, drawnX=-1, drawnStill=-1;
+    var canBitmap=typeof createImageBitmap==='function';
     function load(i){
-      if(imgs[i])return; var im=new Image(); imgs[i]=im;
-      im.onload=function(){ok[i]=true; if(Math.abs(i-last)<1.5||last<0)draw(true)};
-      /* the film's pictures are separate files in frames/. If they are not there (the page was
-         opened as a lone file), fall back to the five still stops. */
+      if(i<0||i>=N||imgs[i])return; var im=new Image(); imgs[i]=im; im.decoding='async';
+      im.onload=function(){ok[i]=true; ask()};
+      /* if the film's files are not there (the page was opened as a lone file), show the five stills */
       im.onerror=function(){if(i===0&&!dead){dead=true;still()}};
       im.src=F[i];
     }
-    /* the five stops, sharp: drawn over the film whenever it rests */
-    var stills=S.map(function(src){var im=new Image(); im.onload=function(){im._ok=true; draw(true)}; im.src=src; return im});
-    function paintStill(k,alpha){
-      var im=stills[k]; if(!im||!im._ok||alpha<=0)return;
-      var s=Math.max(W/im.naturalWidth,H/im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s;
-      ctx.globalAlpha=alpha; ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h); ctx.globalAlpha=1;
-    }
-    /* stops first, so every stop can show at once; then everything else in order */
+    /* stops first, then the pictures around where the visitor is, then the rest in order */
     for(var s0=0;s0<STOPS;s0++)load(Math.round(s0*(N-1)/(STOPS-1)));
-    var next=0; (function more(){var n=0; while(next<N&&n<6){load(next++);n++} if(next<N)setTimeout(more,60)})();
+    var next=0; (function more(){var n=0; while(next<N&&n<8){load(next++);n++} if(next<N)setTimeout(more,40)})();
+    /* keep decoded copies of the pictures near the current one; let go of the far ones */
+    function warm(c){
+      if(!canBitmap)return;
+      for(var i=Math.max(0,c-10);i<=Math.min(N-1,c+14);i++){
+        if(!imgs[i])load(i);
+        if(ok[i]&&!bmp[i]&&!busy[i])(function(i){busy[i]=true; createImageBitmap(imgs[i]).then(function(b){bmp[i]=b;busy[i]=false; if(Math.abs(i-drawnX)<1.5){drawnX=-1;ask()}},function(){busy[i]=false})})(i);
+      }
+      for(var j=0;j<N;j++)if(bmp[j]&&(j<c-24||j>c+28)){if(bmp[j].close)bmp[j].close(); bmp[j]=null}
+    }
+    var stills=S.map(function(src){var im=new Image(); im.onload=function(){im._ok=true; drawnStill=-1; ask()}; im.src=src; return im});
     function size(){
-      var r=cv.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2);
+      /* the film is 1280 wide and the stills 1920, so a bigger canvas only costs speed */
+      var r=cv.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2,1920/Math.max(1,r.width));
       W=Math.round(r.width*d); H=Math.round(r.height*d);
       if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+      drawnX=-1; drawnStill=-1;
     }
     function nearest(i){for(var d=0;d<N;d++){if(ok[i-d])return i-d;if(ok[i+d])return i+d}return -1}
+    function cover(src,sw,sh,alpha){
+      var s=Math.max(W/sw,H/sh), w=sw*s, h=sh*s;
+      ctx.globalAlpha=alpha; ctx.drawImage(src,(W-w)/2,(H-h)/2,w,h);
+    }
     function paintOne(i,alpha){
-      var im=imgs[i]; if(!im||!ok[i])return;
-      var s=Math.max(W/im.naturalWidth,H/im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s;
-      ctx.globalAlpha=alpha; ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+      if(bmp[i])cover(bmp[i],bmp[i].width,bmp[i].height,alpha);
+      else if(ok[i])cover(imgs[i],imgs[i].naturalWidth,imgs[i].naturalHeight,alpha);
     }
     /* scroll position -> film position: rest at each stop, travel between */
     var REST=.42, GO=1, TOTAL=STOPS*REST+(STOPS-1)*GO;
@@ -2538,28 +2550,43 @@ var SCHOLARS = [
       }
       return {pos:STOPS-1,near:STOPS-1,fade:1};
     }
-    function draw(force){
-      raf=0; if(dead)return;
+    function target(){
       var r=sec.getBoundingClientRect(), span=r.height-window.innerHeight;
-      var t=span>0?Math.min(1,Math.max(0,-r.top/span)):0, f=film(t);
-      var x=f.pos/(STOPS-1)*(N-1);
+      return span>0?Math.min(1,Math.max(0,-r.top/span)):0;
+    }
+    function draw(){
+      raf=0; if(dead)return;
+      var t=target();
+      /* glide toward where the scroll is, so wheel steps and slow frames never show as jumps */
+      var now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
+      if(cur<0||Math.abs(t-cur)<.0004)cur=t; else cur+=(t-cur)*(1-Math.exp(-Math.max(dt,8)/95));
+      var f=film(cur), x=f.pos/(STOPS-1)*(N-1);
       stages.forEach(function(st,i){var on=i===f.near&&f.fade>0; st.style.opacity=on?f.fade:0; st.classList.toggle('live',on&&f.fade>.5)});
       dots.forEach(function(d,i){d.classList.toggle('on',i===f.near)});
       if(hint)hint.style.opacity=t<.02?1:0;
-      if(!force&&Math.abs(x-last)<.002)return;
-      last=x; if(!W)size();
+      if(!W)size();
       var a=Math.floor(x), b=Math.min(N-1,a+1), mix=x-a;
+      warm(Math.round(x));
       if(!ok[a])a=nearest(a); if(!ok[b])b=a;
-      var k=Math.round(f.pos), near=Math.abs(f.pos-k);
-      if(a>=0){paintOne(a,1); if(b!==a&&mix>.02)paintOne(b,mix); ctx.globalAlpha=1}
-      paintStill(k,a<0?1:Math.max(0,1-near*14));
+      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=a<0?1:Math.max(0,1-near*14);
+      if(!(stills[k]&&stills[k]._ok))sa=0;
+      if(Math.abs(x-drawnX)>.004||sa!==drawnStill){
+        drawnX=x; drawnStill=sa;
+        if(sa<1&&a>=0){
+          /* snap to one picture when very close to it: one draw instead of two */
+          if(mix<.06||b===a)paintOne(a,1); else if(mix>.94)paintOne(b,1); else {paintOne(a,1); paintOne(b,mix)}
+        }
+        if(sa>0)cover(stills[k],stills[k].naturalWidth,stills[k].naturalHeight,sa);
+        ctx.globalAlpha=1;
+      }
+      if(cur!==t)ask(); else draw.t=0;
     }
-    function ask(){if(!raf)raf=requestAnimationFrame(function(){draw(false)})}
+    function ask(){if(!raf&&!dead)raf=requestAnimationFrame(draw)}
     window.addEventListener('scroll',ask,{passive:true});
-    window.addEventListener('resize',function(){size();draw(true)});
-    document.addEventListener('visibilitychange',function(){if(!document.hidden)draw(true)});
-    sec._redraw=function(){size();draw(true)};
-    size(); draw(true);
+    window.addEventListener('resize',function(){size();ask()});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden){drawnX=-1;ask()}});
+    sec._redraw=function(){size();cur=-1;ask()};
+    size(); ask();
   })();
 
   /* ---- all areas: search and filter ---- */
