@@ -1,4 +1,10 @@
-"""The forms server: what it serves, private links, abuse limits, pictures and the review step."""
+"""The forms server: what it serves, private links, abuse limits, pictures and the review step.
+
+Every test runs twice when a test database is given: once with answers kept in a folder, and once
+with everything kept in PostgreSQL, as on Railway. Give the database like this (it is used only
+inside a schema the tests create and drop):
+    ALTIORA_TEST_DATABASE_URL=postgresql://user@127.0.0.1:5432/db python3 -m unittest discover -s tests
+"""
 import base64
 import hashlib
 import hmac
@@ -7,10 +13,13 @@ import http.server
 import json
 import os
 import shutil
+import re
 import tempfile
 import threading
 import time
+import types
 import unittest
+import uuid
 
 from tests.helpers import TempContent, fixture, load, save
 from altiora.server import App, make_handler
@@ -18,7 +27,32 @@ from altiora.server import App, make_handler
 ADMIN = 'test-admin-token-0123456789abcdef'
 
 
+TEST_DB = os.environ.get('ALTIORA_TEST_DATABASE_URL')
+
+
+def new_schema():
+    import psycopg
+    name = 'altiora_test_' + uuid.uuid4().hex[:10]
+    with psycopg.connect(TEST_DB, autocommit=True) as c:
+        c.execute('create schema %s' % name)
+    return name
+
+
+def drop_schema(name):
+    import psycopg
+    with psycopg.connect(TEST_DB, autocommit=True) as c:
+        c.execute('drop schema if exists %s cascade' % name)
+
+
 class Server(unittest.TestCase):
+    backend = 'folder'
+
+    @classmethod
+    def make_app(cls, **kw):
+        if cls.backend == 'database':
+            return App(cls.tc.out, None, cls.tc.content, database_url=TEST_DB, schema=cls.schema, **kw)
+        return App(cls.tc.out, cls.data, cls.tc.content, **kw)
+
     @classmethod
     def setUpClass(cls):
         cls.tc = TempContent()
@@ -29,7 +63,8 @@ class Server(unittest.TestCase):
         p = cls.tc.build('--preview')
         assert p.returncode == 0, p.stdout + p.stderr
         cls.data = tempfile.mkdtemp(prefix='altiora-data-')
-        cls.app = App(cls.tc.out, cls.data, cls.tc.content, admin_token=ADMIN, preview=True, build=False)
+        cls.schema = new_schema() if cls.backend == 'database' else None
+        cls.app = cls.make_app(admin_token=ADMIN, preview=True, build=False)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
         cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
@@ -42,6 +77,8 @@ class Server(unittest.TestCase):
         cls.httpd.server_close()
         cls.tc.cleanup()
         shutil.rmtree(cls.data, ignore_errors=True)
+        if cls.schema:
+            drop_schema(cls.schema)
 
     def setUp(self):
         self.app.limits.hits.clear()
@@ -95,7 +132,13 @@ class Server(unittest.TestCase):
         self.assertEqual(r.getheader('X-Frame-Options'), 'DENY')
         self.assertEqual(r.getheader('Referrer-Policy'), 'no-referrer')
 
+    def test_health_check(self):
+        st, body, _ = self.req('GET', '/healthz')
+        self.assertEqual((st, body), (200, b'ok'))
+
     def test_the_data_folder_cannot_be_inside_the_site(self):
+        if self.backend != 'folder':
+            self.skipTest('no folder with the database store')
         with self.assertRaises(SystemExit):
             App(self.tc.out, os.path.join(self.tc.out, 'data'), self.tc.content)
 
@@ -116,11 +159,8 @@ class Server(unittest.TestCase):
         self.assertNotIn('current', j)
 
     def test_expired_and_revoked_links(self):
-        token, h = self.invite('simon')
-        inv = load(self.app.store.invites_file)
-        fp = hashlib.sha256(token.encode()).hexdigest()
-        inv[fp]['expires'] = '2020-01-01T00:00:00Z'
-        save(self.app.store.invites_file, inv)
+        token, _ = self.app.store.create_invite('member-profile', 'simon', days=-1)
+        h = {'Authorization': 'Bearer ' + token}
         self.assertEqual(self.req('GET', '/api/forms/member-profile', headers=h)[1]['reason'], 'expired')
         token, h = self.invite('simon')
         self.app.store.revoke(member_id='simon')
@@ -128,8 +168,9 @@ class Server(unittest.TestCase):
 
     def test_only_the_link_fingerprint_is_stored(self):
         token, _ = self.invite('kole')
-        with open(self.app.store.invites_file) as f:
-            self.assertNotIn(token, f.read())
+        dump = self.app.store.dump_for_tests()
+        self.assertIn(hashlib.sha256(token.encode()).hexdigest()[:10], dump)
+        self.assertNotIn(token, dump)
 
     def test_switched_off_forms_do_not_open(self):
         st, j, _ = self.req('GET', '/api/forms/feedback')
@@ -150,17 +191,60 @@ class Server(unittest.TestCase):
             ext, data = self.app.store.file(sub['id'], name)
             self.assertNotIn(b'Secret', data)
             self.assertNotIn(b'Exif', data)
-        with open(os.path.join(self.data, 'events.log')) as f:
-            log = f.read()
+        log = json.dumps(self.app.store.events())
+        self.assertIn('submitted', log)
         self.assertNotIn('Synthetic', log)
         self.assertNotIn(token, log)
         # approving writes the profile for the next build
         st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % sub['id'], {}, headers={'X-Admin-Token': ADMIN})
         self.assertEqual(st, 200, j)
-        m = load(self.tc.path('members', 'maven.json'))
+        m = self.app.store.get_member('maven')
         self.assertEqual((m['status'], m['name']), ('published', 'Synthetic Tester'))
         self.assertTrue(m['photo'].endswith('.webp') and m['photo_small'].endswith('.webp'))
         self.assertNotIn('email', m)
+        if self.backend == 'folder':
+            self.assertEqual(load(self.tc.path('members', 'maven.json'))['name'], 'Synthetic Tester')
+        # the link prefills the approved profile next time
+        st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
+        self.assertEqual((j['current']['name'], j['current']['has_photo']), ('Synthetic Tester', True))
+
+    def test_an_approved_profile_reaches_the_built_team_page(self):
+        token, h = self.invite('sophia')
+        body = self.profile_body()
+        body['values']['name'] = 'Synthetic Builder'
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', body, headers=h)[0], 200)
+        sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'sophia'][0]
+        self.app.build_enabled = True
+        try:
+            st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % sub['id'], {}, headers={'X-Admin-Token': ADMIN})
+        finally:
+            self.app.build_enabled = False
+        self.assertEqual(st, 200, j)
+        self.assertTrue(j['ok'], j)
+        st, page, _ = self.req('GET', '/team/')
+        self.assertIn(b'Synthetic Builder', page)
+        pic = re.search(rb'<img src="\.\./(assets/[^"]+\.webp)"', page)
+        self.assertTrue(pic, 'the approved picture is on the team page')
+        st, data, r = self.req('GET', '/' + pic.group(1).decode())
+        self.assertEqual((st, r.getheader('Content-Type')), (200, 'image/webp'))
+        self.assertNotIn(b'Exif', data)
+
+    def test_a_new_picture_replaces_the_old_one(self):
+        token, h = self.invite('michalina')
+        ids = []
+        for name in ('avatar-512-exif.webp', 'avatar-512-exif.webp'):
+            self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)[0], 200)
+            sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'michalina'][0]
+            self.app.approve(sub['id'])
+            ids.append(self.app.store.get_member('michalina'))
+        # the same picture twice keeps one copy; a profile with no new picture keeps its picture
+        self.assertEqual(ids[0]['photo'], ids[1]['photo'])
+        b = self.profile_body()
+        b['images'] = {}
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', b, headers=h)[0], 200)
+        sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'michalina'][0]
+        self.app.approve(sub['id'])
+        self.assertEqual(self.app.store.get_member('michalina')['photo'], ids[0]['photo'])
 
     def test_bad_pictures_are_refused_with_a_reason(self):
         token, h = self.invite('jerry')
@@ -261,6 +345,69 @@ class Server(unittest.TestCase):
         self.assertEqual(self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + new})[0], 200)
         st, j, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'member_id': 'nobody'}, headers=h)
         self.assertEqual(st, 400)
+
+
+    # ---------------------------------------------------------------- a restart loses nothing
+    def test_a_restart_keeps_links_answers_and_profiles(self):
+        if self.backend != 'database':
+            self.skipTest('the folder store keeps its folder; the database store is the one that must survive a new server')
+        token, h = self.invite('nidhi')
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)[0], 200)
+        stamp = self.stamp(30)
+        fresh = self.make_app(admin_token=ADMIN, preview=True, build=False)   # a new server, as after a redeploy
+        self.assertEqual(fresh.secret, self.app.secret)
+        self.assertIsNotNone(fresh.started_age(stamp))
+        inv, why = fresh.store.check_invite(token, 'member-profile')
+        self.assertEqual((inv['member_id'], why), ('nidhi', None))
+        sub = [s for s in fresh.store.submissions('member-profile', 'waiting') if s['member_id'] == 'nidhi'][0]
+        ext, data = fresh.store.file(sub['id'], 'photo_full')
+        self.assertEqual(ext, 'webp')
+        fresh.approve(sub['id'])
+        content, cleanup = fresh.store.materialize(self.tc.content)
+        try:
+            m = load(os.path.join(content, 'members', 'nidhi.json'))
+            self.assertTrue(os.path.isabs(m['photo']) and os.path.exists(m['photo']))
+        finally:
+            cleanup()
+        self.assertFalse(os.path.exists(content))
+
+
+class Proxy(unittest.TestCase):
+    """Only the host's proxy may say who the visitor is."""
+
+    def ip(self, peer, headers, trust=True):
+        app = App.__new__(App)
+        app.trust_proxy = trust
+        return app.client_ip(types.SimpleNamespace(client_address=(peer, 1234), headers=headers))
+
+    def test_headers_count_only_when_the_request_came_through_a_non_public_address(self):
+        self.assertEqual(self.ip('10.0.0.5', {'X-Real-IP': '203.0.113.9'}), '203.0.113.9')
+        self.assertEqual(self.ip('fd12::1', {'X-Forwarded-For': '1.1.1.1, 203.0.113.9'}), '203.0.113.9')
+        self.assertEqual(self.ip('8.8.4.4', {'X-Real-IP': '203.0.113.9'}), '8.8.4.4')
+        self.assertEqual(self.ip('10.0.0.5', {'X-Real-IP': '203.0.113.9'}, trust=False), '10.0.0.5')
+        self.assertEqual(self.ip('10.0.0.5', {}), '10.0.0.5')
+        self.assertEqual(self.ip('100.64.3.4', {'X-Real-IP': '203.0.113.9'}), '203.0.113.9')   # shared address space
+
+
+class NoStore(unittest.TestCase):
+    def test_without_a_database_the_site_is_served_and_forms_stay_closed(self):
+        tc = TempContent()
+        try:
+            f = tc.path('forms', 'member-profile.json')
+            s = load(f)
+            s.update(status='published')
+            save(f, s)
+            self.assertEqual(tc.build().returncode, 0)
+            app = App(tc.out, None, tc.content, admin_token=ADMIN, build=False)
+            self.assertIsNone(app.store)
+            self.assertIsNone(app.form_on('member-profile'))
+        finally:
+            tc.cleanup()
+
+
+@unittest.skipUnless(TEST_DB, 'set ALTIORA_TEST_DATABASE_URL to run the server tests against PostgreSQL')
+class ServerOnDatabase(Server):
+    backend = 'database'
 
 
 if __name__ == '__main__':

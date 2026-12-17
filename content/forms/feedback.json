@@ -1,5 +1,5 @@
 {
- "_about": "Example of a second form: one shared link for a group (a class, a workshop) to send opinions. Switched off. To use it: set enabled to true and status to published, then create the shared link with python3 tools/forms.py invite --form feedback --days 7. Answers stay in the data folder and are never published.",
+ "_about": "Example of a second form: one shared link for a group (a class, a workshop) to send opinions. Switched off. To use it: set enabled to true and status to published, then create the shared link with python3 tools/forms.py invite --form feedback --days 7. Answers stay in the forms store (the database on Railway) and are never published.",
  "id": "feedback",
  "title": "Tell us what you think",
  "intro": "Your answers go to the Altiora team only. Please do not include your name or anything that identifies you or anyone else.",

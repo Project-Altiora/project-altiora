@@ -113,23 +113,34 @@ picture editor lets them crop, zoom and move the picture and shows the round res
 resized in their browser, then checked again on the server and stripped of camera data (location,
 device) before anything is saved.
 
-This needs the forms server (below). With the server running:
+This needs the forms server (below). On Railway, everything the onboarding keeps (links, answers
+waiting for review, decisions, approved profiles and their pictures) is in the Railway PostgreSQL
+database, so a redeploy or a restart loses nothing.
 
-1. `python3 tools/forms.py invite --member <id>` prints a private link for that scholar (the id is in
-   `src/data/scholars.json`). The link works for 14 days, for that one person, and a new link switches
-   off the old one. It is shown once and never stored; only a fingerprint of it is kept.
+1. Make a private link for a scholar: on the review page (`/admin/`, section Links), or with
+   `python3 tools/forms.py invite --member <id>` (the id is in `src/data/scholars.json`). The link works
+   for 14 days, for that one person, and a new link switches off the old one. It is shown once and
+   never stored; only a fingerprint of it is kept.
 2. Send the link privately. Never post it in a group.
-3. When they send the form, it waits on the review page (`/admin/`). Look at the picture and the text,
-   then press Approve. The profile is written to `content/members/` and the site is rebuilt.
-4. Commit `content/members/` and the rebuilt pages.
+3. When they send the form, it waits on the review page. Look at the picture and the text, then press
+   Approve and publish. The site is rebuilt at once with the new profile; there is nothing to commit.
+   If they send again before you review, the newer answers replace the waiting ones.
+
+On a laptop without a database (`--data`), approved profiles are written to `content/members/`
+instead; commit that folder and the rebuilt pages.
 
 Other commands:
 
 - `python3 tools/forms.py list` lists links (by a short reference, never the link itself).
 - `python3 tools/forms.py revoke <ref>` or `revoke --member <id>` switches links off at once.
 - `python3 tools/forms.py withdraw --member <id>` takes a profile and picture off the site, for
-  example when a member asks. Rebuild afterwards.
-- `python3 tools/forms.py purge` deletes stored answers older than each form's `retention_days`.
+  example when a member asks. On Railway, restart the site service afterwards (the site is rebuilt on
+  every start); on a laptop, rebuild.
+- `python3 tools/forms.py purge` deletes stored answers older than each form's `retention_days`. The
+  server also does this once a day by itself.
+
+These commands work on the folder given with `--data`. To use them on the Railway database from your
+own computer, see "Running it on Railway", step 9.
 
 **Young members:** the profile form collects no email, phone, school or social handles, and the team
 page shows no contact details for anyone. The consent line on the form asks members under 18 to check
@@ -168,33 +179,70 @@ forms create the shared link with `python3 tools/forms.py invite --form <id> --d
 
 ## The forms server
 
-The public site is static and has no server of its own. Forms and the review page need a small Python
-server, `altiora/server.py`, that you run yourself:
+The site is served by a small Python server, `altiora/server.py`. It builds the site, serves only the
+built files (never `src/`, `content/`, the Python files or anything else in the repository), and runs
+the forms and the review page.
+
+On a laptop, for testing, it keeps answers in a folder:
 
 ```
 ADMIN_TOKEN='<at least 24 random characters>' python3 -m altiora.server --site . --data ~/altiora-data
 ```
 
 - `--data` is where answers and pictures wait for review. It must be **outside** the site folder and is
-  never committed. Back it up if answers matter.
+  never committed.
 - `ADMIN_TOKEN` is the review page password. Generate it (`python3 -c "import secrets;print(secrets.token_urlsafe(32))"`),
   keep it in a password manager, and never commit it.
-- The server only serves the built site files, the form API and the review page. It never serves
-  `src/`, `content/` or the Python files.
 - `--preview` opens forms whose status is `review`, for testing.
+- With `--database-url` (or `DATABASE_URL` set) it uses a PostgreSQL database instead of the folder.
+  That needs one package: `python3 -m pip install -r requirements.txt`.
 
-Where this server runs in public (Railway, a small VPS or another host), and who holds the review
-password, are decisions for the project lead. Until then it runs on a laptop for testing only, and the
-form pages on the public site say the form is not available yet.
+## Running it on Railway
 
-## Deploying
+`Dockerfile` and `railway.json` tell Railway how to run the site: it installs the one package, starts
+`python3 -m altiora.server --railway`, builds the site with the approved profiles from the database,
+and serves it. `--railway` listens on Railway's `PORT`, reads `DATABASE_URL` and `ADMIN_TOKEN` from the
+service's variables, keeps nothing on the service's own disk (Railway wipes it on every deploy), and
+reads the visitor's address only from Railway's proxy. Railway checks `/healthz` before it switches
+visitors to a new deploy, so a deploy that fails to start leaves the old one running.
 
-Railway serves this repository's folder as static files. After `python3 build.py`, commit
-`index.html`, the generated page folders, `assets/` and `content/members/` so the host has them.
+Nothing secret is ever committed: the database address and the review password live only in
+Railway's variables.
 
-Railway currently serves the whole repository, so `src/`, `content/` (including `editor_notes`) and the
-Python files can be downloaded by anyone who guesses the address. Nothing secret is kept there, but the
-project lead may want the host to serve only the built files. See the report's decisions list.
+What to set up, once, in the Railway project that runs the site:
+
+1. **Add the database.** In the project, press **+ Create** (or **New**), choose **Database**, then
+   **PostgreSQL**. Railway adds a service, usually called `Postgres`. It is billed by usage on your
+   Railway plan; the project's usage page shows what it costs.
+2. **Link it to the site.** Open the site's service, then **Variables**, and add a variable named
+   `DATABASE_URL` whose value is `${{Postgres.DATABASE_URL}}`. If the database service has another
+   name, use that name in place of `Postgres`. This is Railway's private address for the database,
+   which only services in the project can reach.
+3. **Set the review password.** In the same **Variables**, add `ADMIN_TOKEN` with a value made by
+   `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`. Keep a copy in a password manager.
+4. **Set the port.** Add `PORT` with the value `8080`. Then, under **Settings**, **Networking**, make sure
+   the public domain points at port `8080`.
+5. **Deploy.** When this branch is merged into `main`, Railway builds from `Dockerfile` (it reads
+   `railway.json`). Under **Deployments**, the log should end with
+   `Serving /tmp/altiora-site on http://0.0.0.0:8080, answers kept in the database (review on at /admin/)`.
+   If it says `no database, so forms are closed`, step 2 is missing: the site still works, the forms
+   stay closed.
+6. **Check it.** Open the site, then `/healthz` (it should say `ok`), then `/admin/` and sign in with
+   the review password. Addresses such as `/content/site.json` and `/src/shell.html` should now show the
+   "page not found" page.
+7. **Open the profile form** when you are ready: in `content/forms/member-profile.json`, set
+   `"status": "published"`, commit, and let Railway deploy.
+8. **Make the first link** on the review page, section Links, and send it privately.
+9. **From your own computer (optional).** `tools/forms.py` can work on the same database. In the
+   database service's **Variables**, copy `DATABASE_PUBLIC_URL` (this one reaches the database over
+   the internet: treat it like a password), install the package once with
+   `python3 -m pip install -r requirements.txt`, then for example:
+   `DATABASE_URL='<the public address>' python3 tools/forms.py list`.
+10. **Backups.** Look at the backup options Railway shows on the database service. Without them, a copy
+    can be made with `pg_dump` and the public address from step 9.
+
+To stop the forms at any time, remove `DATABASE_URL` from the site's variables, or set a form's
+`"enabled"` to `false`. The site keeps working either way.
 
 ## Writing for the site
 

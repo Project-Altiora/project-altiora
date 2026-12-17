@@ -1,0 +1,352 @@
+"""The same store as store.py, kept in PostgreSQL instead of a folder.
+
+Used when the server is given a database address (DATABASE_URL), as on Railway. Private links,
+answers waiting for review, review decisions, approved profiles and their pictures all live in the
+database, so a redeploy or a new server loses nothing. Private links are never stored: only a
+SHA-256 fingerprint of each one.
+
+Every table name starts with altiora_, so the database can be shared with other things.
+"""
+import datetime
+import json
+import os
+import secrets
+import shutil
+import tempfile
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from .store import fingerprint, iso, now
+from .util import dump_json
+
+SCHEMA = """
+create table if not exists altiora_settings (
+  key text primary key,
+  value text not null
+);
+create table if not exists altiora_invites (
+  fingerprint text primary key,
+  form text not null,
+  member_id text,
+  label text not null default '',
+  created timestamptz not null,
+  expires timestamptz not null,
+  revoked boolean not null default false,
+  revoked_on timestamptz,
+  uses integer not null default 0,
+  max_uses integer not null,
+  last_used timestamptz
+);
+create table if not exists altiora_submissions (
+  id text primary key,
+  form text not null,
+  member_id text,
+  received timestamptz not null,
+  status text not null,
+  answers jsonb not null,
+  invite_ref text,
+  decided timestamptz,
+  decided_by text
+);
+create index if not exists altiora_submissions_form_status on altiora_submissions (form, status);
+create table if not exists altiora_files (
+  submission text not null references altiora_submissions (id) on delete cascade,
+  name text not null,
+  ext text not null,
+  data bytea not null,
+  primary key (submission, name)
+);
+create table if not exists altiora_events (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  event text not null,
+  detail jsonb not null
+);
+create table if not exists altiora_members (
+  id text primary key,
+  record jsonb not null,
+  updated timestamptz not null default now()
+);
+create table if not exists altiora_member_media (
+  filename text primary key,
+  member_id text not null,
+  ext text not null,
+  data bytea not null
+);
+"""
+
+INVITE_COLS = 'fingerprint, form, member_id, label, created, expires, revoked, revoked_on, uses, max_uses, last_used'
+SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by'
+
+
+def _t(v):
+    return iso(v.astimezone(datetime.timezone.utc).replace(microsecond=0)) if isinstance(v, datetime.datetime) else v
+
+
+class PgStore:
+    kind = 'database'
+
+    def __init__(self, url, schema=None):
+        self.url = url
+        self.options = '-c search_path=%s' % schema if schema else ''
+        with self._conn() as c:
+            with c.transaction():
+                # one server starting at a time creates the tables
+                c.execute('select pg_advisory_xact_lock(424242)')
+                c.execute(SCHEMA)
+                c.execute('insert into altiora_settings (key, value) values (%s, %s) on conflict (key) do nothing',
+                          ('server-secret', secrets.token_hex(32)))
+            self.secret = c.execute("select value from altiora_settings where key = 'server-secret'").fetchone()[0].encode()
+
+    def _conn(self):
+        kw = {'autocommit': True, 'connect_timeout': 10}
+        if self.options:
+            kw['options'] = self.options
+        return psycopg.connect(self.url, **kw)
+
+    def ping(self):
+        with self._conn() as c:
+            return c.execute('select 1').fetchone()[0] == 1
+
+    # -------------------------------------------------------------- audit trail (no personal content)
+    def log(self, event, **kw):
+        with self._conn() as c:
+            c.execute('insert into altiora_events (event, detail) values (%s, %s)', (event, Jsonb(kw)))
+
+    def events(self):
+        with self._conn() as c:
+            return [dict(d, at=_t(at), event=e) for at, e, d in
+                    c.execute('select at, event, detail from altiora_events order by id').fetchall()]
+
+    # -------------------------------------------------------------- private links
+    @staticmethod
+    def _invite(row):
+        d = dict(zip([x.strip() for x in INVITE_COLS.split(',')], row))
+        fp = d.pop('fingerprint')
+        for k in ('created', 'expires', 'revoked_on', 'last_used'):
+            d[k] = _t(d[k])
+        return fp, {k: v for k, v in d.items() if v is not None or k == 'member_id'}
+
+    def create_invite(self, form_id, member_id=None, days=14, label='', max_uses=5):
+        token = secrets.token_urlsafe(32)          # 256 bits: cannot be guessed
+        created = now()
+        expires = created + datetime.timedelta(days=days)
+        with self._conn() as c:
+            c.execute('insert into altiora_invites (fingerprint, form, member_id, label, created, expires, max_uses) '
+                      'values (%s, %s, %s, %s, %s, %s, %s)', (fingerprint(token), form_id, member_id, label, created, expires, max_uses))
+        rec = {'form': form_id, 'member_id': member_id, 'label': label, 'created': iso(created), 'expires': iso(expires),
+               'revoked': False, 'uses': 0, 'max_uses': max_uses}
+        self.log('invite-created', form=form_id, member=member_id, ref=fingerprint(token)[:10], expires=rec['expires'])
+        return token, rec
+
+    def check_invite(self, token, form_id):
+        """The invite for this token and form, or (None, reason)."""
+        if not token or len(token) > 200:
+            return None, 'missing'
+        with self._conn() as c:
+            row = c.execute('select %s from altiora_invites where fingerprint = %%s' % INVITE_COLS, (fingerprint(token),)).fetchone()
+        if not row:
+            return None, 'unknown'
+        _, rec = self._invite(row)
+        if rec['form'] != form_id:
+            return None, 'unknown'
+        if rec['revoked']:
+            return None, 'revoked'
+        if rec['expires'] < iso(now()):
+            return None, 'expired'
+        if rec['uses'] >= rec['max_uses']:
+            return None, 'used'
+        return rec, None
+
+    def use_invite(self, token):
+        with self._conn() as c:
+            c.execute('update altiora_invites set uses = uses + 1, last_used = now() where fingerprint = %s', (fingerprint(token),))
+
+    def list_invites(self):
+        with self._conn() as c:
+            rows = c.execute('select %s from altiora_invites order by created' % INVITE_COLS).fetchall()
+        out = []
+        for row in rows:
+            fp, rec = self._invite(row)
+            out.append(dict(rec, ref=fp[:10]))
+        return out
+
+    def revoke(self, ref=None, member_id=None, form_id=None):
+        """Revoke by reference (the first characters of the fingerprint), or every link of one member."""
+        if not (ref and len(ref) >= 6) and not member_id:
+            return 0
+        where, args = [], []
+        if ref and len(ref) >= 6:
+            where.append('fingerprint like %s')
+            args.append(ref.replace('%', '').replace('_', '') + '%')
+        if member_id:
+            where.append('(member_id = %s and (%s::text is null or form = %s))')
+            args += [member_id, form_id, form_id]
+        with self._conn() as c:
+            n = c.execute('update altiora_invites set revoked = true, revoked_on = now() where not revoked and (%s)'
+                          % ' or '.join(where), args).rowcount
+        if n:
+            self.log('invite-revoked', ref=ref, member=member_id, count=n)
+        return n
+
+    # -------------------------------------------------------------- answers
+    @staticmethod
+    def _sub(row, files):
+        d = dict(zip([x.strip() for x in SUB_COLS.split(',')], row))
+        d['values'] = d.pop('answers')
+        for k in ('received', 'decided'):
+            d[k] = _t(d[k])
+        d['files'] = files
+        return {k: v for k, v in d.items() if v is not None or k in ('member_id', 'invite_ref')}
+
+    def add_submission(self, form_id, values, files, invite=None, member_id=None):
+        sid = '%s-%s' % (datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f'), secrets.token_hex(4))
+        received = now()
+        with self._conn() as c:
+            with c.transaction():
+                c.execute('insert into altiora_submissions (id, form, member_id, received, status, answers, invite_ref) '
+                          "values (%s, %s, %s, %s, 'waiting', %s, %s)",
+                          (sid, form_id, member_id, received, Jsonb(values), invite[:10] if invite else None))
+                for name, (ext, data) in files.items():
+                    c.execute('insert into altiora_files (submission, name, ext, data) values (%s, %s, %s, %s)', (sid, name, ext, data))
+                replaced = []
+                if member_id:
+                    # a member who sends again replaces what was still waiting, so reviewers see one, the newest
+                    replaced = [r[0] for r in c.execute(
+                        "update altiora_submissions set status = 'replaced', decided = now(), decided_by = %s "
+                        "where form = %s and member_id = %s and status = 'waiting' and id <> %s returning id",
+                        ('newer answers from the same member', form_id, member_id, sid)).fetchall()]
+        self.log('submitted', form=form_id, id=sid, member=member_id)
+        for old in replaced:
+            self.log('decided', id=old, status='replaced', by='newer answers from the same member')
+        return self.get(sid)
+
+    def _files(self, c, sid):
+        return {n: '%s.%s' % (n, e) for n, e in c.execute(
+            'select name, ext from altiora_files where submission = %s order by name', (sid,)).fetchall()}
+
+    def get(self, sid):
+        with self._conn() as c:
+            row = c.execute('select %s from altiora_submissions where id = %%s' % SUB_COLS, (str(sid),)).fetchone()
+            if not row:
+                raise KeyError(sid)
+            return self._sub(row, self._files(c, sid))
+
+    def file(self, sid, name):
+        with self._conn() as c:
+            row = c.execute('select ext, data from altiora_files where submission = %s and name = %s', (str(sid), name)).fetchone()
+        if not row:
+            raise KeyError(name)
+        return row[0], bytes(row[1])
+
+    def set_status(self, sid, status, by=''):
+        with self._conn() as c:
+            n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s where id = %s',
+                          (status, by, sid)).rowcount
+        if not n:
+            raise KeyError(sid)
+        self.log('decided', id=sid, status=status, by=by)
+        return self.get(sid)
+
+    def submissions(self, form_id=None, status=None):
+        with self._conn() as c:
+            rows = c.execute('select %s from altiora_submissions where (%%s::text is null or form = %%s) '
+                             'and (%%s::text is null or status = %%s) order by id desc' % SUB_COLS,
+                             (form_id, form_id, status, status)).fetchall()
+            files = {}
+            for sid, n, e in c.execute('select submission, name, ext from altiora_files order by name').fetchall():
+                files.setdefault(sid, {})[n] = '%s.%s' % (n, e)
+        return [self._sub(r, files.get(r[0], {})) for r in rows]
+
+    def delete(self, sid):
+        with self._conn() as c:
+            c.execute('delete from altiora_submissions where id = %s', (sid,))
+        self.log('deleted', id=sid)
+
+    def purge(self, retention):
+        """Delete answers older than each form's retention_days. retention: {form id: days}."""
+        gone = 0
+        with self._conn() as c:
+            for form_id, days in retention.items():
+                if days:
+                    gone += c.execute("delete from altiora_submissions where form = %s and received < now() - make_interval(days => %s)",
+                                      (form_id, int(days))).rowcount
+        if gone:
+            self.log('purged', count=gone)
+        return gone
+
+    # -------------------------------------------------------------- approved profiles
+    def get_member(self, member_id):
+        with self._conn() as c:
+            row = c.execute('select record from altiora_members where id = %s', (member_id,)).fetchone()
+        return row[0] if row else None
+
+    def members(self):
+        with self._conn() as c:
+            return {i: r for i, r in c.execute('select id, record from altiora_members order by id').fetchall()}
+
+    def put_member(self, member_id, record, pictures):
+        """Save an approved profile. pictures: {'photo': (filename, ext, bytes), 'photo_small': ...}; a picture
+        not given keeps the one already approved. Pictures the profile no longer uses are deleted."""
+        with self._conn() as c:
+            with c.transaction():
+                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+                old = row[0] if row else {}
+                new = dict(record)
+                for key in ('photo', 'photo_small'):
+                    if key in pictures:
+                        fn, ext, data = pictures[key]
+                        c.execute('insert into altiora_member_media (filename, member_id, ext, data) values (%s, %s, %s, %s) '
+                                  'on conflict (filename) do update set data = excluded.data', (fn, member_id, ext, data))
+                        new[key] = fn
+                    elif old.get(key):
+                        new[key] = old[key]
+                new = {k: v for k, v in new.items() if v is not None}
+                c.execute('insert into altiora_members (id, record, updated) values (%s, %s, now()) '
+                          'on conflict (id) do update set record = excluded.record, updated = now()', (member_id, Jsonb(new)))
+                keep = [new.get('photo'), new.get('photo_small')]
+                c.execute('delete from altiora_member_media where member_id = %s and not (filename = any(%s))',
+                          (member_id, [k for k in keep if k] or ['']))
+        return new
+
+    def delete_member(self, member_id):
+        with self._conn() as c:
+            with c.transaction():
+                n = c.execute('delete from altiora_members where id = %s', (member_id,)).rowcount
+                c.execute('delete from altiora_member_media where member_id = %s', (member_id,))
+        if n:
+            self.log('withdrawn', member=member_id)
+        return bool(n)
+
+    def materialize(self, content):
+        """A temporary copy of the content folder with the approved profiles from the database written into
+        members/, for the build to read. Returns (folder, cleanup)."""
+        tmp = tempfile.mkdtemp(prefix='altiora-content-')
+        dst = os.path.join(tmp, 'content')
+        shutil.copytree(content, dst)
+        mdir = os.path.join(dst, 'members')
+        media = os.path.join(mdir, 'media')
+        os.makedirs(media, exist_ok=True)
+        with self._conn() as c:
+            pics = {fn: (ext, bytes(data)) for fn, ext, data in
+                    c.execute('select filename, ext, data from altiora_member_media').fetchall()}
+            for mid, rec in c.execute('select id, record from altiora_members').fetchall():
+                rec = dict(rec)
+                for key in ('photo', 'photo_small'):
+                    fn = rec.get(key)
+                    if fn in pics and os.path.basename(fn) == fn:
+                        with open(os.path.join(media, fn), 'wb') as f:
+                            f.write(pics[fn][1])
+                        rec[key] = os.path.join(media, fn)     # an absolute path: the build reads it as is
+                    else:
+                        rec.pop(key, None)
+                dump_json(os.path.join(mdir, mid + '.json'), rec)
+        return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)
+
+    def dump_for_tests(self):
+        """Every text value in the link and event tables, to prove no private link is stored."""
+        with self._conn() as c:
+            rows = c.execute('select row_to_json(t)::text from altiora_invites t').fetchall()
+            rows += c.execute('select row_to_json(t)::text from altiora_events t').fetchall()
+        return '\n'.join(r[0] for r in rows)

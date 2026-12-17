@@ -26,16 +26,18 @@ python3 -m unittest discover -s tests the tests
 python3 tools/check.py                what needs attention (changes nothing)
 ```
 
-Needs Python 3.9 or newer and nothing else. The build stops and lists every problem if a record is
+Needs Python 3.9 or newer and nothing else. (Only the forms server's database store needs one package,
+listed in `requirements.txt`.) The build stops and lists every problem if a record is
 incomplete, and checks the output for broken links and for anything that must not be published
 (editor notes, records waiting for review).
 
 ## Putting it online
 
-Any static host can serve the built files: `index.html`, the page folders, `assets/`, `frames/`,
-`search-index.json`, `sitemap.xml` and `robots.txt`. The forms and the member onboarding link also need
-the small Python server in `altiora/server.py`; see "The forms server" in `EDITING.md`. Where that runs
-is still to be decided.
+Railway runs the site with the small Python server in `altiora/server.py` (`Dockerfile`, `railway.json`):
+it builds the site, serves only the built files, and runs the forms and the member onboarding link,
+keeping their data in Railway PostgreSQL. The setup steps are in `EDITING.md`, "Running it on
+Railway". Any static host can still serve the built files alone (`index.html`, the page folders,
+`assets/`, `frames/`, `search-index.json`, `sitemap.xml` and `robots.txt`), without the forms.
 
 ## Status
 
@@ -44,7 +46,8 @@ is still to be decided.
   published yet.
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
 - The four programme pages are first drafts and carry a "Draft page" tag until the group has reviewed them.
-- Scholar statements and pictures come in through the onboarding link once the forms server is running.
+- Scholar statements and pictures come in through the onboarding link once Railway has its database
+  and the profile form is opened.
 
 ## Credits
 

@@ -1,16 +1,21 @@
 """The Altiora forms server: serves the built site and takes form answers.
 
-Run it locally:
+Run it locally, keeping answers in a folder:
     ADMIN_TOKEN=<long random text> python3 -m altiora.server --site . --data ~/altiora-data
 
-It uses only Python's standard library and keeps everything on the machine it runs on: no paid
-service, no outside database. Where to run it for real is a decision for the project lead; see
-EDITING.md, "Forms", and the hosting note in README.md.
+Run it on Railway, keeping everything in Railway's PostgreSQL (see EDITING.md, "Running it on Railway"):
+    python3 -m altiora.server --railway
+which reads PORT, DATABASE_URL and ADMIN_TOKEN from the environment, builds the site from the
+repository plus the approved profiles in the database, and serves only the built files.
+
+Locally it needs only Python's standard library; the database store needs the psycopg package
+(requirements.txt).
 
 What it does
   GET  /...                       the built site, but only files the build wrote (never src/, content/, .py)
   GET  /api/forms/<id>            the form's questions; with a private link, that member's current profile
   POST /api/forms/<id>            send answers (and, for profiles, the edited photo)
+  GET  /healthz                   "ok" once the site is built (for the host's health check)
   GET  /admin/                    the review page (needs ADMIN_TOKEN)
   /api/admin/...                  list, approve, reject, delete answers; create, list, revoke private links
 """
@@ -19,10 +24,13 @@ import base64
 import hashlib
 import hmac
 import http.server
+import ipaddress
 import json
 import mimetypes
 import os
 import re
+import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -31,8 +39,8 @@ import urllib.parse
 
 from . import forms as F
 from . import images as I
-from .store import Store, RateLimit, iso, now
-from .util import dump_json, load_json
+from .store import RateLimit, iso, now, open_store
+from .util import load_json
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
@@ -48,12 +56,15 @@ REASON = {
 
 
 class App:
-    def __init__(self, site, data, content, admin_token=None, preview=False, trust_proxy=False, build=True):
+    def __init__(self, site, data, content, admin_token=None, preview=False, trust_proxy=False, build=True,
+                 database_url=None, schema=None):
         self.site = os.path.abspath(site)
         self.content = os.path.abspath(content)
-        self.store = Store(data)
-        if os.path.commonpath([self.store.root, self.site]) == self.site:
+        if data and not database_url and os.path.commonpath([os.path.abspath(data), self.site]) == self.site:
             raise SystemExit('The data folder must not be inside the site folder: visitors could download it.')
+        # no folder and no database: the site is served, and every form says it is not open
+        self.store = open_store(data, self.content, database_url, schema) if (data or database_url) else None
+        self.secret = self.store.secret if self.store else secrets.token_bytes(32)
         self.admin_token = admin_token if admin_token and len(admin_token) >= 24 else None
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
         self.limits = RateLimit()
@@ -70,11 +81,14 @@ class App:
                 if F.validate_config(f):
                     continue
                 self.forms[f['id']] = f
-        self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()})
+        self.purge()
+
+    def purge(self):
+        return self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()}) if self.store else 0
 
     def form_on(self, form_id):
         f = self.forms.get(form_id)
-        if not f or not f.get('enabled'):
+        if not f or not f.get('enabled') or not self.store:
             return None
         if f['status'] == 'published' or (self.preview and f['status'] == 'review'):
             return f
@@ -86,22 +100,35 @@ class App:
         return files | {'index.html', '404.html'}
 
     # ------------------------------------------------------------ helpers
-    def ip_key(self, handler):
+    def client_ip(self, handler):
+        """The visitor's address. Behind the host's proxy (--trust-proxy) it comes from the headers the proxy
+        sets, but only when the request really arrived from a non-public address, as the proxy's do: a visitor
+        reaching the server directly cannot choose their own address by sending the header."""
         ip = handler.client_address[0]
-        if self.trust_proxy:
-            fwd = handler.headers.get('X-Forwarded-For', '')
-            if fwd:
-                ip = fwd.split(',')[0].strip()
-        return hmac.new(self.store.secret, ip.encode(), hashlib.sha256).hexdigest()[:20]
+        if not self.trust_proxy:
+            return ip
+        try:
+            if ipaddress.ip_address(ip.split('%')[0]).is_global:
+                return ip
+        except ValueError:
+            return ip
+        real = handler.headers.get('X-Real-IP', '').strip()
+        if real:
+            return real
+        fwd = [x.strip() for x in handler.headers.get('X-Forwarded-For', '').split(',') if x.strip()]
+        return fwd[-1] if fwd else ip              # the proxy adds the address it saw last
+
+    def ip_key(self, handler):
+        return hmac.new(self.secret, self.client_ip(handler).encode(), hashlib.sha256).hexdigest()[:20]
 
     def started_stamp(self):
         t = str(int(time.time()))
-        return t + '.' + hmac.new(self.store.secret, t.encode(), hashlib.sha256).hexdigest()[:24]
+        return t + '.' + hmac.new(self.secret, t.encode(), hashlib.sha256).hexdigest()[:24]
 
     def started_age(self, stamp):
         try:
             t, sig = str(stamp).split('.')
-            if not hmac.compare_digest(sig, hmac.new(self.store.secret, t.encode(), hashlib.sha256).hexdigest()[:24]):
+            if not hmac.compare_digest(sig, hmac.new(self.secret, t.encode(), hashlib.sha256).hexdigest()[:24]):
                 return None
             return time.time() - int(t)
         except (ValueError, TypeError):
@@ -113,9 +140,8 @@ class App:
         if not base:
             return None
         p = {'name': base['name'], 'statement': '', 'bio': base.get('bio', ''), 'photo': None}
-        f = os.path.join(self.content, 'members', member_id + '.json')
-        if os.path.exists(f):
-            m = load_json(f)
+        m = self.store.get_member(member_id) if self.store else None
+        if m:
             for k in ('name', 'statement', 'bio'):
                 if m.get(k):
                     p[k] = m[k]
@@ -209,34 +235,18 @@ class App:
             return False, 'The form for this answer no longer exists.'
         if form['target'] == 'member':
             mid = rec['member_id']
-            mdir = os.path.join(self.content, 'members')
-            media = os.path.join(mdir, 'media')
-            os.makedirs(media, exist_ok=True)
-            path = os.path.join(mdir, mid + '.json')
-            old = load_json(path) if os.path.exists(path) else {}
+            old = self.store.get_member(mid) or {}
             new = {'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
                    'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')}
             for k in ('name', 'statement', 'bio'):
                 if k in rec['values']:
                     new[k] = rec['values'][k]
-            new['photo'], new['photo_small'] = old.get('photo'), old.get('photo_small')
+            pictures = {}
             if 'photo_full' in rec['files']:
                 for size, key in (('full', 'photo'), ('small', 'photo_small')):
                     ext, data = self.store.file(sid, 'photo_' + size)
-                    fn = '%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext)
-                    with open(os.path.join(media, fn), 'wb') as f:
-                        f.write(data)
-                    new[key] = os.path.relpath(os.path.join(media, fn), HERE).replace(os.sep, '/')
-            for key in ('photo', 'photo_small'):       # remove the pictures this profile no longer uses
-                if old.get(key) and old.get(key) != new.get(key):
-                    pic = os.path.realpath(os.path.join(HERE, old[key]))
-                    if os.path.dirname(pic) != os.path.realpath(media):
-                        continue                       # only ever delete inside members/media
-                    try:
-                        os.remove(pic)
-                    except OSError:
-                        pass
-            dump_json(path, {k: v for k, v in new.items() if v is not None})
+                    pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
+            self.store.put_member(mid, new, pictures)
         self.store.set_status(sid, 'approved', by=by)
         return self.rebuild()
 
@@ -244,10 +254,16 @@ class App:
         if not self.build_enabled:
             return True, 'Saved. The site was not rebuilt (building is switched off for this server).'
         with self.build_lock:
-            cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', self.content]
-            if self.preview:
-                cmd.append('--preview')
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            # the build reads the approved profiles from the store: with the database store, a temporary
+            # copy of content/ with the profiles written in; with the folder store, content/ itself
+            content, cleanup = self.store.materialize(self.content) if self.store else (self.content, lambda: None)
+            try:
+                cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', content]
+                if self.preview:
+                    cmd.append('--preview')
+                p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            finally:
+                cleanup()
         if p.returncode:
             return False, 'Saved, but the site could not be rebuilt: ' + (p.stdout + p.stderr)[-600:]
         return True, 'Saved and the site was rebuilt.'
@@ -282,6 +298,9 @@ def make_handler(app):
             return a[7:].strip() if a.startswith('Bearer ') else ''
 
         def admin_ok(self):
+            if not app.store:
+                self.json(503, {'error': 'Review is switched off: the server has no database (DATABASE_URL) or data folder.'})
+                return False
             if not app.admin_token:
                 self.json(503, {'error': 'Review is switched off: start the server with ADMIN_TOKEN set (24 characters or more).'})
                 return False
@@ -305,7 +324,16 @@ def make_handler(app):
             path = urllib.parse.urlsplit(self.path).path
             m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
             if m:
-                return self.json(*app.get_form(self, m.group(1), self.token()))
+                try:
+                    return self.json(*app.get_form(self, m.group(1), self.token()))
+                except Exception as e:  # a database that cannot be reached, for example
+                    sys.stderr.write('form error: %r\n' % e)
+                    return self.json(503, {'error': 'The form cannot be opened just now. Please try again in a few minutes.'})
+            if path == '/healthz':
+                ok = os.path.exists(os.path.join(app.site, '.altiora-build.json'))
+                b = b'ok' if ok else b'building'
+                self.head(200 if ok else 503, 'text/plain; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
+                return self.wfile.write(b)
             if path.startswith('/api/admin/'):
                 if not self.admin_ok():
                     return
@@ -339,7 +367,10 @@ def make_handler(app):
                 return
             if not ok or '..' in parts or not os.path.isfile(fp):
                 fp404 = os.path.join(app.site, '404.html')
-                b = open(fp404, 'rb').read() if os.path.exists(fp404) else b'Not found'
+                b = b'Not found'
+                if os.path.exists(fp404):
+                    with open(fp404, 'rb') as f:
+                        b = f.read()
                 self.head(404, 'text/html; charset=utf-8', len(b))
                 self.wfile.write(b)
                 return
@@ -430,6 +461,15 @@ def make_handler(app):
     return H
 
 
+def purge_daily(app):
+    while True:
+        time.sleep(24 * 3600)
+        try:
+            app.purge()
+        except Exception as e:
+            sys.stderr.write('purge failed: %r\n' % e)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Serve the built Altiora site and its forms.')
     ap.add_argument('--site', default=HERE, help='the built site folder')
@@ -440,12 +480,54 @@ def main(argv=None):
     ap.add_argument('--preview', action='store_true', help='also open forms whose status is review')
     ap.add_argument('--trust-proxy', action='store_true', help='read the visitor address from X-Forwarded-For (only behind a proxy you run)')
     ap.add_argument('--no-build', action='store_true', help='do not rebuild the site after an approval')
+    ap.add_argument('--database-url', default=os.environ.get('DATABASE_URL'),
+                    help='keep everything in this PostgreSQL database instead of --data (default: $DATABASE_URL)')
+    ap.add_argument('--railway', action='store_true',
+                    help='run as on Railway: listen on $PORT on every address, trust only Railway\'s proxy, keep everything '
+                         'in $DATABASE_URL, and build the site into a temporary folder before serving it')
     a = ap.parse_args(argv)
-    app = App(a.site, a.data, a.content, admin_token=os.environ.get('ADMIN_TOKEN'), preview=a.preview,
-              trust_proxy=a.trust_proxy, build=not a.no_build)
+    data = a.data
+    if a.railway:
+        a.host = os.environ.get('HOST', '0.0.0.0')
+        a.port = int(os.environ.get('PORT', '8080'))
+        a.trust_proxy = True
+        a.site = os.environ.get('ALTIORA_SITE_DIR', '/tmp/altiora-site')
+        data = None                                # the disk is wiped on every deploy: never keep answers there
+        if not a.database_url:
+            print('No DATABASE_URL: the site is served, and every form stays closed until a database is linked.')
+    if a.database_url:
+        data = None
+    os.makedirs(a.site, exist_ok=True)
+    for attempt in range(6):                       # a database that is still starting gets a minute
+        try:
+            app = App(a.site, data, a.content, admin_token=os.environ.get('ADMIN_TOKEN'), preview=a.preview,
+                      trust_proxy=a.trust_proxy, build=not a.no_build, database_url=a.database_url)
+            break
+        except SystemExit:
+            raise
+        except Exception as e:
+            if attempt == 5 or not a.database_url:
+                raise
+            print('The database cannot be reached yet (%s); trying again.' % type(e).__name__)
+            time.sleep(10)
+    if a.railway:
+        # remove what a previous start built, then build the site with the approved profiles
+        if os.listdir(app.site) and not os.path.exists(os.path.join(app.site, '.altiora-build.json')):
+            raise SystemExit('%s is not empty and was not built by Altiora: not clearing it.' % app.site)
+        for name in os.listdir(app.site):
+            p = os.path.join(app.site, name)
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        ok, msg = app.rebuild()
+        print(msg)
+        if not ok:
+            raise SystemExit(1)
+    if app.store:
+        threading.Thread(target=purge_daily, args=(app,), daemon=True).start()
     srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))
     srv.daemon_threads = True
-    print('Serving %s on http://%s:%d (review %s)' % (app.site, a.host, a.port, 'on at /admin/' if app.admin_token else 'off: set ADMIN_TOKEN'))
+    where = 'answers kept in the database' if a.database_url else ('answers kept in ' + data if data else 'no database, so forms are closed')
+    print('Serving %s on http://%s:%d, %s (review %s)' % (
+        app.site, a.host, a.port, where, 'on at /admin/' if app.admin_token and app.store else 'off'))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

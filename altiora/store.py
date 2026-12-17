@@ -32,9 +32,87 @@ def fingerprint(token):
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
 
-class Store:
-    def __init__(self, root):
+# ------------------------------------------------------------------ approved profiles (in content/members)
+class _Members:
+    """Approved profiles, kept in content/members so they are committed with the site."""
+
+    def _mdir(self):
+        if not self.content:
+            raise RuntimeError('This store was opened without a content folder.')
+        return os.path.join(self.content, 'members')
+
+    def get_member(self, member_id):
+        f = os.path.join(self._mdir(), member_id + '.json')
+        return load_json(f) if os.path.exists(f) else None
+
+    def members(self):
+        d = self._mdir()
+        return {fn[:-5]: load_json(os.path.join(d, fn)) for fn in sorted(os.listdir(d))
+                if fn.endswith('.json') and not fn.startswith('_')} if os.path.isdir(d) else {}
+
+    def put_member(self, member_id, record, pictures):
+        """Save an approved profile to content/members/<id>.json, with its pictures in members/media.
+        pictures: {'photo': (filename, ext, bytes), ...}; a picture not given keeps the one already approved."""
+        mdir = self._mdir()
+        media = os.path.join(mdir, 'media')
+        os.makedirs(media, exist_ok=True)
+        path = os.path.join(mdir, member_id + '.json')
+        old = load_json(path) if os.path.exists(path) else {}
+        new = dict(record)
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for key in ('photo', 'photo_small'):
+            if key in pictures:
+                fn, ext, data = pictures[key]
+                with open(os.path.join(media, fn), 'wb') as f:
+                    f.write(data)
+                new[key] = os.path.relpath(os.path.join(media, fn), repo).replace(os.sep, '/')
+            elif old.get(key):
+                new[key] = old[key]
+        for key in ('photo', 'photo_small'):       # remove the pictures this profile no longer uses
+            if old.get(key) and old.get(key) != new.get(key):
+                self._remove_picture(old[key], media, repo)
+        new = {k: v for k, v in new.items() if v is not None}
+        dump_json(path, new)
+        return new
+
+    @staticmethod
+    def _remove_picture(rel, media, repo):
+        pic = os.path.realpath(os.path.join(repo, rel))
+        if os.path.dirname(pic) != os.path.realpath(media):
+            return False                           # only ever delete inside members/media
+        try:
+            os.remove(pic)
+        except OSError:
+            pass
+        return True
+
+    def delete_member(self, member_id):
+        mdir = self._mdir()
+        path = os.path.join(mdir, member_id + '.json')
+        if not os.path.exists(path):
+            return False
+        m = load_json(path)
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for k in ('photo', 'photo_small'):
+            if m.get(k):
+                self._remove_picture(m[k], os.path.join(mdir, 'media'), repo)
+        os.remove(path)
+        self.log('withdrawn', member=member_id)
+        return True
+
+    def materialize(self, content):
+        """The folder the build reads profiles from: here, the content folder itself."""
+        return content, (lambda: None)
+
+
+class Store(_Members):
+    """Keeps everything in one folder. For local use: on a host whose disk is wiped on each deploy
+    (such as Railway), use the database store in pgstore.py instead."""
+    kind = 'folder'
+
+    def __init__(self, root, content=None):
         self.root = os.path.abspath(root)
+        self.content = os.path.abspath(content) if content else None
         os.makedirs(os.path.join(self.root, 'submissions'), exist_ok=True)
         try:
             os.chmod(self.root, 0o700)
@@ -55,6 +133,22 @@ class Store:
         line = json.dumps(dict({'at': iso(now()), 'event': event}, **kw), ensure_ascii=False)
         with self.lock, open(os.path.join(self.root, 'events.log'), 'a', encoding='utf-8') as f:
             f.write(line + '\n')
+
+    def events(self):
+        f = os.path.join(self.root, 'events.log')
+        if not os.path.exists(f):
+            return []
+        with open(f, encoding='utf-8') as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
+    def dump_for_tests(self):
+        out = []
+        for fn in ('invites.json', 'events.log'):
+            f = os.path.join(self.root, fn)
+            if os.path.exists(f):
+                with open(f, encoding='utf-8') as fh:
+                    out.append(fh.read())
+        return '\n'.join(out)
 
     # -------------------------------------------------------------- private links
     def _invites(self):
@@ -191,6 +285,14 @@ class Store:
                 self.delete(rec['id'])
                 gone += 1
         return gone
+
+
+def open_store(data=None, content=None, database_url=None, schema=None):
+    """The database store when a database address is given, otherwise the folder store."""
+    if database_url:
+        from .pgstore import PgStore
+        return PgStore(database_url, schema=schema)
+    return Store(data, content)
 
 
 class RateLimit:

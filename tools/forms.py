@@ -9,7 +9,10 @@
   python3 tools/forms.py withdraw --member ney                take a member's profile and picture off the site
   python3 tools/forms.py purge                               delete answers older than each form's retention_days
 
---data must point at the same folder the forms server uses (default: ~/altiora-data).
+Where the links and answers are kept: with DATABASE_URL set (or --database-url), the PostgreSQL
+database the server on Railway uses; from your own computer, use the database's public address,
+DATABASE_PUBLIC_URL in Railway (see EDITING.md). Otherwise --data, the folder a local server uses
+(default: ~/altiora-data).
 --base is the site address the link should start with (default: the base_url in content/site.json).
 """
 import argparse
@@ -18,7 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-from altiora.store import Store  # noqa: E402
+from altiora.store import open_store  # noqa: E402
 from altiora.util import load_json  # noqa: E402
 from altiora import forms as F  # noqa: E402
 
@@ -36,6 +39,7 @@ def load_forms(content):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', default=os.path.expanduser('~/altiora-data'))
+    ap.add_argument('--database-url', default=os.environ.get('DATABASE_URL'))
     ap.add_argument('--content', default=os.path.join(HERE, 'content'))
     sub = ap.add_subparsers(dest='cmd', required=True)
     i = sub.add_parser('invite')
@@ -52,7 +56,7 @@ def main(argv=None):
     w.add_argument('--member', required=True)
     sub.add_parser('purge')
     a = ap.parse_args(argv)
-    store = Store(a.data)
+    store = open_store(a.data, a.content, a.database_url)
     forms = load_forms(a.content)
     if a.cmd == 'invite':
         form = forms.get(a.form)
@@ -85,25 +89,13 @@ def main(argv=None):
             sys.exit('Give a ref or --member')
         print('%d link(s) switched off.' % store.revoke(ref=a.ref, member_id=a.member))
     elif a.cmd == 'withdraw':
-        path = os.path.join(a.content, 'members', a.member + '.json')
-        if not os.path.exists(path):
-            sys.exit('%s has no profile on the site.' % a.member)
-        m = load_json(path)
-        media = os.path.realpath(os.path.join(a.content, 'members', 'media'))
-        for k in ('photo', 'photo_small'):
-            if m.get(k):
-                pic = os.path.realpath(os.path.join(HERE, m[k]))
-                if os.path.dirname(pic) != media:
-                    print('Left %s alone: it is not in members/media.' % m[k])
-                    continue
-                try:
-                    os.remove(pic)
-                except OSError:
-                    pass
-        os.remove(path)
+        if not store.delete_member(a.member):
+            sys.exit('%s has no approved profile.' % a.member)
         store.revoke(member_id=a.member)
-        store.log('withdrawn', member=a.member)
-        print('Removed. Rebuild the site (python3 build.py) to take it off the team page.')
+        if a.database_url:
+            print('Removed. Restart the site service in Railway to take it off the team page (the site is rebuilt on every start).')
+        else:
+            print('Removed. Rebuild the site (python3 build.py) to take it off the team page.')
     elif a.cmd == 'purge':
         print('%d old answer(s) deleted.' % store.purge({k: v.get('retention_days') for k, v in forms.items()}))
 
