@@ -28,7 +28,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `content/legacy-routes.json` | Old addresses and the page that now covers each. |
 | `altiora/` | The page generator and the forms server. Code, not content. |
 | `tools/` | Editor tools: `approve.py`, `check.py`, `forms.py`. |
-| `static/` | The scripts and styles the inner pages use. |
+| `static/` | The scripts and styles the inner pages use. The picture editor (`avatar.js`, `avatar.css`) is also the one on the review page. |
 | `tests/` | Automated tests: `python3 -m unittest discover -s tests`. |
 
 ## Listings: opportunities and local help
@@ -130,7 +130,22 @@ there is nothing to edit there.
    marked. Choose which scholar card the answer updates, or **Add as a new member**, look at the picture
    and the text, then press Approve and publish. The site is rebuilt at once with the new profile;
    there is nothing to commit.
-4. A card that already has a live profile is only replaced after you confirm it, so one person cannot
+4. If the picture needs a better crop, press **Edit picture** under it before you approve. The same
+   editor the member used opens with the picture they sent. Drag the picture, or use the arrow keys, to
+   move it. Zoom with the slider, the mouse wheel, two fingers, or plus and minus. Zoom stops at 2
+   times, so the picture is never enlarged more than twice and stays sharp. **Back to the sent picture**
+   puts it back exactly as the member sent it. Press **Use this picture**: the card then shows the
+   edited picture, marked Edited, and that is exactly what Approve and publish puts on the team page.
+   Nothing is saved until you approve, and Cancel keeps the picture the card showed before. The editor
+   only reframes the picture the member sent: it cannot add a picture to an answer that has none, or
+   use another one. An edited picture is checked like a member's (type, camera data, square, size).
+   Only the published profile takes the edited picture: the database (or `content/members/` on a
+   laptop) and the team page show it. The stored answer keeps the picture the member sent, like every
+   answer, until the answer is deleted: by the daily purge after the form's `retention_days` (180 days
+   for this form), or at once if you press Delete on it under Decided. Deleting an answer does not
+   change the team page. Under Decided, the answer's card says that the team page shows the edited
+   picture.
+5. A card that already has a live profile is only replaced after you confirm it, so one person cannot
    overwrite someone else's profile. Nothing is replaced or published on its own: if someone sends the
    form twice, both answers wait until you decide (approve one, and mark the other Do not publish).
 

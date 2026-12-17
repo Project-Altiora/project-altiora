@@ -5,16 +5,16 @@
 (function(){
   var editors = {};
   var V = 720, MAXFILE = 15 * 1024 * 1024, TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-  window.AltioraAvatar = { all: function(){ return editors; } };
+  window.AltioraAvatar = { all: function(){ return editors; }, attach: attach };
 
-  [].forEach.call(document.querySelectorAll('[data-avatar]'), function(root){
+  function attach(root){
     var name = root.getAttribute('data-avatar');
-    var drop = root.querySelector('[data-drop]'), edit = root.querySelector('[data-edit]'), input = drop.querySelector('input[type=file]');
+    var drop = root.querySelector('[data-drop]'), edit = root.querySelector('[data-edit]'), input = drop ? drop.querySelector('input[type=file]') : null;
     var crop = root.querySelector('[data-crop]'), cv = crop.querySelector('canvas'), cx2 = cv.getContext('2d');
     var zoomEl = root.querySelector('[data-zoom]'), status = root.querySelector('[data-status]');
     var big = root.querySelector('.previews .big canvas'), tiny = root.querySelector('.previews .tiny canvas');
     var img = null, url = null, z = 1, ox = 0, oy = 0;
-    var api = editors[name] = { error: '', export: function(){ return Promise.resolve(null); } };
+    var api = editors[name] = { error: '', export: function(){ return Promise.resolve(null); }, load: load, view: view };
 
     function say(t){ status.textContent = t; }
     function base(){ return Math.max(V / img.naturalWidth, V / img.naturalHeight); }
@@ -36,31 +36,39 @@
         paint(cx2, V); paint(big.getContext('2d'), big.width); paint(tiny.getContext('2d'), tiny.width);
       });
     }
-    function setZoom(nz){ z = Math.max(1, Math.min(4, nz)); zoomEl.value = z; draw(); }
+    function setZoom(nz){ z = Math.max(1, Math.min(+zoomEl.max || 4, nz)); zoomEl.value = z; draw(); }
+    function view(v){
+      if(v && img){ ox = +v.x || 0; oy = +v.y || 0; setZoom(+v.zoom || 1); }
+      if(img) clamp();
+      return {zoom: z, x: ox, y: oy};
+    }
 
-    function load(file){
+    function load(file, done){
+      done = done || function(){};
+      function fail(t){ api.error = t; say(t); done(t); }
       api.error = '';
       if(!file) return;
       if(TYPES.indexOf(file.type) < 0){
-        api.error = /heic|heif/i.test(file.type + file.name) ? 'This is an iPhone HEIC picture, which browsers cannot open. Choose a JPEG, PNG or WebP, or change the camera setting to "Most compatible".'
-          : 'Only JPEG, PNG and WebP pictures can be used.';
-        say(api.error); return;
+        return fail(/heic|heif/i.test(file.type + file.name) ? 'This is an iPhone HEIC picture, which browsers cannot open. Choose a JPEG, PNG or WebP, or change the camera setting to "Most compatible".'
+          : 'Only JPEG, PNG and WebP pictures can be used.');
       }
-      if(file.size > MAXFILE){ api.error = 'This picture is larger than 15 MB. Choose a smaller one.'; say(api.error); return; }
+      if(file.size > MAXFILE) return fail('This picture is larger than 15 MB. Choose a smaller one.');
       say('Opening the picture\u2026');
       if(url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(file);
       var im = new Image();
       im.decoding = 'async';
       im.onload = function(){
-        if(Math.min(im.naturalWidth, im.naturalHeight) < 128){ api.error = 'This picture is too small. Choose one at least 128 pixels wide and tall.'; say(api.error); return; }
+        if(Math.min(im.naturalWidth, im.naturalHeight) < 128) return fail('This picture is too small. Choose one at least 128 pixels wide and tall.');
         img = im; z = 1; ox = 0; oy = 0; zoomEl.value = 1;
-        drop.hidden = true; edit.hidden = false;
+        if(drop) drop.hidden = true;
+        edit.hidden = false;
         say('Drag the picture to place it inside the circle, and use the slider to zoom.');
         draw(); crop.focus();
         api.export = exportPics;
+        done('');
       };
-      im.onerror = function(){ api.error = 'This picture could not be opened. It may be damaged. Try another one.'; say(api.error); };
+      im.onerror = function(){ fail('This picture could not be opened. It may be damaged. Try another one.'); };
       im.src = url;
     }
 
@@ -92,12 +100,15 @@
     }
 
     /* choose, drop, change, remove */
-    input.addEventListener('change', function(){ load(input.files[0]); input.value = ''; });
-    ['dragenter', 'dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
-    ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
-    drop.addEventListener('drop', function(e){ if(e.dataTransfer && e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
-    root.querySelector('[data-change]').addEventListener('click', function(){ input.click(); });
-    root.querySelector('[data-remove]').addEventListener('click', function(){
+    var change = root.querySelector('[data-change]'), remove = root.querySelector('[data-remove]');
+    if(input) input.addEventListener('change', function(){ load(input.files[0]); input.value = ''; });
+    if(drop){
+      ['dragenter', 'dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+      ['dragleave', 'drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+      drop.addEventListener('drop', function(e){ if(e.dataTransfer && e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+    }
+    if(change) change.addEventListener('click', function(){ input.click(); });
+    if(remove) remove.addEventListener('click', function(){
       img = null; api.export = function(){ return Promise.resolve(null); }; api.error = '';
       edit.hidden = true; drop.hidden = false; say('Picture removed. Your current picture, if you have one, stays as it is.');
       drop.querySelector('label').focus();
@@ -125,12 +136,15 @@
     crop.addEventListener('keydown', function(e){
       if(!img) return;
       var step = e.shiftKey ? 48 : 12, used = true;
-      if(e.key === 'ArrowLeft') ox += step; else if(e.key === 'ArrowRight') ox -= step;
-      else if(e.key === 'ArrowUp') oy += step; else if(e.key === 'ArrowDown') oy -= step;
+      if(e.key === 'ArrowLeft') ox -= step; else if(e.key === 'ArrowRight') ox += step;
+      else if(e.key === 'ArrowUp') oy -= step; else if(e.key === 'ArrowDown') oy += step;
       else if(e.key === '+' || e.key === '=') setZoom(z + .1); else if(e.key === '-' || e.key === '_') setZoom(z - .1);
       else if(e.key === '0') { z = 1; ox = 0; oy = 0; zoomEl.value = 1; }
       else used = false;
       if(used){ e.preventDefault(); draw(); }
     });
-  });
+    return api;
+  }
+
+  [].forEach.call(document.querySelectorAll('[data-avatar]'), function(root){ attach(root); });
 })();

@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Review · Project Altiora</title>
+<link rel="stylesheet" href="/admin/avatar.css">
 <style>
+:root{--r-md:12px;--tint:#F3E3E8;--ink:#2A1620;--rose:#CFAFB9;--bg:#FFF8F8}
 body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#2A1620;background:#FFF8F8;margin:0}
 main{max-width:1000px;margin:0 auto;padding:24px}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:32px 0 8px}
@@ -17,6 +19,15 @@ button.danger{background:#8A1C2B;border-color:#8A1C2B}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .sub{display:grid;grid-template-columns:140px 1fr;gap:16px}
 .sub img{width:128px;height:128px;border-radius:50%;object-fit:cover;background:#F3E3E8}
+.sub img.small-copy{width:72px;height:72px;flex:none;margin-inline-end:8px}
+.copies{display:flex;align-items:center;margin-top:8px;font-size:13px;color:#6B5560}
+.pic-note{font-size:14px;margin:8px 0}.pic-note.edited{background:#FFF3D6;border:1px solid #E8C88C;border-radius:10px;padding:6px 10px}
+.picture-edit{grid-column:1/-1;border:1px solid #EAD6DC;border-radius:12px;padding:16px;background:#FFFCFC}
+.picture-edit h3{font-size:17px;margin:0 0 4px}
+.picture-edit .edit-row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:12px}
+.picture-edit .edit-row>div:first-child{flex:0 1 360px;min-width:0}
+.picture-edit input[type=range]{border:0;padding:0}
+.picture-edit .zoom{margin-top:8px}.picture-edit .small{font-size:14px}
 .muted{color:#6B5560;font-size:14px}.msg{padding:10px 14px;border-radius:10px;background:#E3F3E8;margin:10px 0}.err{background:#FBE3E6}
 .link{word-break:break-all;font-family:ui-monospace,monospace;background:#F7EEF0;padding:8px;border-radius:8px}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #EAD6DC;padding:8px;text-align:left;font-size:14px}
@@ -45,5 +56,7 @@ pre{white-space:pre-wrap;margin:4px 0;font:inherit;unicode-bidi:plaintext}
  <h2>Decided</h2><div id="decided"></div>
 </div>
 </main>
+<template id="picture-editor"></template>
+<script src="/admin/avatar.js"></script>
 <script src="/admin.js"></script>
 </body></html>
