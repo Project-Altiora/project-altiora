@@ -1980,6 +1980,13 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     }
     function ask(){if(!raf)raf=requestAnimationFrame(draw)}
     window.addEventListener('scroll',ask,{passive:true}); window.addEventListener('resize',ask);
+    /* a keyboard user who tabs to a piece that has not appeared yet is scrolled to where it shows */
+    sec.addEventListener('focusin',function(e){
+      var el=e.target.closest&&e.target.closest('[data-at]'); if(!el)return;
+      var at=+el.getAttribute('data-at'), r=sec.getBoundingClientRect(), sp=r.height-window.innerHeight, t=Math.min(1,at+.13);
+      if(at<0||sp<=0||target()>=t)return;
+      window.scrollTo({top:window.pageYOffset+r.top+t*sp,behavior:'instant'}); cur=t; draw();
+    });
     ask();
   })();
 
