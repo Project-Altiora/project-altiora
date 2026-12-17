@@ -189,6 +189,11 @@
     emptyEl.appendChild(h);
     var p = document.createElement('p');
     p.textContent = 'Try removing one filter. These would bring listings back:'; emptyEl.appendChild(p);
+    if(/[\u0600-\u06FF]/.test(st && st.q || '')){
+      var ar = document.createElement('p'); ar.className = 'notice';
+      ar.textContent = 'Listings are written in English for now, so search in English, for example "scholarship", "volunteering" or "Egypt".';
+      emptyEl.insertBefore(ar, p);
+    }
     var row = document.createElement('div'); row.className = 'btns';
     ['q','cost','open','where','type','age','live','saved'].forEach(function(k){
       if(!failCounts[k]) return;
@@ -260,14 +265,14 @@
   });
   $('compare-close').addEventListener('click', function(){ if(box.close) box.close(); else box.removeAttribute('open'); $('show-compare').focus(); });
 
-  /* ---- mobile: filters fold away behind a button ---- */
+  /* ---- mobile: the search box stays, the other filters fold away behind a button ---- */
   var tog = $('filters-toggle');
   function narrow(){ return window.matchMedia('(max-width:960px)').matches; }
   if(narrow()) form.classList.add('closed');
   tog.addEventListener('click', function(){
     var open = form.classList.toggle('closed') === false;
-    tog.setAttribute('aria-expanded', open); tog.textContent = open ? 'Hide filters' : 'Filters';
-    if(open){ form.scrollIntoView({block:'start'}); form.q.focus({preventScroll:true}); }
+    tog.setAttribute('aria-expanded', open); tog.textContent = open ? 'Hide filters' : 'More filters';
+    if(open){ form.scrollIntoView({block:'start'}); form.live.focus({preventScroll:true}); }
   });
 
   /* ---- events ---- */

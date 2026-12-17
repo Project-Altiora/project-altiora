@@ -106,10 +106,14 @@ def public_config(form):
     return {k: form.get(k) for k in keep if k in form}
 
 
+_KEEP_FORMAT = '\u200c\u200d\u200e\u200f'
+
+
 def _clean_text(s, multiline):
     s = unicodedata.normalize('NFC', str(s))
-    # drop control and format characters (keeps new lines in long answers), including direction overrides
-    s = ''.join(ch for ch in s if (ch == '\n' and multiline) or unicodedata.category(ch)[0] != 'C')
+    # drop control and format characters (keeps new lines in long answers), including direction overrides,
+    # but keep the joiners and direction marks that Arabic, Persian and emoji text need
+    s = ''.join(ch for ch in s if (ch == '\n' and multiline) or ch in _KEEP_FORMAT or unicodedata.category(ch)[0] != 'C')
     s = re.sub(r'[ \t\u00a0]+', ' ', s)
     if multiline:
         s = re.sub(r'\n{3,}', '\n\n', s)

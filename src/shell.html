@@ -42,6 +42,7 @@ h1,h2,h3,p{margin:0}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
+[tabindex="-1"]:focus{outline:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :focus-visible{outline:3px solid var(--c);outline-offset:3px;border-radius:6px}
 .wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:clamp(20px,4vw,56px)}
@@ -675,7 +676,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
 
 <!-- ======================= HOME ======================= -->
 <section class="view" data-view="home">
@@ -1031,7 +1032,7 @@ var LEGACY = /*LEGACY*/{};
     }
     if(first||instant||reduce||!document.startViewTransition)land();else document.startViewTransition(land);
   }
-  function scrollToId(id){var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:smooth,block:'start'})}
+  function scrollToId(id){var el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:smooth,block:'start'});if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true})}
 
   document.addEventListener('click',function(e){
     var c = e.target.closest('[data-copy]');

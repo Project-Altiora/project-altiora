@@ -22,12 +22,12 @@ def field_html(fl):
     err = '<p class="field-error" id="%s-err" data-error-for="%s" hidden></p>' % (fid, n)
     mx = fl.get('max')
     if t == 'textarea':
-        ctl = '<textarea id="%s" name="%s" rows="%d"%s%s%s></textarea>%s' % (
+        ctl = '<textarea id="%s" name="%s" rows="%d" dir="auto"%s%s%s></textarea>%s' % (
             fid, n, 6 if (mx or 0) > 300 else 4, req, ' maxlength="%d"' % mx if mx else '', desc,
             '<p class="counter" data-counter-for="%s" aria-live="polite"></p>' % n if mx else '')
     elif t in ('text', 'email', 'url'):
-        ctl = '<input type="%s" id="%s" name="%s"%s%s%s autocomplete="%s">' % (
-            t, fid, n, req, ' maxlength="%d"' % mx if mx else '', desc, {'email': 'email', 'url': 'url'}.get(t, 'off'))
+        ctl = '<input type="%s" id="%s" name="%s"%s%s%s%s autocomplete="%s">' % (
+            t, fid, n, ' dir="auto"' if t == 'text' else '', req, ' maxlength="%d"' % mx if mx else '', desc, {'email': 'email', 'url': 'url'}.get(t, 'off'))
     elif t == 'select':
         ctl = '<select id="%s" name="%s"%s%s><option value="">Choose one</option>%s</select>' % (
             fid, n, req, desc, ''.join('<option>%s</option>' % h(o) for o in F.option_values(fl)))

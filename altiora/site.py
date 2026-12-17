@@ -195,7 +195,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     <nav class="nav" aria-label="Main">%(nav)s</nav>
   </div>
 </header>
-<main id="main">
+<main id="main" tabindex="-1">
 %(body)s
 </main>
 <footer>

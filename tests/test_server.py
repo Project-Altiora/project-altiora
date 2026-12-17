@@ -186,11 +186,31 @@ class Server(unittest.TestCase):
         n = len(self.app.store.submissions())
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(website='http://spam.example'), headers=h)
         self.assertEqual((st, j['ok']), (200, True))
-        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(0)), headers=h)
-        self.assertEqual((st, j['ok']), (200, True))
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started='123.forged'), headers=h)
         self.assertEqual(st, 200)
         self.assertEqual(len(self.app.store.submissions()), n)
+
+    def test_a_member_who_sends_too_fast_is_told_to_wait(self):
+        token, h = self.invite('kole')
+        n = len(self.app.store.submissions())
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(0)), headers=h)
+        self.assertEqual(st, 429)
+        self.assertIn('Send again', j['error'])
+        self.assertEqual(len(self.app.store.submissions()), n)
+
+    def test_fast_senders_on_open_forms_get_a_polite_answer_and_nothing_is_kept(self):
+        n = len(self.app.store.submissions())
+        st, j, _ = self.req('POST', '/api/forms/suggest-listing', {'values': {}, 'started': self.stamp(0), 'website': ''})
+        self.assertEqual((st, j['ok']), (200, True))
+        self.assertEqual(len(self.app.store.submissions()), n)
+
+    def test_a_page_left_open_for_hours_can_send_again(self):
+        token, h = self.invite('kimberly')
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(7 * 3600)), headers=h)
+        self.assertEqual(st, 409)
+        self.assertIn('started', j)
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(30)), headers=h)
+        self.assertEqual((st, j.get('ok')), (200, True))
 
     def test_public_forms_are_rate_limited(self):
         body = {'values': {}, 'started': self.stamp(30), 'website': ''}
@@ -201,8 +221,13 @@ class Server(unittest.TestCase):
     def test_oversized_or_non_json_bodies(self):
         st, j, _ = self.req('POST', '/api/forms/suggest-listing', b'x', headers={'Content-Type': 'text/plain'})
         self.assertEqual(st, 400)
-        st, j, _ = self.req('POST', '/api/forms/suggest-listing', b'{' + b' ' * 1_500_000 + b'}')
-        self.assertEqual(st, 400)
+        # the server answers before reading a body that is too large, so the client may see the connection close first
+        try:
+            st, j, _ = self.req('POST', '/api/forms/suggest-listing', b'{' + b' ' * 1_500_000 + b'}')
+            self.assertEqual(st, 413)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        self.assertEqual(self.req('GET', '/api/forms/suggest-listing')[0] in (200, 404), True)
 
     # ---------------------------------------------------------------- review page
     def test_review_needs_the_password(self):

@@ -183,7 +183,7 @@ def finder_page(ctx, assets, mode):
     body = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity') + vol_paths + '''
 <div class="wrap"><div class="finder">
 <form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
-  <div class="field"><label for="q">Search</label><input type="search" id="q" name="q" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
+  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
   <div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
   <div class="field"><label for="age">Your age <small>Optional</small></label><input type="number" id="age" name="age" min="8" max="99" inputmode="numeric"></div>
   <fieldset class="field"><legend>Where it happens</legend>
@@ -205,7 +205,7 @@ def finder_page(ctx, assets, mode):
 <div>
   <div class="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
   <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
-  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">Filters</button></div>
+  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>
   <div id="suggest" class="suggest" hidden></div>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
@@ -405,7 +405,7 @@ def start_page(ctx, assets):
 <p class="lede">Search everything on Altiora, or pick a task below. Everything here is free, and nothing needs an account.</p>
 <div class="ask"><form id="ask" role="search" action="../opportunities/" method="get">
 <label for="ask-q" class="sr-only">What are you looking for?</label>
-<input type="search" id="ask-q" name="q" placeholder="Try: volunteering, scholarships, Egypt, mental health" autocomplete="off">
+<input type="search" id="ask-q" name="q" dir="auto" placeholder="Try: volunteering, scholarships, Egypt, mental health" autocomplete="off">
 <button class="btn dark" type="submit">Search</button></form>
 <div id="ask-suggest" class="suggest" aria-live="polite"></div>
 <div id="ask-results" class="results" aria-live="polite"></div></div>

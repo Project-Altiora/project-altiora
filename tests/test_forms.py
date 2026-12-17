@@ -71,6 +71,13 @@ class Answers(unittest.TestCase):
         self.assertEqual(err, {})
         self.assertEqual(out['name'], 'Test Person')
 
+    def test_arabic_text_and_joiners_are_kept(self):
+        out, err = self.answers(name='\u0645\u062d\u0645\u062f \u0639\u0644\u064a', statement='\u200f\u0623\u0631\u064a\u062f \u0623\u0646 \u064a\u062c\u062f \u0643\u0644 \u0634\u0627\u0628 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0635\u062d\u064a\u0629 \u0645\u0648\u062b\u0648\u0642\u0629 \U0001f469\u200d\U0001f52c')
+        self.assertEqual(err, {})
+        self.assertEqual(out['name'], '\u0645\u062d\u0645\u062f \u0639\u0644\u064a')
+        self.assertIn('\u200d', out['statement'])
+        self.assertTrue(out['statement'].startswith('\u200f'))
+
     def test_required_and_length(self):
         self.assertIn('name', self.answers(name='   ')[1])
         self.assertIn('statement', self.answers(statement='too short')[1])
@@ -82,6 +89,13 @@ class Answers(unittest.TestCase):
     def test_hidden_characters_are_removed(self):
         out, err = self.answers(name='Te\u202est\u200b Pe\x00rson')
         self.assertEqual(out['name'], 'Test Person')
+
+    def test_arabic_text_and_joiners_are_kept(self):
+        out, err = self.answers(name='\u0645\u062d\u0645\u062f \u0639\u0644\u064a', statement='\u200f\u0623\u0631\u064a\u062f \u0623\u0646 \u064a\u062c\u062f \u0643\u0644 \u0634\u0627\u0628 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0635\u062d\u064a\u0629 \u0645\u0648\u062b\u0648\u0642\u0629 \U0001f469\u200d\U0001f52c')
+        self.assertEqual(err, {})
+        self.assertEqual(out['name'], '\u0645\u062d\u0645\u062f \u0639\u0644\u064a')
+        self.assertIn('\u200d', out['statement'])
+        self.assertTrue(out['statement'].startswith('\u200f'))
 
     def test_links_are_refused_in_text(self):
         self.assertIn('statement', self.answers(statement='Read more at https://example.org please, thanks')[1])

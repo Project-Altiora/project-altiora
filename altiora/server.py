@@ -159,12 +159,18 @@ class App:
             return 400, {'error': 'The answers could not be read.'}
         ok_reply = {'ok': True, 'review': form.get('review_before_publish', True),
                     'message': form.get('success_message') or 'Thank you. Your answers have been sent.'}
-        # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
         age = self.started_age(body.get('started'))
-        if body.get('website') or age is None or age < lim['min_seconds'] or age > 6 * 3600:
+        # a page left open for hours: a person, so say so and let them send again without losing their answers
+        if age is not None and age > 6 * 3600 and not body.get('website'):
+            self.store.log('dropped', form=form_id, why='stale')
+            return 409, {'error': 'This page was open for a long time, so it had to be checked again. '
+                                  'Your answers are still here: press Send once more.', 'started': self.started_stamp()}
+        # a private link already proves who is sending, so a fast send is told to wait rather than silently dropped
+        if inv and form['mode'] == 'invite' and age is not None and age < lim['min_seconds'] and not body.get('website'):
+            return 429, {'error': 'That was very quick. Wait a few seconds, then press Send again.'}
+        # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
+        if body.get('website') or age is None or age < lim['min_seconds']:
             self.store.log('dropped', form=form_id, why='honeypot' if body.get('website') else 'timing')
-            if age is not None and age > 6 * 3600:
-                return 400, {'error': 'This page was open too long. Reload it and send your answers again.'}
             return 200, ok_reply
         values, errors = F.clean(form, body.get('values'))
         files = {}
@@ -370,7 +376,11 @@ def make_handler(app):
             path = urllib.parse.urlsplit(self.path).path
             try:
                 body = self.body()
-            except (ValueError, json.JSONDecodeError):
+            except (ValueError, json.JSONDecodeError) as e:
+                if str(e) == 'too large':
+                    # the body was not read, so the connection cannot be reused
+                    self.close_connection = True
+                    return self.json(413, {'error': 'The answers are too large to send. Choose a smaller picture or shorten your text.'})
                 return self.json(400, {'error': 'The answers could not be read, or are too large.'})
             m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
             if m:

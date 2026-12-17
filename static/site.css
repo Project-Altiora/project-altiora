@@ -128,7 +128,7 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .js .filters-toggle{display:inline-flex}
 .filters-toggle{display:none}
 @media (min-width:961px){.js .filters-toggle{display:none}}
-@media (max-width:960px){.js .filters.closed{display:none}}
+@media (max-width:960px){.js .filters.closed>:not(.field-search){display:none}}
 .found{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
 .found p{font-weight:600}
 .found select{width:auto;min-height:44px}
@@ -247,3 +247,5 @@ footer{background:var(--rose-deep);color:var(--bg);padding:64px 0 40px;margin-to
 
 /* long official addresses wrap instead of pushing the page sideways on small screens */
 main a:not(.btn){overflow-wrap:anywhere}
+
+#main:focus{outline:none}

@@ -115,6 +115,7 @@
         done.textContent = j.message; done.hidden = false; done.focus();
         return;
       }
+      if(j.started) started = j.started;
       if(j.fields) showErrors(j.fields);
       else { summary.textContent = j.error || 'Your answers could not be sent. Please try again.'; summary.hidden = false; summary.focus(); }
     }).catch(function(){
