@@ -447,7 +447,7 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
 .panel+.panel{margin-top:40px;padding-top:40px;border-top:1px solid var(--line)}
 
 /* ---------- the climb: a film moved by scrolling ---------- */
-.climb{position:relative;height:calc(100svh + 560vh);background:var(--tint)}
+.climb{position:relative;height:calc(100svh + 850vh);background:var(--tint)}
 .climb-stick{position:sticky;top:0;height:100svh;overflow:hidden}
 #climb-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage{position:absolute;inset:0;display:flex;align-items:flex-end;padding:0 0 clamp(64px,11vh,120px);opacity:0;visibility:hidden;pointer-events:none}
@@ -2537,14 +2537,15 @@ var SCHOLARS = [
       else if(ok[i])cover(imgs[i],imgs[i].naturalWidth,imgs[i].naturalHeight,alpha);
     }
     /* scroll position -> film position: rest at each stop, travel between */
-    var REST=.42, GO=1, TOTAL=STOPS*REST+(STOPS-1)*GO;
+    var REST=.9, GO=1, TOTAL=STOPS*REST+(STOPS-1)*GO;
+    function sstep(v){v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
     function film(t){
       var u=t*TOTAL, k=0;
       for(;k<STOPS;k++){
         if(u<=REST)return {pos:k,near:k,fade:1};
         u-=REST;
         if(k<STOPS-1){
-          if(u<=GO){var e=u/GO, ease=e*e*(3-2*e); return {pos:k+ease,near:e<.5?k:k+1,fade:Math.max(0,1-Math.min(e,1-e)*5)} }
+          if(u<=GO){var e=u/GO, ease=e*e*(3-2*e); return {pos:k+ease,near:e<.5?k:k+1,fade:sstep(1-Math.min(e,1-e)*4)} }
           u-=GO;
         }
       }
@@ -2559,7 +2560,8 @@ var SCHOLARS = [
       var t=target();
       /* glide toward where the scroll is, so wheel steps and slow frames never show as jumps */
       var now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
-      if(cur<0||Math.abs(t-cur)<.0004)cur=t; else cur+=(t-cur)*(1-Math.exp(-Math.max(dt,8)/95));
+      if(cur<0||Math.abs(t-cur)<.0003)cur=t;
+      else {var step=(t-cur)*(1-Math.exp(-Math.max(dt,8)/120)), cap=Math.max(dt,8)/(TOTAL*520); cur+=Math.max(-cap,Math.min(cap,step))}
       var f=film(cur), x=f.pos/(STOPS-1)*(N-1);
       stages.forEach(function(st,i){var on=i===f.near&&f.fade>0; st.style.opacity=on?f.fade:0; st.classList.toggle('live',on&&f.fade>.5)});
       dots.forEach(function(d,i){d.classList.toggle('on',i===f.near)});
@@ -2568,7 +2570,7 @@ var SCHOLARS = [
       var a=Math.floor(x), b=Math.min(N-1,a+1), mix=x-a;
       warm(Math.round(x));
       if(!ok[a])a=nearest(a); if(!ok[b])b=a;
-      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=a<0?1:Math.max(0,1-near*14);
+      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=a<0?1:Math.round(sstep(1-near*7)*100)/100;
       if(!(stills[k]&&stills[k]._ok))sa=0;
       if(Math.abs(x-drawnX)>.004||sa!==drawnStill){
         drawnX=x; drawnStill=sa;
@@ -2586,6 +2588,28 @@ var SCHOLARS = [
     window.addEventListener('resize',function(){size();ask()});
     document.addEventListener('visibilitychange',function(){if(!document.hidden){drawnX=-1;ask()}});
     sec._redraw=function(){size();cur=-1;ask()};
+    /* settling: if scrolling comes to rest part-way between two stops, carry on to the stop in the
+       direction the visitor was going. Inside a stop the page scrolls freely. Any new input cancels it. */
+    var lastY=window.pageYOffset, dir=1, idle=0, settling=false, touching=false;
+    function span(){return sec.offsetHeight-window.innerHeight}
+    function settle(){
+      if(dead||touching||document.body.getAttribute('data-page')!=='home')return;
+      var sp=span(), y=window.pageYOffset-sec.offsetTop; if(sp<=0||y<=0||y>=sp)return;
+      var u=y/sp*TOTAL, k=Math.floor(u/(REST+GO)), into=u-k*(REST+GO);
+      if(into<=REST||k>=STOPS-1)return;                       /* resting on a stop: leave it alone */
+      var to=dir>0?(k+1)*(REST+GO)+REST*.22:k*(REST+GO)+REST*.78;
+      settling=true; setTimeout(function(){settling=false},1400);
+      window.scrollTo({top:sec.offsetTop+to/TOTAL*sp,behavior:'smooth'});
+    }
+    window.addEventListener('scroll',function(){
+      var y=window.pageYOffset; if(y!==lastY){if(!settling)dir=y>lastY?1:-1; lastY=y}
+      clearTimeout(idle); if(!settling)idle=setTimeout(settle,170);
+    },{passive:true});
+    function mine(){settling=false; clearTimeout(idle)}
+    window.addEventListener('wheel',mine,{passive:true});
+    window.addEventListener('keydown',mine);
+    window.addEventListener('touchstart',function(){touching=true; mine()},{passive:true});
+    window.addEventListener('touchend',function(){touching=false; clearTimeout(idle); idle=setTimeout(settle,220)},{passive:true});
     size(); ask();
   })();
 
