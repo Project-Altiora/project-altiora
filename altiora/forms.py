@@ -5,8 +5,9 @@ public sign-up would be another. Everything that changes between forms lives in 
 form needs no code. See EDITING.md, "Forms".
 
 Modes, from most to least closed:
-  invite  each person gets their own private link (a token). The link opens their own record only.
-  link    one shared link for a group (for example a class). Anyone holding it can send answers.
+  invite  each person gets a link of their own (a token). The link opens their own record only.
+  link    one shared link for a group (for example a class, or the members filling in their profiles).
+          Anyone holding it can send answers.
   public  anyone on the site can send answers. Needs stronger abuse controls, enforced below.
 
 Every form is off until both "enabled": true and "status": "published" (or a --preview build).
@@ -27,7 +28,7 @@ MEMBER_FIELDS = ('name', 'statement', 'bio', 'photo')
 
 DEFAULT_LIMITS = {
     'invite': {'per_hour': 20, 'min_seconds': 3},
-    'link': {'per_hour': 10, 'min_seconds': 8},
+    'link': {'per_hour': 10, 'min_seconds': 8, 'link_per_hour': 200},
     'public': {'per_hour': 5, 'min_seconds': 10},
 }
 MAX_TEXT = 4000
@@ -76,9 +77,12 @@ def validate_config(f):
         if f.get('target') == 'member' and t in CONTACT_TYPES:
             p.append('%s: member profiles must not collect contact details (they would be shown on the team page)' % where)
         if t == 'image' and f.get('mode') == 'public':
-            p.append('%s: public forms cannot take pictures; use an invite link' % where)
-    if f.get('target') == 'member' and f.get('mode') != 'invite':
-        p.append('a member profile form must use mode invite, so each link opens one person only')
+            p.append('%s: public forms cannot take pictures; use a form that opens from a link' % where)
+    if f.get('target') == 'member' and f.get('mode') not in ('invite', 'link'):
+        p.append('a member profile form must use mode link or invite, so only people given the link can open it')
+    if f.get('target') == 'member' and f.get('mode') == 'link' and f.get('review_before_publish', True) is not True:
+        p.append('a member profile form with a shared link must keep review_before_publish true: '
+                 'a team member chooses which card each answer updates')
     consent = f.get('consent')
     if f.get('target') == 'member' and not (consent and consent.get('text') and consent.get('required') is True):
         p.append('a member profile form needs a required consent statement')

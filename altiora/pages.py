@@ -506,11 +506,12 @@ def team_page(ctx, assets, asset):
             if key in progs and key not in seen:
                 seen.add(key)
                 items.append('<li><a href="../#%s">%s</a> <span class="muted">· %s</span></li>' % (h(key), h(progs[key]['title']), SECTOR_LABEL[progs[key]['sector']]))
-        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3><p class="small muted">%(n)d programme%(s)s</p></div></div>
-%(statement)s%(bio)s<ul>%(items)s</ul>%(review)s</article>''' % {
-            'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'n': len(items), 's': '' if len(items) == 1 else 's',
+        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3>%(n)s</div></div>
+%(statement)s%(bio)s%(items)s%(review)s</article>''' % {
+            'id': h(p['id']), 'pic': pic, 'name': h(p['name']),
+            'n': '<p class="small muted">%d programme%s</p>' % (len(items), '' if len(items) == 1 else 's') if items else '',
             'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
-            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '', 'items': ''.join(items),
+            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '', 'items': '<ul>%s</ul>' % ''.join(items) if items else '',
             'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
@@ -595,7 +596,7 @@ def privacy_prose(ctx):
 <h2 class="h3">What we collect</h2>
 <p>The website has no analytics, no advertising trackers and no accounts. The server that hosts it may keep standard access logs (such as IP address and the page requested) for security; we do not use them to identify visitors.</p>
 <h2 class="h3">Forms</h2>
-<p>Team members complete their profile through a private, expiring link. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
+<p>Team members complete their profile through a link that the team shares only in its own group and that stops working after a set time. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
 <p>If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live.</p>
 <h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>'''
 
@@ -632,7 +633,7 @@ def not_found(ctx, assets):
 
 def sitemap(ctx, routes):
     base = ctx['site'].get('base_url', '').rstrip('/') + '/'
-    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes)
+    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith('forms/'))
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 

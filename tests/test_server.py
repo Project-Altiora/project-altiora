@@ -1,4 +1,4 @@
-"""The forms server: what it serves, private links, abuse limits, pictures and the review step.
+"""The forms server: what it serves, the shared link, abuse limits, pictures and the review step.
 
 Every test runs twice when a test database is given: once with answers kept in a folder, and once
 with everything kept in PostgreSQL, as on Railway. Give the database like this (it is used only
@@ -104,18 +104,24 @@ class Server(unittest.TestCase):
         t = str(int(time.time() - age))
         return t + '.' + hmac.new(self.app.store.secret, t.encode(), hashlib.sha256).hexdigest()[:24]
 
-    def invite(self, member='ney', form='member-profile'):
-        token, _ = self.app.store.create_invite(form, member)
+    def shared(self, form='member-profile', days=14):
+        token, _ = self.app.store.create_invite(form, None, days=days, max_uses=500)
         return token, {'Authorization': 'Bearer ' + token}
 
-    def profile_body(self, **kw):
-        b = {'values': {'name': 'Synthetic Tester', 'statement': 'A synthetic statement written only for the tests.',
+    def profile_body(self, name='Synthetic Tester', **kw):
+        b = {'values': {'name': name, 'statement': 'A synthetic statement written only for the tests.',
                         'bio': '', 'consent': True},
              'images': {'photo': {'full': base64.b64encode(fixture('avatar-512-exif.webp')).decode(),
                                   'small': base64.b64encode(fixture('avatar-128-exif.webp')).decode()}},
              'started': self.stamp(30), 'website': ''}
         b.update(kw)
         return b
+
+    def waiting(self, name):
+        return [s for s in self.app.store.submissions('member-profile', 'waiting') if s['values'].get('name') == name]
+
+    def decide(self, sid, act='approve', **body):
+        return self.req('POST', '/api/admin/submissions/%s/%s' % (sid, act), body, headers={'X-Admin-Token': ADMIN})
 
     # ---------------------------------------------------------------- what it serves
     def test_only_the_built_site_is_served(self):
@@ -142,32 +148,59 @@ class Server(unittest.TestCase):
         with self.assertRaises(SystemExit):
             App(self.tc.out, os.path.join(self.tc.out, 'data'), self.tc.content)
 
-    # ---------------------------------------------------------------- private links
-    def test_links(self):
+    # ---------------------------------------------------------------- the shared link
+    def test_the_shared_link_opens_the_form_for_anyone_who_has_it(self):
         st, j, _ = self.req('GET', '/api/forms/member-profile')
         self.assertEqual((st, j['reason']), (403, 'missing'))
         st, j, _ = self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + 'x' * 43})
         self.assertEqual((st, j['reason']), (403, 'unknown'))
-        token, h = self.invite()
-        st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
-        self.assertEqual(st, 200)
-        self.assertEqual(j['current']['name'], 'Ney')
+        token, h = self.shared()
+        for _ in range(3):
+            st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
+            self.assertEqual(st, 200)
+        self.assertEqual((j['form']['mode'], j['form']['title']), ('link', 'Your Altiora profile'))
+        self.assertEqual([f['name'] for f in j['form']['fields']], ['name', 'statement', 'bio', 'photo'])
+        self.assertIn('expires', j)
+        self.assertNotIn('current', j)
         self.assertNotIn('retention_days', j['form'])
-        # a link for one form does not open another
         st, j, _ = self.req('GET', '/api/forms/suggest-listing', headers=h)
-        self.assertEqual(st, 200)  # public forms need no link at all
+        self.assertEqual(st, 200)
         self.assertNotIn('current', j)
 
-    def test_expired_and_revoked_links(self):
-        token, _ = self.app.store.create_invite('member-profile', 'simon', days=-1)
+    def test_a_link_made_for_one_member_does_not_open_the_shared_form(self):
+        token, _ = self.app.store.create_invite('member-profile', 'ney')
         h = {'Authorization': 'Bearer ' + token}
-        self.assertEqual(self.req('GET', '/api/forms/member-profile', headers=h)[1]['reason'], 'expired')
-        token, h = self.invite('simon')
-        self.app.store.revoke(member_id='simon')
-        self.assertEqual(self.req('GET', '/api/forms/member-profile', headers=h)[1]['reason'], 'revoked')
+        st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
+        self.assertEqual((st, j['reason']), (403, 'revoked'))
+        n = len(self.app.store.submissions())
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        self.assertEqual((st, j['reason']), (403, 'revoked'))
+        self.assertEqual(len(self.app.store.submissions()), n)
+
+    def test_an_expired_or_switched_off_link_is_refused(self):
+        n = len(self.app.store.submissions())
+        token, h = self.shared(days=-1)
+        st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
+        self.assertEqual((st, j['reason']), (403, 'expired'))
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        self.assertEqual((st, j['reason']), (403, 'expired'))
+        admin = {'X-Admin-Token': ADMIN}
+        st, made, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'days': 14}, headers=admin)
+        self.assertEqual(st, 200, made)
+        token = made['path'].split('#t=')[1]
+        h = {'Authorization': 'Bearer ' + token}
+        self.assertEqual(self.req('GET', '/api/forms/member-profile', headers=h)[0], 200)
+        ref = hashlib.sha256(token.encode()).hexdigest()[:10]
+        st, j, _ = self.req('POST', '/api/admin/invites/%s/revoke' % ref, {}, headers=admin)
+        self.assertEqual((st, j['revoked']), (200, 1))
+        st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
+        self.assertEqual((st, j['reason']), (403, 'revoked'))
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        self.assertEqual((st, j['reason']), (403, 'revoked'))
+        self.assertEqual(len(self.app.store.submissions()), n)
 
     def test_only_the_link_fingerprint_is_stored(self):
-        token, _ = self.invite('kole')
+        token, _ = self.shared()
         dump = self.app.store.dump_for_tests()
         self.assertIn(hashlib.sha256(token.encode()).hexdigest()[:10], dump)
         self.assertNotIn(token, dump)
@@ -178,15 +211,14 @@ class Server(unittest.TestCase):
 
     # ---------------------------------------------------------------- answers
     def test_a_profile_goes_in_clean_and_waits_for_review(self):
-        token, h = self.invite('maven')
+        token, h = self.shared()
         before = len(self.app.store.submissions())
-        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Maven'), headers=h)
         self.assertEqual(st, 200, j)
         self.assertTrue(j['review'])
-        subs = [s for s in self.app.store.submissions() if s['member_id'] == 'maven']
         self.assertEqual(len(self.app.store.submissions()), before + 1)
-        sub = subs[-1]
-        self.assertEqual(sub['status'], 'waiting')
+        sub = self.waiting('Synthetic Maven')[0]
+        self.assertEqual((sub['status'], sub['member_id']), ('waiting', None))
         for name in ('photo_full', 'photo_small'):
             ext, data = self.app.store.file(sub['id'], name)
             self.assertNotIn(b'Secret', data)
@@ -195,28 +227,86 @@ class Server(unittest.TestCase):
         self.assertIn('submitted', log)
         self.assertNotIn('Synthetic', log)
         self.assertNotIn(token, log)
-        # approving writes the profile for the next build
-        st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % sub['id'], {}, headers={'X-Admin-Token': ADMIN})
+        st, j, _ = self.decide(sub['id'], member_id='maven')
         self.assertEqual(st, 200, j)
         m = self.app.store.get_member('maven')
-        self.assertEqual((m['status'], m['name']), ('published', 'Synthetic Tester'))
+        self.assertEqual((m['status'], m['name']), ('published', 'Synthetic Maven'))
         self.assertTrue(m['photo'].endswith('.webp') and m['photo_small'].endswith('.webp'))
         self.assertNotIn('email', m)
+        self.assertEqual(self.app.store.get(sub['id'])['member_id'], 'maven')
         if self.backend == 'folder':
-            self.assertEqual(load(self.tc.path('members', 'maven.json'))['name'], 'Synthetic Tester')
-        # the link prefills the approved profile next time
+            self.assertEqual(load(self.tc.path('members', 'maven.json'))['name'], 'Synthetic Maven')
         st, j, _ = self.req('GET', '/api/forms/member-profile', headers=h)
-        self.assertEqual((j['current']['name'], j['current']['has_photo']), ('Synthetic Tester', True))
+        self.assertEqual(st, 200)
+        self.assertNotIn('current', j)
+
+    def test_an_answer_never_reaches_the_site_without_review(self):
+        token, h = self.shared()
+        form = self.app.forms['member-profile']
+        form['review_before_publish'] = False
+        try:
+            st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Unreviewed'), headers=h)
+        finally:
+            form['review_before_publish'] = True
+        self.assertEqual(st, 200, j)
+        self.assertTrue(j['review'])
+        self.assertFalse(j.get('published'))
+        sub = self.waiting('Synthetic Unreviewed')[0]
+        self.assertEqual((sub['status'], sub['member_id']), ('waiting', None))
+        published = [m for m in self.app.store.members().values() if m.get('name') == 'Synthetic Unreviewed']
+        self.assertEqual(published, [])
+        for choice in ({}, {'member_id': ''}, {'member_id': 'nobody'}, {'member_id': '../site'}):
+            st, j, _ = self.decide(sub['id'], **choice)
+            self.assertEqual(st, 400, choice)
+            self.assertIn('Choose which card', j['message'])
+        self.assertEqual(self.app.store.get(sub['id'])['status'], 'waiting')
+        self.assertEqual([m for m in self.app.store.members().values() if m.get('name') == 'Synthetic Unreviewed'], [])
+
+    def test_two_people_sending_the_same_name(self):
+        token, h = self.shared()
+        a = self.profile_body('Synthetic Twin')
+        a['values']['statement'] = 'The first synthetic statement, sent by one person.'
+        b = self.profile_body('synthetic  twin')
+        b['values']['statement'] = 'The second synthetic statement, sent by another person.'
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', a, headers=h)[0], 200)
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', b, headers=h)[0], 200)
+        first, second = self.waiting('Synthetic Twin')[0], self.waiting('synthetic twin')[0]
+        self.assertNotEqual(first['id'], second['id'])
+        self.assertEqual(self.app.store.get(first['id'])['status'], 'waiting')
+        st, j, _ = self.req('GET', '/api/admin/submissions', headers={'X-Admin-Token': ADMIN})
+        listed = {s['id']: s for s in j['submissions']}
+        self.assertEqual(listed[first['id']]['same_name'], [second['id']])
+        self.assertEqual(listed[second['id']]['same_name'], [first['id']])
+        self.assertTrue(listed[first['id']]['needs_card'])
+        self.assertIn('kimberly', [c['id'] for c in j['cards']])
+        st, j, _ = self.decide(first['id'], member_id='kimberly')
+        self.assertEqual(st, 200, j)
+        st, j, _ = self.decide(second['id'], member_id='kimberly')
+        self.assertEqual(st, 409)
+        self.assertIn('live profile', j['message'])
+        self.assertEqual(self.app.store.get_member('kimberly')['statement'], a['values']['statement'])
+        self.assertEqual(self.app.store.get(second['id'])['status'], 'waiting')
+        st, j, _ = self.req('GET', '/api/admin/submissions', headers={'X-Admin-Token': ADMIN})
+        listed = {s['id']: s for s in j['submissions']}
+        self.assertEqual(listed[second['id']]['name_matches'], ['kimberly'])
+        self.assertTrue([c for c in j['cards'] if c['id'] == 'kimberly'][0]['live'])
+        st, j, _ = self.decide(second['id'], member_id='new')
+        self.assertEqual(st, 200, j)
+        new_id = self.app.store.get(second['id'])['member_id']
+        self.assertEqual(new_id, 'synthetic-twin')
+        self.assertEqual(self.app.store.get_member(new_id)['statement'], b['values']['statement'])
+        self.assertEqual(self.app.store.get_member('kimberly')['statement'], a['values']['statement'])
+        st, j, _ = self.req('GET', '/api/admin/invites', headers={'X-Admin-Token': ADMIN})
+        self.assertIn(new_id, [c['id'] for c in j['cards']])
+        self.assertEqual((self.app.new_member_id('New'), self.app.new_member_id('\u0645\u062d\u0645\u062f')), ('new-2', 'member'))
 
     def test_an_approved_profile_reaches_the_built_team_page(self):
-        token, h = self.invite('sophia')
-        body = self.profile_body()
-        body['values']['name'] = 'Synthetic Builder'
-        self.assertEqual(self.req('POST', '/api/forms/member-profile', body, headers=h)[0], 200)
-        sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'sophia'][0]
+        token, h = self.shared()
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Builder'), headers=h)[0], 200)
+        sub = self.waiting('Synthetic Builder')[0]
         self.app.build_enabled = True
         try:
-            st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % sub['id'], {}, headers={'X-Admin-Token': ADMIN})
+            st, j, _ = self.decide(sub['id'], member_id='sophia')
         finally:
             self.app.build_enabled = False
         self.assertEqual(st, 200, j)
@@ -230,24 +320,23 @@ class Server(unittest.TestCase):
         self.assertNotIn(b'Exif', data)
 
     def test_a_new_picture_replaces_the_old_one(self):
-        token, h = self.invite('michalina')
+        token, h = self.shared()
         ids = []
-        for name in ('avatar-512-exif.webp', 'avatar-512-exif.webp'):
-            self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)[0], 200)
-            sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'michalina'][0]
-            self.app.approve(sub['id'])
+        for _ in range(2):
+            self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Michalina'), headers=h)[0], 200)
+            sub = self.waiting('Synthetic Michalina')[0]
+            self.assertEqual(self.decide(sub['id'], member_id='michalina', replace_live=True)[0], 200)
             ids.append(self.app.store.get_member('michalina'))
-        # the same picture twice keeps one copy; a profile with no new picture keeps its picture
         self.assertEqual(ids[0]['photo'], ids[1]['photo'])
-        b = self.profile_body()
+        b = self.profile_body('Synthetic Michalina')
         b['images'] = {}
         self.assertEqual(self.req('POST', '/api/forms/member-profile', b, headers=h)[0], 200)
-        sub = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'michalina'][0]
-        self.app.approve(sub['id'])
+        sub = self.waiting('Synthetic Michalina')[0]
+        self.assertEqual(self.decide(sub['id'], member_id='michalina', replace_live=True)[0], 200)
         self.assertEqual(self.app.store.get_member('michalina')['photo'], ids[0]['photo'])
 
     def test_bad_pictures_are_refused_with_a_reason(self):
-        token, h = self.invite('jerry')
+        token, h = self.shared()
         b = self.profile_body()
         b['images']['photo']['full'] = base64.b64encode(fixture('wide.png')).decode()
         st, j, _ = self.req('POST', '/api/forms/member-profile', b, headers=h)
@@ -258,7 +347,7 @@ class Server(unittest.TestCase):
         self.assertEqual(st, 422)
 
     def test_wrong_answers_come_back_by_field(self):
-        token, h = self.invite('neer')
+        token, h = self.shared()
         b = self.profile_body()
         b['values'].update(statement='short', consent=False)
         st, j, _ = self.req('POST', '/api/forms/member-profile', b, headers=h)
@@ -266,7 +355,7 @@ class Server(unittest.TestCase):
         self.assertEqual(set(j['fields']), {'statement', 'consent'})
 
     def test_trap_box_and_fast_senders_get_a_polite_answer_and_nothing_is_kept(self):
-        token, h = self.invite('amaroo')
+        token, h = self.shared()
         n = len(self.app.store.submissions())
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(website='http://spam.example'), headers=h)
         self.assertEqual((st, j['ok']), (200, True))
@@ -275,7 +364,7 @@ class Server(unittest.TestCase):
         self.assertEqual(len(self.app.store.submissions()), n)
 
     def test_a_member_who_sends_too_fast_is_told_to_wait(self):
-        token, h = self.invite('kole')
+        token, h = self.shared()
         n = len(self.app.store.submissions())
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(0)), headers=h)
         self.assertEqual(st, 429)
@@ -289,24 +378,47 @@ class Server(unittest.TestCase):
         self.assertEqual(len(self.app.store.submissions()), n)
 
     def test_a_page_left_open_for_hours_can_send_again(self):
-        token, h = self.invite('kimberly')
+        token, h = self.shared()
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(7 * 3600)), headers=h)
         self.assertEqual(st, 409)
         self.assertIn('started', j)
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(30)), headers=h)
         self.assertEqual((st, j.get('ok')), (200, True))
 
-    def test_sending_again_replaces_what_was_waiting(self):
-        token, h = self.invite('agastya')
-        st1, j1, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
-        st2, j2, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+    def test_sending_again_keeps_both_answers_waiting(self):
+        token, h = self.shared()
+        st1, j1, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Agastya'), headers=h)
+        st2, j2, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Agastya'), headers=h)
         self.assertEqual((st1, st2), (200, 200))
-        waiting = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'agastya']
-        replaced = [s for s in self.app.store.submissions('member-profile', 'replaced') if s['member_id'] == 'agastya']
-        self.assertEqual((len(waiting), len(replaced)), (1, 1))
-        self.assertGreater(waiting[0]['id'], replaced[0]['id'])
-        st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % replaced[0]['id'], {}, headers={'X-Admin-Token': ADMIN})
-        self.assertEqual(st, 409)
+        waiting = self.waiting('Synthetic Agastya')
+        replaced = [s for s in self.app.store.submissions('member-profile', 'replaced') if s['values'].get('name') == 'Synthetic Agastya']
+        self.assertEqual((len(waiting), len(replaced)), (2, 0))
+        newer, older = waiting
+        self.assertGreater(newer['id'], older['id'])
+        self.assertEqual(self.decide(newer['id'], member_id='agastya')[0], 200)
+        self.assertEqual(self.decide(older['id'], 'reject')[0], 200)
+        self.assertEqual(self.app.store.get(older['id'])['status'], 'rejected')
+
+    def test_one_connection_can_send_20_answers_an_hour(self):
+        token, h = self.shared()
+        body = {'values': {}, 'started': self.stamp(30), 'website': ''}
+        codes = [self.req('POST', '/api/forms/member-profile', body, headers=h)[0] for _ in range(21)]
+        self.assertNotIn(429, codes[:20])
+        st, j, _ = self.req('POST', '/api/forms/member-profile', body, headers=h)
+        self.assertEqual(st, 429)
+        self.assertIn('this connection', j['error'])
+
+    def test_the_shared_link_takes_200_answers_an_hour_then_says_the_site_is_busy(self):
+        token, h = self.shared()
+        key = 'tok:' + hashlib.sha256(token.encode()).hexdigest()
+        self.app.limits.hits[key] = [time.time()] * 199
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Busy'), headers=h)
+        self.assertEqual(st, 200, j)
+        n = len(self.app.store.submissions())
+        st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Busy'), headers=h)
+        self.assertEqual(st, 429)
+        self.assertIn('a lot of connections', j['error'])
+        self.assertEqual(len(self.app.store.submissions()), n)
 
     def test_public_forms_are_rate_limited(self):
         body = {'values': {}, 'started': self.stamp(30), 'website': ''}
@@ -335,34 +447,38 @@ class Server(unittest.TestCase):
         st, j, r = self.req('GET', '/admin/')
         self.assertIn("frame-ancestors 'none'", r.getheader('Content-Security-Policy'))
 
-    def test_a_new_member_link_switches_off_the_old_one(self):
+    def test_a_new_shared_link_switches_off_the_old_one(self):
         h = {'X-Admin-Token': ADMIN}
-        st, a, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'member_id': 'victoria'}, headers=h)
-        st, b, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'member_id': 'victoria'}, headers=h)
+        st, a, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile'}, headers=h)
+        st, b, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile'}, headers=h)
         old = a['path'].split('#t=')[1]
         new = b['path'].split('#t=')[1]
         self.assertEqual(self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + old})[1]['reason'], 'revoked')
         self.assertEqual(self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + new})[0], 200)
-        st, j, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'member_id': 'nobody'}, headers=h)
-        self.assertEqual(st, 400)
-
+        live = [v for v in self.app.store.list_invites() if v['form'] == 'member-profile' and not v['revoked']]
+        self.assertEqual(len(live), 1)
+        self.assertIsNone(live[0]['member_id'])
+        for who in ('victoria', 'nobody'):
+            st, j, _ = self.req('POST', '/api/admin/invites', {'form': 'member-profile', 'member_id': who}, headers=h)
+            self.assertEqual(st, 400)
+        self.assertEqual(self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + new})[0], 200)
 
     # ---------------------------------------------------------------- a restart loses nothing
     def test_a_restart_keeps_links_answers_and_profiles(self):
         if self.backend != 'database':
             self.skipTest('the folder store keeps its folder; the database store is the one that must survive a new server')
-        token, h = self.invite('nidhi')
-        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)[0], 200)
+        token, h = self.shared()
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Nidhi'), headers=h)[0], 200)
         stamp = self.stamp(30)
         fresh = self.make_app(admin_token=ADMIN, preview=True, build=False)   # a new server, as after a redeploy
         self.assertEqual(fresh.secret, self.app.secret)
         self.assertIsNotNone(fresh.started_age(stamp))
         inv, why = fresh.store.check_invite(token, 'member-profile')
-        self.assertEqual((inv['member_id'], why), ('nidhi', None))
-        sub = [s for s in fresh.store.submissions('member-profile', 'waiting') if s['member_id'] == 'nidhi'][0]
+        self.assertEqual((inv['member_id'], why), (None, None))
+        sub = [s for s in fresh.store.submissions('member-profile', 'waiting') if s['values']['name'] == 'Synthetic Nidhi'][0]
         ext, data = fresh.store.file(sub['id'], 'photo_full')
         self.assertEqual(ext, 'webp')
-        fresh.approve(sub['id'])
+        fresh.approve(sub['id'], member_id='nidhi')
         content, cleanup = fresh.store.materialize(self.tc.content)
         try:
             m = load(os.path.join(content, 'members', 'nidhi.json'))

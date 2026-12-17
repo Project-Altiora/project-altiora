@@ -13,11 +13,11 @@ Locally it needs only Python's standard library; the database store needs the ps
 
 What it does
   GET  /...                       the built site, but only files the build wrote (never src/, content/, .py)
-  GET  /api/forms/<id>            the form's questions; with a private link, that member's current profile
+  GET  /api/forms/<id>            the form's questions; with a link for one member (mode invite), their current profile
   POST /api/forms/<id>            send answers (and, for profiles, the edited photo)
   GET  /healthz                   "ok" once the site is built (for the host's health check)
   GET  /admin/                    the review page (needs ADMIN_TOKEN)
-  /api/admin/...                  list, approve, reject, delete answers; create, list, revoke private links
+  /api/admin/...                  list, approve, reject, delete answers; create, list, revoke links
 """
 import argparse
 import base64
@@ -35,6 +35,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import urllib.parse
 
 from . import forms as F
@@ -47,12 +48,24 @@ MAX_BODY = 1_400_000                    # two pictures in base64 plus text
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
 MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}
 REASON = {
-    'missing': 'This page needs your private link. Open the link you were sent, exactly as it is.',
-    'unknown': 'This link does not work. It may have been typed wrongly or replaced by a newer one. Ask the team for a new link.',
+    'missing': 'This form opens only from the link the team gave you. Open that link again, exactly as it is.',
+    'unknown': 'This link does not work. It may have been typed wrongly or replaced by a newer one. Ask the team for the current link.',
     'revoked': 'This link has been switched off. Ask the team for a new one.',
     'expired': 'This link has expired. Ask the team for a new one.',
     'used': 'This link has been used the most times allowed. Ask the team for a new one if you need to change something.',
 }
+BUSY = 'This website is experiencing a lot of connections right now. Your answers were not sent. Please try again in a little while.'
+MEMBER_ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
+
+
+class Refused(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
+def same_name(name):
+    return ' '.join(unicodedata.normalize('NFKC', str(name or '')).casefold().split())
 
 
 class App:
@@ -134,13 +147,32 @@ class App:
         except (ValueError, TypeError):
             return None
 
+    def scholars(self):
+        return load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))
+
+    def cards(self):
+        """Every card on the team page: the scholars, then members added at review. live: an approved profile is on the site."""
+        approved = self.store.members() if self.store else {}
+        out = []
+        for s in self.scholars():
+            m = approved.get(s['id']) or {}
+            out.append({'id': s['id'], 'name': m.get('name') or s['name'], 'scholar_name': s['name'],
+                        'live': m.get('status') == 'published'})
+        known = {c['id'] for c in out}
+        for mid, m in sorted(approved.items()):
+            if mid not in known and m.get('name'):
+                out.append({'id': mid, 'name': m['name'], 'scholar_name': None, 'live': m.get('status') == 'published'})
+        return out
+
     def member_profile(self, member_id):
-        scholars = load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))
-        base = next((s for s in scholars if s['id'] == member_id), None)
-        if not base:
+        if not MEMBER_ID_RE.match(str(member_id or '')):
             return None
-        p = {'name': base['name'], 'statement': '', 'bio': base.get('bio', ''), 'photo': None}
+        base = next((s for s in self.scholars() if s['id'] == member_id), None)
         m = self.store.get_member(member_id) if self.store else None
+        if not base and not m:
+            return None
+        base = base or m
+        p = {'name': base['name'], 'statement': '', 'bio': base.get('bio', ''), 'photo': None}
         if m:
             for k in ('name', 'statement', 'bio'):
                 if m.get(k):
@@ -149,17 +181,23 @@ class App:
         return p
 
     # ------------------------------------------------------------ the form API
+    def check_link(self, form, token):
+        inv, why = self.store.check_invite(token, form['id'])
+        if inv and form['mode'] == 'link' and inv.get('member_id'):
+            return None, 'revoked'
+        return inv, why
+
     def get_form(self, handler, form_id, token):
         form = self.form_on(form_id)
         if not form:
             return 404, {'error': 'This form is not open.'}
         out = {'form': F.public_config(form), 'started': self.started_stamp()}
         if form['mode'] in ('invite', 'link'):
-            inv, why = self.store.check_invite(token, form_id)
+            inv, why = self.check_link(form, token)
             if not inv:
                 return 403, {'error': REASON[why], 'reason': why}
             out['expires'] = inv['expires']
-            if form['target'] == 'member':
+            if form['target'] == 'member' and form['mode'] == 'invite':
                 prof = self.member_profile(inv['member_id'])
                 if not prof:
                     return 403, {'error': REASON['unknown'], 'reason': 'unknown'}
@@ -176,14 +214,18 @@ class App:
             return 429, {'error': 'Too many answers from this connection in the last hour. Please try again later.'}
         inv = None
         if form['mode'] in ('invite', 'link'):
-            inv, why = self.store.check_invite(token, form_id)
+            inv, why = self.check_link(form, token)
             if not inv:
                 return 403, {'error': REASON[why], 'reason': why}
-            if not self.limits.allow('tok:' + hashlib.sha256(token.encode()).hexdigest(), lim['per_hour']):
-                return 429, {'error': 'This link has sent too many answers in the last hour. Please try again later.'}
+            shared = form['mode'] == 'link'
+            if not self.limits.allow('tok:' + hashlib.sha256(token.encode()).hexdigest(),
+                                     lim.get('link_per_hour', lim['per_hour']) if shared else lim['per_hour']):
+                return 429, {'error': BUSY if shared else 'This link has sent too many answers in the last hour. Please try again later.'}
         if not isinstance(body, dict):
             return 400, {'error': 'The answers could not be read.'}
-        ok_reply = {'ok': True, 'review': form.get('review_before_publish', True),
+        member_id = inv.get('member_id') if inv and form['mode'] == 'invite' else None
+        publish_now = not form.get('review_before_publish', True) and not (form['target'] == 'member' and not member_id)
+        ok_reply = {'ok': True, 'review': not publish_now,
                     'message': form.get('success_message') or 'Thank you. Your answers have been sent.'}
         age = self.started_age(body.get('started'))
         # a page left open for hours: a person, so say so and let them send again without losing their answers
@@ -191,8 +233,8 @@ class App:
             self.store.log('dropped', form=form_id, why='stale')
             return 409, {'error': 'This page was open for a long time, so it had to be checked again. '
                                   'Your answers are still here: press Send once more.', 'started': self.started_stamp()}
-        # a private link already proves who is sending, so a fast send is told to wait rather than silently dropped
-        if inv and form['mode'] == 'invite' and age is not None and age < lim['min_seconds'] and not body.get('website'):
+        # a link already proves the team gave it to the sender, so a fast send is told to wait rather than silently dropped
+        if inv and age is not None and age < lim['min_seconds'] and not body.get('website'):
             return 429, {'error': 'That was very quick. Wait a few seconds, then press Send again.'}
         # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
         if body.get('website') or age is None or age < lim['min_seconds']:
@@ -205,7 +247,7 @@ class App:
                 continue
             pics = (body.get('images') or {}).get(fl['name']) or {}
             if not pics:
-                if fl.get('required') and not (form['target'] == 'member' and (self.member_profile(inv['member_id']) or {}).get('has_photo')):
+                if fl.get('required') and not (form['target'] == 'member' and member_id and (self.member_profile(member_id) or {}).get('has_photo')):
                     errors[fl['name']] = 'Please add a picture.'
                 continue
             try:
@@ -217,24 +259,50 @@ class App:
                 errors[fl['name']] = 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')
         if errors:
             return 422, {'error': 'Some answers need a change.', 'fields': errors}
-        member_id = inv.get('member_id') if inv else None
         rec = self.store.add_submission(form_id, values, files, invite=hashlib.sha256(token.encode()).hexdigest() if inv else None,
                                         member_id=member_id)
         if inv:
             self.store.use_invite(token)
-        if not form.get('review_before_publish', True):
+        if publish_now:
             ok, msg = self.approve(rec['id'], by='automatic (review_before_publish is off)')
             ok_reply['published'] = ok
         return 200, ok_reply
 
     # ------------------------------------------------------------ review
-    def approve(self, sid, by='admin'):
+    def new_member_id(self, name):
+        base = unicodedata.normalize('NFKD', str(name or '')).encode('ascii', 'ignore').decode().lower()
+        base = re.sub(r'[^a-z0-9]+', '-', base).strip('-')[:30].strip('-') or 'member'
+        taken = {c['id'] for c in self.cards()} | {'new'}
+        mid, n = base, 1
+        while mid in taken:
+            n += 1
+            mid = '%s-%d' % (base, n)
+        return mid
+
+    def choose_card(self, rec, member_id=None, replace_live=False):
+        """The card a member answer updates. Answers from a link for one member go to that member. Answers from
+        a shared link only say who they are from, so the reviewer chooses: a card, or 'new' for a new member.
+        A card that already has a live profile is replaced only when the reviewer says so (replace_live)."""
+        if rec.get('member_id'):
+            return rec['member_id']
+        if member_id == 'new':
+            return self.new_member_id(rec['values'].get('name'))
+        card = next((c for c in self.cards() if c['id'] == member_id), None) if MEMBER_ID_RE.match(str(member_id or '')) else None
+        if not card:
+            raise Refused(400, 'Choose which card these answers update, or Add as a new member.')
+        if card['live'] and not replace_live:
+            raise Refused(409, '%s already has a live profile on the team page. Replace it only if you have checked '
+                               'that %s sent these answers.' % (card['name'], card['name']))
+        return card['id']
+
+    def approve(self, sid, by='admin', member_id=None, replace_live=False):
         rec = self.store.get(sid)
         form = self.forms.get(rec['form'])
         if not form:
             return False, 'The form for this answer no longer exists.'
+        mid = None
         if form['target'] == 'member':
-            mid = rec['member_id']
+            mid = self.choose_card(rec, member_id, replace_live)
             old = self.store.get_member(mid) or {}
             new = {'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
                    'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')}
@@ -247,8 +315,25 @@ class App:
                     ext, data = self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
             self.store.put_member(mid, new, pictures)
-        self.store.set_status(sid, 'approved', by=by)
+        self.store.set_status(sid, 'approved', by=by, member_id=mid)
         return self.rebuild()
+
+    def review_list(self):
+        subs = self.store.submissions()
+        cards = self.cards()
+        waiting = {}
+        for s in subs:
+            form = self.forms.get(s['form']) or {}
+            s['form_title'] = form.get('title', s['form'])
+            s['needs_card'] = form.get('target') == 'member' and not s.get('member_id')
+            if s['needs_card'] and s['status'] == 'waiting':
+                waiting.setdefault((s['form'], same_name(s['values'].get('name'))), []).append(s['id'])
+        for s in subs:
+            if s['needs_card'] and s['status'] == 'waiting':
+                key = same_name(s['values'].get('name'))
+                s['same_name'] = [i for i in waiting[(s['form'], key)] if i != s['id']]
+                s['name_matches'] = [c['id'] for c in cards if key and key in (same_name(c['name']), same_name(c['scholar_name']))]
+        return {'submissions': subs, 'cards': cards}
 
     def rebuild(self):
         if not self.build_enabled:
@@ -385,12 +470,11 @@ def make_handler(app):
 
         def admin_get(self, path):
             if path == '/api/admin/submissions':
-                subs = app.store.submissions()
-                return self.json(200, {'submissions': [dict(s, form_title=(app.forms.get(s['form']) or {}).get('title', s['form'])) for s in subs]})
+                return self.json(200, app.review_list())
             if path == '/api/admin/invites':
                 return self.json(200, {'invites': app.store.list_invites(), 'forms': [
-                    {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'on': bool(app.form_on(f['id']))} for f in app.forms.values()],
-                    'members': [{'id': s['id'], 'name': s['name']} for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))]})
+                    {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'target': f['target'], 'on': bool(app.form_on(f['id']))}
+                    for f in app.forms.values()], 'cards': app.cards()})
             m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/file/([a-z_]+)$', path)
             if m:
                 try:
@@ -428,10 +512,14 @@ def make_handler(app):
                 if not form:
                     return self.json(400, {'error': 'Choose a form.'})
                 mid = body.get('member_id') or None
-                if form['target'] == 'member' and not app.member_profile(mid or ''):
+                if form['mode'] == 'link' and mid:
+                    return self.json(400, {'error': 'This form has one shared link for everyone, not a link for one member.'})
+                if form['mode'] == 'invite' and form['target'] == 'member' and not app.member_profile(mid or ''):
                     return self.json(400, {'error': 'Choose a member from the team list.'})
                 days = max(1, min(60, int(body.get('days') or 14)))
-                if form['target'] == 'member':
+                if form['target'] == 'member' and form['mode'] == 'link':
+                    app.store.revoke(form_id=form['id'])                   # one live shared link
+                elif form['target'] == 'member':
                     app.store.revoke(member_id=mid, form_id=form['id'])   # one live link per member
                 token, rec = app.store.create_invite(form['id'], mid, days=days, label=str(body.get('label', ''))[:80],
                                                      max_uses=5 if form['mode'] == 'invite' else 500)
@@ -449,7 +537,11 @@ def make_handler(app):
                 if act == 'approve' and rec.get('status') == 'replaced':
                     return self.json(409, {'ok': False, 'message': 'Newer answers from the same member replaced these. Review the newest ones instead.'})
                 if act == 'approve':
-                    ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40])
+                    try:
+                        ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40], member_id=body.get('member_id') or None,
+                                              replace_live=body.get('replace_live') is True)
+                    except Refused as e:
+                        return self.json(e.code, {'ok': False, 'message': e.message})
                     return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
                 if act == 'reject':
                     app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])

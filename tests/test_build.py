@@ -52,9 +52,21 @@ class Production(unittest.TestCase):
             self.assertFalse(rel.startswith(('learn/', 'start-a-project/')), rel)
         self.assertNotIn('href="learn/"', self.files['index.html'])
 
-    def test_forms_waiting_for_review_or_switched_off_are_not_built(self):
-        self.assertFalse([r for r in self.files if r.startswith('forms/')])
+    def test_only_the_open_profile_form_is_built_and_no_form_is_in_the_sitemap(self):
+        self.assertEqual(sorted(r for r in self.files if r.startswith('forms/')), ['forms/member-profile/index.html'])
+        self.assertIn('noindex', self.files['forms/member-profile/index.html'])
         self.assertNotIn('forms/', self.files['sitemap.xml'])
+
+    def test_the_profile_form_page_asks_what_it_asked_before_and_describes_the_shared_link(self):
+        page = self.files['forms/member-profile/index.html']
+        for text in ('Your Altiora profile', 'This is what visitors will see about you on the team page.',
+                     'Name to show', 'Your statement', 'A short introduction', 'Profile picture', 'data-avatar="photo"',
+                     'If I am under 18, a parent or guardian agrees too.', 'This form opens from the link your group was given.'):
+            self.assertIn(text, page)
+        self.assertTrue([r for r in self.files if r.startswith('assets/avatar.') and r.endswith('.js')])
+        for rel, text in self.files.items():
+            self.assertNotIn('private link', text.lower(), rel)
+            self.assertNotIn('private, expiring', text.lower(), rel)
 
     def test_no_link_points_at_a_page_that_was_not_built(self):
         for rel, text in self.files.items():
@@ -123,6 +135,23 @@ class Refuses(unittest.TestCase):
             p = tc.build()
             self.assertNotEqual(p.returncode, 0)
             self.assertIn('apply_url', p.stdout + p.stderr)
+        finally:
+            tc.cleanup()
+
+    def test_a_member_added_at_review_gets_a_card_on_the_team_page(self):
+        tc = TempContent()
+        try:
+            save(tc.path('members', 'synthetic-newcomer.json'), {'id': 'synthetic-newcomer', 'status': 'published', 'name': 'Synthetic Newcomer',
+                                                                 'statement': 'A synthetic statement from a member added at review.'})
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            team = tc.read_all()['team/index.html']
+            card = team[team.index('id="synthetic-newcomer"'):]
+            card = card[:card.index('</article>')]
+            self.assertIn('Synthetic Newcomer', card)
+            self.assertIn('A synthetic statement from a member added at review.', card)
+            self.assertNotIn('programme', card)
+            self.assertIn('15 scholars', team)
         finally:
             tc.cleanup()
 

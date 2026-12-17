@@ -148,7 +148,7 @@ def setup_list(content):
                         done.add(m['name'])
         missing = [n for n in missing if n not in done]
         if missing:
-            out.append('Scholar profiles without a statement: %s. Send each a profile link (python3 tools/forms.py invite --member <id>).' % ', '.join(missing))
+            out.append('Scholar profiles without a statement: %s. Post the shared profile link in the group chat (make it at /admin/, Links, or with python3 tools/forms.py invite).' % ', '.join(missing))
     gaps = os.path.join(content, 'help', '_gaps.json')
     if os.path.isfile(gaps):
         n = len(load_json(gaps).get('gaps') or [])

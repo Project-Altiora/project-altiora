@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Manage form links and member profiles from the command line.
 
-  python3 tools/forms.py invite --member ney                 make a private profile link for one scholar
-  python3 tools/forms.py invite --form feedback --days 7     make one shared link for a group form
+  python3 tools/forms.py invite                             make the shared member profile link (switches off the old one)
+  python3 tools/forms.py invite --form feedback --days 7     make one shared link for another group form
   python3 tools/forms.py list                                list links (the links themselves are never stored)
   python3 tools/forms.py revoke <ref>                        switch a link off (ref = first characters shown by list)
-  python3 tools/forms.py revoke --member ney                 switch off every link of one member
   python3 tools/forms.py withdraw --member ney                take a member's profile and picture off the site
   python3 tools/forms.py purge                               delete answers older than each form's retention_days
 
@@ -14,6 +13,7 @@ database the server on Railway uses; from your own computer, use the database's 
 DATABASE_PUBLIC_URL in Railway (see EDITING.md). Otherwise --data, the folder a local server uses
 (default: ~/altiora-data).
 --base is the site address the link should start with (default: the base_url in content/site.json).
+--member is only for a form in mode invite, where each link opens the form for one member.
 """
 import argparse
 import os
@@ -65,25 +65,36 @@ def main(argv=None):
         problems = F.validate_config(form)
         if problems:
             sys.exit('The form has problems:\n  ' + '\n  '.join(problems))
-        if form['target'] == 'member':
+        if not 1 <= a.days <= 60:
+            sys.exit('--days must be from 1 to 60')
+        old = 0
+        if form['mode'] == 'link' and a.member:
+            sys.exit('%s has one shared link for everyone, not a link for one member. Leave out --member.' % form['id'])
+        if form['mode'] == 'link' and form['target'] == 'member':
+            old = store.revoke(form_id=form['id'])
+        elif form['target'] == 'member':
             ids = [s['id'] for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))]
             if a.member not in ids:
                 sys.exit('--member must be one of: %s' % ', '.join(ids))
             store.revoke(member_id=a.member, form_id=form['id'])
-        if not 1 <= a.days <= 60:
-            sys.exit('--days must be from 1 to 60')
         token, rec = store.create_invite(form['id'], a.member, days=a.days, label=a.label,
                                          max_uses=5 if form['mode'] == 'invite' else 500)
         base = (a.base or load_json(os.path.join(a.content, 'site.json')).get('base_url') or 'http://127.0.0.1:8300').rstrip('/')
         if not (form.get('enabled') and form['status'] == 'published'):
             print('Note: this form is switched off on the public site. The link only works on a server started with --preview.')
-        print('Link (shown once; send it privately to %s):' % (a.member or 'the group'))
+        if form['mode'] == 'link':
+            print('Shared link (shown once). Anyone who has it can open the form, so post it only where your group '
+                  'can see it, such as your group chat:')
+        else:
+            print('Link for %s (shown once):' % a.member)
         print('  %s/forms/%s/#t=%s' % (base, form['id'], token))
         print('Works until %s UTC.' % rec['expires'].replace('T', ' ')[:16])
+        if old:
+            print('The older link was switched off. Post this one in its place.')
     elif a.cmd == 'list':
         for v in store.list_invites():
             state = 'off' if v['revoked'] else 'on'
-            print('%s  %-15s %-12s until %s  used %d/%d  %s' % (v['ref'], v['form'], v.get('member_id') or '-', v['expires'][:10], v['uses'], v['max_uses'], state))
+            print('%s  %-15s %-12s until %s  used %d/%d  %s' % (v['ref'], v['form'], v.get('member_id') or 'shared', v['expires'][:10], v['uses'], v['max_uses'], state))
     elif a.cmd == 'revoke':
         if not a.ref and not a.member:
             sys.exit('Give a ref or --member')

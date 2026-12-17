@@ -74,6 +74,15 @@ def load(content_dir, src, preview=False, today=None, enable=()):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
         team.append(person)
+    known = {s['id'] for s in scholars}
+    for mid, m in members.items():
+        if mid not in known and m.get('name') and _visible(m.get('status'), preview):
+            person = {'id': mid, 'focus': [], 'statement': ''}
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
+                if m.get(k):
+                    person[k] = m[k]
+            person['in_review'] = m.get('status') == 'review'
+            team.append(person)
     media_file = os.path.join(content_dir, 'team-media.json')
     clips = [c for c in (load_json(media_file).get('clips', []) if os.path.exists(media_file) else [])
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
