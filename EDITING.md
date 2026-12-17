@@ -139,8 +139,12 @@ there is nothing to edit there.
    Nothing is saved until you approve, and Cancel keeps the picture the card showed before. The editor
    only reframes the picture the member sent: it cannot add a picture to an answer that has none, or
    use another one. An edited picture is checked like a member's (type, camera data, square, size).
-   On approval it also takes the place of the sent picture in the stored answer, so the review page,
-   the database (or `content/members/` on a laptop) and the team page all show the same picture.
+   Only the published profile takes the edited picture: the database (or `content/members/` on a
+   laptop) and the team page show it. The stored answer keeps the picture the member sent, like every
+   answer, until the answer is deleted: by the daily purge after the form's `retention_days` (180 days
+   for this form), or at once if you press Delete on it under Decided. Deleting an answer does not
+   change the team page. Under Decided, the answer's card says that the team page shows the edited
+   picture.
 5. A card that already has a live profile is only replaced after you confirm it, so one person cannot
    overwrite someone else's profile. Nothing is replaced or published on its own: if someone sends the
    form twice, both answers wait until you decide (approve one, and mark the other Do not publish).

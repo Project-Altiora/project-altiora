@@ -6,6 +6,7 @@ inside a schema the tests create and drop):
     ALTIORA_TEST_DATABASE_URL=postgresql://user@127.0.0.1:5432/db python3 -m unittest discover -s tests
 """
 import base64
+import datetime
 import hashlib
 import hmac
 import http.client
@@ -359,6 +360,24 @@ class Server(unittest.TestCase):
     def stored(self, sid):
         return {k: self.app.store.file(sid, k) for k in ('photo_full', 'photo_small')}
 
+    def listed(self, sid):
+        st, j, _ = self.req('GET', '/api/admin/submissions', headers={'X-Admin-Token': ADMIN})
+        self.assertEqual(st, 200, j)
+        return next(s for s in j['submissions'] if s['id'] == sid)
+
+    def age(self, sid, days):
+        if self.backend == 'database':
+            import psycopg
+            with psycopg.connect(TEST_DB, autocommit=True) as c:
+                c.execute('update %s.altiora_submissions set received = received - make_interval(days => %%s) where id = %%s'
+                          % self.schema, (days, sid))
+            return
+        p = os.path.join(self.data, 'submissions', sid, 'record.json')
+        rec = load(p)
+        rec['received'] = (datetime.datetime.strptime(rec['received'], '%Y-%m-%dT%H:%M:%SZ')
+                           - datetime.timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        save(p, rec)
+
     def published(self, mid):
         content, cleanup = self.app.store.materialize(self.tc.content)
         try:
@@ -370,6 +389,9 @@ class Server(unittest.TestCase):
             return m, pics
         finally:
             cleanup()
+
+    def profile(self, mid):
+        return self.app.store.get_member(mid), self.published(mid)[1]
 
     @staticmethod
     def edit(**kw):
@@ -392,8 +414,8 @@ class Server(unittest.TestCase):
         for k, side in (('photo', 512), ('photo_small', 128)):
             self.assertNotIn(b'synthetic-edit-note', pics[k])
             self.assertIn(hashlib.sha256(pics[k]).hexdigest()[:8], m[k])
-        self.assertEqual(self.stored(sub['id']), {'photo_full': want['full'], 'photo_small': want['small']})
         self.assertIn(sub['id'], [e.get('id') for e in self.app.store.events() if e['event'] == 'picture_edited'])
+        self.assertIs(self.listed(sub['id']).get('picture_edited'), True)
         fresh = self.make_app(admin_token=ADMIN, preview=True, build=True)
         ok, msg = fresh.rebuild()
         self.assertTrue(ok, msg)
@@ -416,6 +438,35 @@ class Server(unittest.TestCase):
             self.assertEqual((pics['photo'], pics['photo_small']), (sent['photo_full'][1], sent['photo_small'][1]))
             self.assertEqual((rec['files'], self.stored(sub['id'])), (sub['files'], sent))
             self.assertNotIn(sub['id'], [e.get('id') for e in self.app.store.events() if e['event'] == 'picture_edited'])
+            self.assertIs(self.listed(sub['id']).get('picture_edited'), False)
+
+    def test_the_answer_keeps_the_sent_picture_until_the_purge_deletes_it(self):
+        sub, recent = self.sent('Synthetic Purged'), self.sent('Synthetic Recent')
+        sent = self.stored(sub['id'])
+        st, j, _ = self.decide(sub['id'], member_id='new', images=self.edit())
+        self.assertEqual(st, 200, j)
+        rec = self.app.store.get(sub['id'])
+        self.assertEqual((rec['status'], rec['files'], self.stored(sub['id'])), ('approved', sub['files'], sent))
+        published = self.profile(rec['member_id'])
+        self.assertNotEqual(published[1]['photo'], sent['photo_full'][1])
+        self.age(sub['id'], self.app.forms['member-profile']['retention_days'] + 1)
+        self.app.purge()
+        self.assertNotIn(sub['id'], [s['id'] for s in self.app.store.submissions()])
+        st, j, _ = self.req('GET', '/api/admin/submissions/%s/file/photo_full' % sub['id'], headers={'X-Admin-Token': ADMIN})
+        self.assertEqual(st, 404, j)
+        self.assertEqual(self.profile(rec['member_id']), published)
+        self.assertEqual(self.app.store.get(recent['id'])['status'], 'waiting')
+
+    def test_deleting_an_approved_answer_removes_the_sent_picture_and_keeps_the_team_page(self):
+        sub = self.sent('Synthetic Deleted')
+        st, j, _ = self.decide(sub['id'], member_id='new', images=self.edit())
+        self.assertEqual(st, 200, j)
+        mid = self.app.store.get(sub['id'])['member_id']
+        published = self.profile(mid)
+        self.assertEqual(self.decide(sub['id'], 'delete')[0], 200)
+        st, j, _ = self.req('GET', '/api/admin/submissions/%s/file/photo_full' % sub['id'], headers={'X-Admin-Token': ADMIN})
+        self.assertEqual(st, 404, j)
+        self.assertEqual(self.profile(mid), published)
 
     def test_an_edited_picture_that_fails_the_server_checks_is_refused_and_nothing_changes(self):
         sub = self.sent('Synthetic Refused')

@@ -129,13 +129,18 @@ class ReviewEditor(unittest.TestCase):
         pics = self.published('synthetic-edited')
         self.assertEqual((pics['photo'], pics['photo_small']), (want['full'][1], want['small'][1]))
         self.assertNotEqual(pics['photo'], self.sent['edited']['photo_full'][1])
-        sid = self.ids['edited']
-        self.assertEqual({k: self.app.store.file(sid, k)[1] for k in ('photo_full', 'photo_small')},
-                         {'photo_full': pics['photo'], 'photo_small': pics['photo_small']})
         with open(os.path.join(self.tc.out, 'team', 'index.html'), encoding='utf-8') as f:
             src = re.search(r'src="\.\./(assets/synthetic-edited-small-[^"]+)"', f.read()).group(1)
         with open(os.path.join(self.tc.out, src), 'rb') as f:
             self.assertEqual(f.read(), pics['photo_small'])
+
+    def test_after_an_edited_approval_the_answer_keeps_the_sent_picture_and_says_the_team_page_differs(self):
+        sent, d = self.sent['edited'], self.out['edited']['decided']
+        self.assertEqual({k: self.app.store.file(self.ids['edited'], k) for k in ('photo_full', 'photo_small')}, sent)
+        self.assertEqual(base64.b64decode(d['full']), sent['photo_full'][1])
+        self.assertIn('The team page shows the edited picture', d['note'] or '')
+        self.assertFalse(d['small'])
+        self.assertEqual(d['buttons'], ['Delete'])
 
     def test_edit_then_back_to_the_sent_picture_then_approve_publishes_the_sent_picture(self):
         r = self.out['reset']
@@ -149,6 +154,8 @@ class ReviewEditor(unittest.TestCase):
         pics = self.published('synthetic-reset')
         self.assertEqual((pics['photo'], pics['photo_small']), (sent['photo_full'][1], sent['photo_small'][1]))
         self.assertEqual({k: self.app.store.file(self.ids['reset'], k) for k in ('photo_full', 'photo_small')}, sent)
+        d = r['decided']
+        self.assertEqual((base64.b64decode(d['full']), d['note'], d['small']), (sent['photo_full'][1], None, True))
 
     def test_approve_waits_while_the_editor_is_open(self):
         o = self.out['open']

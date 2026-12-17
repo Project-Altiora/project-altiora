@@ -100,6 +100,17 @@ async function main() {
       return { full: await read(ims[0]), small: await read(ims[1]) };
     });
   }
+  async function decided(name) {
+    await page.waitForFunction(n => {
+      const box = [...document.querySelectorAll('#decided .box')].find(b => b.textContent.includes(n));
+      return box && box.querySelector('img') && box.querySelector('img').src;
+    }, name);
+    return page.locator('#decided .box', { hasText: name }).evaluate(async box => {
+      const im = box.querySelector('img'), note = box.querySelector('.pic-note'), copies = box.querySelector('.copies');
+      const b = new Uint8Array(await window.__blobOf(im.src).arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x);
+      return { full: btoa(s), note: note && note.textContent, small: !copies.hidden, buttons: [...box.querySelectorAll('button')].map(x => x.textContent) };
+    });
+  }
   async function approve(c) {
     await c.locator('select').selectOption('new');
     await c.locator('button', { hasText: 'Approve and publish' }).click();
@@ -166,6 +177,7 @@ async function main() {
   out.admin.focusAfterUse = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
   out.edited = { shown: await shown(a), note: await a.locator('.pic-note').textContent() };
   out.edited.message = await approve(a);
+  out.edited.decided = await decided('Synthetic Edited');
 
   const b = await open('Synthetic Reset');
   const bcrop = b.locator('[data-crop]');
@@ -183,6 +195,7 @@ async function main() {
   out.reset.afterReset = await b.locator('.pic-note').textContent();
   out.reset.shown = await shown(b);
   out.reset.message = await approve(b);
+  out.reset.decided = await decided('Synthetic Reset');
 
   const c = await open('Synthetic Open Editor');
   await c.locator('[data-crop]').focus();

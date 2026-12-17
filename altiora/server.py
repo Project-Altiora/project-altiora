@@ -349,7 +349,6 @@ class App:
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
             self.store.put_member(mid, new, pictures)
             if edited:
-                self.store.replace_files(sid, {'photo_' + size: v for size, v in edited.items()})
                 self.store.log('picture_edited', id=sid, member=mid, by=by)
         self.store.set_status(sid, 'approved', by=by, member_id=mid)
         return self.rebuild()
@@ -357,10 +356,12 @@ class App:
     def review_list(self):
         subs = self.store.submissions()
         cards = self.cards()
+        edited = {e.get('id') for e in self.store.events() if e.get('event') == 'picture_edited'}
         waiting = {}
         for s in subs:
             form = self.forms.get(s['form']) or {}
             s['form_title'] = form.get('title', s['form'])
+            s['picture_edited'] = s['id'] in edited
             s['needs_card'] = form.get('target') == 'member' and not s.get('member_id')
             if s['needs_card'] and s['status'] == 'waiting':
                 waiting.setdefault((s['form'], same_name(s['values'].get('name'))), []).append(s['id'])

@@ -88,15 +88,17 @@
   }
   function picture(s, box, left){
     var full = el('img'), small = el('img', null, 'small-copy'), copies = el('div', null, 'copies'), sent = {}, st = {pending: null, editing: false};
+    var kept = s.status !== 'waiting' && s.picture_edited;
     small.alt = '';
     copies.appendChild(small); copies.appendChild(document.createTextNode('As on the team page'));
     left.appendChild(full); left.appendChild(copies);
+    if(kept) left.appendChild(el('p', 'As the member sent it. The team page shows the edited picture. This copy is deleted with these answers.', 'pic-note'));
     var note = null, open = null, panel = null, ed = null, use = null;
     function show(){
       var p = st.pending;
       shown(full, p ? blobOf(p.full) : sent.full);
       shown(small, p ? blobOf(p.small) : sent.small);
-      copies.hidden = !(p || sent.small);
+      copies.hidden = kept || !(p || sent.small);
       full.alt = p ? 'The edited picture, as it will be published' : 'Picture sent with this profile';
       if(note){
         note.textContent = p ? 'Edited. This is the picture that will be published.' : 'As the member sent it.';
