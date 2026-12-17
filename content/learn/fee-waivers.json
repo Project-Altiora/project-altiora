@@ -1,0 +1,11 @@
+{
+ "id": "fee-waivers", "status": "review", "pillar": "opportunity", "checked_on": null, "checked_by": null,
+ "title": "Fee waivers, explained",
+ "summary": "Many programmes and tests can drop their fee if paying it would be hard for you. Here is how to ask.",
+ "sections": [
+  {"heading": "What a fee waiver is", "body": ["A fee waiver means the organisation drops some or all of a fee, usually the application fee, because paying it would be a barrier. It is not a loan and you do not pay it back."]},
+  {"heading": "How to find out", "body": [["Search the official page for the words fee waiver, financial aid or need-based support.", "If you find nothing, write to the organisation and ask politely. Many decide case by case.", "Ask before the deadline, because the answer can take time."]]},
+  {"heading": "What you may be asked for", "body": ["Some organisations ask for a short explanation, a letter from a teacher or counsellor, or a document. Give only what they ask for, and only through their official website or address."]}
+ ],
+ "sources": []
+}

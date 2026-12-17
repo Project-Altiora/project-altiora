@@ -1,0 +1,12 @@
+{
+ "id": "budget-worksheet", "status": "review", "pillar": "knowledge", "checked_on": null, "checked_by": null,
+ "title": "A one-page monthly budget",
+ "summary": "Write down what comes in and what goes out, so you can see where your money goes and plan for something you want.",
+ "sections": [
+  {"heading": "Before you start", "body": ["Use one month. Gather what you know: pocket money, pay from a job, gifts, and what you usually spend.", "Round to whole numbers. A good guess is better than no number."]},
+  {"heading": "How to use the table", "body": [["Write each kind of money coming in under Money in.", "Write each regular cost under Money out: transport, phone, food you buy, subscriptions.", "Add a line for saving, and treat it like a cost you pay first.", "Take Money out from Money in. If the answer is below zero, choose one cost to cut or pause."]]},
+  {"heading": "Check it after a month", "body": ["Compare your plan with what really happened. Change next month's plan to match real life, not the other way round."]}
+ ],
+ "worksheet": {"columns": ["Item", "Planned", "Actual"], "rows": [{"Item": "Money in"}, {}, {}, {"Item": "Money out"}, {}, {}, {}, {}, {"Item": "Saving"}, {"Item": "Left over"}]},
+ "sources": []
+}

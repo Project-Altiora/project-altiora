@@ -1,0 +1,10 @@
+{"id": "study-group", "status": "review", "title": "A free peer study group",
+ "goal": "Help classmates study together for a subject many find hard, at no cost.",
+ "weeks": {"short": 2, "medium": 4, "long": 6},
+ "steps": ["Choose one subject and one regular time.", "Find a free, supervised place, such as a classroom or library.", "Invite classmates and agree simple rules.", "Plan each session: one topic, practice questions, ten minutes of questions to the group.", "Ask a teacher for practice material."],
+ "roles": ["One person books the room and keeps the time.", "One person prepares each session's topic.", "One person keeps a list of questions to bring to a teacher."],
+ "solo": ["Start with two or three friends.", "Use the teacher's own practice questions."],
+ "zero_budget": ["Use school or library rooms, with permission.", "Share notes and past papers your teacher allows you to share."],
+ "small_budget": [],
+ "permissions": ["Book rooms through the school or library staff.", "Meet only in supervised public places.", "Do not share anyone's phone number or address without asking them."],
+ "measures": ["How many people come back a second time.", "Whether members feel more confident before the next test."]}

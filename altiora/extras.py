@@ -132,8 +132,8 @@ def learn_pages(ctx, assets):
                         for r in g['worksheet']['rows']))
         review = '<p class="notice warn no-print"><b>Waiting for review.</b> This guide is in the preview build only.</p>' if g.get('status') == 'review' else ''
         body = head(g['title'], h(g['summary']), crumbs=(('Home', '../../'), ('Learn for free', '../'), (g['title'], '')), eyebrow='Guide') + \
-            '<div class="wrap narrow guide">%s<div class="btns no-print"><button type="button" class="btn solid" onclick="window.print()">Print or save as PDF</button></div><div class="prose">%s%s</div><p class="small muted">Last checked %s. This guide is general information, not professional advice.</p></div>' % (
-                review, secs, table, h(g.get('checked_on') or 'not yet'))
+            '<div class="wrap narrow guide">%s<div class="btns no-print"><button type="button" class="btn solid" onclick="window.print()">Print or save as PDF</button></div><div class="prose">%s%s</div><p class="small muted">%s This guide is general information, not professional advice.</p></div>' % (
+                review, secs, table, ('Last checked on %s.' % h(g['checked_on'])) if g.get('checked_on') else 'Not checked by an editor yet.')
         out.append(('learn/%s/index.html' % g['id'], layout(ctx, assets, 'learn/%s/' % g['id'], g['title'], body, sector='knowledge', active='learn')))
     return out
 

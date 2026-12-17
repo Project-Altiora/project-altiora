@@ -1,0 +1,11 @@
+{
+ "id": "application-checklist", "status": "review", "pillar": "opportunity", "checked_on": null, "checked_by": null,
+ "title": "Application checklist",
+ "summary": "What to check and prepare before you apply for a programme, scholarship or competition.",
+ "sections": [
+  {"heading": "Before you start", "body": [["Read the official page, not only a summary somewhere else.", "Check who can apply: age, school year, where you live and citizenship. These can be different rules.", "Write down the deadline with its time and time zone, and set a reminder a week before.", "List every cost: application fee, travel, visa, housing, equipment. Ask whether a fee waiver exists."]]},
+  {"heading": "What to prepare", "body": [["Your personal statement or essay, in draft, read by someone you trust.", "Names of people who can recommend you. Ask them early and tell them the deadline.", "Documents such as school reports or ID, if asked for. Scan them clearly."]]},
+  {"heading": "Before you press send", "body": [["Read every answer once more out loud.", "Save a copy of everything you sent.", "Note the date you should hear back, and what happens next."]]}
+ ],
+ "sources": []
+}

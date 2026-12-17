@@ -1,0 +1,10 @@
+{"id": "clean-up", "status": "review", "title": "A neighbourhood clean-up",
+ "goal": "Clean one shared space, such as a park corner or a street, and show others it can be done.",
+ "weeks": {"short": 2, "medium": 3, "long": 5},
+ "steps": ["Choose one small, safe area.", "Ask who looks after it (the city, a building manager, a park office) and get permission.", "Pick a date and time in daylight.", "Arrange gloves and bags, and where the rubbish will be collected.", "Take a photo before and after, without showing people's faces unless they agree."],
+ "roles": ["One person gets permission and arranges collection.", "One person invites helpers and an adult supervisor.", "One person handles gloves, bags and the safety briefing."],
+ "solo": ["Choose a very small area and do it with a family member."],
+ "zero_budget": ["Ask the city or building manager for bags and collection; many provide them.", "Borrow gloves from school or home."],
+ "small_budget": ["Gloves and bags if no one can lend them."],
+ "permissions": ["Get permission from whoever manages the area.", "Under 18s need an adult supervisor.", "Never pick up needles, glass or anything dangerous: mark it and report it to the city."],
+ "measures": ["Number of bags collected.", "Whether the area stays cleaner a month later."]}

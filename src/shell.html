@@ -510,6 +510,7 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
 .prog-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:18px;font-size:14px;font-weight:500}
 .progs>.prog:only-child{grid-template-columns:minmax(0,46%) minmax(0,1fr)}
 .covers{margin:28px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px}
+.app-list{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}.app-list li{display:grid;gap:4px;padding:16px 18px;border-radius:14px;background:var(--c-soft)}.app-list span{font-size:15px;color:var(--body)}
 .covers li{padding:10px 16px;border-radius:999px;background:var(--c-soft);font-size:16px;color:var(--ink)}
 @media (max-width:560px){.prog,.progs>.prog:only-child{grid-template-columns:1fr}.prog-art{min-height:0;aspect-ratio:16/9}}
 
@@ -997,6 +998,7 @@ var LEGACY = /*LEGACY*/{};
       '</div></div>'+
       '<div class="block tint"><div class="wrap"><div class="trio">'+trio+'</div></div></div>'+
       (a.covers?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">What it takes in</p><h2 class="h2" style="margin-top:14px">The scholars&rsquo; interests behind this programme</h2><ul class="covers">'+a.covers.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></div></div>':'')+
+      (a.apps?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">Apps</p><h2 class="h2" style="margin-top:14px">Apps from this programme</h2><ul class="app-list">'+a.apps.map(function(x){var t=esc(x.title);if(/^https:\/\//.test(x.url||''))t='<a href="'+esc(x.url)+'" rel="noopener" target="_blank">'+t+'</a>';return '<li><strong>'+t+'</strong>'+(x.summary?'<span>'+esc(x.summary)+'</span>':'')+(x.cost?'<span>Cost: '+esc(x.cost)+'</span>':'')+(x.data?'<span>What it keeps: '+esc(x.data)+'</span>':'')+'</li>'}).join('')+'</ul></div></div>':'')+
       '<div class="block"><div class="wrap"><p class="eyebrow rv">First things to make</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Three starting points</h2><div class="steps">'+first+'</div></div></div>'+
       '<div class="band"><div class="wrap"><p class="eyebrow rv">Open questions</p><h2 class="rv" style="--i:1;margin-top:14px">What the group is working out <span class="sweep">before anything is published.</span></h2><ol class="qs">'+qs+'</ol></div></div>'+
       (rel?'<div class="block"><div class="wrap"><p class="eyebrow rv">The other programmes</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Programmes that share this work</h2><div class="areas">'+rel+'</div></div></div>':'')+

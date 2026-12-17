@@ -1,0 +1,11 @@
+{
+ "id": "claim-check", "status": "review", "pillar": "knowledge", "checked_on": null, "checked_by": null,
+ "title": "Check a claim before you share it",
+ "summary": "Five questions to ask about a health tip, a money offer or a news story before you believe it or pass it on.",
+ "sections": [
+  {"heading": "Ask these five questions", "body": [["Who is saying it, and how would they know?", "Where is the evidence? Look for the original study, law or official page, not a screenshot.", "What do other reliable sources say? Search for the claim plus the word fact check.", "Is it trying to make you feel scared, angry or in a hurry? Pressure is a warning sign.", "Who gains if you believe it? Watch for something to buy, a link to click or personal details to give."]]},
+  {"heading": "Health claims", "body": ["Check with your country's health ministry, the World Health Organization, or a doctor or pharmacist. Do not stop or change a medicine because of something you read online."]},
+  {"heading": "Money claims", "body": ["Real scholarships and jobs do not ask you to pay to receive money. Never share passwords, card numbers or one-time codes."]}
+ ],
+ "sources": []
+}

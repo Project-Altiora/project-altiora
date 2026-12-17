@@ -1,0 +1,10 @@
+{"id": "health-info-corner", "status": "review", "title": "A health information corner at school",
+ "goal": "Give students a place to find clear, checked health information, and a way to ask questions anonymously.",
+ "weeks": {"short": 3, "medium": 5, "long": 8},
+ "steps": ["Ask a teacher or school nurse to support the idea.", "Pick three topics students care about.", "Collect leaflets or printouts from official health sources only.", "Set up a board or table and a box for anonymous questions.", "Have the teacher or nurse answer the questions on the board each fortnight."],
+ "roles": ["One person keeps in touch with the teacher or nurse.", "One person finds and checks the materials.", "One person looks after the board and the question box."],
+ "solo": ["Start with one topic and one board.", "Ask a teacher to check materials before you put them up."],
+ "zero_budget": ["Use free printouts from official health websites, printed at school with permission.", "Reuse a noticeboard or a shoebox for questions."],
+ "small_budget": ["Coloured paper and pins, if someone offers to pay."],
+ "permissions": ["The headteacher or a teacher must agree before anything goes up.", "Health information must come from an official source and be checked by an adult.", "Never collect names or personal details with questions."],
+ "measures": ["How many questions arrive each fortnight.", "Whether the teacher or nurse thinks the questions were useful."]}

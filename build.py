@@ -95,6 +95,16 @@ def build_home(asset, ctx):
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = read('shell.html')
     areas = {k: json.loads(read('data', k + '.json')) for k in SECTORS}
+    # apps live on their own programme page (apps/<id>.json "programme": "health/health-medical"),
+    # only when the apps module is switched on; there is no separate apps page
+    from altiora.site import on as module_on
+    if module_on(ctx, 'apps'):
+        for a in ctx['apps']:
+            k, _, slug = (a.get('programme') or '').partition('/')
+            for area in areas.get(k, []):
+                if area.get('slug') == slug and a.get('title'):
+                    area.setdefault('apps', []).append({'title': a['title'], 'summary': a.get('summary', ''), 'url': a.get('url', ''),
+                                                        'cost': a.get('cost', ''), 'data': a.get('data_it_collects', '')})
     js = lambda v: json.dumps(v, ensure_ascii=False, indent=1).replace('</', '<\\/')
     page = page.replace('/*AREAS*/', js(areas))
     page = page.replace('/*SCHOLARS*/[]', js(scholars_for_page(ctx['home_scholars'])))
