@@ -786,6 +786,8 @@ var AREAS = /*AREAS*/;
 var CLIMB_FRAMES = /*FRAMES*/[];
 /* The five stops as sharp stills (built from src/media/stills/). */
 var CLIMB_STILLS = /*STILLS*/[];
+/* Which film picture each stop rests on (journeys can have different lengths). */
+var CLIMB_STOPS = /*STOPS*/null;
 
 /* The intro film on the title page. Leave '' for none. */
 var INTRO_FILM = '/*VID:intro*/';
@@ -1095,6 +1097,8 @@ var SCHOLARS = [
     var stages=[].slice.call(sec.querySelectorAll('.stage')), dots=[].slice.call(document.querySelectorAll('#climb-dots li')), hint=document.getElementById('climb-hint');
     var F=(typeof CLIMB_FRAMES!=='undefined'&&CLIMB_FRAMES)||[], N=F.length, STOPS=stages.length;
     var S=(typeof CLIMB_STILLS!=='undefined'&&CLIMB_STILLS)||[], dead=false;
+    var SI=(typeof CLIMB_STOPS!=='undefined'&&CLIMB_STOPS&&CLIMB_STOPS.length===STOPS)?CLIMB_STOPS:stages.map(function(_,i){return Math.round(i*(N-1)/(STOPS-1))});
+    function frameAt(pos){var k=Math.min(STOPS-2,Math.floor(pos)); return SI[k]+(SI[k+1]-SI[k])*(pos-k)}
     function still(){
       sec.classList.add('static');
       stages.forEach(function(st,i){st.classList.add('live'); st.style.opacity=''; if(S[i])st.style.backgroundImage='url('+S[i]+')'});
@@ -1112,7 +1116,7 @@ var SCHOLARS = [
       im.src=F[i];
     }
     /* stops first, then the pictures around where the visitor is, then the rest in order */
-    for(var s0=0;s0<STOPS;s0++)load(Math.round(s0*(N-1)/(STOPS-1)));
+    for(var s0=0;s0<STOPS;s0++)load(SI[s0]);
     var next=0; (function more(){var n=0; while(next<N&&n<8){load(next++);n++} if(next<N)setTimeout(more,40)})();
     /* keep decoded copies of the pictures near the current one; let go of the far ones */
     function warm(c){
@@ -1167,7 +1171,7 @@ var SCHOLARS = [
       var now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
       if(cur<0||Math.abs(t-cur)<.0003)cur=t;
       else {var step=(t-cur)*(1-Math.exp(-Math.max(dt,8)/120)), cap=Math.max(dt,8)/(TOTAL*520); cur+=Math.max(-cap,Math.min(cap,step))}
-      var f=film(cur), x=f.pos/(STOPS-1)*(N-1);
+      var f=film(cur), x=frameAt(f.pos);
       stages.forEach(function(st,i){var on=i===f.near&&f.fade>0; st.style.opacity=on?f.fade:0; st.classList.toggle('live',on&&f.fade>.5)});
       dots.forEach(function(d,i){d.classList.toggle('on',i===f.near)});
       if(hint)hint.style.opacity=t<.02?1:0;
