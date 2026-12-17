@@ -6,7 +6,7 @@
 src/shell.html    the page: styles, home page, scholars, scripts
 src/parts/        the Health, Knowledge and Opportunity sector pages
 src/data/         the text of the 24 focus-area pages
-src/media/        sector pictures (.jpg), clips (.mp4) and their animated fallbacks (.webp)
+src/media/        sector pictures (.jpg) and, in frames/, the pictures that make up the scroll film
 
 Everything is written into one self-contained index.html, so the site is a single file to host.
 """
@@ -34,8 +34,14 @@ for k in SECTORS:
     page = page.replace('<!--' + k.upper() + '-->', read('parts', k + '.html').strip())
     page = page.replace('/*ART:%s*/' % k, data_uri(k + '.jpg', 'image/jpeg'))
 for k in SECTORS + ['intro']:
-    page = page.replace('/*VID:%s*/' % k, data_uri(k + '.mp4', 'video/mp4'))
-    page = page.replace('/*ANIM:%s*/' % k, data_uri(k + '.webp', 'image/webp'))
+    # clips are optional: with no file the page simply shows the picture
+    has = lambda n: os.path.exists(os.path.join(SRC, 'media', n))
+    page = page.replace('/*VID:%s*/' % k, data_uri(k + '.mp4', 'video/mp4') if has(k + '.mp4') else '')
+    page = page.replace('/*ANIM:%s*/' % k, data_uri(k + '.webp', 'image/webp') if has(k + '.webp') else '')
+
+frames_dir = os.path.join(SRC, 'media', 'frames')
+frames = sorted(n for n in os.listdir(frames_dir) if n.endswith('.webp')) if os.path.isdir(frames_dir) else []
+page = page.replace('/*FRAMES*/[]', json.dumps([data_uri('frames/' + n, 'image/webp') for n in frames]))
 
 with open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8') as f:
     f.write(page)
