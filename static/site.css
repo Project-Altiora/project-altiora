@@ -9,12 +9,12 @@
   --rose:#B98A8C;--rose-deep:#6B454B;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;--serif:'Instrument Serif',Georgia,serif;--text:'Instrument Sans',system-ui,sans-serif;
   --r-lg:20px;--r-md:12px;--r-sm:8px;--ease:cubic-bezier(.2,.7,.2,1);
-  --c:#C2185B;--c-fill:#E91E63;--on-fill:#FFFFFF;--c-deep:#6B454B;--c-soft:#FADADD;--c-line:#8E666C;
+  --c:#C2185B;--c-fill:#E2185E;--on-fill:#FFFFFF;--c-deep:#6B454B;--c-soft:#FADADD;--c-line:#8E666C;
   --ok:#1F5E3A;--ok-soft:#E3F3E8;--warn:#7A4B00;--warn-soft:#FFF0D6;--bad:#8A1C2B;--bad-soft:#FBE3E6;
 }
 [data-sector="health"]{--c:#276E6F;--c-fill:#A7D8D8;--on-fill:#123B3C;--c-deep:#1F5556;--c-soft:#E4F3F3}
-[data-sector="knowledge"]{--c:#C2185B;--c-fill:#E91E63;--on-fill:#FFFFFF;--c-deep:#7A0F3A;--c-soft:#FDE7ED}
-[data-sector="opportunity"]{--c:#8F5E00;--c-fill:#FFE08A;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FFE8DA}
+[data-sector="knowledge"]{--c:#C2185B;--c-fill:#E2185E;--on-fill:#FFFFFF;--c-deep:#7A0F3A;--c-soft:#FDE7ED}
+[data-sector="opportunity"]{--c:#885900;--c-fill:#FFE08A;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FFE8DA}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);line-height:1.55;font-size:17px}
@@ -110,7 +110,7 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .task{display:flex;flex-direction:column;gap:8px;min-height:150px;padding:22px;border-radius:var(--r-lg);background:var(--c-fill);color:var(--on-fill);text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
 .task:hover{transform:translateY(-3px);box-shadow:0 18px 30px -22px var(--c-deep)}
 .task strong{font-family:var(--display);font-size:28px;line-height:1.05}
-.task span{font-size:16px;opacity:.95}
+.task span{font-size:16px}
 .results{margin-top:24px}
 .result{display:block;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .result:hover strong{text-decoration:underline}
@@ -244,3 +244,6 @@ footer{background:var(--rose-deep);color:var(--bg);padding:64px 0 40px;margin-to
 .plan{margin-top:28px}
 .plan section{margin-top:22px}
 @media print{.no-print,.top,.foot,.preview-bar{display:none!important}.guide,.plan{color:#000}}
+
+/* long official addresses wrap instead of pushing the page sideways on small screens */
+main a:not(.btn){overflow-wrap:anywhere}

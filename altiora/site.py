@@ -191,7 +191,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="%(home)s" aria-label="Project Altiora, home">%(brand)s Project Altiora <em>Ad Altiora</em></a>
+    <a class="brand" href="%(home)s">%(brand)s Project Altiora <em>Ad Altiora</em></a>
     <nav class="nav" aria-label="Main">%(nav)s</nav>
   </div>
 </header>

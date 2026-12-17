@@ -27,12 +27,12 @@
   --gut:clamp(24px,5.56vw,80px); --r-lg:20px; --r-md:12px; --r-sm:8px;
   --ease:cubic-bezier(.2,.7,.2,1);
   /* neutral accent used on the home view */
-  --c:#C2185B; --c-fill:#E91E63; --on-fill:#FFFFFF; --c-deep:#6B454B; --c-soft:#FADADD; --c-bright:#F78CA8; --c-line:#8E666C;
+  --c:#C2185B; --c-fill:#E2185E; --on-fill:#FFFFFF; --c-deep:#6B454B; --c-soft:#FADADD; --c-bright:#F78CA8; --c-line:#8E666C;
 }
 /* sector palettes: put data-sector on any element to recolour everything inside it */
 [data-sector="health"]{--c:#276E6F;--c-fill:#A7D8D8;--on-fill:#123B3C;--c-deep:#1F5556;--c-soft:#E4F3F3;--c-bright:#A7D8D8;--c-line:#5E9A9B}
-[data-sector="knowledge"]{--c:#C2185B;--c-fill:#E91E63;--on-fill:#FFFFFF;--c-deep:#7A0F3A;--c-soft:#FDE7ED;--c-bright:#F78CA8;--c-line:#B8577C}
-[data-sector="opportunity"]{--c:#8F5E00;--c-fill:#FFE08A;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FFE8DA;--c-bright:#FFE08A;--c-line:#A8873A}
+[data-sector="knowledge"]{--c:#C2185B;--c-fill:#E2185E;--on-fill:#FFFFFF;--c-deep:#7A0F3A;--c-soft:#FDE7ED;--c-bright:#F78CA8;--c-line:#B8577C}
+[data-sector="opportunity"]{--c:#885900;--c-fill:#FFE08A;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FFE8DA;--c-bright:#FFE08A;--c-line:#A8873A}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box}
@@ -42,6 +42,7 @@ h1,h2,h3,p{margin:0}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :focus-visible{outline:3px solid var(--c);outline-offset:3px;border-radius:6px}
 .wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:clamp(20px,4vw,56px)}
 .eyebrow{font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--c)}
@@ -136,7 +137,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .block{padding:96px 0}
 .block.tint{background:var(--c-soft)}
-.areas{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.areas{margin-top:48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
 .area{display:flex;flex-direction:column;background:var(--paper);border-radius:22px;padding:26px;border:1px solid color-mix(in srgb,var(--c) 14%,transparent);transition:transform .25s ease,box-shadow .25s ease}
 .area:hover{transform:translateY(-6px);box-shadow:0 22px 40px -24px var(--c-deep)}
 .area-n{font-family:var(--display);font-weight:700;font-size:54px;line-height:1;color:var(--c);transition:transform .35s cubic-bezier(.3,1.6,.5,1);transform-origin:left bottom}
@@ -183,7 +184,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .s-next{display:block;text-decoration:none;background:var(--c-fill);color:var(--on-fill);padding:64px 0;transition:padding .4s var(--ease)}
 .s-next:hover{padding:80px 0}
 .s-next .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
-.s-next small{display:block;font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.85}
+.s-next small{display:block;font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .s-next strong{display:block;font-family:var(--display);font-weight:700;font-size:clamp(48px,9vw,128px);line-height:.92;letter-spacing:-.04em}
 .s-next svg{width:clamp(48px,7vw,96px);height:auto;transition:transform .45s var(--ease)}
 .s-next:hover svg{transform:translateX(16px)}
@@ -270,7 +271,7 @@ a.area{text-decoration:none;color:inherit}
 .pg{display:block;text-decoration:none;background:var(--c-fill);color:var(--on-fill);padding:44px clamp(20px,4vw,56px);transition:filter .25s ease}
 .pg:hover{filter:brightness(1.08)}
 .pg.next{text-align:right}
-.pg small{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.85}
+.pg small{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .pg strong{display:block;margin-top:8px;font-family:var(--display);font-weight:700;font-size:clamp(20px,2.6vw,34px);line-height:1.08;letter-spacing:-.02em}
 @media (max-width:640px){.a-pager{grid-template-columns:1fr}.pg.next{text-align:left}}
 
@@ -660,7 +661,7 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
 <div class="progress" id="progress" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./" data-route="home" aria-label="Project Altiora, home">
+    <a class="brand" href="./" data-route="home">
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="draw" d="M4 22 L14 6 L24 22"/><path class="draw" d="M9 22 L14 14 L19 22"/></svg>
       Project Altiora <em>Ad Altiora</em>
     </a>
@@ -1089,7 +1090,7 @@ var LEGACY = /*LEGACY*/{};
       var n=1; while(n<s.name.length&&people.filter(function(p){return p.name.slice(0,n)===s.name.slice(0,n)}).length>1)n++;
       return '<span'+(n>2?' style="font-size:19px"':'')+'>'+esc(s.name.slice(0,n))+'</span>';
     }
-    picker.innerHTML=people.map(function(s){return '<button type="button" class="pick" data-pick="'+esc(s.name)+'" aria-pressed="false" aria-label="'+esc(s.name)+', show profile" title="'+esc(s.name)+'">'+tag(s)+'</button>'}).join('');
+    picker.innerHTML=people.map(function(s){return '<button type="button" class="pick" data-pick="'+esc(s.name)+'" aria-pressed="false" title="'+esc(s.name)+'">'+tag(s)+'<span class="sr-only"> '+esc(s.name)+', show profile</span></button>'}).join('');
     function pick(name){
       var s=name&&people.filter(function(p){return p.name===name})[0];
       current=s?s.name:null;
