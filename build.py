@@ -39,9 +39,14 @@ for k in SECTORS + ['intro']:
     page = page.replace('/*VID:%s*/' % k, data_uri(k + '.mp4', 'video/mp4') if has(k + '.mp4') else '')
     page = page.replace('/*ANIM:%s*/' % k, data_uri(k + '.webp', 'image/webp') if has(k + '.webp') else '')
 
-frames_dir = os.path.join(SRC, 'media', 'frames')
+# The scroll film: its pictures are separate files in frames/ beside index.html (they load as the
+# visitor scrolls); the five stops are embedded so the page still works as a lone file.
+frames_dir = os.path.join(HERE, 'frames')
 frames = sorted(n for n in os.listdir(frames_dir) if n.endswith('.webp')) if os.path.isdir(frames_dir) else []
-page = page.replace('/*FRAMES*/[]', json.dumps([data_uri('frames/' + n, 'image/webp') for n in frames]))
+page = page.replace('/*FRAMES*/[]', json.dumps(['frames/' + n for n in frames]))
+stills_dir = os.path.join(SRC, 'media', 'stills')
+stills = sorted(n for n in os.listdir(stills_dir) if n.endswith('.webp')) if os.path.isdir(stills_dir) else []
+page = page.replace('/*STILLS*/[]', json.dumps([data_uri('stills/' + n, 'image/webp') for n in stills]))
 
 with open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8') as f:
     f.write(page)

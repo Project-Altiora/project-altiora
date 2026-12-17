@@ -779,6 +779,8 @@ var AREAS = /*AREAS*/;
    ============================================================ */
 /* The climb film on the home page, as a row of small pictures (built from src/media/frames/). */
 var CLIMB_FRAMES = /*FRAMES*/[];
+/* The five stops as sharp stills (built from src/media/stills/). */
+var CLIMB_STILLS = /*STILLS*/[];
 
 /* The intro film on the title page. Leave '' for none. */
 var INTRO_FILM = '/*VID:intro*/';
@@ -1084,17 +1086,28 @@ var SCHOLARS = [
     var sec=document.getElementById('climb'); if(!sec)return;
     var stages=[].slice.call(sec.querySelectorAll('.stage')), dots=[].slice.call(document.querySelectorAll('#climb-dots li')), hint=document.getElementById('climb-hint');
     var F=(typeof CLIMB_FRAMES!=='undefined'&&CLIMB_FRAMES)||[], N=F.length, STOPS=stages.length;
+    var S=(typeof CLIMB_STILLS!=='undefined'&&CLIMB_STILLS)||[], dead=false;
     function still(){
       sec.classList.add('static');
-      stages.forEach(function(st,i){st.classList.add('live'); if(N>1)st.style.backgroundImage='url('+F[Math.round(i*(N-1)/(STOPS-1))]+')'});
+      stages.forEach(function(st,i){st.classList.add('live'); st.style.opacity=''; if(S[i])st.style.backgroundImage='url('+S[i]+')'});
     }
     var cv=document.getElementById('climb-canvas'), ctx=cv&&cv.getContext&&cv.getContext('2d');
-    if(N<2||!ctx||reduce){still();return}
+    if(N<2||!ctx||reduce||location.protocol==='data:'||location.protocol==='blob:'||location.href==='about:srcdoc'){still();return}
     var imgs=new Array(N), ok=new Array(N), W=0, H=0, last=-1, raf=0;
     function load(i){
       if(imgs[i])return; var im=new Image(); imgs[i]=im;
       im.onload=function(){ok[i]=true; if(Math.abs(i-last)<1.5||last<0)draw(true)};
+      /* the film's pictures are separate files in frames/. If they are not there (the page was
+         opened as a lone file), fall back to the five still stops. */
+      im.onerror=function(){if(i===0&&!dead){dead=true;still()}};
       im.src=F[i];
+    }
+    /* the five stops, sharp: drawn over the film whenever it rests */
+    var stills=S.map(function(src){var im=new Image(); im.onload=function(){im._ok=true; draw(true)}; im.src=src; return im});
+    function paintStill(k,alpha){
+      var im=stills[k]; if(!im||!im._ok||alpha<=0)return;
+      var s=Math.max(W/im.naturalWidth,H/im.naturalHeight), w=im.naturalWidth*s, h=im.naturalHeight*s;
+      ctx.globalAlpha=alpha; ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h); ctx.globalAlpha=1;
     }
     /* stops first, so every stop can show at once; then everything else in order */
     for(var s0=0;s0<STOPS;s0++)load(Math.round(s0*(N-1)/(STOPS-1)));
@@ -1125,7 +1138,7 @@ var SCHOLARS = [
       return {pos:STOPS-1,near:STOPS-1,fade:1};
     }
     function draw(force){
-      raf=0;
+      raf=0; if(dead)return;
       var r=sec.getBoundingClientRect(), span=r.height-window.innerHeight;
       var t=span>0?Math.min(1,Math.max(0,-r.top/span)):0, f=film(t);
       var x=f.pos/(STOPS-1)*(N-1);
@@ -1136,9 +1149,9 @@ var SCHOLARS = [
       last=x; if(!W)size();
       var a=Math.floor(x), b=Math.min(N-1,a+1), mix=x-a;
       if(!ok[a])a=nearest(a); if(!ok[b])b=a;
-      if(a<0)return;
-      paintOne(a,1); if(b!==a&&mix>.02)paintOne(b,mix);
-      ctx.globalAlpha=1;
+      var k=Math.round(f.pos), near=Math.abs(f.pos-k);
+      if(a>=0){paintOne(a,1); if(b!==a&&mix>.02)paintOne(b,mix); ctx.globalAlpha=1}
+      paintStill(k,a<0?1:Math.max(0,1-near*14));
     }
     function ask(){if(!raf)raf=requestAnimationFrame(function(){draw(false)})}
     window.addEventListener('scroll',ask,{passive:true});
