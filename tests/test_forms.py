@@ -1,0 +1,101 @@
+"""Form definitions and answers: the rules that keep forms safe."""
+import copy
+import os
+import unittest
+
+from tests.helpers import REPO, load
+from altiora import forms as F
+
+
+def form(name):
+    return load(os.path.join(REPO, 'content', 'forms', name + '.json'))
+
+
+class Config(unittest.TestCase):
+    def test_the_forms_in_the_repository_are_valid(self):
+        for name in ('member-profile', 'feedback', 'suggest-listing'):
+            self.assertEqual(F.validate_config(form(name)), [], name)
+
+    def test_member_forms_never_ask_for_contact_details(self):
+        f = form('member-profile')
+        f['fields'].append({'name': 'email', 'type': 'email', 'label': 'Email'})
+        self.assertTrue(F.validate_config(f))
+
+    def test_member_forms_only_write_profile_fields(self):
+        f = form('member-profile')
+        f['fields'].append({'name': 'school', 'type': 'text', 'label': 'School'})
+        self.assertTrue(F.validate_config(f))
+
+    def test_member_forms_need_a_private_link_and_consent(self):
+        f = form('member-profile')
+        f['mode'] = 'public'
+        self.assertTrue(F.validate_config(f))
+        f = form('member-profile')
+        f.pop('consent', None)
+        self.assertTrue(F.validate_config(f))
+
+    def test_public_forms_take_no_pictures_and_keep_answers_for_a_limited_time(self):
+        f = form('suggest-listing')
+        g = copy.deepcopy(f)
+        g['fields'].append({'name': 'photo', 'type': 'image', 'label': 'Picture'})
+        self.assertTrue(F.validate_config(g))
+        g = copy.deepcopy(f)
+        g.pop('retention_days')
+        self.assertTrue(F.validate_config(g))
+        g = copy.deepcopy(f)
+        g['limits'] = {'per_hour': 500}
+        self.assertTrue(F.validate_config(g))
+
+    def test_limits_get_the_mode_defaults(self):
+        self.assertEqual(F.limits(form('feedback'))['per_hour'], 10)
+        self.assertEqual(F.limits(form('suggest-listing'))['per_hour'], 5)
+
+    def test_the_browser_gets_only_what_it_needs(self):
+        f = form('member-profile')
+        f['editor_notes'] = 'private'
+        self.assertNotIn('editor_notes', F.public_config(f))
+        self.assertNotIn('retention_days', F.public_config(f))
+
+
+class Answers(unittest.TestCase):
+    def setUp(self):
+        self.f = form('member-profile')
+
+    def answers(self, **kw):
+        v = {'name': 'Test Person', 'statement': 'A synthetic statement long enough to pass.', 'bio': '', 'consent': True}
+        v.update(kw)
+        return F.clean(self.f, v)
+
+    def test_good_answers_pass(self):
+        out, err = self.answers()
+        self.assertEqual(err, {})
+        self.assertEqual(out['name'], 'Test Person')
+
+    def test_required_and_length(self):
+        self.assertIn('name', self.answers(name='   ')[1])
+        self.assertIn('statement', self.answers(statement='too short')[1])
+        self.assertIn('statement', self.answers(statement='x' * 281)[1])
+
+    def test_consent_is_required(self):
+        self.assertIn('consent', self.answers(consent=False)[1])
+
+    def test_hidden_characters_are_removed(self):
+        out, err = self.answers(name='Te\u202est\u200b Pe\x00rson')
+        self.assertEqual(out['name'], 'Test Person')
+
+    def test_links_are_refused_in_text(self):
+        self.assertIn('statement', self.answers(statement='Read more at https://example.org please, thanks')[1])
+        self.assertIn('bio', self.answers(bio='see www.example.org')[1])
+
+    def test_wrong_types_are_not_trusted(self):
+        out, err = self.answers(name={'$gt': ''}, bio=['x'])
+        self.assertIn('name', err)
+
+    def test_options_and_formats(self):
+        f = form('feedback')
+        self.assertIn('useful', F.clean(f, {'useful': 'Amazing'})[1])
+        self.assertEqual(F.clean(f, {'useful': 'Very useful'})[1], {})
+
+
+if __name__ == '__main__':
+    unittest.main()

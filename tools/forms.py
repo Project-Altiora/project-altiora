@@ -89,10 +89,15 @@ def main(argv=None):
         if not os.path.exists(path):
             sys.exit('%s has no profile on the site.' % a.member)
         m = load_json(path)
+        media = os.path.realpath(os.path.join(a.content, 'members', 'media'))
         for k in ('photo', 'photo_small'):
             if m.get(k):
+                pic = os.path.realpath(os.path.join(HERE, m[k]))
+                if os.path.dirname(pic) != media:
+                    print('Left %s alone: it is not in members/media.' % m[k])
+                    continue
                 try:
-                    os.remove(os.path.join(HERE, m[k]))
+                    os.remove(pic)
                 except OSError:
                     pass
         os.remove(path)

@@ -1,0 +1,74 @@
+"""Shared helpers for the tests. Every test works on a copy of content/ in a temporary folder."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURES = os.path.join(REPO, 'tests', 'fixtures')
+TODAY = '2026-12-17'
+sys.path.insert(0, REPO)
+
+
+def fixture(name):
+    with open(os.path.join(FIXTURES, name), 'rb') as f:
+        return f.read()
+
+
+def load(path):
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def save(path, data):
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+class TempContent:
+    """A throwaway copy of content/ plus an output folder."""
+
+    def __init__(self):
+        self.root = tempfile.mkdtemp(prefix='altiora-test-')
+        self.content = os.path.join(self.root, 'content')
+        self.out = os.path.join(self.root, 'site')
+        shutil.copytree(os.path.join(REPO, 'content'), self.content)
+        # never touch the real members folder from a test
+        shutil.rmtree(os.path.join(self.content, 'members'), ignore_errors=True)
+        os.makedirs(os.path.join(self.content, 'members'))
+
+    def path(self, *p):
+        return os.path.join(self.content, *p)
+
+    def publish(self, coll, rid, **extra):
+        p = self.path(coll, rid + '.json')
+        r = load(p)
+        r['status'] = 'published'
+        if coll in ('opportunities', 'help'):
+            r['checks']['human_checked_on'] = TODAY
+            r['checks']['human_checked_by'] = 'Test Editor'
+        r.update(extra)
+        save(p, r)
+        return r
+
+    def build(self, *args, env=None):
+        e = dict(os.environ, ALTIORA_ENABLE='')
+        e.update(env or {})
+        p = subprocess.run([sys.executable, os.path.join(REPO, 'build.py'), '--content', self.content, '--out', self.out,
+                            '--today', TODAY] + list(args), capture_output=True, text=True, env=e, timeout=300)
+        return p
+
+    def read_all(self):
+        out = {}
+        for d, _, files in os.walk(self.out):
+            for fn in files:
+                if fn.endswith(('.html', '.json', '.xml', '.ics', '.js', '.css', '.txt')):
+                    rel = os.path.relpath(os.path.join(d, fn), self.out)
+                    with open(os.path.join(d, fn), encoding='utf-8', errors='replace') as f:
+                        out[rel] = f.read()
+        return out
+
+    def cleanup(self):
+        shutil.rmtree(self.root, ignore_errors=True)

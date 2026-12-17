@@ -223,8 +223,11 @@ class App:
                     new[key] = os.path.relpath(os.path.join(media, fn), HERE).replace(os.sep, '/')
             for key in ('photo', 'photo_small'):       # remove the pictures this profile no longer uses
                 if old.get(key) and old.get(key) != new.get(key):
+                    pic = os.path.realpath(os.path.join(HERE, old[key]))
+                    if os.path.dirname(pic) != os.path.realpath(media):
+                        continue                       # only ever delete inside members/media
                     try:
-                        os.remove(os.path.join(HERE, old[key]))
+                        os.remove(pic)
                     except OSError:
                         pass
             dump_json(path, {k: v for k, v in new.items() if v is not None})
