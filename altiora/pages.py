@@ -493,25 +493,19 @@ def help_page(ctx, assets):
 # ---------------------------------------------------------------- team
 
 def team_page(ctx, assets, asset):
-    progs = ctx['areas']
+    """The team page shows only the members who have sent a profile and had it approved."""
+    shown = [p for p in ctx['team'] if p.get('profile')]
     cards = []
-    for p in ctx['team']:
+    for p in shown:
         photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
         pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
         if photo:
             pic = '<img src="../%s" alt="" width="72" height="72" loading="lazy" decoding="async">' % h(asset(os.path.join(os.path.dirname(ctx['src']), photo)))
-        seen, items = set(), []
-        for f in p['focus']:
-            key = f.get('programme')
-            if key in progs and key not in seen:
-                seen.add(key)
-                items.append('<li><a href="../#%s">%s</a> <span class="muted">· %s</span></li>' % (h(key), h(progs[key]['title']), SECTOR_LABEL[progs[key]['sector']]))
-        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3>%(n)s</div></div>
-%(statement)s%(bio)s%(items)s%(review)s</article>''' % {
+        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3></div></div>
+%(statement)s%(bio)s%(review)s</article>''' % {
             'id': h(p['id']), 'pic': pic, 'name': h(p['name']),
-            'n': '<p class="small muted">%d programme%s</p>' % (len(items), '' if len(items) == 1 else 's') if items else '',
             'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
-            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '', 'items': '<ul>%s</ul>' % ''.join(items) if items else '',
+            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
             'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
@@ -525,8 +519,14 @@ def team_page(ctx, assets, asset):
 <source src="../%s" type="video/mp4">%s</video><details style="margin-top:10px"><summary>Read the transcript</summary><p class="prose">%s</p></details></div></div>''' % (
                 ' poster="../%s"' % h(poster) if poster else '', h(src),
                 '<track kind="captions" srclang="en" label="English" src="../%s" default>' % h(track) if track else '', h(c.get('transcript', '')))
-    count = len(ctx['team'])
-    body = head('The team', '%d scholars from around the world work on Altiora&rsquo;s four programmes. Each card shows the programmes a scholar works on.' % count,
+    count = len(shown)
+    if count == 1:
+        lede = '1 scholar from around the world works on Altiora&rsquo;s four programmes.'
+    elif count:
+        lede = '%d scholars from around the world work on Altiora&rsquo;s four programmes.' % count
+    else:
+        lede = 'Scholars from around the world work on Altiora&rsquo;s four programmes.'
+    body = head('The team', lede,
                 crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team')
 

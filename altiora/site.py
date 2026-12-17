@@ -73,11 +73,12 @@ def load(content_dir, src, preview=False, today=None, enable=()):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
+            person['profile'] = True
         team.append(person)
     known = {s['id'] for s in scholars}
     for mid, m in members.items():
         if mid not in known and m.get('name') and _visible(m.get('status'), preview):
-            person = {'id': mid, 'focus': [], 'statement': ''}
+            person = {'id': mid, 'focus': [], 'statement': '', 'profile': True}
             for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
                 if m.get(k):
                     person[k] = m[k]

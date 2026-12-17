@@ -151,7 +151,30 @@ class Refuses(unittest.TestCase):
             self.assertIn('Synthetic Newcomer', card)
             self.assertIn('A synthetic statement from a member added at review.', card)
             self.assertNotIn('programme', card)
-            self.assertIn('15 scholars', team)
+            self.assertIn('1 scholar from around the world works on', team)
+            self.assertNotIn('Each card shows the programmes', team)
+        finally:
+            tc.cleanup()
+
+    def test_the_team_page_shows_only_members_with_an_approved_profile(self):
+        tc = TempContent()
+        try:
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            team = tc.read_all()['team/index.html']
+            self.assertNotIn('class="member"', team)
+            self.assertIn('Scholars from around the world work on', team)
+            save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
+            save(tc.path('members', 'synthetic-two.json'), {'id': 'synthetic-two', 'status': 'published', 'name': 'Synthetic Two', 'bio': 'A synthetic bio.'})
+            save(tc.path('members', 'synthetic-waiting.json'), {'id': 'synthetic-waiting', 'status': 'review', 'name': 'Synthetic Waiting'})
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            team = tc.read_all()['team/index.html']
+            self.assertEqual(team.count('<article class="member"'), 2)
+            self.assertIn('2 scholars from around the world work on', team)
+            self.assertNotIn('Synthetic Waiting', team)
+            self.assertNotIn('programme</p>', team)
+            self.assertNotIn('id="ney"', team)
         finally:
             tc.cleanup()
 
