@@ -22,11 +22,11 @@
   {
     "slug": "youth-mental-health",
     "title": "Youth mental health",
-    "leads": ["Sophia", "Kimberly"],
+    "leads": ["Sophia", "Kimberly", "Amaroo"],
     "promise": "Young people should be able to understand mental health in their own words and know where to turn.",
     "who": "Young people who want to learn about mental health in words that feel like their own, plus the friends, families and teachers who support them.",
     "gap": "Much mental health information is written for adults or in clinical language. Young people can struggle to see themselves in it or to know where to start.",
-    "aim": "Clear, research-based education shaped by young people's own views. The first step is a quick shareable guide or small social campaign made with the men's mental health strand, so the two never contradict each other; a collaborative course is planned after that.",
+    "aim": "Clear, research-based education shaped by young people's own views. The first step is a quick shareable guide or small social campaign made with the men's mental health strand, so the two never contradict each other; a collaborative course is planned after that. Amaroo is looking at youth mental health in relation to family law cases.",
     "first": [
       {"t": "Shared mental health starter guide", "d": "A quick, shareable guide made with the men's mental health strand, covering the basics and pointing readers towards trusted adults and professionals."},
       {"t": "Youth perspectives peer survey", "d": "A short, anonymous survey asking young people what they want to learn about mental health and how they prefer to learn it."},
