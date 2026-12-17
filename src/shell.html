@@ -530,11 +530,22 @@ body:not([data-sector]) .nav a[data-route="explore"][aria-current="page"]{box-sh
 @media (max-width:820px){
   .intro,.define{min-height:calc(100svh - 96px)}
   .sec{padding:56px 0 64px;min-height:0}
-  .sec-grid,.sec.mirror .sec-grid{grid-template-columns:1fr}
-  .sec.mirror .picker-box{order:0}.sec.mirror .portrait{order:1}.sec.mirror .who-text{order:2}
-  .picker{grid-template-columns:repeat(auto-fill,56px)}
-  .portrait,.sec[data-shape="wide"] .portrait{aspect-ratio:4/3;font-size:120px}
-  .sec[data-shape="tall"] .portrait{aspect-ratio:4/5;max-width:420px}
+  /* the sketch's format, kept on small screens: the small boxes stand at the side of the large box,
+     the text sits underneath, and the second space is mirrored */
+  .sec-grid{margin-top:28px;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"label label" "picker art" "text text";gap:12px 14px}
+  .sec.mirror .sec-grid{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label label" "art picker" "text text"}
+  .picker-box{display:contents}
+  .picker-label{grid-area:label;margin:0}
+  .sec.mirror .picker-label{text-align:right}
+  .picker{grid-area:picker;align-self:start;grid-template-columns:repeat(var(--mcols,1),56px)}
+  .portrait,.sec[data-shape="wide"] .portrait,.sec[data-shape="tall"] .portrait{grid-area:art;aspect-ratio:4/3;font-size:120px;max-width:none}
+  .who-text,.sec.mirror .who-text{grid-area:text;order:0;margin-top:12px}
+  .sec.mirror .portrait,.sec.mirror .picker-box{order:0}
+}
+@media (max-width:560px){
+  .picker{grid-template-columns:repeat(var(--mcols,1),44px);gap:8px}
+  .pick{width:44px;height:44px;font-size:19px;border-radius:var(--r-sm,8px)}
+  .portrait,.sec[data-shape="wide"] .portrait,.sec[data-shape="tall"] .portrait{aspect-ratio:4/5}
 }
 /* clips and the intro film */
 .portrait .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;opacity:0;transition:opacity .4s ease}
@@ -967,6 +978,7 @@ var SCHOLARS = [
     var baseText=text.innerHTML, basePortrait=portrait.innerHTML, current=null;
     var people=SCHOLARS.filter(function(s){return s.focus.some(function(f){return f[0]===k})});
     picker.style.setProperty('--cols',people.length>6?2:1);
+    picker.style.setProperty('--mcols',people.length>5?2:1);
     /* small boxes: the photo, else the initial, or more letters when two scholars here share one */
     function tag(s){
       if(s.photo)return '<img src="'+esc(s.photo)+'" alt="">';
