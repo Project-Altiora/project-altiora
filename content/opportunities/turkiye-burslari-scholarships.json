@@ -1,0 +1,146 @@
+{
+ "id": "turkiye-burslari-scholarships",
+ "status": "review",
+ "title": "Türkiye Scholarships (Türkiye Bursları)",
+ "provider": {
+  "name": "Türkiye Scholarships (Government of Türkiye)",
+  "url": "https://www.turkiyeburslari.gov.tr/"
+ },
+ "type": "scholarship",
+ "summary": "Government scholarships for international students to study a full degree in Türkiye, covering tuition, a monthly stipend, dormitory, a flight ticket, health insurance and a year of Turkish.",
+ "interests": [
+  "science",
+  "technology",
+  "health",
+  "business",
+  "law",
+  "arts",
+  "languages",
+  "policy"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 20,
+  "stages": [
+   "undergraduate",
+   "graduate"
+  ],
+  "notes": "Associate and bachelor's applicants must be \"Under 21 years of age\" with at least 70% academic achievement; graduate age limits not read."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "Source states citizenship rules only."
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": "\"Citizens of all countries\"; Turkish citizens and those who lost Turkish citizenship are ineligible."
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "TR"
+  ],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Full degree programme, plus an optional/first year of Turkish language",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Calendar page lists the general application period as \"January 10 – February 20\" with no year stated; interviews April-June; results early August. Confirm 2027 dates before relying on them."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No application fee mentioned."
+  },
+  "participation": {
+   "status": "covered",
+   "amount": null,
+   "currency": null,
+   "notes": "Tuition covered."
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "\"Covers your once-off flight ticket.\""
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "Dormitory fees covered."
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "covered",
+   "notes": "Health insurance covered; 1 year of free Turkish language education."
+  }
+ },
+ "funding": {
+  "type": "full",
+  "covers": [
+   "tuition",
+   "travel",
+   "lodging",
+   "stipend"
+  ],
+  "paid_as": "unknown",
+  "notes": "Monthly stipend: 6.500 TL (associate/bachelor's), 9.500 TL (master's), 13.000 TL (PhD); health insurance; Turkish course."
+ },
+ "fee_waiver": {
+  "available": "unknown",
+  "notes": "No fee mentioned."
+ },
+ "apply_url": "https://www.turkiyeburslari.gov.tr/scholarshipsprograms",
+ "source_url": "https://www.turkiyeburslari.gov.tr/scholarshipsprograms",
+ "evidence": [
+  {
+   "fact": "eligibility",
+   "quote": "Under 21 years of age",
+   "url": "https://www.turkiyeburslari.gov.tr/scholarshipsprograms"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "Citizens of all countries",
+   "url": "https://www.turkiyeburslari.gov.tr/scholarshipsprograms"
+  },
+  {
+   "fact": "funding",
+   "quote": "6.500 TL at Associate's and Bachelor's levels",
+   "url": "https://www.turkiyeburslari.gov.tr/whyturkiyescholarships"
+  },
+  {
+   "fact": "funding",
+   "quote": "Covers your once-off flight ticket.",
+   "url": "https://www.turkiyeburslari.gov.tr/whyturkiyescholarships"
+  },
+  {
+   "fact": "funding",
+   "quote": "Dormitory fees are covered by Türkiye Scholarships.",
+   "url": "https://www.turkiyeburslari.gov.tr/whyturkiyescholarships"
+  },
+  {
+   "fact": "dates (no year)",
+   "quote": "January 10 – February 20",
+   "url": "https://www.turkiyeburslari.gov.tr/calendar"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

@@ -1,0 +1,130 @@
+{
+ "id": "un-volunteers-online-volunteering",
+ "status": "review",
+ "title": "UN Volunteers Online Volunteering",
+ "provider": {
+  "name": "United Nations Volunteers (UNV)",
+  "url": "https://www.unv.org/"
+ },
+ "type": "volunteering",
+ "summary": "Unpaid remote volunteering assignments for UN entities and partner organisations, open to adults anywhere who register on the UN's volunteering platform.",
+ "interests": [
+  "community",
+  "policy",
+  "technology",
+  "writing",
+  "languages"
+ ],
+ "audience": {
+  "age_min": 18,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "Must be at least 18 to register and apply. Each assignment sets its own requirements."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "\"regardless of your background or location\""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": "Remote."
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Up to 20 hours a week for up to 12 weeks per assignment",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": true,
+  "starts": null,
+  "ends": null,
+  "notes": "Assignments are posted continuously on the Unified Volunteering Platform."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned on the page."
+  },
+  "participation": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned; volunteers receive no allowance or compensation."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Online Volunteers \"do not receive any volunteer living allowances or any other kind of financial compensation or benefits.\""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": ""
+ },
+ "volunteer": {
+  "role": "UN Volunteers Online Volunteering",
+  "organizer": "United Nations Volunteers (UNV)",
+  "tasks": "Unpaid remote volunteering assignments for UN entities and partner organisations, open to adults anywhere who register on the UN's volunteering platform.",
+  "supervision": "not stated",
+  "permission": "not stated",
+  "schedule": "Up to 20 hours a week for up to 12 weeks per assignment",
+  "access_needs": "not stated",
+  "altiora_opening": false
+ },
+ "apply_url": "https://app.unv.org/",
+ "source_url": "https://www.unv.org/become-online-volunteer",
+ "evidence": [
+  {
+   "fact": "minimum age",
+   "quote": "you must be at least 18 years of age",
+   "url": "https://www.unv.org/become-online-volunteer"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "regardless of your background or location",
+   "url": "https://www.unv.org/become-online-volunteer"
+  },
+  {
+   "fact": "commitment",
+   "quote": "up to 20 hours per week for a maximum of 12 weeks for each assignment",
+   "url": "https://www.unv.org/become-online-volunteer"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

@@ -1,0 +1,441 @@
+"""The Altiora forms server: serves the built site and takes form answers.
+
+Run it locally:
+    ADMIN_TOKEN=<long random text> python3 -m altiora.server --site . --data ~/altiora-data
+
+It uses only Python's standard library and keeps everything on the machine it runs on: no paid
+service, no outside database. Where to run it for real is a decision for the project lead; see
+EDITING.md, "Forms", and the hosting note in README.md.
+
+What it does
+  GET  /...                       the built site, but only files the build wrote (never src/, content/, .py)
+  GET  /api/forms/<id>            the form's questions; with a private link, that member's current profile
+  POST /api/forms/<id>            send answers (and, for profiles, the edited photo)
+  GET  /admin/                    the review page (needs ADMIN_TOKEN)
+  /api/admin/...                  list, approve, reject, delete answers; create, list, revoke private links
+"""
+import argparse
+import base64
+import hashlib
+import hmac
+import http.server
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+
+from . import forms as F
+from . import images as I
+from .store import Store, RateLimit, iso, now
+from .util import dump_json, load_json
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAX_BODY = 1_400_000                    # two pictures in base64 plus text
+PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
+MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}
+REASON = {
+    'missing': 'This page needs your private link. Open the link you were sent, exactly as it is.',
+    'unknown': 'This link does not work. It may have been typed wrongly or replaced by a newer one. Ask the team for a new link.',
+    'revoked': 'This link has been switched off. Ask the team for a new one.',
+    'expired': 'This link has expired. Ask the team for a new one.',
+    'used': 'This link has been used the most times allowed. Ask the team for a new one if you need to change something.',
+}
+
+
+class App:
+    def __init__(self, site, data, content, admin_token=None, preview=False, trust_proxy=False, build=True):
+        self.site = os.path.abspath(site)
+        self.content = os.path.abspath(content)
+        self.store = Store(data)
+        if os.path.commonpath([self.store.root, self.site]) == self.site:
+            raise SystemExit('The data folder must not be inside the site folder: visitors could download it.')
+        self.admin_token = admin_token if admin_token and len(admin_token) >= 24 else None
+        self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
+        self.limits = RateLimit()
+        self.build_lock = threading.Lock()
+        self.load_forms()
+
+    # ------------------------------------------------------------ configuration
+    def load_forms(self):
+        self.forms = {}
+        d = os.path.join(self.content, 'forms')
+        for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if fn.endswith('.json') and not fn.startswith('_'):
+                f = load_json(os.path.join(d, fn))
+                if F.validate_config(f):
+                    continue
+                self.forms[f['id']] = f
+        self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()})
+
+    def form_on(self, form_id):
+        f = self.forms.get(form_id)
+        if not f or not f.get('enabled'):
+            return None
+        if f['status'] == 'published' or (self.preview and f['status'] == 'review'):
+            return f
+        return None
+
+    def allowed_files(self):
+        m = os.path.join(self.site, '.altiora-build.json')
+        files = set(load_json(m)['files']) if os.path.exists(m) else set()
+        return files | {'index.html', '404.html'}
+
+    # ------------------------------------------------------------ helpers
+    def ip_key(self, handler):
+        ip = handler.client_address[0]
+        if self.trust_proxy:
+            fwd = handler.headers.get('X-Forwarded-For', '')
+            if fwd:
+                ip = fwd.split(',')[0].strip()
+        return hmac.new(self.store.secret, ip.encode(), hashlib.sha256).hexdigest()[:20]
+
+    def started_stamp(self):
+        t = str(int(time.time()))
+        return t + '.' + hmac.new(self.store.secret, t.encode(), hashlib.sha256).hexdigest()[:24]
+
+    def started_age(self, stamp):
+        try:
+            t, sig = str(stamp).split('.')
+            if not hmac.compare_digest(sig, hmac.new(self.store.secret, t.encode(), hashlib.sha256).hexdigest()[:24]):
+                return None
+            return time.time() - int(t)
+        except (ValueError, TypeError):
+            return None
+
+    def member_profile(self, member_id):
+        scholars = load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))
+        base = next((s for s in scholars if s['id'] == member_id), None)
+        if not base:
+            return None
+        p = {'name': base['name'], 'statement': '', 'bio': base.get('bio', ''), 'photo': None}
+        f = os.path.join(self.content, 'members', member_id + '.json')
+        if os.path.exists(f):
+            m = load_json(f)
+            for k in ('name', 'statement', 'bio'):
+                if m.get(k):
+                    p[k] = m[k]
+            p['has_photo'] = bool(m.get('photo'))
+        return p
+
+    # ------------------------------------------------------------ the form API
+    def get_form(self, handler, form_id, token):
+        form = self.form_on(form_id)
+        if not form:
+            return 404, {'error': 'This form is not open.'}
+        out = {'form': F.public_config(form), 'started': self.started_stamp()}
+        if form['mode'] in ('invite', 'link'):
+            inv, why = self.store.check_invite(token, form_id)
+            if not inv:
+                return 403, {'error': REASON[why], 'reason': why}
+            out['expires'] = inv['expires']
+            if form['target'] == 'member':
+                prof = self.member_profile(inv['member_id'])
+                if not prof:
+                    return 403, {'error': REASON['unknown'], 'reason': 'unknown'}
+                out['current'] = prof
+        return 200, out
+
+    def post_form(self, handler, form_id, token, body):
+        form = self.form_on(form_id)
+        if not form:
+            return 404, {'error': 'This form is not open.'}
+        lim = F.limits(form)
+        key = 'ip:%s:%s' % (form_id, self.ip_key(handler))
+        if not self.limits.allow(key, lim['per_hour']):
+            return 429, {'error': 'Too many answers from this connection in the last hour. Please try again later.'}
+        inv = None
+        if form['mode'] in ('invite', 'link'):
+            inv, why = self.store.check_invite(token, form_id)
+            if not inv:
+                return 403, {'error': REASON[why], 'reason': why}
+            if not self.limits.allow('tok:' + hashlib.sha256(token.encode()).hexdigest(), lim['per_hour']):
+                return 429, {'error': 'This link has sent too many answers in the last hour. Please try again later.'}
+        if not isinstance(body, dict):
+            return 400, {'error': 'The answers could not be read.'}
+        ok_reply = {'ok': True, 'review': form.get('review_before_publish', True),
+                    'message': form.get('success_message') or 'Thank you. Your answers have been sent.'}
+        # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
+        age = self.started_age(body.get('started'))
+        if body.get('website') or age is None or age < lim['min_seconds'] or age > 6 * 3600:
+            self.store.log('dropped', form=form_id, why='honeypot' if body.get('website') else 'timing')
+            if age is not None and age > 6 * 3600:
+                return 400, {'error': 'This page was open too long. Reload it and send your answers again.'}
+            return 200, ok_reply
+        values, errors = F.clean(form, body.get('values'))
+        files = {}
+        for fl in form['fields']:
+            if fl['type'] != 'image':
+                continue
+            pics = (body.get('images') or {}).get(fl['name']) or {}
+            if not pics:
+                if fl.get('required') and not (form['target'] == 'member' and (self.member_profile(inv['member_id']) or {}).get('has_photo')):
+                    errors[fl['name']] = 'Please add a picture.'
+                continue
+            try:
+                for size, spec in PHOTO.items():
+                    raw = base64.b64decode(str(pics.get(size, '')), validate=True)
+                    kind, w, h, clean = I.inspect_and_clean(raw, spec['max_bytes'], min_side=spec['side'], max_side=spec['side'], square=True)
+                    files['%s_%s' % (fl['name'], size)] = (I.EXT[kind], clean)
+            except (I.ImageError, ValueError) as e:
+                errors[fl['name']] = 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')
+        if errors:
+            return 422, {'error': 'Some answers need a change.', 'fields': errors}
+        member_id = inv.get('member_id') if inv else None
+        rec = self.store.add_submission(form_id, values, files, invite=hashlib.sha256(token.encode()).hexdigest() if inv else None,
+                                        member_id=member_id)
+        if inv:
+            self.store.use_invite(token)
+        if not form.get('review_before_publish', True):
+            ok, msg = self.approve(rec['id'], by='automatic (review_before_publish is off)')
+            ok_reply['published'] = ok
+        return 200, ok_reply
+
+    # ------------------------------------------------------------ review
+    def approve(self, sid, by='admin'):
+        rec = self.store.get(sid)
+        form = self.forms.get(rec['form'])
+        if not form:
+            return False, 'The form for this answer no longer exists.'
+        if form['target'] == 'member':
+            mid = rec['member_id']
+            mdir = os.path.join(self.content, 'members')
+            media = os.path.join(mdir, 'media')
+            os.makedirs(media, exist_ok=True)
+            path = os.path.join(mdir, mid + '.json')
+            old = load_json(path) if os.path.exists(path) else {}
+            new = {'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
+                   'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')}
+            for k in ('name', 'statement', 'bio'):
+                if k in rec['values']:
+                    new[k] = rec['values'][k]
+            new['photo'], new['photo_small'] = old.get('photo'), old.get('photo_small')
+            if 'photo_full' in rec['files']:
+                for size, key in (('full', 'photo'), ('small', 'photo_small')):
+                    ext, data = self.store.file(sid, 'photo_' + size)
+                    fn = '%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext)
+                    with open(os.path.join(media, fn), 'wb') as f:
+                        f.write(data)
+                    new[key] = os.path.relpath(os.path.join(media, fn), HERE).replace(os.sep, '/')
+            for key in ('photo', 'photo_small'):       # remove the pictures this profile no longer uses
+                if old.get(key) and old.get(key) != new.get(key):
+                    try:
+                        os.remove(os.path.join(HERE, old[key]))
+                    except OSError:
+                        pass
+            dump_json(path, {k: v for k, v in new.items() if v is not None})
+        self.store.set_status(sid, 'approved', by=by)
+        return self.rebuild()
+
+    def rebuild(self):
+        if not self.build_enabled:
+            return True, 'Saved. The site was not rebuilt (building is switched off for this server).'
+        with self.build_lock:
+            cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', self.content]
+            if self.preview:
+                cmd.append('--preview')
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if p.returncode:
+            return False, 'Saved, but the site could not be rebuilt: ' + (p.stdout + p.stderr)[-600:]
+        return True, 'Saved and the site was rebuilt.'
+
+
+def make_handler(app):
+    class H(http.server.BaseHTTPRequestHandler):
+        server_version = 'Altiora'
+        sys_version = ''
+
+        def log_message(self, fmt, *args):            # no addresses or links in the log
+            sys.stderr.write('%s %s\n' % (self.command, urllib.parse.urlsplit(self.path).path))
+
+        def head(self, code, ctype, length, extra=None):
+            self.send_response(code)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(length))
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('X-Frame-Options', 'DENY')
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+
+        def json(self, code, data):
+            b = json.dumps(data, ensure_ascii=False).encode()
+            self.head(code, 'application/json; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
+            self.wfile.write(b)
+
+        def token(self):
+            a = self.headers.get('Authorization', '')
+            return a[7:].strip() if a.startswith('Bearer ') else ''
+
+        def admin_ok(self):
+            if not app.admin_token:
+                self.json(503, {'error': 'Review is switched off: start the server with ADMIN_TOKEN set (24 characters or more).'})
+                return False
+            given = self.headers.get('X-Admin-Token', '')
+            if not hmac.compare_digest(given.encode(), app.admin_token.encode()):
+                time.sleep(0.5)
+                self.json(401, {'error': 'That review password is not right.'})
+                return False
+            return True
+
+        def body(self):
+            n = int(self.headers.get('Content-Length') or 0)
+            if n > MAX_BODY:
+                raise ValueError('too large')
+            if 'application/json' not in self.headers.get('Content-Type', ''):
+                raise ValueError('not json')
+            return json.loads(self.rfile.read(n) or b'null')
+
+        # ---------------------------------------------------- GET
+        def do_GET(self):
+            path = urllib.parse.urlsplit(self.path).path
+            m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
+            if m:
+                return self.json(*app.get_form(self, m.group(1), self.token()))
+            if path.startswith('/api/admin/'):
+                if not self.admin_ok():
+                    return
+                return self.admin_get(path)
+            if path in ('/admin', '/admin/'):
+                return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.html'), 'text/html; charset=utf-8',
+                                        {'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
+            if path == '/admin.js':
+                return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.js'), 'text/javascript; charset=utf-8')
+            return self.site_file(path)
+
+        def static_file(self, fp, ctype, extra=None):
+            with open(fp, 'rb') as f:
+                b = f.read()
+            self.head(200, ctype, len(b), dict({'Cache-Control': 'no-store'}, **(extra or {})))
+            self.wfile.write(b)
+
+        def site_file(self, path):
+            rel = urllib.parse.unquote(path).lstrip('/')
+            if rel == '' or rel.endswith('/'):
+                rel += 'index.html'
+            parts = rel.split('/')
+            allowed = app.allowed_files()
+            ok = rel in allowed or (len(parts) == 2 and parts[0] in ('assets', 'frames') and not parts[1].startswith('.'))
+            fp = os.path.join(app.site, *parts)
+            if not ok and rel + '/index.html' in allowed:
+                self.send_response(301)
+                self.send_header('Location', '/' + rel + '/')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            if not ok or '..' in parts or not os.path.isfile(fp):
+                fp404 = os.path.join(app.site, '404.html')
+                b = open(fp404, 'rb').read() if os.path.exists(fp404) else b'Not found'
+                self.head(404, 'text/html; charset=utf-8', len(b))
+                self.wfile.write(b)
+                return
+            ctype = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
+            if ctype.startswith('text/') or ctype in ('application/javascript', 'application/json'):
+                ctype += '; charset=utf-8'
+            cache = 'public, max-age=31536000, immutable' if parts[0] == 'assets' else 'no-cache'
+            with open(fp, 'rb') as f:
+                b = f.read()
+            self.head(200, ctype, len(b), {'Cache-Control': cache})
+            self.wfile.write(b)
+
+        def admin_get(self, path):
+            if path == '/api/admin/submissions':
+                subs = app.store.submissions()
+                return self.json(200, {'submissions': [dict(s, form_title=(app.forms.get(s['form']) or {}).get('title', s['form'])) for s in subs]})
+            if path == '/api/admin/invites':
+                return self.json(200, {'invites': app.store.list_invites(), 'forms': [
+                    {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'on': bool(app.form_on(f['id']))} for f in app.forms.values()],
+                    'members': [{'id': s['id'], 'name': s['name']} for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))]})
+            m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/file/([a-z_]+)$', path)
+            if m:
+                try:
+                    ext, data = app.store.file(m.group(1), m.group(2))
+                except (KeyError, OSError):
+                    return self.json(404, {'error': 'No such picture.'})
+                self.head(200, MIME[ext], len(data), {'Cache-Control': 'no-store'})
+                self.wfile.write(data)
+                return
+            return self.json(404, {'error': 'Not found.'})
+
+        # ---------------------------------------------------- POST
+        def do_POST(self):
+            path = urllib.parse.urlsplit(self.path).path
+            try:
+                body = self.body()
+            except (ValueError, json.JSONDecodeError):
+                return self.json(400, {'error': 'The answers could not be read, or are too large.'})
+            m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
+            if m:
+                try:
+                    return self.json(*app.post_form(self, m.group(1), self.token(), body))
+                except Exception as e:  # never show internals to a visitor
+                    sys.stderr.write('form error: %r\n' % e)
+                    return self.json(500, {'error': 'Something went wrong on our side. Your answers were not saved. Please try again later.'})
+            if not path.startswith('/api/admin/') or not self.admin_ok():
+                return None if path.startswith('/api/admin/') else self.json(404, {'error': 'Not found.'})
+            body = body if isinstance(body, dict) else {}
+            if path == '/api/admin/invites':
+                form = app.forms.get(body.get('form', ''))
+                if not form:
+                    return self.json(400, {'error': 'Choose a form.'})
+                mid = body.get('member_id') or None
+                if form['target'] == 'member' and not app.member_profile(mid or ''):
+                    return self.json(400, {'error': 'Choose a member from the team list.'})
+                days = max(1, min(60, int(body.get('days') or 14)))
+                if form['target'] == 'member':
+                    app.store.revoke(member_id=mid, form_id=form['id'])   # one live link per member
+                token, rec = app.store.create_invite(form['id'], mid, days=days, label=str(body.get('label', ''))[:80],
+                                                     max_uses=5 if form['mode'] == 'invite' else 500)
+                return self.json(200, {'path': '/forms/%s/#t=%s' % (form['id'], token), 'expires': rec['expires']})
+            m = re.match(r'^/api/admin/invites/([0-9a-f]{6,64})/revoke$', path)
+            if m:
+                return self.json(200, {'revoked': app.store.revoke(ref=m.group(1))})
+            m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/(approve|reject|delete)$', path)
+            if m:
+                sid, act = m.groups()
+                try:
+                    app.store.get(sid)
+                except (KeyError, OSError):
+                    return self.json(404, {'error': 'No such answer.'})
+                if act == 'approve':
+                    ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40])
+                    return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
+                if act == 'reject':
+                    app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])
+                    return self.json(200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'})
+                app.store.delete(sid)
+                return self.json(200, {'ok': True, 'message': 'Deleted.'})
+            return self.json(404, {'error': 'Not found.'})
+
+    return H
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='Serve the built Altiora site and its forms.')
+    ap.add_argument('--site', default=HERE, help='the built site folder')
+    ap.add_argument('--data', default=os.path.expanduser('~/altiora-data'), help='where answers are kept (outside the site folder)')
+    ap.add_argument('--content', default=os.path.join(HERE, 'content'))
+    ap.add_argument('--host', default='127.0.0.1')
+    ap.add_argument('--port', type=int, default=8300)
+    ap.add_argument('--preview', action='store_true', help='also open forms whose status is review')
+    ap.add_argument('--trust-proxy', action='store_true', help='read the visitor address from X-Forwarded-For (only behind a proxy you run)')
+    ap.add_argument('--no-build', action='store_true', help='do not rebuild the site after an approval')
+    a = ap.parse_args(argv)
+    app = App(a.site, a.data, a.content, admin_token=os.environ.get('ADMIN_TOKEN'), preview=a.preview,
+              trust_proxy=a.trust_proxy, build=not a.no_build)
+    srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))
+    srv.daemon_threads = True
+    print('Serving %s on http://%s:%d (review %s)' % (app.site, a.host, a.port, 'on at /admin/' if app.admin_token else 'off: set ADMIN_TOKEN'))
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

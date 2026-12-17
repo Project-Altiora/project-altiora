@@ -1,0 +1,102 @@
+{
+ "_about": "Gaps found when the help collection was researched on 17 December 2026. Shown to editors, not visitors.",
+ "gaps": [
+  "Food support: NO verified route for either Egypt or Qatar. Egypt: Egyptian Food Bank gives no beneficiary route; Ministry of Supply ration-card pages unreachable. Qatar: Zakat aid page empty and not food-specific; Qatar Charity pages are donor-facing; no official Hifz Al Naema site found.",
+  "Egypt police emergency number (122): not confirmed on any official page I could load. The Egypt emergency record has 112, 123 and 180 only, from an NTRA page that is workshop visitor information rather than a dedicated emergency page.",
+  "Egypt general-public education: no verified free learning platform for Egyptian students (EKB and Ministry of Education platform pages unreachable or empty). The only Egypt education record is refugee-focused (UNHCR).",
+  "Egypt general-public legal aid: only the NCPD (disability) portal is a general-public legal route; the other Egypt legal records (UNHCR infoline, EFRR) serve refugees. National Council for Women complaints office and NCCM child helpline could not be verified.",
+  "Egypt child and women protection lines (NCCM 16000, NCW 15115): not verified; site unreachable.",
+  "Egypt mental health: the general government hotline (16328) is verified only via UNHCR's listing, not on the Ministry of Health's own site.",
+  "Qatar education: MOEHE e-learning record has no direct link to the lessons and no stated cost.",
+  "Qatar legal: NHRC handles rights complaints, not free legal representation; no verified free legal-aid service for individuals found.",
+  "Many Egyptian government sites (.gov.eg) were unreachable to the fetch tool during this session; a second pass from another network may recover NCCM, NCW, MOI and MOHP pages.",
+  "WHO: no WHO page found that lists country help routes; not included."
+ ],
+ "rejected": [
+  {
+   "name": "Egypt National Council for Childhood and Motherhood - Child Helpline 16000",
+   "url": "https://nccm.gov.eg/%D8%AE%D8%B7-%D9%86%D8%AC%D8%AF%D8%A9-%D8%A7%D9%84%D8%B7%D9%81%D9%84/",
+   "reason": "Page could not be loaded (site's robots.txt unreachable, tried twice). Number not confirmed on any page read."
+  },
+  {
+   "name": "Egypt Ministry of Health - National Mental Health Programme site",
+   "url": "https://nmhp.mohp.gov.eg/mental/web/en",
+   "reason": "Could not be loaded (home, suicide and about pages all unreachable). Government hotline included instead via UNHCR Egypt's listing."
+  },
+  {
+   "name": "Egypt Ministry of Interior - public service numbers (police 122 etc.)",
+   "url": "https://moi.gov.eg/home/EmergancyNumber",
+   "reason": "Could not be loaded. Police emergency number therefore not confirmed."
+  },
+  {
+   "name": "Egypt governorate emergency-number pages (Alexandria, Dakahlia, etc.)",
+   "url": "http://www.alexandria.gov.eg/services/tourism/Blog%20Posts/hotlines.html",
+   "reason": "Could not be loaded (Dakahlia page also unreachable)."
+  },
+  {
+   "name": "Egypt State Information Service - Unified National Emergency Network article",
+   "url": "https://sis.gov.eg/en/media-center/events/el-sisi-inaugurates-control-center-of-the-unified-national-network-for-emergency/",
+   "reason": "Loaded, but lists no public emergency numbers."
+  },
+  {
+   "name": "Egypt National Council for Women - Women's Complaints Office (15115)",
+   "url": "https://ncw.gov.eg/Page/385/%D9%85%D9%83%D8%AA%D8%A8-%D8%B4%D9%83%D8%A7%D9%88%D9%89-%D8%A7%D9%84%D9%85%D8%B1%D8%A3%D8%A9",
+   "reason": "Could not be loaded (news page also unreachable). The number appeared only in a search-result title, which is not enough."
+  },
+  {
+   "name": "Egyptian Knowledge Bank (EKB)",
+   "url": "https://en.discoveryeducation.ekb.eg/about-ekb/",
+   "reason": "Could not be loaded (EKB pages unreachable)."
+  },
+  {
+   "name": "Egypt Ministry of Education - educational platforms list",
+   "url": "https://moe.gov.eg/en/educationalplatform",
+   "reason": "Loaded, but only platform names with no links, descriptions or access/cost information; e-library (stream.moe.gov.eg) failed to load; lessons.moe.gov.eg unreachable."
+  },
+  {
+   "name": "Egypt Ministry of Supply - ration card help centre",
+   "url": "https://msit.gov.eg/?page_id=5114",
+   "reason": "Could not be loaded."
+  },
+  {
+   "name": "Egyptian Food Bank",
+   "url": "https://www.efb.eg/en",
+   "reason": "Loaded (old egyptianfoodbank.com domain now redirects to efb.eg), but the site is donor-facing and gives no route for people in need to ask for food help; only an unexplained WhatsApp link."
+  },
+  {
+   "name": "Egypt Ministry of Social Solidarity - Takaful and Karama (19680)",
+   "url": "https://sp.moss.gov.eg/main/index.php/en/",
+   "reason": "Page loaded with an error and no programme description; it is cash support rather than food; and the ministry contact page lists 19680 both for Takaful and Karama and for the Education Development Fund, so the number is ambiguous. Not published."
+  },
+  {
+   "name": "Find A Helpline - Egypt page",
+   "url": "https://findahelpline.com/eg/topics/depression",
+   "reason": "Failed to load; Egypt listings not checked."
+  },
+  {
+   "name": "Aman Center own site (Qatar)",
+   "url": "https://www.aman.org.qa/en/service/67",
+   "reason": "Could not be loaded; Aman record uses the Hukoomi government page instead."
+  },
+  {
+   "name": "Qatar Zakat Fund aid application (Hukoomi)",
+   "url": "https://hukoomi.gov.qa/en/services/submit-request-for-aid-applications-service-zakat-affairs",
+   "reason": "Loaded, but eligibility, steps, fees and contact sections were empty in the fetched content and it does not mention food; financial aid only."
+  },
+  {
+   "name": "Hukoomi Social Protection help page",
+   "url": "https://hukoomi.gov.qa/en/support/request-help/services/social-protection",
+   "reason": "Loaded, but no services or contact details in the fetched content."
+  },
+  {
+   "name": "Qatar Charity - 'Goodness Brings Us Closer' / Al Aqraboon",
+   "url": "https://www.qcharity.org/en/qa/news/details/21709-alaqraboon-app-facilitates",
+   "reason": "Donor-facing campaign; no route for people in need to request food help, no contact numbers."
+  },
+  {
+   "name": "UNHCR in Qatar",
+   "url": "https://unhcr.org/qa/en/contact-us",
+   "reason": "Search results show only a liaison/donor office and factsheets; no help.unhcr.org Qatar section found, so no help route to list."
+  }
+ ]
+}

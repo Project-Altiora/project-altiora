@@ -1,0 +1,35 @@
+{
+ "id": "eg-addiction-treatment-fund-hotline",
+ "status": "review",
+ "name": "Fund for Drug Control and Treatment of Addiction hotline",
+ "provider": "Ministry of Social Solidarity, Egypt (affiliated Addiction Control and Treatment Fund)",
+ "country": "EG",
+ "service_area": "Egypt (national number)",
+ "need": "wellbeing",
+ "audience": "",
+ "what_it_offers": "A government hotline for questions and help related to drug use and addiction treatment.",
+ "eligibility": "not stated",
+ "cost": "not stated",
+ "languages": [
+  "ar"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "16023",
+   "note": "Addiction fund hotline"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://www.moss.gov.eg/%D8%AA%D9%88%D8%A7%D8%B5%D9%84-%D9%85%D8%B9%D9%86%D8%A7/",
+ "evidence": "خط صندوق مكافحة وعلاج الادمان 16023",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Listed on the ministry's own contact page. The page gives only the number and name; it does not describe the service, hours or cost, so the description is kept minimal."
+}

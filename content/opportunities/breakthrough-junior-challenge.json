@@ -1,0 +1,117 @@
+{
+ "id": "breakthrough-junior-challenge",
+ "status": "review",
+ "title": "Breakthrough Junior Challenge",
+ "provider": {
+  "name": "Breakthrough Prize Foundation",
+  "url": "https://breakthroughjuniorchallenge.org/"
+ },
+ "type": "competition",
+ "summary": "A free global video competition where 13-18 year olds explain a big idea in science or maths in two minutes or less; the winner receives a college scholarship.",
+ "interests": [
+  "science",
+  "maths"
+ ],
+ "audience": {
+  "age_min": 13,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "2026 rules: 13 by May 11, 2026 and not yet 19 on October 1, 2026. 2027 rules not yet published."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "Excludes residents of countries or regions under comprehensive U.S. economic sanctions."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One video of 2 minutes or less, plus peer review of five other entries",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "2027 dates not yet published. The 2026 cycle ran May 11 to September 15, 2026 (11:59 PM PDT)."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "\"No Purchase Or Payment Necessary To Enter Or Win.\""
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": "Video recording equipment not discussed."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Prize: \"a $250,000 college scholarship\" for the winner (2026 rules)."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "Free to enter."
+ },
+ "apply_url": "https://breakthroughjuniorchallenge.org/enter",
+ "source_url": "https://breakthroughjuniorchallenge.org/rules",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "No Purchase Or Payment Necessary To Enter Or Win",
+   "url": "https://breakthroughjuniorchallenge.org/rules"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "individuals between the ages of 13 and 18 may participate",
+   "url": "https://breakthroughjuniorchallenge.org/rules"
+  },
+  {
+   "fact": "deadline (2026, past)",
+   "quote": "September 15, 2026 at 11:59 PM PDT",
+   "url": "https://breakthroughjuniorchallenge.org/enter"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

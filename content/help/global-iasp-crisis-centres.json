@@ -1,0 +1,33 @@
+{
+ "id": "global-iasp-crisis-centres",
+ "status": "review",
+ "name": "IASP Crisis Centres & Helplines",
+ "provider": "International Association for Suicide Prevention (IASP)",
+ "country": "GLOBAL",
+ "service_area": "Worldwide",
+ "need": "directory",
+ "audience": "",
+ "what_it_offers": "A signpost page from the leading international suicide-prevention body that points to Find A Helpline and international helpline networks such as Befrienders Worldwide.",
+ "eligibility": "anyone",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "web",
+   "value": "https://www.iasp.info/crisis-centres/",
+   "note": "Links to directories and international helpline networks"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://www.iasp.info/crisis-centres/",
+ "evidence": "IASP is not a crisis centre and does not provide direct support.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Why trustworthy: IASP is a long-standing non-profit professional association for suicide prevention. It provides no support itself; it only signposts. Use as a secondary fallback behind Find A Helpline."
+}

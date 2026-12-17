@@ -1,0 +1,53 @@
+{
+ "id": "eg-efrr-legal-aid",
+ "status": "review",
+ "name": "Egyptian Foundation for Refugee Rights (EFRR) legal aid",
+ "provider": "Egyptian Foundation for Refugee Rights (EFRR), UNHCR Egypt partner",
+ "country": "EG",
+ "service_area": "Egypt; office in Downtown Cairo",
+ "need": "legal",
+ "audience": "refugees and asylum-seekers",
+ "what_it_offers": "Free legal aid for refugees facing arrest, detention or deportation, refugee victims of crime, and help with administrative matters such as housing, work and civil registration.",
+ "eligibility": "refugees",
+ "cost": "free",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "01272020956",
+   "note": "Phone (24/7); also WhatsApp"
+  },
+  {
+   "type": "phone",
+   "value": "01272020938",
+   "note": "Phone (24/7)"
+  },
+  {
+   "type": "phone",
+   "value": "01222210534",
+   "note": "Legal advice line"
+  },
+  {
+   "type": "phone",
+   "value": "0225751118",
+   "note": "Landline"
+  },
+  {
+   "type": "in_person",
+   "value": "2 Hussein Al-Ma'mar Street, Intersection with Mahmoud Basyouni, 3rd Floor, Downtown, Cairo",
+   "note": "Office"
+  }
+ ],
+ "hours": "Sunday to Thursday 9:00 AM - 5:00 PM (office); phone lines 24/7",
+ "sensitive": true,
+ "source_url": "https://help.unhcr.org/egypt/en/partners/efrr/",
+ "evidence": "Phone (24/7): 01272020956 / 01272020938 ... Legal advice line: 01222210534 ... WhatsApp: 01272020956 ... Landline: 0225751118",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Page states 'All services provided by UNHCR and its partners are free of charge!'. The UNHCR Services Booklet (June 2026) lists office hours as 10:00 AM - 5:00 PM, so hours differ slightly between the two UNHCR pages."
+}

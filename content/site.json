@@ -1,0 +1,18 @@
+{
+ "_about": "Organisation details shown across the site. Leave a value empty until it is real and checked; empty slots are simply not shown to visitors and appear in the editor's setup list (python3 tools/check.py). Never fill a slot with a guess.",
+ "name": "Project Altiora",
+ "motto": "Ad Altiora",
+ "base_url": "https://project-altiora-production.up.railway.app/",
+ "affiliation": "A youth-led project by Yale Young Global Scholars",
+ "disclaimer": "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.",
+ "contact": {
+  "email": "",
+  "email_checked_on": null,
+  "response_note": ""
+ },
+ "socials": [],
+ "_socials_example": {"network": "Instagram", "handle": "@example", "url": "https://www.instagram.com/example/", "checked_on": "2027-01-01"},
+ "languages": [{"code": "en", "name": "English", "dir": "ltr"}],
+ "review_before_publish": true,
+ "_review_before_publish": "true: member profiles and anything sent through a form wait for an editor before they appear on the site. false: an approved form's answers go live on the next build without a review step. Changing this is a decision for the project lead."
+}

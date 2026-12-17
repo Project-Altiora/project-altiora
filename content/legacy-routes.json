@@ -1,0 +1,140 @@
+{
+ "_about": "Addresses from earlier versions of the site. Each old address opens the programme that now covers it, with a short note. Add a line when a page is renamed or merged; never delete one.",
+ "routes": {
+  "health/biomedical-innovation": {
+   "to": "health/health-medical",
+   "was": "Biomedical engineering and healthcare innovation",
+   "note": "“Biomedical engineering and healthcare innovation” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "health/food-security": {
+   "to": "health/health-medical",
+   "was": "Food security and nutrition",
+   "note": "“Food security and nutrition” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "health/invisible-disabilities": {
+   "to": "health/health-medical",
+   "was": "Invisible disabilities and healthcare accessibility",
+   "note": "“Invisible disabilities and healthcare accessibility” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "health/mens-mental-health": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Men's mental health",
+   "note": "“Men's mental health” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "health/substance-use-recovery": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Youth substance use prevention and addiction recovery",
+   "note": "“Youth substance use prevention and addiction recovery” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "health/womens-health-fitness-tech": {
+   "to": "health/health-medical",
+   "was": "Women's physical health and fitness technology",
+   "note": "“Women's physical health and fitness technology” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "health/youth-mental-health": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Youth mental health",
+   "note": "“Youth mental health” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/ai-literacy": {
+   "to": "knowledge/financial-digital-literacy",
+   "was": "AI literacy",
+   "note": "“AI literacy” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/biomedical-education": {
+   "to": "health/health-medical",
+   "was": "Biomedical and scientific education",
+   "note": "“Biomedical and scientific education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/drug-prevention-education": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Early drug prevention education and substance use awareness",
+   "note": "“Early drug prevention education and substance use awareness” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/financial-literacy": {
+   "to": "knowledge/financial-digital-literacy",
+   "was": "Financial literacy",
+   "note": "“Financial literacy” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/health-cancer-literacy": {
+   "to": "health/health-medical",
+   "was": "Health and cancer literacy and education",
+   "note": "“Health and cancer literacy and education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/legal-information": {
+   "to": "knowledge/financial-digital-literacy",
+   "was": "Accessible legal information",
+   "note": "“Accessible legal information” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/mental-health-education": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Mental health education",
+   "note": "“Mental health education” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/neurodivergence": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Neurodivergence education, research and awareness",
+   "note": "“Neurodivergence education, research and awareness” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "knowledge/science-communication": {
+   "to": "health/health-medical",
+   "was": "Scientific communication and accessible medical education",
+   "note": "“Scientific communication and accessible medical education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/ai-entrepreneurship": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "AI-driven entrepreneurship and equitable access to economic opportunities",
+   "note": "“AI-driven entrepreneurship and equitable access to economic opportunities” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/digital-platform": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "Digital platform for accessing and creating opportunities",
+   "note": "“Digital platform for accessing and creating opportunities” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/drug-prevention-awareness": {
+   "to": "health/mental-health-wellbeing",
+   "was": "Early drug prevention education and substance use awareness",
+   "note": "“Early drug prevention education and substance use awareness” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/entrepreneurship": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "Entrepreneurship and equal opportunity",
+   "note": "“Entrepreneurship and equal opportunity” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/healthcare-bridges": {
+   "to": "health/health-medical",
+   "was": "Bridging communities with healthcare professionals and institutions",
+   "note": "“Bridging communities with healthcare professionals and institutions” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/legal-accessibility": {
+   "to": "knowledge/financial-digital-literacy",
+   "was": "Legal accessibility and socioeconomic equity",
+   "note": "“Legal accessibility and socioeconomic equity” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/mentorship": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "Mentorship and resources for aspiring young innovators",
+   "note": "“Mentorship and resources for aspiring young innovators” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/neurodivergent-women-policy": {
+   "to": "health/health-medical",
+   "was": "Healthcare policy reform and advocacy for neurodivergent women",
+   "note": "“Healthcare policy reform and advocacy for neurodivergent women” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/social-entrepreneurship": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "Social entrepreneurship and turning grassroots skills into income-generating opportunities",
+   "note": "“Social entrepreneurship and turning grassroots skills into income-generating opportunities” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/womens-financial-independence": {
+   "to": "knowledge/financial-digital-literacy",
+   "was": "Challenging gender-based stigma and barriers to women's financial independence",
+   "note": "“Challenging gender-based stigma and barriers to women's financial independence” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
+  },
+  "opportunity/youth-innovation": {
+   "to": "opportunity/youth-innovation-entrepreneurship",
+   "was": "Youth innovation and community development",
+   "note": "“Youth innovation and community development” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
+  }
+ }
+}

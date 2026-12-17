@@ -1,0 +1,137 @@
+{
+ "id": "fulbright-egypt-masters",
+ "status": "review",
+ "title": "Fulbright Egyptian Student Program – Master's Degree",
+ "provider": {
+  "name": "Fulbright Commission in Egypt",
+  "url": "https://fulbright-egypt.org/"
+ },
+ "type": "scholarship",
+ "summary": "Fully funded master's degree grants for Egyptian university graduates living in Egypt to study in the United States for up to two years.",
+ "interests": [
+  "science",
+  "technology",
+  "policy",
+  "business",
+  "law",
+  "health",
+  "arts"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "graduate"
+  ],
+  "notes": "Bachelor's degree with minimum grade \"Good\" (humanities/social sciences) or \"Very Good\" (sciences); age not stated."
+ },
+ "residence": {
+  "mode": "list",
+  "countries": [
+   "EG"
+  ],
+  "notes": "Must be residing in Egypt from the application through pre-departure."
+ },
+ "nationality": {
+  "mode": "list",
+  "countries": [
+   "EG"
+  ],
+  "notes": "\"Egyptian citizenship.\""
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "US"
+  ],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Master's degree, up to two years",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "\"Application for AY2028-2029 will open in February 2027\"; exact dates and deadline not yet published."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned."
+  },
+  "participation": {
+   "status": "covered",
+   "amount": null,
+   "currency": null,
+   "notes": "University tuition."
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "Travel allowance."
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": "Stipend listed; housing not named separately."
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "covered",
+   "notes": "Health benefits coverage and other allowances."
+  }
+ },
+ "funding": {
+  "type": "full",
+  "covers": [
+   "tuition",
+   "travel",
+   "stipend"
+  ],
+  "paid_as": "unknown",
+  "notes": "Listed benefits: travel allowance, stipend, health benefits coverage, university tuition, other allowances."
+ },
+ "fee_waiver": {
+  "available": "unknown",
+  "notes": ""
+ },
+ "apply_url": "https://fulbright-egypt.org/?p=252",
+ "source_url": "https://fulbright-egypt.org/?p=252",
+ "evidence": [
+  {
+   "fact": "funding",
+   "quote": "fully funded master's degree grants",
+   "url": "https://fulbright-egypt.org/?p=252"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "Egyptian citizenship.",
+   "url": "https://fulbright-egypt.org/?p=252"
+  },
+  {
+   "fact": "residence",
+   "quote": "Applicants must be residing in Egypt starting from the application process",
+   "url": "https://fulbright-egypt.org/?p=252"
+  },
+  {
+   "fact": "opens",
+   "quote": "Application for AY2028-2029 will open in February 2027",
+   "url": "https://fulbright-egypt.org/?p=252"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

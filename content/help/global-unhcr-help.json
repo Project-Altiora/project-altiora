@@ -1,0 +1,38 @@
+{
+ "id": "global-unhcr-help",
+ "status": "review",
+ "name": "UNHCR Help (help.unhcr.org)",
+ "provider": "UNHCR, the UN Refugee Agency",
+ "country": "GLOBAL",
+ "service_area": "130+ countries",
+ "need": "directory",
+ "audience": "",
+ "what_it_offers": "Country-by-country information for refugees, asylum seekers and stateless people on asylum procedures, rights, duties and local services.",
+ "eligibility": "refugees, asylum seekers, stateless and internally displaced people",
+ "cost": "not stated",
+ "languages": [
+  "en",
+  "fr",
+  "ar",
+  "es"
+ ],
+ "contact_routes": [
+  {
+   "type": "web",
+   "value": "https://help.unhcr.org/",
+   "note": "Choose a country from the 'Find a country' list"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://help.unhcr.org/",
+ "evidence": "Information for refugees, asylum seekers, stateless and internally displaced people",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Why trustworthy: run by the UN agency mandated to protect refugees. The page itself says information 'was valid at the time of display' and should be checked regularly. Has an Egypt section (used above); there is no Qatar help section in search results."
+}

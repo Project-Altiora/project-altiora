@@ -1,0 +1,33 @@
+{
+ "id": "qa-aman-919-protection-hotline",
+ "status": "review",
+ "name": "Aman Center hotline 919 (protection for women and children)",
+ "provider": "Protection and Social Rehabilitation Center (Aman), listed on Hukoomi (Qatar government portal)",
+ "country": "QA",
+ "service_area": "Qatar (national)",
+ "need": "wellbeing",
+ "audience": "",
+ "what_it_offers": "A round-the-clock hotline where women and children can ask for protection and for legal, psychological or social counselling.",
+ "eligibility": "targeted groups of women and children",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "919",
+   "note": "Hotline, around the clock"
+  }
+ ],
+ "hours": "24 hours (around the clock)",
+ "sensitive": true,
+ "source_url": "https://hukoomi.gov.qa/en/services/hotline-of-protection-and-social-rehabilitation-center-aman",
+ "evidence": "This service allows targeted groups of women and children to contact Protection and Social Rehabilitation Center (Aman) ... by calling 919 Hotline, which is available around the clock.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Abuse-related; also offers legal counselling. Aman's own site (aman.org.qa) could not be loaded. The government Yusr page says the line takes calls around the clock 'بعدة لغات' (in several languages) without naming them. Find A Helpline (findahelpline.com/countries/qa) describes it as free, confidential and also on WhatsApp, but that is not the provider's own page, so cost is left 'not stated'."
+}

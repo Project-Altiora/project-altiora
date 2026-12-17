@@ -1,0 +1,128 @@
+{
+ "id": "yes-program-egypt",
+ "status": "review",
+ "title": "Kennedy-Lugar Youth Exchange and Study (YES) Program – Egypt",
+ "provider": {
+  "name": "U.S. Department of State / American Councils (managed in Egypt by AFS Egypt)",
+  "url": "https://www.yesprograms.org/"
+ },
+ "type": "programme",
+ "summary": "A merit-based exchange in which Egyptian secondary school students live with a U.S. host family and attend a U.S. high school, with airfare, a stipend and insurance provided.",
+ "interests": [
+  "leadership",
+  "community",
+  "languages"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Must be enrolled in secondary school with a B average or better. The published birth-date window (1 Jan 2009 – 1 Jan 2012) is for the current (Spring 2027) group; the next cycle's window is not published."
+ },
+ "residence": {
+  "mode": "list",
+  "countries": [
+   "EG"
+  ],
+  "notes": "\"a resident and citizen of Egypt\"; must meet J-1 visa requirements."
+ },
+ "nationality": {
+  "mode": "list",
+  "countries": [
+   "EG"
+  ],
+  "notes": "U.S. citizens not eligible."
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "US"
+  ],
+  "city": "",
+  "notes": "Host family placement in the U.S."
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Exchange of a semester or academic year in the U.S.",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "No current-cycle dates published. AFS Egypt's page describes a Spring 2027 group travelling January–June 2027 (already selected). Next recruitment dates not found."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned."
+  },
+  "participation": {
+   "status": "covered",
+   "amount": null,
+   "currency": null,
+   "notes": "Program activities and materials provided."
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "Round-trip airfare from Egypt to the U.S."
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "Placement with a U.S. host family."
+  },
+  "materials": {
+   "status": "covered",
+   "notes": "Program activities and materials."
+  },
+  "other": {
+   "status": "required",
+   "notes": "Not covered: passport costs, required medical exams and immunizations, extra spending money."
+  }
+ },
+ "funding": {
+  "type": "full",
+  "covers": [
+   "travel",
+   "lodging",
+   "stipend"
+  ],
+  "paid_as": "unknown",
+  "notes": "Airfare, pre-departure orientation, host family placement, modest monthly stipend, health insurance, activities and materials."
+ },
+ "fee_waiver": {
+  "available": "unknown",
+  "notes": ""
+ },
+ "apply_url": "https://egypt.afs.org/?p=5949",
+ "source_url": "https://www.yesprograms.org/countries/egypt",
+ "evidence": [
+  {
+   "fact": "eligibility",
+   "quote": "a resident and citizen of Egypt",
+   "url": "https://www.yesprograms.org/countries/egypt"
+  },
+  {
+   "fact": "eligibility (Spring 2027 group)",
+   "quote": "Participant must be born between 1/1/2009 and 1/1/2012",
+   "url": "https://egypt.afs.org/?p=5949"
+  },
+  {
+   "fact": "dates",
+   "quote": "travel to the U.S. in January 2027 and return home in June 2027",
+   "url": "https://egypt.afs.org/?p=5949"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

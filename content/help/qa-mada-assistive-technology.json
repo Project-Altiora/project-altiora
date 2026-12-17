@@ -1,0 +1,62 @@
+{
+ "id": "qa-mada-assistive-technology",
+ "status": "review",
+ "name": "Mada Center (assistive technology and digital accessibility)",
+ "provider": "Mada - Qatar Assistive Technology Center",
+ "country": "QA",
+ "service_area": "Qatar; office in Doha",
+ "need": "accessibility",
+ "audience": "",
+ "what_it_offers": "Assistive technology assessment, provision, training and technical support for people with disabilities and older people, with a dedicated sign-language video line.",
+ "eligibility": "persons with disabilities and the elderly (dedicated line); AT portal also serves parents and professionals",
+ "cost": "not stated",
+ "languages": [
+  "ar",
+  "en",
+  "sign language"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "+974 4459 4060",
+   "note": "Dedicated Line for Persons with Disabilities and the Elderly"
+  },
+  {
+   "type": "email",
+   "value": "atservice@mada.org.qa",
+   "note": "Dedicated line email"
+  },
+  {
+   "type": "phone",
+   "value": "+974 3076 6755",
+   "note": "Sign language via Google Meet video call"
+  },
+  {
+   "type": "phone",
+   "value": "+974 4459 4050",
+   "note": "General inquiries"
+  },
+  {
+   "type": "email",
+   "value": "info@mada.org.qa",
+   "note": "General inquiries"
+  },
+  {
+   "type": "in_person",
+   "value": "Al Nasr Tower (B) – Ministry of Communications and Information Technology Tower, 8th Floor, Corniche Street, Doha",
+   "note": "Office"
+  }
+ ],
+ "hours": "Sunday to Thursday: 7:00 AM to 2:00 PM",
+ "sensitive": false,
+ "source_url": "https://www.mada.org.qa/contact/",
+ "evidence": "Dedicated Line for Persons with Disabilities and the Elderly ... +974 4459 4060 ... To communicate with Mada Center in sign language via a video call using Google Meet: +974 3076 6755 ... General inquiries +974 4459 4050 ... info@mada.org.qa ... atservice@mada.org.qa",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Services described on https://mada.org.qa/services/assistive-technology-services/. The home page lists 'Mada Paid Services' for organisations, so do not label individual services free; cost not stated for individuals. Languages: site in Arabic and English plus the sign-language line."
+}

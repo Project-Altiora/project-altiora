@@ -1,0 +1,33 @@
+{
+ "id": "global-child-helpline-international",
+ "status": "review",
+ "name": "Child Helpline International - Find a Child Helpline",
+ "provider": "Child Helpline International (Amsterdam, Netherlands)",
+ "country": "GLOBAL",
+ "service_area": "Worldwide (search by country or territory)",
+ "need": "directory",
+ "audience": "",
+ "what_it_offers": "A directory of child helplines by country for children and young people up to age 25.",
+ "eligibility": "children and young people up to the age of 25",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "web",
+   "value": "https://childhelplineinternational.org/child-network-landing-page/find-a-child-helpline/",
+   "note": "Search by country or territory"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://childhelplineinternational.org/child-network-landing-page/find-a-child-helpline/",
+ "evidence": "Child helplines are here to listen, help and support children and young people up to the age of 25.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Why trustworthy: Child Helpline International is the global network of child helplines and marks its member helplines in the directory. The search results are loaded by script, so I could not see whether Egypt or Qatar entries exist."
+}

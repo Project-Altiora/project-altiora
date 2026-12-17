@@ -1,0 +1,304 @@
+[
+ {
+  "id": "ney",
+  "name": "Ney",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Health in general",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "health",
+    "interest": "Youth mental health",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Health and cancer literacy and education",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Scientific communication and accessible medical education",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Bridging communities with healthcare professionals and institutions",
+    "programme": "health/health-medical"
+   }
+  ]
+ },
+ {
+  "id": "sophia",
+  "name": "Sophia",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Youth mental health",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Mental health education",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "AI literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   }
+  ]
+ },
+ {
+  "id": "simon",
+  "name": "Simon",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Food security and nutrition",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "health",
+    "interest": "Men's mental health",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "AI literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Digital platform for accessing and creating opportunities",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   }
+  ]
+ },
+ {
+  "id": "michalina",
+  "name": "Michalina",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Invisible disabilities and healthcare accessibility",
+    "programme": "health/health-medical"
+   }
+  ]
+ },
+ {
+  "id": "agastya",
+  "name": "Agastya",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Women's physical health and fitness technology",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Financial literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   }
+  ]
+ },
+ {
+  "id": "kole",
+  "name": "Kole",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Biomedical engineering and healthcare innovation",
+    "programme": "health/health-medical"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Biomedical and scientific education",
+    "programme": "health/health-medical"
+   }
+  ]
+ },
+ {
+  "id": "maven",
+  "name": "Maven",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Youth substance use prevention and addiction recovery",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Early drug prevention education and substance use awareness",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Early drug prevention education and substance use awareness",
+    "programme": "health/mental-health-wellbeing"
+   }
+  ]
+ },
+ {
+  "id": "jerry",
+  "name": "Jerry",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "knowledge",
+    "interest": "AI literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Digital platform for accessing and creating opportunities",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Mentorship and resources for aspiring young innovators",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   }
+  ]
+ },
+ {
+  "id": "neer",
+  "name": "Neer",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "knowledge",
+    "interest": "AI literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Entrepreneurship and equal opportunity",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Digital platform for accessing and creating opportunities",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Mentorship and resources for aspiring young innovators",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   }
+  ]
+ },
+ {
+  "id": "amaroo",
+  "name": "Amaroo",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Youth mental health in relation to family law cases",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "knowledge",
+    "interest": "Accessible legal information",
+    "programme": "knowledge/financial-digital-literacy"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Legal accessibility and socioeconomic equity",
+    "programme": "knowledge/financial-digital-literacy"
+   }
+  ]
+ },
+ {
+  "id": "nidhi",
+  "name": "Nidhi",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "knowledge",
+    "interest": "Neurodivergence education, research and awareness",
+    "programme": "health/mental-health-wellbeing"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Healthcare policy reform and advocacy for neurodivergent women",
+    "programme": "health/health-medical"
+   }
+  ]
+ },
+ {
+  "id": "victoria",
+  "name": "Victoria",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "opportunity",
+    "interest": "Youth innovation and community development",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Mentorship and resources for aspiring young innovators",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   }
+  ]
+ },
+ {
+  "id": "vidushi",
+  "name": "Vidushi",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "opportunity",
+    "interest": "Social entrepreneurship and turning grassroots skills into income-generating opportunities",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "Challenging gender-based stigma and barriers to women's financial independence",
+    "programme": "knowledge/financial-digital-literacy"
+   },
+   {
+    "foundation": "opportunity",
+    "interest": "AI-driven entrepreneurship and equitable access to economic opportunities",
+    "programme": "opportunity/youth-innovation-entrepreneurship"
+   }
+  ]
+ },
+ {
+  "id": "kimberly",
+  "name": "Kimberly",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "health",
+    "interest": "Youth mental health",
+    "programme": "health/mental-health-wellbeing"
+   }
+  ]
+ }
+]

@@ -1,0 +1,50 @@
+{
+ "id": "qa-nhrc-complaints",
+ "status": "review",
+ "name": "National Human Rights Committee (NHRC) complaints",
+ "provider": "National Human Rights Committee, Qatar",
+ "country": "QA",
+ "service_area": "Qatar (national)",
+ "need": "legal",
+ "audience": "",
+ "what_it_offers": "Receives human-rights complaints from individuals in Qatar by hotline, phone, email, fax or form.",
+ "eligibility": "not stated; complaint must include contact details and a copy of ID (Qatari nationals) or passport/visa (non-Qataris)",
+ "cost": "not stated",
+ "languages": [
+  "ar"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "8002222",
+   "note": "Hotline (الخط الساخن)"
+  },
+  {
+   "type": "phone",
+   "value": "44048844",
+   "note": "اتصل بنا (contact us); also 66626663, 33296666"
+  },
+  {
+   "type": "email",
+   "value": "c@nhrc.org.qa",
+   "note": "Complaints email"
+  },
+  {
+   "type": "web",
+   "value": "https://www.nhrc-qa.org/",
+   "note": "Online complaint form requires sign-in; printable form also offered"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://www.nhrc-qa.org/",
+ "evidence": "الخط الساخن 8002222 ... اتصل بنا 44048844 , 66626663, 33296666 ... ارسل لنا بريد الكتروني c@nhrc.org.qa",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "This is a rights complaints body, not free legal representation. Fax 44444013 also listed."
+}

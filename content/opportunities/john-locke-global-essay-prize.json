@@ -1,0 +1,124 @@
+{
+ "id": "john-locke-global-essay-prize",
+ "status": "review",
+ "title": "John Locke Institute Essay Competition",
+ "provider": {
+  "name": "John Locke Institute",
+  "url": "https://johnlockeinstitute.com/"
+ },
+ "type": "competition",
+ "summary": "A free online essay competition for students under 19 from any country, answering one of the year's set questions in up to 2,000 words, with scholarship prizes.",
+ "interests": [
+  "writing",
+  "policy",
+  "law",
+  "business"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "2026 rules: under 19 on the regular submission deadline; \"no minimum age requirements\". 2027 rules not yet published."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "2026 rules: \"open to students from any country\"."
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": "Essays submitted online; optional academic conference and awards dinner are separate and paid."
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One essay of up to 2,000 words",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "2027 competition dates and questions not yet published. The 2026 regular deadline was 31 May 2026, 23:59 GMT."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "\"Entry is free.\" Late submission fees applied in 2026 (25 GBP for 7-day, 75 GBP for 21-day extension)."
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "Writing the essay costs nothing."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "none",
+   "notes": ""
+  },
+  "other": {
+   "status": "required",
+   "notes": "Optional academic conference and awards dinner \"are not free\"; amount not stated."
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Prizes are scholarships (2026: US$5000 first place per category; US$10,000 for best overall essay)."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "Entry is free."
+ },
+ "apply_url": "https://johnlockeinstitute.com/essay-competition",
+ "source_url": "https://johnlockeinstitute.com/essay-competition",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Entry is free.",
+   "url": "https://johnlockeinstitute.com/essay-competition"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "open to students from any country",
+   "url": "https://johnlockeinstitute.com/essay-competition"
+  },
+  {
+   "fact": "deadline (2026, past)",
+   "quote": "31 May, 2026, 23:59 GMT",
+   "url": "https://johnlockeinstitute.com/essay-competition"
+  },
+  {
+   "fact": "other cost",
+   "quote": "the academic conference and awards dinner are not free",
+   "url": "https://johnlockeinstitute.com/essay-competition"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

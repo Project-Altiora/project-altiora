@@ -1,0 +1,134 @@
+{
+ "id": "gates-cambridge-scholarship",
+ "status": "review",
+ "title": "Gates Cambridge Scholarship",
+ "provider": {
+  "name": "Gates Cambridge Trust",
+  "url": "https://www.gatescambridge.org/"
+ },
+ "type": "scholarship",
+ "summary": "Full-cost postgraduate scholarships at the University of Cambridge for applicants from outside the UK, covering fees, a living allowance, airfare and visa costs.",
+ "interests": [
+  "science",
+  "technology",
+  "health",
+  "policy",
+  "law",
+  "business",
+  "arts",
+  "maths",
+  "environment"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "graduate"
+  ],
+  "notes": "Postgraduate study in any Cambridge subject; for applicants \"from countries outside the UK\"."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "For applicants from countries outside the UK; detailed citizenship rules not read."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "GB"
+  ],
+  "city": "Cambridge",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Full-time postgraduate degree (1-4 years)",
+ "dates": {
+  "opens": "2026-09-11",
+  "deadline": {
+   "date": "2027-01-06",
+   "time": "23:59",
+   "tz": "Europe/London"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Deadline depends on course: usually 8 December 2026 (passed) or 6 January 2027, 11:59pm UK time; check the course directory. US-resident US citizens' deadline (14 Oct 2026) has passed. Outcomes by 8 March 2027."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "Applied for through the University of Cambridge postgraduate application; any university application fee not read."
+  },
+  "participation": {
+   "status": "covered",
+   "amount": null,
+   "currency": null,
+   "notes": "University Composition Fee covered."
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "One economy airfare at the start and end of the course."
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "Through the maintenance allowance (£23,152 for 12 months at the 2026-27 rate)."
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": "Bench fees and scientific equipment not covered."
+  },
+  "other": {
+   "status": "covered",
+   "notes": "Inbound visa costs and the Immigration Health Surcharge."
+  }
+ },
+ "funding": {
+  "type": "full",
+  "covers": [
+   "tuition",
+   "travel",
+   "stipend"
+  ],
+  "paid_as": "unknown",
+  "notes": "Composition fee, maintenance allowance (£23,152/12 months, 2026-27 rate), economy airfare, visa and IHS; discretionary extras."
+ },
+ "fee_waiver": {
+  "available": "unknown",
+  "notes": ""
+ },
+ "apply_url": "https://www.gatescambridge.org/apply/timeline/",
+ "source_url": "https://www.gatescambridge.org/programme/the-scholarship/",
+ "evidence": [
+  {
+   "fact": "deadline",
+   "quote": "usually either Tuesday 8th December 2026 or Wednesday 6th January 2027",
+   "url": "https://www.gatescambridge.org/apply/timeline/"
+  },
+  {
+   "fact": "funding",
+   "quote": "£23,152 for 12 months at the 2026-27 rate",
+   "url": "https://www.gatescambridge.org/programme/the-scholarship/"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "from countries outside the UK",
+   "url": "https://www.gatescambridge.org/programme/the-scholarship/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

@@ -1,0 +1,33 @@
+{
+ "id": "qa-hmc-pediatric-emergency-hotline",
+ "status": "review",
+ "name": "HMC Pediatric Emergency Center Hotline",
+ "provider": "Hamad Medical Corporation (HMC), Qatar",
+ "country": "QA",
+ "service_area": "Qatar",
+ "need": "emergency",
+ "audience": "",
+ "what_it_offers": "A 24-hour advice line for parents and caregivers about a child's urgent medical problem.",
+ "eligibility": "parents and caregivers",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "4439 6066",
+   "note": "24-hour Pediatric Emergency Center Hotline (advice and guidance)"
+  }
+ ],
+ "hours": "24 hours",
+ "sensitive": true,
+ "source_url": "https://hamad.qa/en/Hospitals-and-services/Emergency-Care-Services/Pages/Emergency-and-Urgent-Care-Services.aspx",
+ "evidence": "Parents and caregivers can also access the 24-hour Pediatric Emergency Center Hotline on 4439 6066 for advice and guidance.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Advice line, not a substitute for 999 in a life-threatening emergency."
+}

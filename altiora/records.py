@@ -1,0 +1,198 @@
+"""Opportunity and help records: checks, derived facts and what is safe to publish.
+
+Every record is a JSON file in content/opportunities/ or content/help/. validate_* returns a list of
+plain-language problems; an empty list means the record can be built."""
+import datetime, os, re
+
+from .util import deadline_instant, is_slug, load_json, parse_date
+
+OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
+TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
+              'internship': 'Internship', 'fellowship': 'Fellowship', 'volunteering': 'Volunteering', 'course': 'Free course'}
+TYPE_PLURAL = {'programme': 'Programmes', 'scholarship': 'Scholarships', 'competition': 'Competitions',
+               'internship': 'Internships', 'fellowship': 'Fellowships', 'volunteering': 'Volunteering', 'course': 'Courses'}
+STATUSES = ['draft', 'review', 'published', 'archived']
+COST_KEYS = ['application', 'participation', 'travel', 'lodging', 'materials', 'other']
+COST_LABEL = {'application': 'Application fee', 'participation': 'Taking part (tuition or fees)', 'travel': 'Travel',
+              'lodging': 'Housing', 'materials': 'Equipment or materials', 'other': 'Other costs'}
+NEEDS = ['emergency', 'wellbeing', 'legal', 'accessibility', 'education', 'food', 'directory']
+NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and mental health', 'legal': 'Legal information and rights',
+              'accessibility': 'Disability and accessible services', 'education': 'Free learning and school support',
+              'food': 'Food support', 'directory': 'Official directories'}
+# Fields that never leave the content folder: they are for editors only.
+PRIVATE_FIELDS = ['editor_notes']
+URL_RE = re.compile(r'^https://[^\s/$.?#][^\s]*$')
+
+
+def _url(v):
+    return isinstance(v, str) and bool(URL_RE.match(v))
+
+
+def validate_opportunity(r, countries):
+    p = []
+    if not is_slug(r.get('id')):
+        p.append('id must be lower-case words joined by hyphens')
+    if r.get('status') not in STATUSES:
+        p.append('status must be one of ' + ', '.join(STATUSES))
+    for k in ('title', 'summary'):
+        if not (isinstance(r.get(k), str) and r[k].strip()):
+            p.append('%s is missing' % k)
+    if r.get('type') not in OPP_TYPES:
+        p.append('type must be one of ' + ', '.join(OPP_TYPES))
+    prov = r.get('provider') or {}
+    if not prov.get('name'):
+        p.append('provider.name is missing')
+    if prov.get('url') and not _url(prov['url']):
+        p.append('provider.url must start with https://')
+    for k in ('apply_url', 'source_url'):
+        if not _url(r.get(k)):
+            p.append('%s must be a full https:// address' % k)
+    aud = r.get('audience') or {}
+    for k in ('age_min', 'age_max'):
+        v = aud.get(k)
+        if v is not None and not (isinstance(v, int) and 5 <= v <= 120):
+            p.append('audience.%s must be a whole number or null' % k)
+    if aud.get('age_min') and aud.get('age_max') and aud['age_min'] > aud['age_max']:
+        p.append('audience.age_min is above age_max')
+    for block in ('residence', 'nationality'):
+        b = r.get(block) or {}
+        if b.get('mode') not in ('any', 'list', 'unknown', 'same-as-residence'):
+            p.append('%s.mode must be any, list or unknown' % block)
+        for c in b.get('countries') or []:
+            if c not in countries:
+                p.append('%s.countries has an unknown country code: %s' % (block, c))
+        if b.get('mode') == 'list' and not b.get('countries'):
+            p.append('%s.mode is list but no countries are given' % block)
+    for c in (r.get('location') or {}).get('countries') or []:
+        if c not in countries:
+            p.append('location.countries has an unknown country code: %s' % c)
+    if r.get('format') not in ('online', 'in-person', 'hybrid'):
+        p.append('format must be online, in-person or hybrid')
+    dates = r.get('dates') or {}
+    dl = dates.get('deadline')
+    if dl:
+        if not parse_date(dl.get('date')):
+            p.append('dates.deadline.date must be YYYY-MM-DD')
+        if not dl.get('tz'):
+            p.append('dates.deadline needs the time zone the provider states (tz), or set deadline to null and explain in dates.notes')
+        elif deadline_instant(dl) is None:
+            p.append('dates.deadline.tz is not a known time zone name, e.g. America/New_York')
+    for k in ('opens', 'starts', 'ends'):
+        if dates.get(k) and not parse_date(dates[k]):
+            p.append('dates.%s must be YYYY-MM-DD or null' % k)
+    costs = r.get('costs') or {}
+    for k in COST_KEYS:
+        st = (costs.get(k) or {}).get('status')
+        if st not in ('none', 'required', 'unknown', 'covered', 'not-applicable'):
+            p.append('costs.%s.status must be none, required, unknown, covered or not-applicable' % k)
+    if (r.get('funding') or {}).get('type') not in ('none', 'partial', 'full', 'unknown'):
+        p.append('funding.type must be none, partial, full or unknown')
+    if (r.get('fee_waiver') or {}).get('available') not in ('yes', 'conditional', 'no', 'unknown', 'not-applicable'):
+        p.append('fee_waiver.available must be yes, conditional, no, unknown or not-applicable')
+    ev = r.get('evidence')
+    if not isinstance(ev, list) or not ev:
+        p.append('evidence needs at least one quote from the official page')
+    checks = r.get('checks') or {}
+    if not parse_date(checks.get('research_checked_on')) and not parse_date(checks.get('human_checked_on')):
+        p.append('checks needs research_checked_on or human_checked_on')
+    if r.get('status') == 'published' and not parse_date(checks.get('human_checked_on')):
+        p.append('a published listing needs checks.human_checked_on (use tools/approve.py)')
+    return p
+
+
+def derive(r, today):
+    """Facts worked out from the record, the same way at build time and in the browser."""
+    costs = r.get('costs') or {}
+    funding = r.get('funding') or {}
+    st = {k: (costs.get(k) or {}).get('status', 'unknown') for k in COST_KEYS}
+    upfront = funding.get('paid_as') in ('upfront', 'direct')
+    def free_part(k):
+        return st[k] in ('none', 'not-applicable') or (st[k] == 'covered' and upfront)
+    no_spend = all(free_part(k) for k in COST_KEYS)
+    unknown = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'unknown']
+    required = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'required']
+    dates = r.get('dates') or {}
+    inst = deadline_instant(dates.get('deadline'))
+    opens = parse_date(dates.get('opens'))
+    now = datetime.datetime.combine(today, datetime.time(12, 0), tzinfo=datetime.timezone.utc)
+    if inst and inst < now:
+        status = 'closed'
+    elif opens and opens > today:
+        status = 'upcoming'
+    elif dates.get('rolling'):
+        status = 'rolling'
+    elif inst:
+        status = 'open'
+    else:
+        status = 'unconfirmed'
+    return {
+        'no_application_fee': st['application'] in ('none', 'not-applicable'),
+        'no_required_spending': no_spend,
+        'unknown_costs': unknown,
+        'required_costs': required,
+        'fee_waiver': (r.get('fee_waiver') or {}).get('available', 'unknown'),
+        'fully_funded': funding.get('type') == 'full',
+        'deadline_utc': inst.strftime('%Y-%m-%dT%H:%M:%SZ') if inst else None,
+        'status': status,
+    }
+
+
+STATUS_LABEL = {'open': 'Open now', 'rolling': 'Open all year', 'upcoming': 'Opens soon', 'closed': 'Closed',
+                'unconfirmed': 'Dates not announced'}
+STATUS_TONE = {'open': 'ok', 'rolling': 'ok', 'upcoming': 'warn', 'closed': 'bad', 'unconfirmed': 'warn'}
+
+
+def public(r):
+    """A copy without the fields that stay with editors."""
+    out = {k: v for k, v in r.items() if k not in PRIVATE_FIELDS}
+    checks = dict(out.get('checks') or {})
+    checks.pop('human_checked_by', None)
+    out['checks'] = checks
+    return out
+
+
+def validate_help(r, countries):
+    p = []
+    if not is_slug(r.get('id')):
+        p.append('id must be lower-case words joined by hyphens')
+    if r.get('status') not in STATUSES:
+        p.append('status must be one of ' + ', '.join(STATUSES))
+    if r.get('need') not in NEEDS:
+        p.append('need must be one of ' + ', '.join(NEEDS))
+    if r.get('country') != 'GLOBAL' and r.get('country') not in countries:
+        p.append('country must be a country code from countries.json or GLOBAL')
+    if not r.get('name'):
+        p.append('name is missing')
+    if not _url(r.get('source_url')):
+        p.append('source_url must be a full https:// address')
+    routes = r.get('contact_routes') or []
+    if not routes:
+        p.append('contact_routes needs at least one way to reach the service')
+    for c in routes:
+        if c.get('type') not in ('phone', 'web', 'email', 'in_person'):
+            p.append('contact_routes type must be phone, web, email or in_person')
+        if c.get('type') == 'web' and not _url(c.get('value')):
+            p.append('a web contact route must be a full https:// address')
+        if c.get('type') in ('phone', 'email') and c.get('value') and c['value'] not in (r.get('evidence') or ''):
+            p.append('%s %s is not quoted in evidence; quote the official page' % (c['type'], c['value']))
+    if r.get('sensitive') and r.get('status') == 'published' and not parse_date((r.get('checks') or {}).get('human_checked_on')):
+        p.append('a sensitive service needs a human check before it is published (tools/approve.py)')
+    return p
+
+
+def load_dir(path):
+    """Every *.json file in a folder except those starting with _ (templates and notes)."""
+    out = []
+    if not os.path.isdir(path):
+        return out
+    for n in sorted(os.listdir(path)):
+        if n.endswith('.json') and not n.startswith('_'):
+            rec = load_json(os.path.join(path, n))
+            rec['_file'] = n
+            out.append(rec)
+    return out
+
+
+def phone_href(value):
+    digits = re.sub(r'[^\d+]', '', value)
+    return 'tel:' + digits if digits else ''

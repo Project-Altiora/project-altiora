@@ -1,0 +1,33 @@
+{
+ "id": "global-find-a-helpline",
+ "status": "review",
+ "name": "Find A Helpline",
+ "provider": "ThroughLine",
+ "country": "GLOBAL",
+ "service_area": "175+ countries",
+ "need": "directory",
+ "audience": "",
+ "what_it_offers": "A searchable directory of free, confidential emotional-support and crisis helplines by country and topic.",
+ "eligibility": "anyone",
+ "cost": "free",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "web",
+   "value": "https://findahelpline.com",
+   "note": "Search by country and topic"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://findahelpline.com/about",
+ "evidence": "powered by ThroughLine, the largest, most accurate helpline resource in the world ... It's free, anonymous and confidential.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Why trustworthy: helpline organisations verify their listings directly with ThroughLine, data is stated as 'maintained daily', and the International Association for Suicide Prevention links to it as its crisis-centre directory. 'Free' on the page refers to contacting the helplines. Its Qatar page (findahelpline.com/countries/qa) lists Aman 919 and the National Mental Health Helpline 16000; its Egypt page could not be loaded."
+}

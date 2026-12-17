@@ -1,0 +1,17 @@
+{
+ "_about": "Copy this file to apps/<id>.json to add an app. Apps are listed on their pillar's page (pillar: health, knowledge or opportunity), never on a separate apps page. It appears only when modules.json has apps enabled and this record's status is published.",
+ "id": "example-app",
+ "status": "draft",
+ "title": "",
+ "pillar": "health",
+ "programme": "health/health-medical",
+ "summary": "",
+ "audience": "",
+ "platforms": [],
+ "url": "",
+ "cost": "",
+ "data_it_collects": "",
+ "owner": "",
+ "medical_review": {"required": true, "reviewed_by": null, "reviewed_on": null},
+ "launched_on": null
+}

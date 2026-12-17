@@ -1,0 +1,17 @@
+{
+ "_about": "The optional 'Meet the team' video on the Team page. Add a clip only when every person in it has agreed in writing to it being published (consent_recorded_on) and it has captions and a transcript. With no approved clip the module does not appear at all.",
+ "clips": [],
+ "_clip_example": {
+  "id": "team-reel-2027",
+  "status": "draft",
+  "title": "What you can use on Altiora",
+  "people": ["Name as on the Team page"],
+  "consent_recorded_on": null,
+  "file": "src/media/team/team-reel-2027.mp4",
+  "poster": "src/media/team/team-reel-2027.jpg",
+  "captions": "src/media/team/team-reel-2027.en.vtt",
+  "transcript": "Plain text of everything said, word for word.",
+  "duration_seconds": 0,
+  "youtube_id": ""
+ }
+}

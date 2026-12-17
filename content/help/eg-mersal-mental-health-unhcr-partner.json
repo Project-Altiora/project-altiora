@@ -1,0 +1,33 @@
+{
+ "id": "eg-mersal-mental-health-unhcr-partner",
+ "status": "review",
+ "name": "Mersal (psychosocial and psychiatric services)",
+ "provider": "Mersal, UNHCR Egypt partner (listed on UNHCR Egypt help site)",
+ "country": "EG",
+ "service_area": "Egypt (Greater Cairo per UNHCR services booklet)",
+ "need": "wellbeing",
+ "audience": "refugees and asylum-seekers",
+ "what_it_offers": "Psychosocial and psychiatric support for refugees and asylum seekers, as a UNHCR partner service.",
+ "eligibility": "not stated on the page; listed on UNHCR's help site for refugees and asylum seekers in Egypt",
+ "cost": "free",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "17365",
+   "note": "Mersal number as listed by UNHCR"
+  }
+ ],
+ "hours": "9:00 AM to 9:00 PM (من 9:00 صباحاً حتى 9:00 مساءاً); UNHCR booklet June 2026 says Saturday to Thursday",
+ "sensitive": true,
+ "source_url": "https://help.unhcr.org/egypt/health-services/mh/",
+ "evidence": "مرسال على الرقم: 17365 ... من 9:00 صباحاً حتى 9:00 مساءاً",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Cost 'free' is from the page's statement 'جميع الخدمات التي تقدمها المفوضية وشركاؤها مجانية!' (all services by UNHCR and its partners are free). The UNHCR Services Booklet (June 2026, help.unhcr.org/egypt/wp-content/uploads/sites/50/2026/07/Services-Booklet-June-2026-EN-1.pdf) says specialised mental health services are by referral. Aimed at refugees; do not present as a general-public line."
+}

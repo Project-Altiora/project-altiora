@@ -1,0 +1,129 @@
+{
+ "id": "translators-without-borders-volunteer",
+ "status": "review",
+ "title": "Translators without Borders Community Volunteer",
+ "provider": {
+  "name": "Translators without Borders (CLEAR Global)",
+  "url": "https://translatorswithoutborders.org/"
+ },
+ "type": "volunteering",
+ "summary": "Remote volunteer translation and language tasks for humanitarian and development organisations, for adults fluent in a second language.",
+ "interests": [
+  "languages",
+  "community",
+  "health",
+  "writing"
+ ],
+ "audience": {
+  "age_min": 18,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "Must be at least 18 and fluent in at least one language other than your native language; translation experience \"a plus though not necessary\"."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "\"All our community members work remotely from wherever they are in the world.\""
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": "Remote."
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Flexible; volunteers choose tasks based on availability (no minimum hours stated)",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": true,
+  "starts": null,
+  "ends": null,
+  "notes": "Open registration."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned."
+  },
+  "participation": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": "No fee mentioned."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "Must have internet access and a computer or smart device."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Volunteer role."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": ""
+ },
+ "volunteer": {
+  "role": "Translators without Borders Community Volunteer",
+  "organizer": "Translators without Borders (CLEAR Global)",
+  "tasks": "Remote volunteer translation and language tasks for humanitarian and development organisations, for adults fluent in a second language.",
+  "supervision": "not stated",
+  "permission": "not stated",
+  "schedule": "Flexible; volunteers choose tasks based on availability (no minimum hours stated)",
+  "access_needs": "not stated",
+  "altiora_opening": false
+ },
+ "apply_url": "https://translatorswithoutborders.org/join-the-twb-community/",
+ "source_url": "https://translatorswithoutborders.org/join-the-twb-community/",
+ "evidence": [
+  {
+   "fact": "minimum age",
+   "quote": "be at least 18 years old",
+   "url": "https://translatorswithoutborders.org/join-the-twb-community/"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "be fluent in at least one language other than your native language",
+   "url": "https://translatorswithoutborders.org/join-the-twb-community/"
+  },
+  {
+   "fact": "format",
+   "quote": "All our community members work remotely from wherever they are in the world.",
+   "url": "https://translatorswithoutborders.org/join-the-twb-community/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

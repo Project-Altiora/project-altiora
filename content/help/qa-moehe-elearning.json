@@ -1,0 +1,48 @@
+{
+ "id": "qa-moehe-elearning",
+ "status": "review",
+ "name": "Ministry of Education and Higher Education e-learning (video lessons)",
+ "provider": "Ministry of Education and Higher Education (MOEHE), Qatar",
+ "country": "QA",
+ "service_area": "Qatar",
+ "need": "education",
+ "audience": "",
+ "what_it_offers": "Recorded video lessons for all grade levels on the ministry's online channel, plus the Qatar Education System platform for public-school students in grades 3 to 12.",
+ "eligibility": "students (video lessons: all grade levels); Qatar Education System: public schools, grades 3-12",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "web",
+   "value": "https://www.edu.gov.qa/en/Content/ELearing",
+   "note": "Ministry e-learning page"
+  },
+  {
+   "type": "phone",
+   "value": "155",
+   "note": "Hotline"
+  },
+  {
+   "type": "phone",
+   "value": "+974 44044444",
+   "note": "Contact us"
+  },
+  {
+   "type": "email",
+   "value": "info@edu.gov.qa",
+   "note": "General email"
+  }
+ ],
+ "hours": null,
+ "sensitive": false,
+ "source_url": "https://www.edu.gov.qa/en/Content/ELearing",
+ "evidence": "The channel continued even after the pandemic, being one of the digital learning resources that support students. ... +974 44044444 ... 155 ... info@edu.gov.qa",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Page does not give a direct link to the video channel or say it is free. Hukoomi also lists 'View Educational Recorded Lessons' (https://hukoomi.gov.qa/en/services/view-educational-recorded-lessons) for students and parents, with no fee details."
+}

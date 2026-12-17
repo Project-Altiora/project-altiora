@@ -1,0 +1,35 @@
+{
+ "id": "qa-emergency-992-deaf-sign-language",
+ "status": "review",
+ "name": "Emergency hotline 992 for Deaf people (sign language)",
+ "provider": "Listed on Yusr accessibility platform (yusr.msdf.gov.qa, Ministry of Social Development and Family domain)",
+ "country": "QA",
+ "service_area": "Qatar (national)",
+ "need": "emergency",
+ "audience": "",
+ "what_it_offers": "A direct emergency line for Deaf people with communication in sign language.",
+ "eligibility": "Deaf people (as stated)",
+ "cost": "not stated",
+ "languages": [
+  "sign language"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "992",
+   "note": "Emergency line for the Deaf, sign language"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://yusr.msdf.gov.qa/service-category/%d8%a7%d9%84%d8%b7%d9%88%d8%a7%d8%b1%d8%a6-%d9%88-%d8%a7%d9%84%d8%ae%d8%b7%d9%88%d8%b7-%d8%a7%d9%84%d8%b3%d8%a7%d8%ae%d9%86%d8%a9/",
+ "evidence": "خط طوارئ مباشر (992) مخصص لفئة الصم، مع توفير التواصل عبر لغة الإشارة.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Government domain (msdf.gov.qa); the page does not name the agency that operates the 992 line or explain how a sign-language call is made (video call vs. other), so medium confidence. Also relevant to accessibility."
+}

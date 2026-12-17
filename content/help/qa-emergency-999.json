@@ -1,0 +1,38 @@
+{
+ "id": "qa-emergency-999",
+ "status": "review",
+ "name": "Qatar emergency number 999",
+ "provider": "Hamad Medical Corporation (HMC), Qatar; also listed by the Ministry of Social Development and Family 'Yusr' platform",
+ "country": "QA",
+ "service_area": "Qatar (national)",
+ "need": "emergency",
+ "audience": "",
+ "what_it_offers": "The single national number to call in a life-threatening emergency, including for an ambulance.",
+ "eligibility": "not stated",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "999",
+   "note": "Life-threatening emergencies; ambulance for serious cases only"
+  },
+  {
+   "type": "in_person",
+   "value": "Nearest HMC Emergency Department",
+   "note": "As advised on the page"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://hamad.qa/en/Hospitals-and-services/Emergency-Care-Services/Pages/Emergency-and-Urgent-Care-Services.aspx",
+ "evidence": "In a life-threatening emergency, call 999 immediately or attend the nearest HMC Emergency Department.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Corroborated on the government Yusr page (yusr.msdf.gov.qa): 'رقم الطوارئ (999) هو الخط الموحد في قطر للتواصل الفوري' (999 is Qatar's unified line for immediate contact)."
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Review · Project Altiora</title>
+<style>
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#2A1620;background:#FFF8F8;margin:0}
+main{max-width:1000px;margin:0 auto;padding:24px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:32px 0 8px}
+.box{background:#fff;border:1px solid #EAD6DC;border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,button{font:inherit;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #CFAFB9}
+button{background:#2A1620;color:#fff;border-color:#2A1620;cursor:pointer}button.ghost{background:#fff;color:#2A1620}
+button.danger{background:#8A1C2B;border-color:#8A1C2B}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.sub{display:grid;grid-template-columns:140px 1fr;gap:16px}
+.sub img{width:128px;height:128px;border-radius:50%;object-fit:cover;background:#F3E3E8}
+.muted{color:#6B5560;font-size:14px}.msg{padding:10px 14px;border-radius:10px;background:#E3F3E8;margin:10px 0}.err{background:#FBE3E6}
+.link{word-break:break-all;font-family:ui-monospace,monospace;background:#F7EEF0;padding:8px;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #EAD6DC;padding:8px;text-align:left;font-size:14px}
+pre{white-space:pre-wrap;margin:4px 0}
+:focus-visible{outline:3px solid #2A1620;outline-offset:2px}
+</style>
+</head>
+<body><main>
+<h1>Review</h1>
+<p class="muted">Only for the Altiora team. Nothing you do here is public until you approve it.</p>
+<form id="login" class="box row"><div style="flex:1"><label for="pw">Review password</label><input type="password" id="pw" autocomplete="current-password" style="width:100%"></div><button>Open</button></form>
+<div id="app" hidden>
+ <div id="msg" role="status" aria-live="polite"></div>
+ <h2>Waiting for review</h2><div id="waiting"></div>
+ <h2>Private links</h2>
+ <form id="invite" class="box"><div class="row">
+  <div><label for="form">Form</label><select id="form"></select></div>
+  <div><label for="member">Member</label><select id="member"><option value="">Not for one member</option></select></div>
+  <div><label for="days">Days it works</label><input id="days" type="number" min="1" max="60" value="14" style="width:90px"></div>
+  <button>Make a link</button></div>
+  <p class="muted">Making a new link for a member switches off their older links. Send the link privately, to that member only.</p>
+  <div id="newlink"></div></form>
+ <div id="invites"></div>
+ <h2>Decided</h2><div id="decided"></div>
+</div>
+</main>
+<script src="/admin.js"></script>
+</body></html>

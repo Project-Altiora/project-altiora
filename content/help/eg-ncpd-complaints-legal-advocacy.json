@@ -1,0 +1,55 @@
+{
+ "id": "eg-ncpd-complaints-legal-advocacy",
+ "status": "review",
+ "name": "NCPD Complaints and Legal Advocacy Portal",
+ "provider": "National Council for Persons with Disabilities (NCPD), Egypt",
+ "country": "EG",
+ "service_area": "Egypt (national); office in Cairo",
+ "need": "accessibility",
+ "audience": "",
+ "what_it_offers": "A government channel for people with disabilities to report rights violations or obstacles and ask for legal intervention, with a complaint number for tracking the case.",
+ "eligibility": "not stated as criteria; the page requires a clear copy of the national ID card to be attached to a complaint",
+ "cost": "not stated",
+ "languages": [
+  "ar"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "16736",
+   "note": "Hotline (الخط الساخن)"
+  },
+  {
+   "type": "phone",
+   "value": "0224530081",
+   "note": "Listed in page footer contact list without a label"
+  },
+  {
+   "type": "email",
+   "value": "info@ncpd.gov.eg",
+   "note": "Listed under البريد الالكتروني"
+  },
+  {
+   "type": "web",
+   "value": "https://ncpd.gov.eg/complaints/",
+   "note": "Online complaint form with case tracking"
+  },
+  {
+   "type": "in_person",
+   "value": "Sarayat El Qobba Square, in front of Sarayat El Qobba metro station, Cairo",
+   "note": "Address as given on the page (translated from Arabic)"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://ncpd.gov.eg/complaints/",
+ "evidence": "الخط الساخن ... 16736 ... البريد الالكتروني ... info@ncpd.gov.eg ... 0224530081 (footer)",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Also covers legal rights support for disabled people. The page states submitted data and documents are treated as fully confidential. A 'working hours' heading appears but no hours are filled in."
+}

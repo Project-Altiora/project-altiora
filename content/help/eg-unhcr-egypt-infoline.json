@@ -1,0 +1,50 @@
+{
+ "id": "eg-unhcr-egypt-infoline",
+ "status": "review",
+ "name": "UNHCR Egypt Information Line and help site",
+ "provider": "UNHCR (UN Refugee Agency), Egypt",
+ "country": "EG",
+ "service_area": "Egypt; reception centre in 6th of October City",
+ "need": "legal",
+ "audience": "refugees and asylum-seekers",
+ "what_it_offers": "Information for refugees and asylum seekers in Egypt on registration, residence permits, refugee status, protection, cash assistance, health and education.",
+ "eligibility": "refugees and asylum seekers in Egypt (site audience)",
+ "cost": "free",
+ "languages": [
+  "ar",
+  "en",
+  "so",
+  "am",
+  "om",
+  "ti"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "0231330000",
+   "note": "خط المعلومات (information line)"
+  },
+  {
+   "type": "web",
+   "value": "https://help.unhcr.org/egypt/contact-us/",
+   "note": "Online form; most UNHCR Egypt email addresses were discontinued and replaced by this form"
+  },
+  {
+   "type": "in_person",
+   "value": "17 شارع مكة المكرمة، الحي السابع، السادس من أكتوبر",
+   "note": "Reception centre address as published"
+  }
+ ],
+ "hours": "Sunday to Wednesday 08:15 AM - 3:30 PM; Thursday 08:15 AM - 2:00 PM",
+ "sensitive": true,
+ "source_url": "https://help.unhcr.org/egypt/contact-us/",
+ "evidence": "خط المعلومات: 0231330000 ... من الأحد إلى الأربعاء: 08:15 صباحاً – 3:30 عصراً ... الخميس: 08:15 صباحاً – 2:00 ظهراً",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Cost 'free' from the UNHCR Egypt home page statement 'جميع الخدمات التي تقدمها المفوضية وشركاؤها مجانية!'. Languages = the language versions linked from the contact page. The child protection page gives slightly different Sunday-Wednesday closing time (3:00 PM); contact page used here."
+}

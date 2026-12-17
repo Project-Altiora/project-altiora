@@ -1,0 +1,122 @@
+{
+ "id": "international-youth-math-challenge",
+ "status": "review",
+ "title": "International Youth Math Challenge (IYMC)",
+ "provider": {
+  "name": "International Youth Math Challenge",
+  "url": "https://iymc.info/en/index"
+ },
+ "type": "competition",
+ "summary": "An online maths competition in three rounds for high school and university students worldwide; the first round is free and the second round has a small registration fee with financial aid.",
+ "interests": [
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary",
+   "undergraduate"
+  ],
+  "notes": "\"Current high school and university students from all grades and countries are eligible\"; Junior, Youth and Senior age groups."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "All countries eligible."
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": "All rounds taken online; Pre-Final exam supervised by a teacher or IYMC online supervision."
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Qualification problem set, then online exams for those who advance",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "2027 edition dates not yet published. The 2026 Qualification Round closed 27 September 2026, 23:59 UTC+0."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "\"There are no fees or registration costs to participate in the Qualification Round.\""
+  },
+  "participation": {
+   "status": "required",
+   "amount": 13,
+   "currency": "EUR",
+   "notes": "Pre-Final Round registration costs of 13 EUR (2026 edition); Final Round fee not stated."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "conditional",
+  "notes": "Need-based financial aid for the Pre-Final fee: 50% reductions or a limited number of full waivers; requires income documentation; not guaranteed. 2026 request deadline was 16 October 2026."
+ },
+ "apply_url": "https://www.iymc.info/en/rounds",
+ "source_url": "https://www.iymc.info/en/rounds",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There are no fees or registration costs to participate in the Qualification Round.",
+   "url": "https://www.iymc.info/en/rounds"
+  },
+  {
+   "fact": "cost",
+   "quote": "registration costs of 13 EUR",
+   "url": "https://www.iymc.info/en/rounds"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "Current high school and university students from all grades and countries are eligible to participate.",
+   "url": "https://iymc.info/en/age-groups"
+  },
+  {
+   "fact": "fee waiver",
+   "quote": "A limited number of complete cost waivers.",
+   "url": "https://www.iymc.info/financialaid"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

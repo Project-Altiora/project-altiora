@@ -1,0 +1,20 @@
+{
+ "_about": "Example of a public form: anyone can suggest an opportunity or service. Switched off. Public forms get stricter limits automatically (at most 20 answers an hour from one connection, a hidden trap box, a minimum time to fill, no pictures, and a required retention period). Suggestions are only leads: an editor checks the official page before anything is listed.",
+ "id": "suggest-listing",
+ "title": "Suggest a listing",
+ "intro": "Know an opportunity or a free service we should list? Send the official link. We check it before anything appears on the site, and we never publish what you write here.",
+ "mode": "public",
+ "target": "submissions",
+ "status": "draft",
+ "enabled": false,
+ "review_before_publish": true,
+ "fields": [
+  {"name": "kind", "type": "select", "label": "What is it?", "required": true, "options": ["An opportunity (programme, scholarship, competition, course, volunteering)", "A local help service"]},
+  {"name": "link", "type": "url", "label": "Link to the official page", "required": true, "max": 300},
+  {"name": "note", "type": "textarea", "label": "Anything we should know?", "max": 600}
+ ],
+ "limits": {"per_hour": 5, "min_seconds": 10},
+ "success_message": "Thank you. We will check the official page before listing it.",
+ "retention_days": 60,
+ "owner": "opportunity programme"
+}

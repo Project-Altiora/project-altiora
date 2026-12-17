@@ -1,0 +1,43 @@
+{
+ "id": "eg-emergency-numbers-ntra",
+ "status": "review",
+ "name": "Egypt emergency numbers (general emergency, fire, ambulance)",
+ "provider": "National Telecom Regulatory Authority (NTRA), Egyptian African Telecom Regulatory Training Center page",
+ "country": "EG",
+ "service_area": "Egypt (national numbers)",
+ "need": "emergency",
+ "audience": "",
+ "what_it_offers": "National short numbers to call for a general emergency, the fire department or an ambulance.",
+ "eligibility": "not stated",
+ "cost": "not stated",
+ "languages": [],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "112",
+   "note": "General Emergency"
+  },
+  {
+   "type": "phone",
+   "value": "180",
+   "note": "Fire Department"
+  },
+  {
+   "type": "phone",
+   "value": "123",
+   "note": "Ambulance"
+  }
+ ],
+ "hours": null,
+ "sensitive": true,
+ "source_url": "https://www.tra.gov.eg/en/ntra-websites/atrc/our-programs/agenda-2/",
+ "evidence": "Important telephone numbers • General Emergency Dial 112 • Fire Department Dial 180 • Ambulance Dial 123",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Official government domain, but the page is visitor information for a telecom training workshop, not a dedicated public emergency page. The police number (122) is NOT on this page and was not confirmed on any official page I could load (Ministry of Interior emergency-numbers page and governorate pages were unreachable), so it is left out."
+}

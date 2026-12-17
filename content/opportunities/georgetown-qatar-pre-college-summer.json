@@ -1,0 +1,124 @@
+{
+ "id": "georgetown-qatar-pre-college-summer",
+ "status": "review",
+ "title": "Georgetown Pre-College Summer Program (GPS)",
+ "provider": {
+  "name": "Georgetown University in Qatar",
+  "url": "https://guq.qatar.georgetown.edu/"
+ },
+ "type": "programme",
+ "summary": "A three-week, full-time summer programme in Doha for students in their last two years of secondary school, with international relations courses and an optional SAT preparation track.",
+ "interests": [
+  "policy",
+  "leadership",
+  "writing"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Preference for students entering the last two years of secondary school, good academic standing, GPA 3.0/B or 80%+, solid English."
+ },
+ "residence": {
+  "mode": "list",
+  "countries": [
+   "QA"
+  ],
+  "notes": "Preference criterion: \"Qatar national or resident\"."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "QA"
+  ],
+  "city": "Doha",
+  "notes": ""
+ },
+ "languages": [
+  "en"
+ ],
+ "accessibility": null,
+ "commitment": "Three weeks of full-time classes",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "2027 dates not yet published. The 2026 programme ran July 4–23, 2026 with an April 30, 2026 deadline."
+ },
+ "costs": {
+  "application": {
+   "status": "unknown",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "participation": {
+   "status": "required",
+   "amount": null,
+   "currency": "QAR",
+   "notes": "2026 fees: QAR 3700 with SAT courses, QAR 1850 without; 2027 fees not published."
+  },
+  "travel": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": "2026 fee included lunch on all days."
+  }
+ },
+ "funding": {
+  "type": "unknown",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "unknown",
+  "notes": ""
+ },
+ "apply_url": "https://guq.qatar.georgetown.edu/?p=19748",
+ "source_url": "https://guq.qatar.georgetown.edu/?p=19748",
+ "evidence": [
+  {
+   "fact": "eligibility",
+   "quote": "Qatar national or resident",
+   "url": "https://guq.qatar.georgetown.edu/?p=19748"
+  },
+  {
+   "fact": "cost (2026)",
+   "quote": "QAR 3700",
+   "url": "https://guq.qatar.georgetown.edu/?p=19748"
+  },
+  {
+   "fact": "dates (2026)",
+   "quote": "July 4—23, 2026",
+   "url": "https://guq.qatar.georgetown.edu/?p=19748"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

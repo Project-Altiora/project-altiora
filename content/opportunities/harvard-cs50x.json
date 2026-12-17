@@ -1,0 +1,122 @@
+{
+ "id": "harvard-cs50x",
+ "status": "review",
+ "title": "CS50x: Harvard's Introduction to Computer Science",
+ "provider": {
+  "name": "Harvard University (CS50)",
+  "url": "https://cs50.harvard.edu/"
+ },
+ "type": "course",
+ "summary": "A free, self-paced online introduction to computer science and programming from Harvard, with a free CS50 certificate for students who pass every problem set and the final project.",
+ "interests": [
+  "technology",
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "\"perhaps best suited for learners ages 12 and up\"; younger learners may need a parent's help. No prerequisites required."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "Anyone can enroll."
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Self-paced",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": true,
+  "starts": null,
+  "ends": null,
+  "notes": "Current course deadline is 31 December 2026 (end of day UTC); if extended into 2027, work done in 2026 carries forward. 2027 edition not yet confirmed."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "Free/audit option \"requires no payment\"; an optional edX verified certificate is paid (price not stated)."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": "Needs internet access; device requirements not read."
+  },
+  "other": {
+   "status": "none",
+   "notes": "The CS50 Certificate itself is free."
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "Free."
+ },
+ "apply_url": "https://cs50.harvard.edu/x/",
+ "source_url": "https://cs50.harvard.edu/x/faqs/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There is a “free” or “audit” option which requires no payment.",
+   "url": "https://cs50.harvard.edu/x/faqs/"
+  },
+  {
+   "fact": "certificate",
+   "quote": "A CS50 Certificate is a free certificate from CS50 itself.",
+   "url": "https://cs50.harvard.edu/x/faqs/"
+  },
+  {
+   "fact": "age",
+   "quote": "Our courses are perhaps best suited for learners ages 12 and up.",
+   "url": "https://cs50.harvard.edu/x/faqs/"
+  },
+  {
+   "fact": "certificate rule",
+   "quote": "receive a score of at least 70% on each of this course’s problem sets as well as its final project",
+   "url": "https://cs50.harvard.edu/x/certificate/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

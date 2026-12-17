@@ -1,0 +1,40 @@
+{
+ "id": "eg-unhcr-education-support",
+ "status": "review",
+ "name": "UNHCR Egypt education information (school access and learning centres)",
+ "provider": "UNHCR Egypt, with partners Catholic Relief Services (CRS)",
+ "country": "EG",
+ "service_area": "Egypt; learning centres in Maadi and Nasr City (Cairo)",
+ "need": "education",
+ "audience": "refugees and asylum-seekers",
+ "what_it_offers": "Explains how refugee children can enrol in Egyptian public schools, education grants through CRS, and community learning centres in Cairo.",
+ "eligibility": "refugees and asylum seekers; per the page, Syrian, Sudanese, South Sudanese and Yemeni refugees can enrol in public schools on the same terms as Egyptians",
+ "cost": "free",
+ "languages": [
+  "ar"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "01028411101",
+   "note": "Community learning centre, Maadi"
+  },
+  {
+   "type": "phone",
+   "value": "01033680393",
+   "note": "Community learning centre, Nasr City"
+  }
+ ],
+ "hours": null,
+ "sensitive": false,
+ "source_url": "https://help.unhcr.org/egypt/education_ar/",
+ "evidence": "مركز التعليم المجتمعي بالمعادى: 01028411101 ... مركز التعليم المجتمعي بمدينة نصر: 01033680393",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "medium",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "'free' applies to what the page states is free: public-school enrolment and placement tests for the listed nationalities, and the online course platform. The learning-centre numbers appear in the context of a Coursera-for-Refugees programme that may be dated (no year on the page). Refugee-focused, not a general-public route."
+}

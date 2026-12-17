@@ -1,0 +1,156 @@
+{
+ "id": "yale-young-global-scholars-2027",
+ "status": "review",
+ "title": "Yale Young Global Scholars (YYGS)",
+ "provider": {
+  "name": "Yale University",
+  "url": "https://globalscholars.yale.edu/"
+ },
+ "type": "programme",
+ "summary": "A two-week academic summer session at Yale for high school students from any country, with an application fee that can be waived and need-based aid that can cover up to full tuition.",
+ "interests": [
+  "science",
+  "technology",
+  "policy",
+  "leadership",
+  "law",
+  "business"
+ ],
+ "audience": {
+  "age_min": 16,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Must be 16-18 by July 18, 2027 (first day of Session III) and a current high school sophomore or junior (or international equivalent); first-time participants only."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": "\"YYGS accepts applications from ALL countries\""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "in-person",
+ "location": {
+  "countries": [
+   "US"
+  ],
+  "city": "",
+  "notes": "Residential sessions on campus; tuition covers on-campus housing and meals."
+ },
+ "languages": [
+  "en"
+ ],
+ "accessibility": null,
+ "commitment": "One 2-week residential session (summer 2027)",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-01-06",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Regular Decision deadline; Early Action (Oct 15, 2026) has passed. Decisions by March 10, 2027. Exact 2027 session dates not read; Session III starts July 18, 2027."
+ },
+ "costs": {
+  "application": {
+   "status": "required",
+   "amount": 100,
+   "currency": "USD",
+   "notes": "$85 Early Action (closed) / $100 Regular Decision; non-refundable; waivable on financial need."
+  },
+  "participation": {
+   "status": "required",
+   "amount": 7500,
+   "currency": "USD",
+   "notes": "Full tuition for one 2-week residential session; need-based aid can cover up to full tuition."
+  },
+  "travel": {
+   "status": "required",
+   "notes": "\"travel is not covered\"; students pay or fundraise for transportation."
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "Tuition covers on-campus housing and meals."
+  },
+  "materials": {
+   "status": "none",
+   "notes": "Tuition covers curriculum materials."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "partial",
+  "covers": [
+   "tuition"
+  ],
+  "paid_as": "unknown",
+  "notes": "Need-based financial aid \"covering up to the full cost of tuition\"; travel never covered."
+ },
+ "fee_waiver": {
+  "available": "conditional",
+  "notes": "Fee waived \"if it constitutes a significant financial burden for the student's family\"; appears only after completing the Financial Aid page, and a school official must finalize the form."
+ },
+ "apply_url": "https://globalscholars.yale.edu/apply/required-components",
+ "source_url": "https://globalscholars.yale.edu/apply/required-components",
+ "evidence": [
+  {
+   "fact": "deadline",
+   "quote": "11:59pm ET on January 6, 2027",
+   "url": "https://globalscholars.yale.edu/application-deadlines"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "Be between the ages of 16-18 years old by July 18, 2027",
+   "url": "https://globalscholars.yale.edu/eligibility"
+  },
+  {
+   "fact": "eligibility",
+   "quote": "YYGS accepts applications from ALL countries",
+   "url": "https://globalscholars.yale.edu/eligibility"
+  },
+  {
+   "fact": "application fee",
+   "quote": "$85 for Early Action and $100 for Regular Decision",
+   "url": "https://globalscholars.yale.edu/apply/required-components"
+  },
+  {
+   "fact": "fee waiver",
+   "quote": "YYGS will waive the application fee if it constitutes a significant financial burden for the student's family.",
+   "url": "https://globalscholars.yale.edu/apply/required-components"
+  },
+  {
+   "fact": "cost",
+   "quote": "the full program tuition for one, 2-week session is $7,500 USD",
+   "url": "https://globalscholars.yale.edu/tuition"
+  },
+  {
+   "fact": "funding",
+   "quote": "covering up to the full cost of tuition",
+   "url": "https://globalscholars.yale.edu/tuition"
+  },
+  {
+   "fact": "travel",
+   "quote": "travel is not covered due to our program size",
+   "url": "https://globalscholars.yale.edu/tuition"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": ""
+}

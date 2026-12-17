@@ -1,0 +1,40 @@
+{
+ "id": "qa-national-mental-health-helpline",
+ "status": "review",
+ "name": "National Mental Health Helpline (16000, option 4)",
+ "provider": "Hamad Medical Corporation (HMC), Qatar",
+ "country": "QA",
+ "service_area": "Qatar (national)",
+ "need": "wellbeing",
+ "audience": "",
+ "what_it_offers": "Professional mental health support by phone for anyone in Qatar who needs it.",
+ "eligibility": "anyone needing professional mental health support, irrespective of age, gender, background or nationality",
+ "cost": "free",
+ "languages": [
+  "ar",
+  "en",
+  "tl",
+  "hi",
+  "ur",
+  "ml"
+ ],
+ "contact_routes": [
+  {
+   "type": "phone",
+   "value": "16000",
+   "note": "Choose option 4 for Mental Health"
+  }
+ ],
+ "hours": "8am to 6pm, Saturday to Thursday",
+ "sensitive": true,
+ "source_url": "https://hamad.qa/EN/news/2026/April/Pages/National-Mental-Health-Helpline-marks-six-years-of-supporting-Qatar’s-population.aspx",
+ "evidence": "Call 16000 and choose option 4 for Mental Health. ... The Helpline is available from 8am to 6pm Saturday to Thursday.",
+ "checks": {
+  "research_checked_on": "2026-12-17",
+  "confidence": "high",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Cost and languages come from HMC's April 2025 article (https://hamad.qa/EN/news/2025/April/Pages/National-Mental-Health-Helpline-Celebrates-Milestone-in-Providing-Specialized-Support-Across-Qatar.aspx): 'It offers confidential, free, and professional support for all residents of Qatar' and 'our team is multi-lingual and fluent in Arabic, English, Tagalog, Hindi, Urdu, and Malayalam.' Not a 24-hour line: the site should point to 999 out of hours."
+}
