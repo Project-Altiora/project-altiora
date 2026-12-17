@@ -124,7 +124,7 @@ class Store:
         return os.path.join(self.root, 'submissions', sid)
 
     def add_submission(self, form_id, values, files, invite=None, member_id=None):
-        sid = '%s-%s' % (now().strftime('%Y%m%d%H%M%S').lower(), secrets.token_hex(4))
+        sid = '%s-%s' % (datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f'), secrets.token_hex(4))
         sid = ''.join(c for c in sid if c in '0123456789abcdef-')
         d = self._sub_dir(sid)
         os.makedirs(d)
@@ -138,6 +138,11 @@ class Store:
                'values': values, 'files': stored, 'invite_ref': invite[:10] if invite else None}
         dump_json(os.path.join(d, 'record.json'), rec)
         self.log('submitted', form=form_id, id=sid, member=member_id)
+        if member_id:
+            # a member who sends again replaces what was still waiting, so reviewers see one, the newest
+            for old in self.submissions(form_id, 'waiting'):
+                if old['id'] != sid and old.get('member_id') == member_id:
+                    self.set_status(old['id'], 'replaced', by='newer answers from the same member')
         return rec
 
     def get(self, sid):

@@ -506,11 +506,11 @@ def team_page(ctx, assets, asset):
             if key in progs and key not in seen:
                 seen.add(key)
                 items.append('<li><a href="../#%s">%s</a> <span class="muted">· %s</span></li>' % (h(key), h(progs[key]['title']), SECTOR_LABEL[progs[key]['sector']]))
-        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3>%(name)s</h3><p class="small muted">%(n)d programme%(s)s</p></div></div>
+        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3><p class="small muted">%(n)d programme%(s)s</p></div></div>
 %(statement)s%(bio)s<ul>%(items)s</ul>%(review)s</article>''' % {
             'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'n': len(items), 's': '' if len(items) == 1 else 's',
-            'statement': '<p class="statement">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
-            'bio': '<p>%s</p>' % h(p['bio']) if p.get('bio') else '', 'items': ''.join(items),
+            'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
+            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '', 'items': ''.join(items),
             'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:

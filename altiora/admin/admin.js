@@ -62,7 +62,7 @@
       left.appendChild(im);
     }
     right.appendChild(el('p', s.form_title + (s.member_id ? ' · ' + s.member_id : '') + ' · received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'muted'));
-    Object.keys(s.values).forEach(function(k){ if(k === 'consent') return; var p = el('div'); p.appendChild(el('b', k)); p.appendChild(el('pre', s.values[k] === true ? 'yes' : s.values[k] === false ? 'no' : s.values[k] || '(empty)')); right.appendChild(p); });
+    Object.keys(s.values).forEach(function(k){ if(k === 'consent') return; var p = el('div'); p.appendChild(el('b', k)); var v = el('pre', s.values[k] === true ? 'yes' : s.values[k] === false ? 'no' : s.values[k] || '(empty)'); v.dir = 'auto'; p.appendChild(v); right.appendChild(p); });
     right.appendChild(el('p', 'Agreement given: ' + (s.values.consent ? 'yes' : 'no'), 'muted'));
     var row = el('div', null, 'row');
     if(s.status === 'waiting'){
@@ -74,7 +74,7 @@
         }); row.appendChild(b);
       });
     } else {
-      row.appendChild(el('span', (s.status === 'approved' ? 'Approved' : 'Not published') + (s.decided ? ' on ' + s.decided.slice(0, 10) : ''), 'muted'));
+      row.appendChild(el('span', ({approved: 'Approved', replaced: 'Replaced by newer answers'}[s.status] || 'Not published') + (s.decided ? ' on ' + s.decided.slice(0, 10) : ''), 'muted'));
       var del = el('button', 'Delete', 'ghost'); del.addEventListener('click', function(){ if(confirm('Delete for good?')) api('submissions/' + s.id + '/delete', {}).then(load); }); row.appendChild(del);
     }
     right.appendChild(row); box.appendChild(left); box.appendChild(right);

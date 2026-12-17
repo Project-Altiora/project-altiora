@@ -212,6 +212,18 @@ class Server(unittest.TestCase):
         st, j, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(started=self.stamp(30)), headers=h)
         self.assertEqual((st, j.get('ok')), (200, True))
 
+    def test_sending_again_replaces_what_was_waiting(self):
+        token, h = self.invite('agastya')
+        st1, j1, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        st2, j2, _ = self.req('POST', '/api/forms/member-profile', self.profile_body(), headers=h)
+        self.assertEqual((st1, st2), (200, 200))
+        waiting = [s for s in self.app.store.submissions('member-profile', 'waiting') if s['member_id'] == 'agastya']
+        replaced = [s for s in self.app.store.submissions('member-profile', 'replaced') if s['member_id'] == 'agastya']
+        self.assertEqual((len(waiting), len(replaced)), (1, 1))
+        self.assertGreater(waiting[0]['id'], replaced[0]['id'])
+        st, j, _ = self.req('POST', '/api/admin/submissions/%s/approve' % replaced[0]['id'], {}, headers={'X-Admin-Token': ADMIN})
+        self.assertEqual(st, 409)
+
     def test_public_forms_are_rate_limited(self):
         body = {'values': {}, 'started': self.stamp(30), 'website': ''}
         codes = [self.req('POST', '/api/forms/suggest-listing', body)[0] for _ in range(6)]

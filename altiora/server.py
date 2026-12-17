@@ -412,9 +412,11 @@ def make_handler(app):
             if m:
                 sid, act = m.groups()
                 try:
-                    app.store.get(sid)
+                    rec = app.store.get(sid)
                 except (KeyError, OSError):
                     return self.json(404, {'error': 'No such answer.'})
+                if act == 'approve' and rec.get('status') == 'replaced':
+                    return self.json(409, {'ok': False, 'message': 'Newer answers from the same member replaced these. Review the newest ones instead.'})
                 if act == 'approve':
                     ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40])
                     return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
