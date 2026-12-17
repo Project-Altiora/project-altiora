@@ -11,7 +11,7 @@ The website for Project Altiora, a global youth-led organisation uniting young p
 | `index.html` | The whole site in one file. This is the only file a host needs. |
 | `src/shell.html` | The page itself: styles, the home page, the scholars list and the scripts. |
 | `src/parts/` | The Health, Knowledge and Opportunity sector pages. |
-| `src/data/` | The text of the 24 focus-area pages, one JSON file per sector. |
+| `src/data/` | The text of the 27 focus-area pages, one JSON file per sector. |
 | `src/media/` | The sector pictures, the intro film and clips, and an animated-picture copy of each clip. |
 | `build.py` | Puts everything in `src/` together into `index.html`. |
 
@@ -38,7 +38,7 @@ Needs Python 3 and nothing else.
 
 ## Status
 
-- The 24 focus-area pages are first drafts written from the area titles and carry a "Draft page" tag until each lead has reviewed theirs.
+- The 27 focus-area pages are first drafts written from the area titles and carry a "Draft page" tag until each lead has reviewed theirs.
 - Scholar intros are not written yet, and profile boxes show initials until photos are added.
 
 ## Credits
