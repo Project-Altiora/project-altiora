@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /src/
+Disallow: /content/
+Sitemap: https://project-altiora-production.up.railway.app/sitemap.xml
