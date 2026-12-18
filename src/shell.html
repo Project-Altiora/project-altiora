@@ -661,6 +661,48 @@ body[data-page="home"] .scholars,body[data-page="home"] .nav a[data-scroll="scho
   .ascent circle{opacity:1}
   .sweep{background-position:0 0}
 }
+
+/* =====================================================================
+   CALM LAYER: everything a size smaller and quieter. Smaller headings and
+   text, less space between sections, a compact footer. Comes last so it wins.
+   ===================================================================== */
+body{font-size:16px}
+.stage-title .org{font-size:clamp(40px,6.4vw,92px)}
+.stage-title .tagline,.intro.has-film .tagline{margin-top:12px;font-size:clamp(17px,1.5vw,22px)}
+.stage .card{max-width:360px;padding:18px 22px}
+.stage .card h2{font-size:clamp(26px,2.6vw,38px)}
+.stage .card p{display:none}                 /* the stop names the sector; its words are in the space below */
+.stage .card .btn{margin-top:14px}
+.summit-line{font-size:clamp(17px,1.5vw,21px);padding:10px 18px}
+.h2{font-size:clamp(24px,2.4vw,34px);line-height:1.12}
+.sub,.s-lede p,.panel p,.trio p,.letter-body p{font-size:16px}
+.s-title{font-size:clamp(44px,6vw,84px)}
+.a-title{font-size:clamp(32px,3.8vw,54px)}
+.x-title{font-size:clamp(36px,4vw,56px)}
+.s-lede h2{font-size:clamp(20px,1.8vw,25px)}
+.a-promise{font-size:clamp(19px,1.8vw,24px)}
+.fact b{font-size:30px}
+.block{padding:64px 0}
+.s-hero{padding:32px 0 48px}
+.s-next{padding:40px 0}
+.sec{padding:56px 0 64px;min-height:0}
+.sec-title{font-size:clamp(30px,3.4vw,48px)}
+.who-text h3{font-size:clamp(22px,2.2vw,30px)}
+.who-text .bio,.who-text p{font-size:16px}
+.b-one h2{font-size:clamp(26px,3vw,42px)}
+.b-line{font-size:clamp(17px,1.7vw,24px)}
+.b-tile{font-size:clamp(17px,1.7vw,23px);min-height:clamp(44px,6vh,60px)}
+.prog-body h3{font-size:clamp(21px,1.9vw,27px)}
+.prog-body p{font-size:15px}
+.letter{padding:64px 0 72px}
+.letter-body .letter-lead{font-size:clamp(21px,2vw,28px);margin-bottom:24px}
+.letter-body .letter-close{font-size:clamp(20px,1.9vw,26px);margin-top:24px}
+footer{padding:48px 0 32px}
+.foot-logo{width:96px;margin-bottom:18px;border-radius:var(--r-md)}
+.foot-mark{font-size:clamp(28px,3.2vw,44px);line-height:1}
+.foot-motto{margin-top:6px;font-size:clamp(17px,1.5vw,21px)}
+.foot-row{margin-top:28px;padding-top:18px;font-size:14px}
+@media (max-width:820px){.block{padding:44px 0}.sec{padding:40px 0 48px}.letter{padding:44px 0 52px}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -1015,8 +1057,6 @@ var LEGACY = /*LEGACY*/{};
       '<div class="block tint"><div class="wrap"><div class="trio">'+trio+'</div></div></div>'+
       (a.covers?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">What it takes in</p><h2 class="h2" style="margin-top:14px">The scholars&rsquo; interests behind this programme</h2><ul class="covers">'+a.covers.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></div></div>':'')+
       (a.apps?'<div class="block" style="padding-bottom:0"><div class="wrap"><p class="eyebrow">Apps</p><h2 class="h2" style="margin-top:14px">Apps from this programme</h2><ul class="app-list">'+a.apps.map(function(x){var t=esc(x.title);if(/^https:\/\//.test(x.url||''))t='<a href="'+esc(x.url)+'" rel="noopener" target="_blank">'+t+'</a>';return '<li><strong>'+t+'</strong>'+(x.summary?'<span>'+esc(x.summary)+'</span>':'')+(x.cost?'<span>Cost: '+esc(x.cost)+'</span>':'')+(x.data?'<span>What it keeps: '+esc(x.data)+'</span>':'')+'</li>'}).join('')+'</ul></div></div>':'')+
-      '<div class="block"><div class="wrap"><p class="eyebrow rv">First things to make</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Three starting points</h2><div class="steps">'+first+'</div></div></div>'+
-      '<div class="band"><div class="wrap"><p class="eyebrow rv">Open questions</p><h2 class="rv" style="--i:1;margin-top:14px">What the group is working out <span class="sweep">before anything is published.</span></h2><ol class="qs">'+qs+'</ol></div></div>'+
       (rel?'<div class="block"><div class="wrap"><p class="eyebrow rv">The other programmes</p><h2 class="h2 rv" style="--i:1;margin-top:14px">Programmes that share this work</h2><div class="areas">'+rel+'</div></div></div>':'')+
       '<nav class="a-pager" aria-label="More programmes">'+pg(prev,'prev','Previous programme')+pg(next,'next','Next programme')+'</nav>';
     return a;
