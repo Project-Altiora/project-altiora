@@ -1220,7 +1220,7 @@ var PROG_ART = {"financial-digital-literacy": "assets/financial-digital-literacy
    anim   : the same clip as an animated picture, used where video is not allowed to play.
    If neither loads, the box shows the plain colour panel.
    ============================================================ */
-/* The climb film on the home page, as a row of small pictures (built from src/media/frames/). */
+/* The climb film on the home page, as a row of small pictures (built from frames/). */
 var CLIMB_FRAMES = ["frames/f001.webp", "frames/f002.webp", "frames/f003.webp", "frames/f004.webp", "frames/f005.webp", "frames/f006.webp", "frames/f007.webp", "frames/f008.webp", "frames/f009.webp", "frames/f010.webp", "frames/f011.webp", "frames/f012.webp", "frames/f013.webp", "frames/f014.webp", "frames/f015.webp", "frames/f016.webp", "frames/f017.webp", "frames/f018.webp", "frames/f019.webp", "frames/f020.webp", "frames/f021.webp", "frames/f022.webp", "frames/f023.webp", "frames/f024.webp", "frames/f025.webp", "frames/f026.webp", "frames/f027.webp", "frames/f028.webp", "frames/f029.webp", "frames/f030.webp", "frames/f031.webp", "frames/f032.webp", "frames/f033.webp", "frames/f034.webp", "frames/f035.webp", "frames/f036.webp", "frames/f037.webp", "frames/f038.webp", "frames/f039.webp", "frames/f040.webp", "frames/f041.webp", "frames/f042.webp", "frames/f043.webp", "frames/f044.webp", "frames/f045.webp", "frames/f046.webp", "frames/f047.webp", "frames/f048.webp", "frames/f049.webp", "frames/f050.webp", "frames/f051.webp", "frames/f052.webp", "frames/f053.webp", "frames/f054.webp", "frames/f055.webp", "frames/f056.webp", "frames/f057.webp", "frames/f058.webp", "frames/f059.webp", "frames/f060.webp", "frames/f061.webp", "frames/f062.webp", "frames/f063.webp", "frames/f064.webp", "frames/f065.webp", "frames/f066.webp", "frames/f067.webp", "frames/f068.webp", "frames/f069.webp", "frames/f070.webp", "frames/f071.webp", "frames/f072.webp", "frames/f073.webp", "frames/f074.webp", "frames/f075.webp", "frames/f076.webp", "frames/f077.webp", "frames/f078.webp", "frames/f079.webp", "frames/f080.webp", "frames/f081.webp", "frames/f082.webp", "frames/f083.webp", "frames/f084.webp", "frames/f085.webp", "frames/f086.webp", "frames/f087.webp", "frames/f088.webp", "frames/f089.webp", "frames/f090.webp", "frames/f091.webp", "frames/f092.webp", "frames/f093.webp", "frames/f094.webp", "frames/f095.webp", "frames/f096.webp", "frames/f097.webp", "frames/f098.webp", "frames/f099.webp", "frames/f100.webp", "frames/f101.webp", "frames/f102.webp", "frames/f103.webp", "frames/f104.webp", "frames/f105.webp", "frames/f106.webp", "frames/f107.webp", "frames/f108.webp", "frames/f109.webp", "frames/f110.webp", "frames/f111.webp", "frames/f112.webp", "frames/f113.webp", "frames/f114.webp", "frames/f115.webp", "frames/f116.webp", "frames/f117.webp", "frames/f118.webp", "frames/f119.webp", "frames/f120.webp", "frames/f121.webp", "frames/f122.webp", "frames/f123.webp", "frames/f124.webp", "frames/f125.webp", "frames/f126.webp", "frames/f127.webp", "frames/f128.webp", "frames/f129.webp", "frames/f130.webp", "frames/f131.webp", "frames/f132.webp", "frames/f133.webp", "frames/f134.webp", "frames/f135.webp", "frames/f136.webp", "frames/f137.webp", "frames/f138.webp", "frames/f139.webp", "frames/f140.webp", "frames/f141.webp", "frames/f142.webp", "frames/f143.webp", "frames/f144.webp", "frames/f145.webp", "frames/f146.webp", "frames/f147.webp", "frames/f148.webp", "frames/f149.webp", "frames/f150.webp", "frames/f151.webp", "frames/f152.webp", "frames/f153.webp", "frames/f154.webp", "frames/f155.webp", "frames/f156.webp", "frames/f157.webp", "frames/f158.webp", "frames/f159.webp", "frames/f160.webp", "frames/f161.webp", "frames/f162.webp", "frames/f163.webp", "frames/f164.webp", "frames/f165.webp", "frames/f166.webp", "frames/f167.webp", "frames/f168.webp", "frames/f169.webp", "frames/f170.webp", "frames/f171.webp", "frames/f172.webp", "frames/f173.webp", "frames/f174.webp", "frames/f175.webp", "frames/f176.webp", "frames/f177.webp", "frames/f178.webp", "frames/f179.webp", "frames/f180.webp", "frames/f181.webp"];
 /* The five stops as sharp stills (built from src/media/stills/). */
 var CLIMB_STILLS = ["assets/s1.14eb46fca5.webp", "assets/s2.0de054dbd6.webp", "assets/s3.75c5c743b4.webp", "assets/s4.bc2f7f1d3a.webp", "assets/s5.198441555b.webp"];
@@ -1542,11 +1542,8 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
   /* ---- the climb: scrolling moves a film from the foot of the mountain to the summit ----
      CLIMB_FRAMES lists the film's pictures (files in frames/). CLIMB_STILLS holds the five stops as
      sharp stills. Between stops the film travels; at each stop it rests so the words can be read.
-     Smoothness rules: the film glides after the scroll position; it only ever shows pictures that are
-     already decoded, holding on the last one rather than skipping ahead; pictures are decoded away
-     from the main thread, ahead of the visitor in the direction they are going; a fast pass blends the
-     pictures it crosses (motion blur); and the stills are moved onto the film so each stop hands over
-     without a double picture (CLIMB_DATA). */
+     Scroll selects the picture directly. Network and decode work follow that target, never the
+     last picture we managed to paint. Keep the canvas intact until a replacement is ready. */
   (function(){
     var sec=document.getElementById('climb'); if(!sec)return;
     var stages=[].slice.call(sec.querySelectorAll('.stage')), dots=[].slice.call(document.querySelectorAll('#climb-dots li')), hint=document.getElementById('climb-hint');
@@ -1556,6 +1553,7 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     var CD=(typeof CLIMB_DATA!=='undefined'&&CLIMB_DATA)||{};
     function still(){
       sec.classList.add('static');
+      if(motion)motion.remove();
       var near='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=stages.indexOf(e.target);if(S[i])e.target.style.backgroundImage='url('+S[i]+')';near.unobserve(e.target)}})},{rootMargin:'600px 0px'}):null;
       stages.forEach(function(st,i){st.classList.add('live'); st.style.opacity=''; if(near)near.observe(st);else if(S[i])st.style.backgroundImage='url('+S[i]+')'});
     }
@@ -1563,6 +1561,29 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     /* a visitor who asks the browser to save data gets the five still pictures instead of the film */
     function lean(){var c=navigator.connection; return !!(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')))}
     if(N<2||!ctx||reduce||(navigator.connection&&navigator.connection.saveData)||location.protocol==='data:'||location.protocol==='blob:'||location.href==='about:srcdoc'){still();return}
+
+    /* Motion has only 720 source rows. Rasterize it once at most at that resolution.
+       Keep the sharp stop above it, so a fade can reuse the same still on every tick. */
+    var motion=document.createElement('canvas'), filmCtx=motion.getContext('2d',{alpha:false});
+    if(!filmCtx){still();return}
+    motion.id='climb-motion';
+    motion.setAttribute('aria-hidden','true');
+    motion.style.cssText='position:absolute;inset:0;width:100%;height:100%;visibility:hidden';
+    cv.parentNode.insertBefore(motion,cv);
+    var filmBox, poster=null;
+    /* Each AVIF sheet holds 21 evenly spaced samples of a leg in seven columns.
+       Use the central 480 of 1280 source pixels only when they cover the viewport
+       with room for the alignment transforms. Older browsers use the WebPs alone. */
+    var sheets={}, narrow=false;
+    function preview(leg){
+      if(leg<0||leg>=STOPS-1||dead)return;
+      var key=leg+(narrow?'-portrait':'-wide');
+      if(!(key in sheets)){
+        sheets[key]=null;
+        image('frames/leg'+key+'.avif').then(function(im){sheets[key]=im;ask()},function(){});
+      }
+      return sheets[key];
+    }
 
     /* pace: within each leg, scroll moves the film by how much the picture changes, so it travels at an even speed */
     var cum=null, P=CD.pace;
@@ -1578,57 +1599,97 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       return i+Math.min(1,(want-cum[i])/((cum[i+1]-cum[i])||1));
     }
 
-    /* pictures: each is fetched once, kept as a small compressed file, and decoded to a bitmap only near the visitor */
-    var file=new Array(N), bmp=new Array(N), state=new Array(N), fails=new Array(N), W=0, H=0, raf=0;
-    var fetching=0, decoding=0, moved=false, dir=1, cur=-1, shownX=-1, drawnX=-1, drawnStill=-1, heldSince=0;
+    var W=0, H=0, raf=0, moved=false, dir=1, cur=-1, drawnX=-1, drawnStill=-1;
     var canBitmap=typeof createImageBitmap==='function'&&typeof fetch==='function';
-    /* decoded pictures are kept only near the visitor: fewer on a device with little memory */
-    var AH=navigator.deviceMemory&&navigator.deviceMemory<=4?14:24, BH=AH>14?8:5;
-    function keep(i,c){return SI.indexOf(i)>=0||(dir>0?(i>=c-BH&&i<=c+AH):(i>=c-AH&&i<=c+BH))}
-    function got(i,b){if(state[i]!==3){if(b&&b.close)b.close();return} bmp[i]=b; state[i]=4; decoding--; if(Math.abs(i-drawnX)<1.5)drawnX=-1; ask(); pump()}
-    function decode(i){
-      state[i]=3; decoding++;
-      if(canBitmap)createImageBitmap(file[i]).then(function(b){got(i,b)},function(){state[i]=2;decoding--});
-      else{var im=new Image(); im.onload=function(){(im.decode?im.decode():Promise.resolve()).then(function(){got(i,im)},function(){got(i,im)})}; im.onerror=function(){state[i]=2;decoding--}; im.src=file[i]}
+    var files=[], bmp=[], pending=[], failures=[], fetching=0, decoding=0, center=0, queue=[];
+    var small=lean()||navigator.deviceMemory<=4||(!navigator.deviceMemory&&navigator.maxTouchPoints>0), ahead=small?12:24, behind=small?5:8;
+    var stills=[], originals=[], scales=[], stick=cv.parentNode, loadingStops=0;
+
+    function image(src){
+      return new Promise(function(resolve,reject){
+        var im=new Image(); im.decoding='async';
+        im.onload=function(){resolve(im)}; im.onerror=reject; im.src=src;
+      });
+    }
+    function blob(src){
+      return fetch(src).then(function(r){if(!r.ok)throw r.status;return r.blob()});
+    }
+    function release(b){if(b&&b.close)b.close()}
+    function wanted(i){
+      var distance=(i-center)*dir;
+      return distance>=-behind&&distance<=ahead;
+    }
+    /* Build a bounded queue only when the target or direction changes. Get a few widely
+       spaced samples first on a cold connection, then fill in both sides for reversals. */
+    function plan(c){
+      if(!moved||dead)return;
+      if(center===c&&plan.dir===dir&&plan.covered===draw.covered)return;
+      plan.covered=draw.covered;
+      center=c; plan.dir=dir;
+      queue=[];
+      function add(d){
+        var i=c+d*dir;
+        if(i>=0&&i<N&&queue.indexOf(i)<0)queue.push(i);
+      }
+      add(0); add(1); add(-1);
+      for(var j=4;j<=ahead;j+=4)add(j);
+      for(j=2;j<=ahead;j++){add(j);if(j<=behind)add(-j)}
+      for(j=0;j<bmp.length;j++)if(bmp[j]&&!wanted(j)){release(bmp[j]);bmp[j]=null}
+      pump();
+    }
+    function failed(i){
+      pending[i]=false; files[i]=null;
+      failures[i]=(failures[i]||0)+1;
+      if(failures[i]<2){
+        pending[i]=true;
+        setTimeout(function(){pending[i]=false;pump()},400);
+      }else if(i===0&&!bmp.some(Boolean)){dead=true;still()}
     }
     function load(i){
-      state[i]=1; fetching++;
-      var done=function(f){file[i]=f; state[i]=2; fetching--; pump()};
-      var fail=function(){state[i]=0; fetching--; fails[i]=(fails[i]||0)+1;
-        /* if the film's files are not there (the page was opened as a lone file), show the five stills */
-        if(i===SI[0]&&!dead&&fails[i]>1){dead=true;still()} else setTimeout(pump,400*fails[i])};
-      if(canBitmap)fetch(F[i]).then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(done,fail);
-      else done(F[i]);
+      pending[i]=true; fetching++;
+      blob(F[i]).then(function(b){files[i]=b;pending[i]=false},function(){failed(i)})
+        .then(function(){fetching--;pump()});
     }
-    /* what to fetch and decode next: the pictures closest to the visitor, three times more ahead than behind */
-    function order(c){
-      var l=[]; for(var i=0;i<N;i++)l.push(i);
-      return l.sort(function(a,b){var da=(a-c)*dir, db=(b-c)*dir; return (da<0?-3*da:da)-(db<0?-3*db:db)});
+    function decode(i){
+      pending[i]=true; decoding++;
+      var task=canBitmap?createImageBitmap(files[i]).catch(function(){return image(F[i])}):image(F[i]);
+      task.then(function(b){
+        pending[i]=false;
+        if(dead||!wanted(i)){release(b);return}
+        bmp[i]=b;
+        if(Math.abs(i-center)<=Math.abs(drawnX-center)+1)ask();
+      },function(){failed(i)}).then(function(){decoding--;pump()});
     }
     function pump(){
       if(dead)return;
-      var c=Math.round(shownX<0?0:shownX), far=lean()?30:N, l=order(c);
-      for(var n=0;n<N&&fetching<6;n++){var i=l[n]; if(!state[i]&&!(fails[i]>3)&&(SI.indexOf(i)>=0||(moved&&Math.abs(i-c)<=far)))load(i)}
-      for(n=0;n<N&&decoding<2;n++){i=l[n]; if(state[i]===2&&keep(i,c))decode(i)}
-      for(i=0;i<N;i++)if(state[i]===4&&!keep(i,c)){if(bmp[i].close)bmp[i].close(); bmp[i]=null; state[i]=2}
+      for(var j=0;j<queue.length;j++){
+        var i=queue[j];
+        if(pending[i]||bmp[i]||failures[i]>=2)continue;
+        /* Leave bandwidth for the approaching stop when the sheet can
+           already cover motion. Cached frames can still decode immediately. */
+        if((!canBitmap||!files[i])&&loadingStops&&draw.covered)continue;
+        if(canBitmap&&!files[i]){if(fetching<5)load(i)}
+        else if(decoding<2)decode(i);
+      }
     }
-    function ready(x){var a=Math.floor(x); return state[a]===4&&(x-a<.02||a+1>=N||state[a+1]===4)}
-
-    /* the sharp stills load as the climb nears each stop: the first at once, the others one stop ahead */
-    /* where it can, each still is decoded away from the page's main work and at the size it is shown,
-       so the hand-over at a stop costs no frame */
-    var stills=S.map(function(src){return {_src:src}});
+    /* Reuse the compressed still on resize. Keep the old bitmap until a replacement
+       at the new cover size has decoded, even if orientation changes twice. */
     function needStill(k){
-      var o=stills[k]; if(!o||o._go||o._ok)return; o._go=1;
-      var ok=function(b){b._ok=true; stills[k]=b; drawnStill=-1; ask()};
-      var plain=function(){var im=new Image(); im.onload=function(){ok(im)}; im.src=o._src};
-      if(!canBitmap)return plain();
-      fetch(o._src).then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(function(b){
-        if(!box)size();
-        return createImageBitmap(b,{resizeWidth:Math.max(1,Math.round(1920*box.s)),resizeHeight:Math.max(1,Math.round(1080*box.s)),resizeQuality:'high'});
-      }).then(ok,plain);
+      if(!S[k])return;
+      var scale=canBitmap?Math.min(1,box.s):1;
+      if(scales[k]===scale)return;
+      scales[k]=scale; loadingStops++;
+      if(canBitmap&&!originals[k])originals[k]=blob(S[k]);
+      var task=canBitmap?originals[k].then(function(b){
+        return createImageBitmap(b,{resizeWidth:Math.round(1920*scale),resizeHeight:Math.round(1080*scale),resizeQuality:'high'});
+      }).catch(function(){return image(S[k])}):image(S[k]);
+      task.then(function(b){
+        loadingStops--; pump();
+        if(scales[k]!==scale){release(b);return}
+        release(stills[k]); stills[k]=b;
+        if(draw.k===k){drawnStill=-1;ask()}
+      },function(){loadingStops--;pump();go();ask()});
     }
-    needStill(0);
 
     /* drawing: everything is drawn in the stills' frame of reference, framed exactly as the stills (cover).
        The small moves that line the film up with each still open a gap only at the top, under the bar */
@@ -1638,10 +1699,19 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       var r=cv.getBoundingClientRect(), c=Math.max(r.width/1920,r.height/1080)*OVER||1;
       var d=Math.min(window.devicePixelRatio||1,2,Math.max(1,1/c));
       W=Math.round(r.width*d); H=Math.round(r.height*d);
-      if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+      if(!W||!H)return;
+      if(cv.width!==W||cv.height!==H){
+        cv.width=W;cv.height=H;
+      }
       var s=Math.max(W/1920,H/1080)*OVER; box={s:s,x:(W-1920*s)/2,y:(H-1080*s)/2};
       var top=document.querySelector('.top'); bar=top?Math.max(0,top.offsetHeight*d-2):0;
-      ctx.imageSmoothingEnabled=true;
+      narrow=W/H<=.58;
+      var ratio=Math.min(1,720/(1080*s));
+      var w=Math.round(W*ratio), h=Math.round(H*ratio);
+      if(motion.width!==w||motion.height!==h){motion.width=w;motion.height=h}
+      var fit=Math.max(w/1920,h/1080);
+      filmBox={s:fit,x:(w-1920*fit)/2,y:(h-1080*fit)/2};
+      poster=null;
       drawnX=-1; drawnStill=-1;
     }
     /* where the film sits at picture x: between two stops, part way from one still's position to the next */
@@ -1660,16 +1730,22 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       for(var i=0;i<4;i++){var X=box.x+box.s*(m[0]*xs[i]+m[2]*ys[i]+m[4]), Y=box.y+box.s*(m[1]*xs[i]+m[3]*ys[i]+m[5]); l=Math.min(l,X); r=Math.max(r,X); t=Math.min(t,Y); b=Math.max(b,Y)}
       return l<=0&&t<=bar&&r>=W&&b>=H;
     }
-    function paint(src,alpha,m,hq){
-      ctx.setTransform(box.s,0,0,box.s,box.x,box.y);
-      if(m)ctx.transform(m[0],m[1],m[2],m[3],m[4],m[5]);
-      ctx.globalAlpha=alpha; ctx.imageSmoothingQuality=hq?'high':'low'; ctx.drawImage(src,0,0,1920,1080);
+    function paint(src,alpha,m,sample){
+      var g=filmCtx;
+      g.setTransform(filmBox.s,0,0,filmBox.s,filmBox.x,filmBox.y);
+      if(m)g.transform(m[0],m[1],m[2],m[3],m[4],m[5]);
+      g.globalAlpha=alpha;
+      if(sample==null){g.drawImage(src,0,0,1920,1080);return}
+      var w=src.naturalWidth/7,h=src.naturalHeight/3;
+      g.drawImage(src,(sample%7)*w,Math.floor(sample/7)*h,w,h,narrow?600:0,0,narrow?720:1920,1080);
     }
-    function frame(x,alpha){
-      var a=Math.floor(x), mix=x-a, m=place(x);
-      if(mix<.06||a+1>=N||state[a+1]!==4){paint(bmp[a],alpha,m);return}
-      if(mix>.94){paint(bmp[a+1],alpha,m);return}
-      paint(bmp[a],alpha,m); paint(bmp[a+1],alpha*mix,m);
+    function nearest(x){
+      var best=-1, distance=Infinity;
+      for(var j=0;j<queue.length;j++){
+        var i=queue[j], d=Math.abs(x-i);
+        if(bmp[i]&&d<distance){best=i;distance=d}
+      }
+      return best;
     }
 
     /* scroll position -> film position: rest at each stop, travel between */
@@ -1687,81 +1763,144 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       }
       return {pos:STOPS-1,near:STOPS-1,fade:1};
     }
+    /* Both heights come from layout. The visual viewport changes when Safari hides its
+       toolbar, even though the sticky element and the scroll track have not changed. */
+    function span(){return sec.offsetHeight-stick.offsetHeight}
     function target(){
-      var r=sec.getBoundingClientRect(), span=r.height-window.innerHeight;
-      return span>0?Math.min(1,Math.max(0,-r.top/span)):0;
+      var sp=span();
+      return sp>0?Math.min(1,Math.max(0,-sec.getBoundingClientRect().top/sp)):0;
     }
     function draw(){
-      raf=0; if(dead)return;
-      var t=target(), now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
-      /* glide toward where the scroll is, at most one leg in 400ms, so wheel steps and slow frames never show as jumps */
-      var was=cur;
-      if(cur<0||Math.abs(t-cur)<.0003)cur=t;
-      else {var step=(t-cur)*(1-Math.exp(-Math.max(dt,8)/100)), cap=Math.max(dt,8)/(TOTAL*400); cur+=Math.max(-cap,Math.min(cap,step))}
-      /* only show pictures that are ready: if the next one is not decoded yet, wait on the last one instead of skipping */
-      var f=film(cur), x=frameAt(f.pos);
-      if(!ready(x)&&was>=0){
-        var lo=was, hi=cur, ok=false;
-        for(var it=0;it<6;it++){var mid=(lo+hi)/2; if(ready(frameAt(film(mid).pos))){lo=mid;ok=true}else hi=mid}
-        if(ok||ready(frameAt(film(was).pos))){cur=lo; f=film(cur); x=frameAt(f.pos)}
-        if(!heldSince)heldSince=now;
-      } else heldSince=0;
-      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=Math.round(sstep(1-near*4.5)*100)/100;
-      needStill(k); if(moved)needStill(Math.max(0,Math.min(STOPS-1,k+dir)));
-      if(!(stills[k]&&stills[k]._ok))sa=0;
-      if(!ready(x)&&sa<1){var j=SI.reduce(function(b,v){return Math.abs(v-x)<Math.abs(b-x)&&state[v]===4?v:b},-1); if(j>=0)x=j}
-      stages.forEach(function(st,i){var on=i===f.near&&f.fade>0, o=on?Math.round(f.fade*100)/100:0; if(st._o!==o){st._o=o; st.style.opacity=o} st.classList.toggle('live',on&&f.fade>.5)});
-      dots.forEach(function(d,i){d.classList.toggle('on',i===f.near)});
-      if(hint)hint.style.opacity=t<.02?1:0;
-      if(!W)size();
-      if(Math.round(x)!==draw.p){draw.p=Math.round(x); shownX=x; pump()}
-      if((Math.abs(x-drawnX)>.004||sa!==drawnStill)&&(ready(x)||sa>=1)){
-        var from=drawnX; drawnX=x; drawnStill=sa; shownX=x;
-        if(sa<1){
-          /* motion blur: a fast pass blends the pictures it crossed since the last screen, like a camera's open shutter */
-          var span=from<0||dt>40?0:Math.abs(x-from), n=Math.min(dt>24?1:2,Math.floor(span/2));
-          if(!covers(place(x)))paint(bmp[Math.floor(x)],1,null);
-          frame(x,1);
-          for(var b=1;b<=n;b++){var y=Math.round(x+(from-x)*b/(n+1)); if(state[y]===4)paint(bmp[y],1/(b+1),place(y))}
+      raf=0;
+      if(dead||document.body.dataset.page!=='home')return;
+      if(!W||!H)size();
+      if(!W||!H)return;
+      var t=target(), next=t*TOTAL;
+      /* A large wheel/key step may cross an entire rest in one refresh. Show that stop
+         once, then re-read the latest position. Don't animate through a skip-intro jump. */
+      if(cur>=0&&t>0&&t<1){
+        for(var j=1;j<STOPS-1;j++){
+          var edge=(next>cur?j:STOPS-1-j)*(REST+GO);
+          if(cur<edge&&next>edge+REST||cur>edge+REST&&next<edge){
+            next=edge+REST/2;ask();break;
+          }
         }
-        if(sa>0)paint(stills[k],sa,null,!(stills[k] instanceof ImageBitmap));
-        ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1;
       }
-      if(cur!==t||heldSince)ask(); else draw.t=0;
+      cur=next;
+      var f=film(cur/TOTAL), x=frameAt(f.pos), k=f.near, c=Math.round(x);
+      var sa=Math.round(sstep(1-Math.abs(f.pos-k)*4.5)*100)/100;
+      needStill(k);
+      if(moved&&f.fade===1)needStill(k+dir);
+      var leg=Math.min(STOPS-2,Math.floor(f.pos));
+      /* After the opening still, use the idle-load budget for one small sheet.
+         Further sheets wait until the visitor approaches their leg. */
+      var sheet=null;
+      if(moved||stills[0]){
+        sheet=preview(leg);
+        if(moved&&f.pos===k&&k>0&&(dir<0||!sheet)){
+          var previous=preview(k-1);
+          if(!sheet&&previous){leg=k-1;sheet=previous}
+        }
+      }
+      draw.covered=!!sheet;
+      plan(c);
+      var opacity=Math.round(f.fade*100)/100;
+      if(draw.k!==k||draw.opacity!==opacity||draw.live!==(f.fade>.5)){
+        stages.forEach(function(st,i){
+          st.style.opacity=i===k?opacity:0;
+          st.classList.toggle('live',i===k&&f.fade>.5);
+        });
+        if(draw.k!==k)dots.forEach(function(d,i){d.classList.toggle('on',i===k)});
+        draw.k=k;draw.opacity=opacity;draw.live=f.fade>.5;
+      }
+      if(hint&&draw.hint!==(t<.02)){
+        draw.hint=t<.02;hint.style.opacity=draw.hint?1:0;
+      }
+      if(!stills[k])sa=0;
+      var a=Math.floor(x), mix=x-a, sample=null;
+      if(sa<1&&(!bmp[a]||(mix>0&&!bmp[a+1]))){
+        var i=nearest(x);
+        if(sheet&&(i<0||Math.abs(i-x)>1)){
+          var step=(SI[leg+1]-SI[leg])/20;
+          sample=Math.round((x-SI[leg])/step);
+          x=SI[leg]+sample*step;
+        }else if(i>=0){x=a=i;mix=0}
+        else if(stills[k]){sa=1;x=SI[k]}
+        else return;
+      }
+      if(x===drawnX&&sa===drawnStill&&draw.sample===sample)return;
+      draw.sample=sample;
+      if(sa<1){
+        var m=place(x);
+        if(!covers(m))paint(sample==null?bmp[a]:sheet,1,null,sample);
+        /* Only blend adjacent samples during fine scrubbing. */
+        if(sample!=null)paint(sheet,1,m,sample);
+        else if(sa>0||Math.abs(x-drawnX)>=.75||mix<.06||mix>.94)paint(bmp[Math.round(x)],1,m);
+        else {paint(bmp[a],1,m);paint(bmp[a+1],mix,m)}
+      }
+      if(sa>0&&poster!==stills[k]){
+        poster=stills[k];
+        ctx.setTransform(box.s,0,0,box.s,box.x,box.y);
+        ctx.imageSmoothingQuality=canBitmap?'low':'high';
+        ctx.drawImage(poster,0,0,1920,1080);
+        cv.style.visibility='visible';
+      }
+      motion.style.visibility=sa<1?'visible':'hidden';
+      cv.style.opacity=sa;
+      drawnX=x;drawnStill=sa;
     }
     function ask(){if(!raf&&!dead)raf=requestAnimationFrame(draw)}
-    /* nothing beyond the stops is fetched until the visitor shows they are about to climb */
-    function go(){if(!moved){moved=true;pump()}}
-    window.addEventListener('wheel',go,{passive:true,once:true});
-    window.addEventListener('touchstart',go,{passive:true,once:true});
-    window.addEventListener('keydown',go,{once:true});
-    window.addEventListener('scroll',function(){if(window.pageYOffset>4)go(); ask()},{passive:true});
-    window.addEventListener('resize',function(){size();ask()});
-    document.addEventListener('visibilitychange',function(){if(!document.hidden){drawnX=-1;ask()}});
-    sec._redraw=function(){size();cur=-1;ask()};
+    function go(){if(!moved){moved=true;ask()}}
+    var width=window.innerWidth;
+    function resize(){
+      if(dead||document.body.dataset.page!=='home')return;
+      /* Preserve progress across reflow, but leave address-bar changes and anchor
+         navigation alone. A canvas resize clears it, so repaint in the same task. */
+      if(width!==window.innerWidth&&cur>0&&cur<TOTAL){
+        window.scrollTo(0,sec.offsetTop+cur/TOTAL*span());
+      }
+      width=window.innerWidth;
+      size();
+      if(raf)cancelAnimationFrame(raf);
+      draw();
+    }
+    window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)resize()});
+    sec._redraw=function(){cur=-1;resize()};
     /* settling: if scrolling comes to rest part-way between two stops, carry on to the stop in the
        direction the visitor was going. Inside a stop the page scrolls freely. Any new input cancels it. */
     var lastY=window.pageYOffset, idle=0, settling=false, touching=false;
-    function span(){return sec.offsetHeight-window.innerHeight}
     function settle(){
       if(dead||touching||document.body.getAttribute('data-page')!=='home')return;
       var sp=span(), y=window.pageYOffset-sec.offsetTop; if(sp<=0||y<=0||y>=sp)return;
       var u=y/sp*TOTAL, k=Math.floor(u/(REST+GO)), into=u-k*(REST+GO);
       if(into<=REST||k>=STOPS-1)return;                       /* resting on a stop: leave it alone */
       var to=dir>0?(k+1)*(REST+GO)+REST*.22:k*(REST+GO)+REST*.78;
-      settling=true; setTimeout(function(){settling=false},1400);
+      settling=true;
       window.scrollTo({top:sec.offsetTop+to/TOTAL*sp,behavior:'smooth'});
     }
     window.addEventListener('scroll',function(){
-      var y=window.pageYOffset; if(y!==lastY){if(!settling)dir=y>lastY?1:-1; lastY=y}
-      clearTimeout(idle); if(!settling)idle=setTimeout(settle,170);
+      var y=window.pageYOffset;
+      if(y!==lastY){dir=y>lastY?1:-1;lastY=y}
+      if(y>4)go();
+      ask(); clearTimeout(idle);
+      idle=setTimeout(function(){if(settling)settling=false;else settle()},170);
     },{passive:true});
-    function mine(){settling=false; clearTimeout(idle)}
+    function mine(){
+      clearTimeout(idle);
+      if(settling){settling=false;window.scrollTo(0,window.pageYOffset)}
+      go();
+    }
     window.addEventListener('wheel',mine,{passive:true});
-    window.addEventListener('keydown',mine);
-    window.addEventListener('touchstart',function(){touching=true; mine()},{passive:true});
-    window.addEventListener('touchend',function(){touching=false; clearTimeout(idle); idle=setTimeout(settle,220)},{passive:true});
-    size(); pump(); ask();
+    window.addEventListener('keydown',function(e){
+      if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key))mine();
+    });
+    window.addEventListener('touchstart',function(){touching=true;mine()},{passive:true});
+    function released(){touching=false;clearTimeout(idle);idle=setTimeout(settle,220)}
+    window.addEventListener('touchend',released,{passive:true});
+    window.addEventListener('touchcancel',released,{passive:true});
+    cv.style.visibility='hidden';
+    size();ask();
   })();
 
   /* ---- the four programmes: cards wherever a page asks for them ---- */
