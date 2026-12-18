@@ -300,5 +300,18 @@
     "programme": "health/mental-health-wellbeing"
    }
   ]
+ },
+ {
+  "id": "sam",
+  "name": "Sam",
+  "bio": "",
+  "photo": "",
+  "focus": [
+   {
+    "foundation": "knowledge",
+    "interest": "Financial literacy",
+    "programme": "knowledge/financial-digital-literacy"
+   }
+  ]
  }
 ]
