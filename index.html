@@ -1617,9 +1617,9 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     }
     needStill(0);
 
-    /* drawing: everything is drawn in the stills' frame of reference, 3% larger than the canvas (cover) so the
-       small moves that line the film up with each still never show an edge */
-    var A=CD.align&&CD.align.length===STOPS?CD.align:null, OVER=A?1.03:1, box=null;
+    /* drawing: everything is drawn in the stills' frame of reference, framed exactly as the stills (cover).
+       The small moves that line the film up with each still open a gap only at the top, under the bar */
+    var A=CD.align&&CD.align.length===STOPS?CD.align:null, OVER=1, box=null, bar=0;
     function size(){
       /* the canvas gets no more pixels than the stills can fill once they cover the screen; more only costs speed */
       var r=cv.getBoundingClientRect(), c=Math.max(r.width/1920,r.height/1080)*OVER||1;
@@ -1627,6 +1627,7 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       W=Math.round(r.width*d); H=Math.round(r.height*d);
       if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
       var s=Math.max(W/1920,H/1080)*OVER; box={s:s,x:(W-1920*s)/2,y:(H-1080*s)/2};
+      var top=document.querySelector('.top'); bar=top?Math.max(0,top.offsetHeight*d-2):0;
       ctx.imageSmoothingEnabled=true;
       drawnX=-1; drawnStill=-1;
     }
@@ -1644,7 +1645,7 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
       if(!m)return true;
       var xs=[0,1920,0,1920], ys=[0,0,1080,1080], l=1e9, r=-1e9, t=1e9, b=-1e9;
       for(var i=0;i<4;i++){var X=box.x+box.s*(m[0]*xs[i]+m[2]*ys[i]+m[4]), Y=box.y+box.s*(m[1]*xs[i]+m[3]*ys[i]+m[5]); l=Math.min(l,X); r=Math.max(r,X); t=Math.min(t,Y); b=Math.max(b,Y)}
-      return l<=0&&t<=0&&r>=W&&b>=H;
+      return l<=0&&t<=bar&&r>=W&&b>=H;
     }
     function paint(src,alpha,m,hq){
       ctx.setTransform(box.s,0,0,box.s,box.x,box.y);
