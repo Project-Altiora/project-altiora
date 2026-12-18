@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
-LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: mark.png, icon.png, full.jpg
+LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: full-mark.png (headers), icon.png, full.jpg
 
 
 class ContentError(Exception):
@@ -203,7 +203,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="%(home)s"><img class="brand-mark" src="%(prefix)s%(mark)s" alt="" width="56" height="30"> Project Altiora <em>Ad Altiora</em></a>
+    <a class="brand" href="%(home)s"><img class="brand-mark" src="%(prefix)s%(mark)s" alt="" width="44" height="30"> Project Altiora <em>Ad Altiora</em></a>
     <nav class="nav" aria-label="Main">%(nav)s</nav>
   </div>
 </header>
@@ -257,7 +257,7 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     a['css'] = asset.add_bytes('site.css', css.encode('utf-8'))
-    for key, name in (('logo_mark', 'mark.png'), ('logo_icon', 'icon.png'), ('logo_full', 'full.jpg')):
+    for key, name in (('logo_mark', 'full-mark.png'), ('logo_icon', 'icon.png'), ('logo_full', 'full.jpg')):
         a[key] = asset(os.path.join(LOGO, name))
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js'):

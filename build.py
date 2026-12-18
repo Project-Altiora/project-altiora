@@ -171,7 +171,7 @@ def build_programmes(asset, ctx):
     page = page.replace('/*FRAMES*/[]', '[]').replace('/*STILLS*/[]', '[]').replace('/*STOPS*/null', 'null').replace('/*CLIMB*/null', 'null')
     prog_dir = media('programmes')
     prog = sorted(n for n in os.listdir(prog_dir) if n.endswith('.jpg')) if os.path.isdir(prog_dir) else []
-    for name in ('mark.png', 'icon.png', 'full.jpg'):
+    for name in ('full-mark.png', 'icon.png', 'full.jpg'):
         page = page.replace('/*LOGO:%s*/' % name.split('.')[0], asset(media('logo', name)))
     page = page.replace('/*PROGART*/{}', json.dumps({n[:-4]: asset(media('programmes', n)) for n in prog}))
 
