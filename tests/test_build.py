@@ -84,6 +84,15 @@ class Production(unittest.TestCase):
     def test_home_page_stays_small(self):
         self.assertLess(len(self.files['index.html'].encode()), 200_000)
 
+    def test_the_climb_gets_its_alignment_and_pace_data(self):
+        html = self.files['index.html']
+        self.assertNotIn('/*CLIMB*/null', html)
+        m = re.search(r'var CLIMB_DATA = (\{.*?\});', html)
+        self.assertIsNotNone(m)
+        data = json.loads(m.group(1))
+        self.assertEqual(len(data['align']), 5)
+        self.assertEqual(len(data['pace']), 180)
+
     def test_calendar_file_for_a_listing_without_a_deadline_is_not_offered(self):
         self.assertNotIn('.ics', self.files['opportunities/harvard-cs50x/index.html'])
 

@@ -1211,6 +1211,8 @@ var CLIMB_FRAMES = ["frames/f001.webp", "frames/f002.webp", "frames/f003.webp", 
 var CLIMB_STILLS = ["assets/s1.14eb46fca5.webp", "assets/s2.0de054dbd6.webp", "assets/s3.75c5c743b4.webp", "assets/s4.bc2f7f1d3a.webp", "assets/s5.198441555b.webp"];
 /* Which film picture each stop rests on (journeys can have different lengths). */
 var CLIMB_STOPS = [0, 40, 80, 120, 180];
+/* How each still sits on the film, and how far the film moves per picture (src/media/climb.json, from tools/climb_data.py). */
+var CLIMB_DATA = {"align":[{"s":0.98622,"r":-0.053,"x":-0.00242,"y":-0.01179},{"s":0.98326,"r":-0.286,"x":-0.00137,"y":-0.00328},{"s":0.9951,"r":0.016,"x":-0.00192,"y":-0.02167},{"s":0.9854,"r":-0.042,"x":-0.00156,"y":-0.01028},{"s":0.98392,"r":0.048,"x":-0.00049,"y":-0.01179}],"pace":[1.11,1.383,1.623,1.84,2.075,2.242,2.377,2.439,2.649,2.645,2.685,2.7,2.769,2.787,2.87,2.836,2.942,2.988,3.008,2.889,2.971,3.076,3.025,3.111,3.253,3.183,3.213,3.14,3.188,3.068,2.971,2.834,2.721,2.577,2.446,2.174,1.9,1.535,0.888,0.03,1.301,1.418,1.545,1.643,1.831,1.908,1.965,2.046,2.208,2.231,2.295,2.42,2.674,2.804,3.21,3.877,4.801,5.834,7.054,8.268,9.672,10.293,10.145,9.224,9.416,7.012,7.527,7.48,7.192,7.654,7.58,6.631,7.715,8.016,8.239,8.223,7.633,6.724,5.43,3.782,1.536,0.114,0.123,0.143,0.168,0.203,0.232,0.229,0.204,0.144,0.124,0.09,0.071,0.068,0.064,0.05,0.04,0.047,0.137,0.533,2.751,2.573,3.049,2.458,2.225,1.668,1.285,1.166,0.734,0.66,0.629,0.476,0.501,0.446,0.398,0.339,0.264,0.198,0.158,0.08,1.592,1.832,2.109,2.351,2.596,2.838,2.927,3.288,3.497,3.744,3.958,4.018,4.192,4.633,5.131,4.839,5.633,5.626,5.764,4.897,0.869,1.537,1.435,0.342,0.392,0.974,0.278,0.024,0.052,0.087,0.052,0.041,0.033,0.035,0.039,0.056,0.062,0.065,0.075,0.091,0.11,0.107,0.135,0.152,0.211,0.417,1.128,1.696,0.907,0.872,0.533,0.246,0.068,0.085,0.099,0.117,0.114,0.128,0.132,0.119]};
 
 /* The intro film on the title page. Leave '' for none. */
 var INTRO_FILM = '';
@@ -1527,15 +1529,18 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
   /* ---- the climb: scrolling moves a film from the foot of the mountain to the summit ----
      CLIMB_FRAMES lists the film's pictures (files in frames/). CLIMB_STILLS holds the five stops as
      sharp stills. Between stops the film travels; at each stop it rests so the words can be read.
-     The film glides after the scroll position instead of jumping to it, and the pictures near the
-     current position are decoded ahead of time, so drawing never has to wait. */
+     Smoothness rules: the film glides after the scroll position; it only ever shows pictures that are
+     already decoded, holding on the last one rather than skipping ahead; pictures are decoded away
+     from the main thread, ahead of the visitor in the direction they are going; a fast pass blends the
+     pictures it crosses (motion blur); and the stills are moved onto the film so each stop hands over
+     without a double picture (CLIMB_DATA). */
   (function(){
     var sec=document.getElementById('climb'); if(!sec)return;
     var stages=[].slice.call(sec.querySelectorAll('.stage')), dots=[].slice.call(document.querySelectorAll('#climb-dots li')), hint=document.getElementById('climb-hint');
     var F=(typeof CLIMB_FRAMES!=='undefined'&&CLIMB_FRAMES)||[], N=F.length, STOPS=stages.length;
     var S=(typeof CLIMB_STILLS!=='undefined'&&CLIMB_STILLS)||[], dead=false;
     var SI=(typeof CLIMB_STOPS!=='undefined'&&CLIMB_STOPS&&CLIMB_STOPS.length===STOPS)?CLIMB_STOPS:stages.map(function(_,i){return Math.round(i*(N-1)/(STOPS-1))});
-    function frameAt(pos){var k=Math.min(STOPS-2,Math.floor(pos)); return SI[k]+(SI[k+1]-SI[k])*(pos-k)}
+    var CD=(typeof CLIMB_DATA!=='undefined'&&CLIMB_DATA)||{};
     function still(){
       sec.classList.add('static');
       var near='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=stages.indexOf(e.target);if(S[i])e.target.style.backgroundImage='url('+S[i]+')';near.unobserve(e.target)}})},{rootMargin:'600px 0px'}):null;
@@ -1545,56 +1550,114 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     /* a visitor who asks the browser to save data gets the five still pictures instead of the film */
     function lean(){var c=navigator.connection; return !!(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')))}
     if(N<2||!ctx||reduce||(navigator.connection&&navigator.connection.saveData)||location.protocol==='data:'||location.protocol==='blob:'||location.href==='about:srcdoc'){still();return}
-    var imgs=new Array(N), ok=new Array(N), bmp=new Array(N), busy=new Array(N), W=0, H=0, raf=0;
-    var cur=-1, drawnX=-1, drawnStill=-1;
-    var canBitmap=typeof createImageBitmap==='function';
+
+    /* pace: within each leg, scroll moves the film by how much the picture changes, so it travels at an even speed */
+    var cum=null, P=CD.pace;
+    if(P&&P.length===N-1){
+      var mean=0; P.forEach(function(v){mean+=v}); mean=mean/P.length||1;
+      cum=[0]; for(var q=0;q<N-1;q++)cum.push(cum[q]+.8*P[q]/mean+.2);
+    }
+    function frameAt(pos){
+      var k=Math.min(STOPS-2,Math.floor(pos)), e=pos-k, a=SI[k], b=SI[k+1];
+      if(!cum||e<=0||e>=1)return a+(b-a)*Math.min(1,Math.max(0,e));
+      var want=cum[a]+(cum[b]-cum[a])*e, i=a;
+      while(i<b-1&&cum[i+1]<want)i++;
+      return i+Math.min(1,(want-cum[i])/((cum[i+1]-cum[i])||1));
+    }
+
+    /* pictures: each is fetched once, kept as a small compressed file, and decoded to a bitmap only near the visitor */
+    var file=new Array(N), bmp=new Array(N), state=new Array(N), fails=new Array(N), W=0, H=0, raf=0;
+    var fetching=0, decoding=0, moved=false, dir=1, cur=-1, shownX=-1, drawnX=-1, drawnStill=-1, heldSince=0;
+    var canBitmap=typeof createImageBitmap==='function'&&typeof fetch==='function';
+    /* decoded pictures are kept only near the visitor: fewer on a device with little memory */
+    var AH=navigator.deviceMemory&&navigator.deviceMemory<=4?14:24, BH=AH>14?8:5;
+    function keep(i,c){return SI.indexOf(i)>=0||(dir>0?(i>=c-BH&&i<=c+AH):(i>=c-AH&&i<=c+BH))}
+    function got(i,b){if(state[i]!==3){if(b&&b.close)b.close();return} bmp[i]=b; state[i]=4; decoding--; if(Math.abs(i-drawnX)<1.5)drawnX=-1; ask(); pump()}
+    function decode(i){
+      state[i]=3; decoding++;
+      if(canBitmap)createImageBitmap(file[i]).then(function(b){got(i,b)},function(){state[i]=2;decoding--});
+      else{var im=new Image(); im.onload=function(){(im.decode?im.decode():Promise.resolve()).then(function(){got(i,im)},function(){got(i,im)})}; im.onerror=function(){state[i]=2;decoding--}; im.src=file[i]}
+    }
     function load(i){
-      if(i<0||i>=N||imgs[i])return; var im=new Image(); imgs[i]=im; im.decoding='async';
-      im.onload=function(){ok[i]=true; ask()};
-      /* if the film's files are not there (the page was opened as a lone file), show the five stills */
-      im.onerror=function(){if(i===0&&!dead){dead=true;still()}};
-      im.src=F[i];
+      state[i]=1; fetching++;
+      var done=function(f){file[i]=f; state[i]=2; fetching--; pump()};
+      var fail=function(){state[i]=0; fetching--; fails[i]=(fails[i]||0)+1;
+        /* if the film's files are not there (the page was opened as a lone file), show the five stills */
+        if(i===SI[0]&&!dead&&fails[i]>1){dead=true;still()} else setTimeout(pump,400*fails[i])};
+      if(canBitmap)fetch(F[i]).then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(done,fail);
+      else done(F[i]);
     }
-    /* stops first. The film's other pictures load only once the visitor starts to climb: those around
-       where they are (see warm), then the rest in small batches while the browser is idle. On a slow or
-       data-saving connection only the pictures near the visitor are fetched. */
-    for(var s0=0;s0<STOPS;s0++)load(SI[s0]);
-    var next=0, idleCb=window.requestIdleCallback||function(f){return setTimeout(function(){f({timeRemaining:function(){return 8}})},200)};
-    function more(dl){var n=0; while(next<N&&n<4&&(!dl||dl.timeRemaining()>2)){if(!imgs[next])n++;load(next++)} if(next<N)idleCb(more)}
-    var started=false;
-    function startMore(){if(!started&&!lean()){started=true;idleCb(more)}}
-    /* keep decoded copies of the pictures near the current one; let go of the far ones */
-    var moved=false;
-    function warm(c){
-      if(!moved)return;   /* nothing ahead is fetched until the visitor starts to climb */
-      for(var i=Math.max(0,c-10);i<=Math.min(N-1,c+14);i++){
-        if(!imgs[i])load(i);
-        if(!canBitmap)continue;
-        if(ok[i]&&!bmp[i]&&!busy[i])(function(i){busy[i]=true; createImageBitmap(imgs[i]).then(function(b){bmp[i]=b;busy[i]=false; if(Math.abs(i-drawnX)<1.5){drawnX=-1;ask()}},function(){busy[i]=false})})(i);
-      }
-      for(var j=0;j<N;j++)if(bmp[j]&&(j<c-24||j>c+28)){if(bmp[j].close)bmp[j].close(); bmp[j]=null}
+    /* what to fetch and decode next: the pictures closest to the visitor, three times more ahead than behind */
+    function order(c){
+      var l=[]; for(var i=0;i<N;i++)l.push(i);
+      return l.sort(function(a,b){var da=(a-c)*dir, db=(b-c)*dir; return (da<0?-3*da:da)-(db<0?-3*db:db)});
     }
+    function pump(){
+      if(dead)return;
+      var c=Math.round(shownX<0?0:shownX), far=lean()?30:N, l=order(c);
+      for(var n=0;n<N&&fetching<6;n++){var i=l[n]; if(!state[i]&&!(fails[i]>3)&&(SI.indexOf(i)>=0||(moved&&Math.abs(i-c)<=far)))load(i)}
+      for(n=0;n<N&&decoding<2;n++){i=l[n]; if(state[i]===2&&keep(i,c))decode(i)}
+      for(i=0;i<N;i++)if(state[i]===4&&!keep(i,c)){if(bmp[i].close)bmp[i].close(); bmp[i]=null; state[i]=2}
+    }
+    function ready(x){var a=Math.floor(x); return state[a]===4&&(x-a<.02||a+1>=N||state[a+1]===4)}
+
     /* the sharp stills load as the climb nears each stop: the first at once, the others one stop ahead */
-    var stills=S.map(function(src){var im=new Image(); im.onload=function(){im._ok=true; drawnStill=-1; ask()}; im._src=src; return im});
-    function needStill(k){var im=stills[k]; if(im&&!im.src)im.src=im._src}
+    /* where it can, each still is decoded away from the page's main work and at the size it is shown,
+       so the hand-over at a stop costs no frame */
+    var stills=S.map(function(src){return {_src:src}});
+    function needStill(k){
+      var o=stills[k]; if(!o||o._go||o._ok)return; o._go=1;
+      var ok=function(b){b._ok=true; stills[k]=b; drawnStill=-1; ask()};
+      var plain=function(){var im=new Image(); im.onload=function(){ok(im)}; im.src=o._src};
+      if(!canBitmap)return plain();
+      fetch(o._src).then(function(r){if(!r.ok)throw r.status;return r.blob()}).then(function(b){
+        if(!box)size();
+        return createImageBitmap(b,{resizeWidth:Math.max(1,Math.round(1920*box.s)),resizeHeight:Math.max(1,Math.round(1080*box.s)),resizeQuality:'high'});
+      }).then(ok,plain);
+    }
     needStill(0);
+
+    /* drawing: everything is drawn in the stills' frame of reference, 3% larger than the canvas (cover) so the
+       small moves that line the film up with each still never show an edge */
+    var A=CD.align&&CD.align.length===STOPS?CD.align:null, OVER=A?1.03:1, box=null;
     function size(){
-      /* the film is 1280 wide and the stills 1920, so a bigger canvas only costs speed */
-      var r=cv.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2,1920/Math.max(1,r.width));
+      /* the canvas gets no more pixels than the stills can fill once they cover the screen; more only costs speed */
+      var r=cv.getBoundingClientRect(), c=Math.max(r.width/1920,r.height/1080)*OVER||1;
+      var d=Math.min(window.devicePixelRatio||1,2,Math.max(1,1/c));
       W=Math.round(r.width*d); H=Math.round(r.height*d);
       if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+      var s=Math.max(W/1920,H/1080)*OVER; box={s:s,x:(W-1920*s)/2,y:(H-1080*s)/2};
+      ctx.imageSmoothingEnabled=true;
       drawnX=-1; drawnStill=-1;
     }
-    function nearest(i){for(var d=0;d<N;d++){if(ok[i-d])return i-d;if(ok[i+d])return i+d}return -1}
-    function cover(src,sw,sh,alpha){
-      var s=Math.max(W/sw,H/sh), w=sw*s, h=sh*s;
-      ctx.globalAlpha=alpha; ctx.drawImage(src,(W-w)/2,(H-h)/2,w,h);
+    /* where the film sits at picture x: between two stops, part way from one still's position to the next */
+    function place(x){
+      if(!A)return null;
+      var k=0; while(k<STOPS-2&&x>SI[k+1])k++;
+      var l=Math.min(1,Math.max(0,(x-SI[k])/((SI[k+1]-SI[k])||1))), a=A[k], b=A[k+1];
+      var s=a.s+(b.s-a.s)*l, r=(a.r+(b.r-a.r)*l)*Math.PI/180, tx=(a.x+(b.x-a.x)*l)*1920, ty=(a.y+(b.y-a.y)*l)*1080;
+      var c=Math.cos(r)/s, n=Math.sin(r)/s;
+      return [c,-n,n,c,-(c*tx+n*ty),-(-n*tx+c*ty)];
     }
-    function paintOne(i,alpha){
-      if(bmp[i])cover(bmp[i],bmp[i].width,bmp[i].height,alpha);
-      else if(ok[i])cover(imgs[i],imgs[i].naturalWidth,imgs[i].naturalHeight,alpha);
+    /* does the moved film still fill the canvas? if not, the unmoved picture is drawn underneath first */
+    function covers(m){
+      if(!m)return true;
+      var xs=[0,1920,0,1920], ys=[0,0,1080,1080], l=1e9, r=-1e9, t=1e9, b=-1e9;
+      for(var i=0;i<4;i++){var X=box.x+box.s*(m[0]*xs[i]+m[2]*ys[i]+m[4]), Y=box.y+box.s*(m[1]*xs[i]+m[3]*ys[i]+m[5]); l=Math.min(l,X); r=Math.max(r,X); t=Math.min(t,Y); b=Math.max(b,Y)}
+      return l<=0&&t<=0&&r>=W&&b>=H;
     }
+    function paint(src,alpha,m,hq){
+      ctx.setTransform(box.s,0,0,box.s,box.x,box.y);
+      if(m)ctx.transform(m[0],m[1],m[2],m[3],m[4],m[5]);
+      ctx.globalAlpha=alpha; ctx.imageSmoothingQuality=hq?'high':'low'; ctx.drawImage(src,0,0,1920,1080);
+    }
+    function frame(x,alpha){
+      var a=Math.floor(x), mix=x-a, m=place(x);
+      if(mix<.06||a+1>=N||state[a+1]!==4){paint(bmp[a],alpha,m);return}
+      if(mix>.94){paint(bmp[a+1],alpha,m);return}
+      paint(bmp[a],alpha,m); paint(bmp[a+1],alpha*mix,m);
+    }
+
     /* scroll position -> film position: rest at each stop, travel between */
     var REST=.9, GO=1, TOTAL=STOPS*REST+(STOPS-1)*GO;
     function sstep(v){v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
@@ -1616,41 +1679,55 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     }
     function draw(){
       raf=0; if(dead)return;
-      var t=target();
-      /* glide toward where the scroll is, so wheel steps and slow frames never show as jumps */
-      var now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
+      var t=target(), now=performance.now(), dt=Math.min(100,now-(draw.t||now)); draw.t=now;
+      /* glide toward where the scroll is, at most one leg in 400ms, so wheel steps and slow frames never show as jumps */
+      var was=cur;
       if(cur<0||Math.abs(t-cur)<.0003)cur=t;
-      else {var step=(t-cur)*(1-Math.exp(-Math.max(dt,8)/120)), cap=Math.max(dt,8)/(TOTAL*520); cur+=Math.max(-cap,Math.min(cap,step))}
+      else {var step=(t-cur)*(1-Math.exp(-Math.max(dt,8)/100)), cap=Math.max(dt,8)/(TOTAL*400); cur+=Math.max(-cap,Math.min(cap,step))}
+      /* only show pictures that are ready: if the next one is not decoded yet, wait on the last one instead of skipping */
       var f=film(cur), x=frameAt(f.pos);
-      stages.forEach(function(st,i){var on=i===f.near&&f.fade>0; st.style.opacity=on?f.fade:0; st.classList.toggle('live',on&&f.fade>.5)});
+      if(!ready(x)&&was>=0){
+        var lo=was, hi=cur, ok=false;
+        for(var it=0;it<6;it++){var mid=(lo+hi)/2; if(ready(frameAt(film(mid).pos))){lo=mid;ok=true}else hi=mid}
+        if(ok||ready(frameAt(film(was).pos))){cur=lo; f=film(cur); x=frameAt(f.pos)}
+        if(!heldSince)heldSince=now;
+      } else heldSince=0;
+      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=Math.round(sstep(1-near*4.5)*100)/100;
+      needStill(k); if(moved)needStill(Math.max(0,Math.min(STOPS-1,k+dir)));
+      if(!(stills[k]&&stills[k]._ok))sa=0;
+      if(!ready(x)&&sa<1){var j=SI.reduce(function(b,v){return Math.abs(v-x)<Math.abs(b-x)&&state[v]===4?v:b},-1); if(j>=0)x=j}
+      stages.forEach(function(st,i){var on=i===f.near&&f.fade>0, o=on?Math.round(f.fade*100)/100:0; if(st._o!==o){st._o=o; st.style.opacity=o} st.classList.toggle('live',on&&f.fade>.5)});
       dots.forEach(function(d,i){d.classList.toggle('on',i===f.near)});
       if(hint)hint.style.opacity=t<.02?1:0;
       if(!W)size();
-      var a=Math.floor(x), b=Math.min(N-1,a+1), mix=x-a;
-      warm(Math.round(x));
-      if(!ok[a])a=nearest(a); if(!ok[b])b=a;
-      var k=Math.round(f.pos), near=Math.abs(f.pos-k), sa=a<0?1:Math.round(sstep(1-near*7)*100)/100;
-      needStill(k); if(moved)needStill(Math.min(STOPS-1,Math.floor(f.pos)+1));
-      if(!(stills[k]&&stills[k]._ok))sa=0;
-      if(Math.abs(x-drawnX)>.004||sa!==drawnStill){
-        drawnX=x; drawnStill=sa;
-        if(sa<1&&a>=0){
-          /* snap to one picture when very close to it: one draw instead of two */
-          if(mix<.06||b===a)paintOne(a,1); else if(mix>.94)paintOne(b,1); else {paintOne(a,1); paintOne(b,mix)}
+      if(Math.round(x)!==draw.p){draw.p=Math.round(x); shownX=x; pump()}
+      if((Math.abs(x-drawnX)>.004||sa!==drawnStill)&&(ready(x)||sa>=1)){
+        var from=drawnX; drawnX=x; drawnStill=sa; shownX=x;
+        if(sa<1){
+          /* motion blur: a fast pass blends the pictures it crossed since the last screen, like a camera's open shutter */
+          var span=from<0||dt>40?0:Math.abs(x-from), n=Math.min(dt>24?1:2,Math.floor(span/2));
+          if(!covers(place(x)))paint(bmp[Math.floor(x)],1,null);
+          frame(x,1);
+          for(var b=1;b<=n;b++){var y=Math.round(x+(from-x)*b/(n+1)); if(state[y]===4)paint(bmp[y],1/(b+1),place(y))}
         }
-        if(sa>0)cover(stills[k],stills[k].naturalWidth,stills[k].naturalHeight,sa);
-        ctx.globalAlpha=1;
+        if(sa>0)paint(stills[k],sa,null,!(stills[k] instanceof ImageBitmap));
+        ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1;
       }
-      if(cur!==t)ask(); else draw.t=0;
+      if(cur!==t||heldSince)ask(); else draw.t=0;
     }
     function ask(){if(!raf&&!dead)raf=requestAnimationFrame(draw)}
-    window.addEventListener('scroll',function(){if(!moved&&window.pageYOffset>4){moved=true;startMore()}ask()},{passive:true});
+    /* nothing beyond the stops is fetched until the visitor shows they are about to climb */
+    function go(){if(!moved){moved=true;pump()}}
+    window.addEventListener('wheel',go,{passive:true,once:true});
+    window.addEventListener('touchstart',go,{passive:true,once:true});
+    window.addEventListener('keydown',go,{once:true});
+    window.addEventListener('scroll',function(){if(window.pageYOffset>4)go(); ask()},{passive:true});
     window.addEventListener('resize',function(){size();ask()});
     document.addEventListener('visibilitychange',function(){if(!document.hidden){drawnX=-1;ask()}});
     sec._redraw=function(){size();cur=-1;ask()};
     /* settling: if scrolling comes to rest part-way between two stops, carry on to the stop in the
        direction the visitor was going. Inside a stop the page scrolls freely. Any new input cancels it. */
-    var lastY=window.pageYOffset, dir=1, idle=0, settling=false, touching=false;
+    var lastY=window.pageYOffset, idle=0, settling=false, touching=false;
     function span(){return sec.offsetHeight-window.innerHeight}
     function settle(){
       if(dead||touching||document.body.getAttribute('data-page')!=='home')return;
@@ -1670,7 +1747,7 @@ var LEGACY = {"health/biomedical-innovation":{"to":"health/health-medical","note
     window.addEventListener('keydown',mine);
     window.addEventListener('touchstart',function(){touching=true; mine()},{passive:true});
     window.addEventListener('touchend',function(){touching=false; clearTimeout(idle); idle=setTimeout(settle,220)},{passive:true});
-    size(); ask();
+    size(); pump(); ask();
   })();
 
   /* ---- the four programmes: cards wherever a page asks for them ---- */

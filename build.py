@@ -134,6 +134,9 @@ def build_home(asset, ctx):
     if os.path.exists(media('stops.json')):
         with open(media('stops.json')) as f:
             page = page.replace('/*STOPS*/null', json.dumps(json.load(f)))
+    if os.path.exists(media('climb.json')):
+        with open(media('climb.json')) as f:
+            page = page.replace('/*CLIMB*/null', json.dumps(json.load(f), separators=(',', ':')))
     stills_dir = media('stills')
     stills = sorted(n for n in os.listdir(stills_dir) if n.endswith('.webp')) if os.path.isdir(stills_dir) else []
     page = page.replace('/*STILLS*/[]', json.dumps([asset(media('stills', n)) for n in stills]))
