@@ -3,7 +3,7 @@
 This guide is for anyone who keeps the site up to date. You need Python 3 (nothing to install) and a
 copy of this repository. Every change follows the same three steps:
 
-1. Edit a file in `content/` (or `src/` for the home page).
+1. Edit a file in `content/` (or `src/` for the home page and the programme pages).
 2. Run `python3 build.py`. It stops and lists every problem if a record is incomplete.
 3. Open the pages in a browser and check them, then commit. Deploying is a separate decision.
 
@@ -16,7 +16,8 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 
 | Path | What it is |
 |---|---|
-| `src/shell.html`, `src/parts/`, `src/data/` | The home page, the three sector pages and the four programme pages. Change text here; keep the design as it is. |
+| `src/home.html`, `src/media/home/` | The home page and its pictures: Health, Knowledge and Opportunity, What we do, Team and Start here. Its Team view lists the members on the team page; its search reads `search-index.json`. Keep the design as it is. |
+| `src/shell.html`, `src/parts/`, `src/data/` | The programmes page (`/programmes/`): What we do, the three sector pages (`#health`) and the four programme pages (`#health/health-medical`). Change text here; keep the design as it is. Its old home view, the climb, sits between `HOME-ONLY` markers and is not built. |
 | `src/data/scholars.json` | The scholars: name, interests and the programme each belongs to. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
@@ -86,8 +87,8 @@ GitHub. It never deploys or changes anything.
 
 `content/modules.json` lists every page and tool. A module is visible when **both**
 `"enabled": true` and `"status": "published"`. Each entry also says whether it appears in the top
-navigation (`nav`) and the footer (`footer`), and `home_links` adds a small link on the home page
-(for example `"card:health"` under the Health card). No code change is needed.
+navigation (`nav`) and the footer (`footer`), and `home_links` adds a button to a sector page on the
+programmes page (for example `"sector:health"`). No code change is needed.
 
 Switched off on 17 December 2026, at the project lead's request:
 

@@ -84,14 +84,44 @@ class Production(unittest.TestCase):
     def test_home_page_stays_small(self):
         self.assertLess(len(self.files['index.html'].encode()), 200_000)
 
-    def test_the_climb_gets_its_alignment_and_pace_data(self):
+    def test_the_home_page_is_the_v4_page_with_its_pictures_as_files(self):
         html = self.files['index.html']
-        self.assertNotIn('/*CLIMB*/null', html)
-        m = re.search(r'var CLIMB_DATA = (\{.*?\});', html)
-        self.assertIsNotNone(m)
-        data = json.loads(m.group(1))
-        self.assertEqual(len(data['align']), 5)
-        self.assertEqual(len(data['pace']), 180)
+        self.assertIn('<title>Project Altiora · From morning to night</title>', html)
+        self.assertNotIn('base64', html)
+        self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/', html))
+        pics = json.loads(re.search(r'const pics=(\{.*?\});', html).group(1))
+        self.assertEqual(sorted(pics), sorted(['portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere'] + ['sphere%d' % i for i in range(1, 10)]))
+        for url in pics.values():
+            self.assertRegex(url, r'^assets/[a-z0-9]+\.[0-9a-f]{10}\.webp$')
+            self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
+        for url in re.findall(r'url\((assets/[^)]+)\)', html):
+            self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
+        self.assertNotIn('target="_blank"', html)
+        self.assertNotIn('project-altiora-production', html.split('<script>')[0])
+
+    def test_the_programme_pages_have_their_own_page_without_the_climb(self):
+        page = self.files['programmes/index.html']
+        self.assertIn('data-view="area"', page)
+        self.assertIn('data-view="explore"', page)
+        self.assertNotIn('<section class="view" data-view="home"', page)
+        self.assertNotIn('id="climb"', page)
+        self.assertNotIn('Skip the intro', page)
+        self.assertIn("var HOME_URL = '../';", page)
+        self.assertIn('var CLIMB_FRAMES = [];', page)
+        self.assertNotIn('frames/f0', page)
+        self.assertIsNone(re.search(r'(src|href)="assets/', page))
+        self.assertIn('<a class="brand" href="../" data-route="home">', page)
+        self.assertIn('programmes/', self.files['sitemap.xml'])
+
+    def test_programme_links_lead_to_the_programmes_page(self):
+        items = json.loads(self.files['search-index.json'])['items']
+        progs = [i for i in items if i['type'] == 'programme']
+        self.assertEqual(len(progs), 4)
+        for i in progs:
+            self.assertRegex(i['url'], r'^programmes/#(health|knowledge|opportunity)/[a-z-]+$')
+        for rel, text in self.files.items():
+            if rel.endswith('.html'):
+                self.assertIsNone(re.search(r'href="(\.\./)?#(health|knowledge|opportunity)/', text), rel)
 
     def test_calendar_file_for_a_listing_without_a_deadline_is_not_offered(self):
         self.assertNotIn('.ics', self.files['opportunities/harvard-cs50x/index.html'])
@@ -171,12 +201,12 @@ class Refuses(unittest.TestCase):
         try:
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            home = tc.read_all()['index.html']
+            home = tc.read_all()['programmes/index.html']
             self.assertIn('var SCHOLARS = [];', home)
             save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            home = tc.read_all()['index.html']
+            home = tc.read_all()['programmes/index.html']
             data = json.loads(re.search(r'var SCHOLARS = (\[.*?\]);\n', home, re.S).group(1))
             self.assertEqual([s['name'] for s in data], ['Kimberly'])
             self.assertEqual(data[0]['statement'], 'A synthetic statement.')
@@ -203,6 +233,28 @@ class Refuses(unittest.TestCase):
             self.assertNotIn('Synthetic Waiting', team)
             self.assertNotIn('programme</p>', team)
             self.assertNotIn('id="ney"', team)
+        finally:
+            tc.cleanup()
+
+    def test_the_team_page_gives_the_larger_picture_for_the_home_page_profile_panel(self):
+        tc = TempContent()
+        try:
+            from tests.helpers import gradient
+            big, small = tc.path('members', 'synthetic-big.png'), tc.path('members', 'synthetic-small.png')
+            with open(big, 'wb') as f:
+                f.write(gradient(512))
+            with open(small, 'wb') as f:
+                f.write(gradient(128))
+            save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly',
+                                                       'photo': big, 'photo_small': small})
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            team = tc.read_all()['team/index.html']
+            m = re.search(r'<img src="\.\./(assets/[^"]+)" data-full="\.\./(assets/[^"]+)"', team)
+            self.assertIsNotNone(m, team)
+            self.assertNotEqual(m.group(1), m.group(2))
+            for rel in m.groups():
+                self.assertTrue(os.path.exists(os.path.join(tc.out, rel)), rel)
         finally:
             tc.cleanup()
 

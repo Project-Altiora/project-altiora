@@ -709,7 +709,9 @@ footer{padding:48px 0 32px}
 <body>
 
 <a class="skip" href="#main" data-scroll="main">Skip to content</a>
+<!--HOME-ONLY-->
 <a class="skip skip-intro" href="#home-about" data-scroll="home-about">Skip the intro</a>
+<!--/HOME-ONLY-->
 <div class="progress" id="progress" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap">
@@ -729,6 +731,7 @@ footer{padding:48px 0 32px}
 
 <main id="main" tabindex="-1">
 
+<!--HOME-ONLY-->
 <!-- ======================= HOME ======================= -->
 <section class="view" data-view="home">
 
@@ -864,6 +867,7 @@ footer{padding:48px 0 32px}
   </section>
 
 </section>
+<!--/HOME-ONLY-->
 
 <!--HEALTH-->
 
@@ -965,6 +969,8 @@ var SCHOLARS = /*SCHOLARS*/[];
 /* Old addresses from earlier versions of the site and the page that now covers each (content/legacy-routes.json). */
 var LEGACY = /*LEGACY*/{};
 
+var HOME_URL = '/*HOME_URL*/';
+
 (function(){
   var SECTORS = ['health','knowledge','opportunity'];
   var FILL = {health:'#B9BC8C', knowledge:'#B55466', opportunity:'#F3D58F'};
@@ -1025,7 +1031,7 @@ var LEGACY = /*LEGACY*/{};
     if(LEGACY[raw])return LEGACY[raw].to;
     if(p[0]==='explore')return 'explore';
     /* a link to a part of a page (#health-do) opens the page that holds it */
-    if(SECTORS.indexOf(p[0])<0){var el=raw&&/^[\w-]+$/.test(raw)&&document.getElementById(raw), v=el&&el.closest&&el.closest('.view');return v&&v.dataset.view!=='area'?v.dataset.view:'home'}
+    if(SECTORS.indexOf(p[0])<0){var el=raw&&/^[\w-]+$/.test(raw)&&document.getElementById(raw), v=el&&el.closest&&el.closest('.view');return v&&v.dataset.view!=='area'?v.dataset.view:HOME_URL?'explore':'home'}
     return p[1]&&find(p[0],p[1])>-1 ? p[0]+'/'+p[1] : p[0];
   }
   function two(n){return (n<10?'0':'')+n}
@@ -1113,6 +1119,7 @@ var LEGACY = /*LEGACY*/{};
     }
     if(a.dataset.scroll){scrollToId(a.dataset.scroll);return}
     var r = a.dataset.route, t = a.dataset.area||null;
+    if(r==='home'&&HOME_URL){location.href=HOME_URL;return}
     /* some previews (sandboxed frames) refuse address changes; the page must still switch */
     try{history.pushState(null,'',r==='home'?location.pathname+location.search:'#'+r)}catch(err){}
     if(r===current&&!t)window.scrollTo({top:0,behavior:smooth});else show(r,false,t);

@@ -7,11 +7,14 @@
                                   only accept a single file (the other pages are not included)
     python3 build.py --out DIR    write the site into DIR instead of beside this file
 
-src/shell.html      the home page: styles, intro, the climb, sector spaces and scripts
+src/home.html       the home page (the V4 design): styles, the Health, Knowledge and Opportunity
+                    views, What we do, Team, Start here, and its script
+src/shell.html      the programmes page, programmes/: What we do, the sector pages and the programme
+                    pages (it was the home page before; its climb is no longer built)
 src/parts/          the Health, Knowledge and Opportunity sector pages
 src/data/           the programme pages (health.json, knowledge.json, opportunity.json) and the
                     scholars (scholars.json)
-src/media/          fonts, sector pictures, stills, programme pictures and, in ../frames/, the film
+src/media/          fonts, the home page's pictures (home/), sector pictures and programme pictures
 content/            everything the other pages show: opportunities, local help, contact details,
                     the module list and the forms. See EDITING.md.
 
@@ -19,7 +22,7 @@ Pictures and fonts are written to assets/ with a short fingerprint in their name
 keep them for a long time and still gets the new file as soon as one changes.
 """
 import argparse
-import shutil, base64, hashlib, json, os, sys
+import shutil, base64, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
@@ -92,10 +95,52 @@ def scholars_for_page(scholars):
     return out
 
 
+HOME_PICTURES = ('portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere') + tuple('sphere%d' % i for i in range(1, 10))
+
+
 def build_home(asset, ctx):
-    """The home page, from src/shell.html, with the same placeholders it always had."""
+    """The home page, from src/home.html (the V4 design): the morning-to-night pan across Health,
+    Knowledge and Opportunity, and the What we do, Team and Start here views.
+
+    Its pictures are in src/media/home/ and its fonts are the site's own (src/media/fonts/). The Team
+    view reads the built team page and the Start here view reads search-index.json, both from this site."""
     media = lambda *p: os.path.join(SRC, 'media', *p)
-    page = read('shell.html')
+    page = read('home.html')
+    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
+        page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
+    page = page.replace('/*LOGO:mask*/', asset(media('home', 'logo-mask.svg')))
+    page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png')))
+    pics = {n: asset(media('home', n + '.webp')) for n in HOME_PICTURES}
+    missing = [n for n, u in pics.items() if not u]
+    if missing:
+        raise SystemExit('src/media/home/ is missing: ' + ', '.join(n + '.webp' for n in missing))
+    page = page.replace('/*PICS*/{}', json.dumps(pics, separators=(',', ':')))
+    preload = []
+    if not asset.inline:
+        preload += ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high">' % pics[n] for n in ('portrait', 'ocean')]
+        preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
+                    for n in ('instrument-serif-regular', 'instrument-sans-variable')]
+    page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
+    return page
+
+
+def build_programmes(asset, ctx):
+    """The programmes page, programmes/, from src/shell.html: What we do, the three sector pages and the
+    four programme pages (#health, #health/health-medical, ...), in the look they always had.
+
+    src/shell.html was the home page before the V4 home page (src/home.html). Its home view (the climb)
+    sits between HOME-ONLY markers and is left out here, so the film and its stills are not loaded."""
+    media = lambda *p: os.path.join(SRC, 'media', *p)
+    prefix = '../'
+    site_asset = asset
+    asset = lambda path, prefix=prefix: site_asset(path, prefix)
+    asset.inline = site_asset.inline
+    from altiora import site as sitegen
+    slots = sitegen.home_slots(ctx, site_asset, prefix)
+    page = re.sub(r'<!--HOME-ONLY-->.*?<!--/HOME-ONLY-->\n?', '', read('shell.html'), flags=re.S)
+    page = page.replace("'/*HOME_URL*/'", "'%s'" % prefix)
+    page = page.replace('<a class="brand" href="./" data-route="home">', '<a class="brand" href="%s" data-route="home">' % prefix)
+    page = page.replace('href="#" data-route="home"', 'href="%s" data-route="home"' % prefix)
     areas = {k: json.loads(read('data', k + '.json')) for k in SECTORS}
     # apps live on their own programme page (apps/<id>.json "programme": "health/health-medical"),
     # only when the apps module is switched on; there is no separate apps page
@@ -123,25 +168,12 @@ def build_home(asset, ctx):
         font_url[n] = asset(media('fonts', n + '.woff2'))
         page = page.replace('/*FONT:%s*/' % n, font_url[n])
 
-    # The scroll film: its pictures are separate files in frames/ beside index.html; they load as the
-    # visitor climbs. The five stops are sharp stills that load as each stop comes near.
-    frames_dir = os.path.join(HERE, 'frames')
-    frames = sorted(n for n in os.listdir(frames_dir) if n.endswith('.webp')) if os.path.isdir(frames_dir) else []
-    page = page.replace('/*FRAMES*/[]', json.dumps(['frames/' + n for n in frames]))
+    page = page.replace('/*FRAMES*/[]', '[]').replace('/*STILLS*/[]', '[]').replace('/*STOPS*/null', 'null').replace('/*CLIMB*/null', 'null')
     prog_dir = media('programmes')
     prog = sorted(n for n in os.listdir(prog_dir) if n.endswith('.jpg')) if os.path.isdir(prog_dir) else []
     for name in ('mark.png', 'icon.png', 'full.jpg'):
         page = page.replace('/*LOGO:%s*/' % name.split('.')[0], asset(media('logo', name)))
     page = page.replace('/*PROGART*/{}', json.dumps({n[:-4]: asset(media('programmes', n)) for n in prog}))
-    if os.path.exists(media('stops.json')):
-        with open(media('stops.json')) as f:
-            page = page.replace('/*STOPS*/null', json.dumps(json.load(f)))
-    if os.path.exists(media('climb.json')):
-        with open(media('climb.json')) as f:
-            page = page.replace('/*CLIMB*/null', json.dumps(json.load(f), separators=(',', ':')))
-    stills_dir = media('stills')
-    stills = sorted(n for n in os.listdir(stills_dir) if n.endswith('.webp')) if os.path.isdir(stills_dir) else []
-    page = page.replace('/*STILLS*/[]', json.dumps([asset(media('stills', n)) for n in stills]))
 
     # Fetch the title's fonts straight away, so the first screen settles sooner.
     preload = []
@@ -150,7 +182,7 @@ def build_home(asset, ctx):
             if n in font_url:
                 preload.append('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % font_url[n])
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
-    for key, value in ctx.get('home_slots', {}).items():
+    for key, value in slots.items():
         page = page.replace(key, value)
     return page
 
@@ -177,7 +209,6 @@ def main(argv=None):
 
     ctx = sitegen.load(args.content, src=SRC, preview=args.preview, today=args.today)
     asset = Assets(out, inline=args.inline)
-    ctx['home_slots'] = sitegen.home_slots(ctx, asset)
     page = build_home(asset, ctx)
 
     if args.inline:
@@ -187,10 +218,7 @@ def main(argv=None):
         return 0
 
     write(os.path.join(out, 'index.html'), page)
-    if out != HERE and os.path.isdir(os.path.join(HERE, 'frames')):
-        # the film's pictures already sit beside the real index.html; a build elsewhere needs a copy
-        shutil.copytree(os.path.join(HERE, 'frames'), os.path.join(out, 'frames'), dirs_exist_ok=True)
-    files = sitegen.build_pages(ctx, out, asset)
+    files = sitegen.build_pages(ctx, out, asset, extra=[('programmes/index.html', build_programmes(asset, ctx))])
     asset.prune()
     problems = sitegen.check_output(ctx, out, ['index.html'] + files)
     print('index.html written: %.0f KB; %d other files; %d assets%s' % (

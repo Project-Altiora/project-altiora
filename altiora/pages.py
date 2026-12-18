@@ -371,7 +371,7 @@ def search_index(ctx):
         items.append({'type': 'help', 'kind': r['need'], 'title': r['name'], 'summary': r.get('what_it_offers', ''),
                       'url': 'help/', 'words': r.get('provider', ''), 'countries': [r['country']] if r['country'] != 'GLOBAL' else []})
     for key, a in ctx['areas'].items():
-        items.append({'type': 'programme', 'kind': a['sector'], 'title': a['title'], 'summary': a.get('promise', ''), 'url': '#' + key,
+        items.append({'type': 'programme', 'kind': a['sector'], 'title': a['title'], 'summary': a.get('promise', ''), 'url': 'programmes/#' + key,
                       'words': ' '.join(a.get('covers') or []), 'countries': []})
     for m in ctx['modules']:
         if m['on'] and m.get('route'):
@@ -482,7 +482,7 @@ def help_page(ctx, assets):
 <p id="help-none" class="notice" hidden>We have not checked a service for that choice yet. The directories below cover most countries.</p></div>
 <div class="section" id="directories"><h2 class="h2">Directories for everywhere</h2>
 <p class="small muted" style="margin-top:8px">Run by recognised organisations. Use them when we have nothing local for you.</p>%(glob)s</div>
-<div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: <a href="../#health/mental-health-wellbeing">Mental Health &amp; Psychological Wellbeing</a>, <a href="../#health/health-medical">Health &amp; Medical</a>.</p>
+<div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: <a href="../programmes/#health/mental-health-wellbeing">Mental Health &amp; Psychological Wellbeing</a>, <a href="../programmes/#health/health-medical">Health &amp; Medical</a>.</p>
 <p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it against its official page first.</p></div>
 </div>''' % {'nothing': nothing, 'opts': opts, 'need': need_opts, 'cov': h(', '.join(country_name(ctx, c) for c in covered) or 'none yet'),
              'local': local, 'glob': glob or '<p class="muted">None published yet.</p>'}
@@ -500,7 +500,10 @@ def team_page(ctx, assets, asset):
         photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
         pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
         if photo:
-            pic = '<img src="../%s" alt="" width="72" height="72" loading="lazy" decoding="async">' % h(asset(os.path.join(os.path.dirname(ctx['src']), photo)))
+            root = os.path.dirname(ctx['src'])
+            full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
+            pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
+                h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
         cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3></div></div>
 %(statement)s%(bio)s%(review)s</article>''' % {
             'id': h(p['id']), 'pic': pic, 'name': h(p['name']),
@@ -572,7 +575,7 @@ def simple(ctx, assets, mid, title, lede, prose, eyebrow=''):
 
 
 def about_prose(ctx):
-    progs = ''.join('<li><a href="../#%s">%s</a> (%s): %s</li>' % (h(k), h(a['title']), SECTOR_LABEL[a['sector']], h(a.get('promise', '')))
+    progs = ''.join('<li><a href="../programmes/#%s">%s</a> (%s): %s</li>' % (h(k), h(a['title']), SECTOR_LABEL[a['sector']], h(a.get('promise', '')))
                     for k, a in ctx['areas'].items())
     return '''<p>Project Altiora is a youth-led project. Its purpose is equitable access to health, knowledge and opportunity for young people, wherever they live. The work sits under three foundations and is carried by four programmes:</p>
 <ul>%s</ul>
@@ -637,7 +640,7 @@ def sitemap(ctx, routes):
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 
-def all_pages(ctx, assets, asset):
+def all_pages(ctx, assets, asset, extra=()):
     from . import extras
     out, routes = [], []
 
@@ -672,6 +675,8 @@ def all_pages(ctx, assets, asset):
         p = simple(ctx, assets, 'corrections', 'Corrections & reports', 'Tell us about an outdated listing or a mistake.', corrections_prose(ctx))
         add((p[0], p[1].replace('</main>', '</main>\n<script src="../%s" defer></script>' % assets['corrections.js'])))
     for pair in extras.pages(ctx, assets):
+        add(pair)
+    for pair in extra:
         add(pair)
     out.append(not_found(ctx, assets))
     out.append(('search-index.json', json.dumps({'items': search_index(ctx)}, ensure_ascii=False)))

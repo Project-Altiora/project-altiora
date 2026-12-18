@@ -1,7 +1,7 @@
-"""Builds every page except the home page, and the small links the home page gets.
+"""Builds every page except the home page, and the small links the programmes page gets.
 
-load() reads content/ into one context. home_slots() returns the links and data the home page
-needs. build_pages() writes the other pages. check_output() scans what was written for leaks
+load() reads content/ into one context. home_slots() returns the links and data the programmes page
+(src/shell.html) needs. build_pages() writes the other pages. check_output() scans what was written for leaks
 (records waiting for review, editor notes) and broken internal links."""
 import datetime, json, os, re
 
@@ -120,9 +120,11 @@ def link(ctx, mid, prefix):
 
 # ---------------------------------------------------------------- home page slots
 
-def home_slots(ctx, asset):
-    """The small additions the home page gets, all generated from modules.json."""
-    nav = ''.join('<a href="%s"%s>%s</a>' % (h(m['route']), ' class="nav-start"' if m['id'] == 'start' else '', h(m['title']))
+def home_slots(ctx, asset, prefix=''):
+    """The small additions the programmes page (src/shell.html) gets, all generated from modules.json.
+
+    prefix leads from the page's folder to the site's top (programmes/ needs '../')."""
+    nav = ''.join('<a href="%s%s"%s>%s</a>' % (h(prefix), h(m['route']), ' class="nav-start"' if m['id'] == 'start' else '', h(m['title']))
                   for m in sorted([m for m in ctx['modules'] if m['on'] and m.get('nav') and m.get('route')], key=lambda m: -m['order']))
     slots = {'<!--NAV-LINKS-->': nav}
     for k in SECTOR_LABEL:
@@ -131,15 +133,15 @@ def home_slots(ctx, asset):
             if not m['on'] or not m.get('route'):
                 continue
             if 'card:' + k in m.get('home_links', []):
-                card = '<a class="card-more" href="%s">%s</a>' % (h(m['route']), h(m['title']))
+                card = '<a class="card-more" href="%s%s">%s</a>' % (h(prefix), h(m['route']), h(m['title']))
             if 'sector:' + k in m.get('home_links', []):
-                sector = '<a class="btn" href="%s">%s</a>' % (h(m['route']), h(m['title']))
+                sector = '<a class="btn" href="%s%s">%s</a>' % (h(prefix), h(m['route']), h(m['title']))
         slots['<!--CARD-LINK:%s-->' % k] = card
         slots['<!--SECTOR-LINK:%s-->' % k] = sector
-    slots['<!--FOOTER-LINKS-->'] = footer_links(ctx, '')
+    slots['<!--FOOTER-LINKS-->'] = footer_links(ctx, prefix)
     slots['/*LEGACY*/{}'] = js_json({k: {'to': v['to'], 'note': v['note']} for k, v in ctx['legacy'].items()})
-    # scholars on the home page get an approved onboarding photo, if one exists
-    # only members with an approved profile appear on the home page
+    # scholars on the programmes page get an approved onboarding photo, if one exists
+    # only members with an approved profile appear there
     home = []
     for p in ctx['team']:
         if not p.get('profile'):
@@ -147,7 +149,7 @@ def home_slots(ctx, asset):
         q = {'name': p['name'], 'bio': p.get('bio', ''), 'statement': p.get('statement', ''), 'focus': p['focus']}
         photo = p.get('photo_small') or p.get('photo')
         if photo:
-            q['photo'] = asset(os.path.join(HERE, photo)) if not photo.startswith(('http', 'data:')) else photo
+            q['photo'] = asset(os.path.join(HERE, photo), prefix) if not photo.startswith(('http', 'data:')) else photo
         home.append(q)
     ctx['home_scholars'] = home
     return slots
@@ -274,11 +276,12 @@ def write(out, rel, text, written):
     written.append(rel)
 
 
-def build_pages(ctx, out, asset):
+def build_pages(ctx, out, asset, extra=()):
+    """Write every page other than the home page. extra: (path, text) pages built elsewhere (build.py)."""
     from . import pages
     assets = static_assets(ctx, asset)
     written = []
-    for rel, text in pages.all_pages(ctx, assets, asset):
+    for rel, text in pages.all_pages(ctx, assets, asset, extra):
         write(out, rel, text, written)
     # remove pages an earlier build wrote that are no longer part of the site (a module switched off)
     man = os.path.join(out, MANIFEST)
