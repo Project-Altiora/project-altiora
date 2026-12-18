@@ -140,7 +140,6 @@ def build_programmes(asset, ctx):
     page = re.sub(r'<!--HOME-ONLY-->.*?<!--/HOME-ONLY-->\n?', '', read('shell.html'), flags=re.S)
     page = page.replace("'/*HOME_URL*/'", "'%s'" % prefix)
     page = page.replace('<a class="brand" href="./" data-route="home">', '<a class="brand" href="%s" data-route="home">' % prefix)
-    page = page.replace('href="#" data-route="home"', 'href="%s" data-route="home"' % prefix)
     areas = {k: json.loads(read('data', k + '.json')) for k in SECTORS}
     # apps live on their own programme page (apps/<id>.json "programme": "health/health-medical"),
     # only when the apps module is switched on; there is no separate apps page
@@ -184,7 +183,7 @@ def build_programmes(asset, ctx):
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     for key, value in slots.items():
         page = page.replace(key, value)
-    return page
+    return page.replace('href="#" data-route="home"', 'href="%s" data-route="home"' % prefix)
 
 
 def write(path, text):

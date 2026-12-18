@@ -111,6 +111,7 @@ class Production(unittest.TestCase):
         self.assertNotIn('frames/f0', page)
         self.assertIsNone(re.search(r'(src|href)="assets/', page))
         self.assertIn('<a class="brand" href="../" data-route="home">', page)
+        self.assertNotIn('href="#" data-route="home"', page)
         self.assertIn('programmes/', self.files['sitemap.xml'])
 
     def test_programme_links_lead_to_the_programmes_page(self):
