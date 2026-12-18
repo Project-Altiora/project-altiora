@@ -17,7 +17,7 @@ import tempfile
 import psycopg
 from psycopg.types.json import Jsonb
 
-from .store import fingerprint, iso, now
+from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json
 
 SCHEMA = """
@@ -76,6 +76,12 @@ create table if not exists altiora_member_media (
 );
 """
 
+# Numbered changes to the tables. Each runs once, in order, and is recorded in altiora_schema_version, so a
+# database made by an older version is brought up to date when a new version starts. Never edit a change
+# that has shipped: add the next number instead. Change 1 is the original schema, which is safe to run on a
+# database that already has it.
+MIGRATIONS = [(1, SCHEMA)]
+
 INVITE_COLS = 'fingerprint, form, member_id, label, created, expires, revoked, revoked_on, uses, max_uses, last_used'
 SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by'
 
@@ -92,12 +98,28 @@ class PgStore:
         self.options = '-c search_path=%s' % schema if schema else ''
         with self._conn() as c:
             with c.transaction():
-                # one server starting at a time creates the tables
+                # one server starting at a time creates or updates the tables
                 c.execute('select pg_advisory_xact_lock(424242)')
-                c.execute(SCHEMA)
+                self.migrate(c)
                 c.execute('insert into altiora_settings (key, value) values (%s, %s) on conflict (key) do nothing',
                           ('server-secret', secrets.token_hex(32)))
             self.secret = c.execute("select value from altiora_settings where key = 'server-secret'").fetchone()[0].encode()
+
+    @staticmethod
+    def migrate(c):
+        """Apply every numbered change this database has not had yet. Runs inside the caller's transaction."""
+        c.execute('create table if not exists altiora_schema_version (version integer primary key, '
+                  'applied timestamptz not null default now())')
+        done = {r[0] for r in c.execute('select version from altiora_schema_version').fetchall()}
+        from . import pgschema
+        for version, sql in MIGRATIONS + pgschema.MIGRATIONS:
+            if version not in done:
+                c.execute(sql)
+                c.execute('insert into altiora_schema_version (version) values (%s)', (version,))
+
+    def schema_version(self):
+        with self._conn() as c:
+            return c.execute('select max(version) from altiora_schema_version').fetchone()[0]
 
     def _conn(self):
         kw = {'autocommit': True, 'connect_timeout': 10}
@@ -162,6 +184,20 @@ class PgStore:
     def use_invite(self, token):
         with self._conn() as c:
             c.execute('update altiora_invites set uses = uses + 1, last_used = now() where fingerprint = %s', (fingerprint(token),))
+
+    def claim_invite(self, token, form_id):
+        """Check the link and count one use in a single statement, so the use limit can never be passed by
+        answers arriving at the same moment."""
+        if not token or len(token) > 200:
+            return None, 'missing'
+        with self._conn() as c:
+            row = c.execute('update altiora_invites set uses = uses + 1, last_used = now() where fingerprint = %s '
+                            'and form = %s and not revoked and expires >= now() and uses < max_uses returning ' + INVITE_COLS,
+                            (fingerprint(token), form_id)).fetchone()
+        if row:
+            return self._invite(row)[1], None
+        rec, why = self.check_invite(token, form_id)
+        return (None, why) if why else (None, 'used')
 
     def list_invites(self):
         with self._conn() as c:
@@ -245,15 +281,40 @@ class PgStore:
             raise KeyError(name)
         return row[0], bytes(row[1])
 
-    def set_status(self, sid, status, by='', member_id=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None):
         with self._conn() as c:
-            n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '
-                          'member_id = coalesce(%s, member_id) where id = %s', (status, by, member_id, sid)).rowcount
-        if not n:
-            raise KeyError(sid)
+            self._set_status(c, sid, status, by, member_id, expect)
         rec = self.get(sid)
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
+
+    @staticmethod
+    def _set_status(c, sid, status, by, member_id, expect):
+        n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '
+                      'member_id = coalesce(%s, member_id) where id = %s and (%s::text is null or status = %s)',
+                      (status, by, member_id, sid, expect, expect)).rowcount
+        if not n:
+            row = c.execute('select status from altiora_submissions where id = %s', (sid,)).fetchone()
+            if not row:
+                raise KeyError(sid)
+            raise Conflict(row[0])
+
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+        """Publish a profile and mark its answer approved in one transaction. The answer must still be waiting
+        (a second tab or a repeated request is refused); create_only refuses a card id another approval took."""
+        with self._conn() as c:
+            with c.transaction():
+                st = c.execute('select status from altiora_submissions where id = %s for update', (sid,)).fetchone()
+                if not st:
+                    raise KeyError(sid)
+                if st[0] != 'waiting':
+                    raise Conflict(st[0])
+                if create_only and c.execute('select 1 from altiora_members where id = %s', (member_id,)).fetchone():
+                    raise Taken(member_id)
+                new = self._put_member(c, member_id, record, pictures, by=by, action='approved')
+                self._set_status(c, sid, 'approved', by, member_id, 'waiting')
+        self.log('decided', id=sid, status='approved', by=by, member=member_id)
+        return new
 
     def submissions(self, form_id=None, status=None):
         with self._conn() as c:
@@ -292,28 +353,36 @@ class PgStore:
         with self._conn() as c:
             return {i: r for i, r in c.execute('select id, record from altiora_members order by id').fetchall()}
 
-    def put_member(self, member_id, record, pictures):
+    def put_member(self, member_id, record, pictures, by='', action='saved'):
         """Save an approved profile. pictures: {'photo': (filename, ext, bytes), 'photo_small': ...}; a picture
-        not given keeps the one already approved. Pictures the profile no longer uses are deleted."""
+        not given keeps the one already approved. Pictures the profile no longer uses are deleted. The record it
+        replaces is kept in altiora_member_history, so any earlier version can be restored."""
         with self._conn() as c:
             with c.transaction():
-                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
-                old = row[0] if row else {}
-                new = dict(record)
-                for key in ('photo', 'photo_small'):
-                    if key in pictures:
-                        fn, ext, data = pictures[key]
-                        c.execute('insert into altiora_member_media (filename, member_id, ext, data) values (%s, %s, %s, %s) '
-                                  'on conflict (filename) do update set data = excluded.data', (fn, member_id, ext, data))
-                        new[key] = fn
-                    elif old.get(key):
-                        new[key] = old[key]
-                new = {k: v for k, v in new.items() if v is not None}
-                c.execute('insert into altiora_members (id, record, updated) values (%s, %s, now()) '
-                          'on conflict (id) do update set record = excluded.record, updated = now()', (member_id, Jsonb(new)))
-                keep = [new.get('photo'), new.get('photo_small')]
-                c.execute('delete from altiora_member_media where member_id = %s and not (filename = any(%s))',
-                          (member_id, [k for k in keep if k] or ['']))
+                return self._put_member(c, member_id, record, pictures, by=by, action=action)
+
+    @staticmethod
+    def _put_member(c, member_id, record, pictures, by='', action='saved'):
+        row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+        old = row[0] if row else {}
+        if row:
+            c.execute('insert into altiora_member_history (member_id, record, action, by) values (%s, %s, %s, %s)',
+                      (member_id, Jsonb(old), action, by))
+        new = dict(record)
+        for key in ('photo', 'photo_small'):
+            if key in pictures:
+                fn, ext, data = pictures[key]
+                c.execute('insert into altiora_member_media (filename, member_id, ext, data) values (%s, %s, %s, %s) '
+                          'on conflict (filename) do update set data = excluded.data', (fn, member_id, ext, data))
+                new[key] = fn
+            elif old.get(key):
+                new[key] = old[key]
+        new = {k: v for k, v in new.items() if v is not None}
+        c.execute('insert into altiora_members (id, record, updated) values (%s, %s, now()) '
+                  'on conflict (id) do update set record = excluded.record, updated = now()', (member_id, Jsonb(new)))
+        keep = [new.get('photo'), new.get('photo_small')]
+        c.execute('delete from altiora_member_media where member_id = %s and not (filename = any(%s))',
+                  (member_id, [k for k in keep if k] or ['']))
         return new
 
     def delete_member(self, member_id):
@@ -334,7 +403,9 @@ class PgStore:
         mdir = os.path.join(dst, 'members')
         media = os.path.join(mdir, 'media')
         os.makedirs(media, exist_ok=True)
-        with self._conn() as c:
+        with self._conn() as c, c.transaction():
+            # one snapshot for every read, so a profile approved meanwhile is built whole or not at all
+            c.execute('set transaction isolation level repeatable read')
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():

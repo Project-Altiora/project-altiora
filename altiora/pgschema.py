@@ -1,0 +1,105 @@
+"""Numbered changes to the database after the original schema (see MIGRATIONS in pgstore.py).
+
+Never edit a change that has shipped: add the next number instead.
+"""
+
+V2_ACCOUNTS_LISTINGS = """
+alter table altiora_submissions
+  add constraint altiora_submissions_status_check
+  check (status in ('waiting', 'approved', 'rejected', 'replaced')) not valid;
+
+create table altiora_member_history (
+  id bigserial primary key,
+  member_id text not null,
+  record jsonb not null,
+  action text not null,
+  by text not null default '',
+  at timestamptz not null default now()
+);
+create index altiora_member_history_member on altiora_member_history (member_id, id);
+
+create table altiora_accounts (
+  id text primary key check (id ~ '^[a-z0-9][a-z0-9-]{0,60}$'),
+  member_id text not null unique,
+  role text not null default 'member' check (role in ('member', 'editor', 'admin')),
+  password_hash text,
+  password_set timestamptz,
+  totp_secret text,
+  totp_on boolean not null default false,
+  status text not null default 'active' check (status in ('active', 'suspended')),
+  suspended_on timestamptz,
+  suspended_reason text,
+  created timestamptz not null default now()
+);
+
+create table altiora_account_links (
+  fingerprint text primary key,
+  account_id text not null references altiora_accounts (id) on delete cascade,
+  created timestamptz not null default now(),
+  expires timestamptz not null,
+  used_on timestamptz,
+  revoked boolean not null default false
+);
+
+create table altiora_sessions (
+  fingerprint text primary key,
+  account_id text not null references altiora_accounts (id) on delete cascade,
+  created timestamptz not null default now(),
+  expires timestamptz not null,
+  last_seen timestamptz not null default now()
+);
+create index altiora_sessions_account on altiora_sessions (account_id);
+
+create table altiora_login_attempts (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  username text not null,
+  ip_key text not null,
+  ok boolean not null
+);
+create index altiora_login_attempts_user on altiora_login_attempts (username, at);
+create index altiora_login_attempts_ip on altiora_login_attempts (ip_key, at);
+
+create table altiora_listings (
+  id text primary key check (id ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  record jsonb not null,
+  status text not null check (status in ('review', 'published', 'archived')),
+  origin text not null check (origin in ('file', 'member', 'ai-import')),
+  added_by text not null default '',
+  verified_by text,
+  verified_on date,
+  next_check_by date,
+  note text not null default '',
+  version integer not null default 1,
+  created timestamptz not null default now(),
+  updated timestamptz not null default now()
+);
+create index altiora_listings_status on altiora_listings (status);
+
+create table altiora_listing_history (
+  id bigserial primary key,
+  listing_id text not null,
+  version integer not null,
+  record jsonb not null,
+  status text not null,
+  action text not null,
+  by text not null default '',
+  at timestamptz not null default now()
+);
+create index altiora_listing_history_listing on altiora_listing_history (listing_id, id);
+
+create table altiora_reports (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  kind text not null check (kind in ('profile', 'listing')),
+  target text not null,
+  reason text not null,
+  ip_key text not null,
+  status text not null default 'open' check (status in ('open', 'closed')),
+  closed_by text,
+  closed_on timestamptz
+);
+create index altiora_reports_open on altiora_reports (status, at);
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS)]

@@ -41,7 +41,7 @@ import urllib.parse
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
-from .store import RateLimit, iso, now, open_store
+from .store import Conflict, RateLimit, Taken, iso, now, open_store
 from .util import load_json
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +104,7 @@ class App:
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
         self.limits = RateLimit()
         self.build_lock = threading.Lock()
+        self.approve_lock = threading.Lock()
         self.load_forms()
 
     # ------------------------------------------------------------ configuration
@@ -279,10 +280,13 @@ class App:
                 errors[fl['name']] = 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')
         if errors:
             return 422, {'error': 'Some answers need a change.', 'fields': errors}
+        if inv:
+            # count the use and check the limit in one step, so answers sent at the same moment cannot pass it
+            inv, why = self.store.claim_invite(token, form_id)
+            if not inv:
+                return 403, {'error': REASON[why], 'reason': why}
         rec = self.store.add_submission(form_id, values, files, invite=hashlib.sha256(token.encode()).hexdigest() if inv else None,
                                         member_id=member_id)
-        if inv:
-            self.store.use_invite(token)
         if publish_now:
             ok, msg = self.approve(rec['id'], by='automatic (review_before_publish is off)')
             ok_reply['published'] = ok
@@ -329,30 +333,55 @@ class App:
                 str(e) if isinstance(e, I.ImageError) else 'it arrived damaged'))
 
     def approve(self, sid, by='admin', member_id=None, replace_live=False, images=None):
-        rec = self.store.get(sid)
-        form = self.forms.get(rec['form'])
-        if not form:
-            return False, 'The form for this answer no longer exists.'
-        edited = None if images is None else self.edited_photo(rec, form, images)
-        mid = None
-        if form['target'] == 'member':
+        """Publish waiting answers. Only answers that are still waiting can be approved: a second open tab or a
+        repeated request is refused, so an older answer can never replace a newer live profile."""
+        with self.approve_lock:
+            rec = self.store.get(sid)
+            if rec.get('status') != 'waiting':
+                raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
+            form = self.forms.get(rec['form'])
+            if not form:
+                return False, 'The form for this answer no longer exists.'
+            edited = None if images is None else self.edited_photo(rec, form, images)
+            try:
+                if form['target'] == 'member':
+                    self.approve_profile(rec, member_id, replace_live, edited, by)
+                else:
+                    self.store.set_status(sid, 'approved', by=by, expect='waiting')
+            except Conflict:
+                raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
+        return self.rebuild()
+
+    def approve_profile(self, rec, member_id, replace_live, edited, by):
+        sid = rec['id']
+        new_card = member_id == 'new' and not rec.get('member_id')
+        for _ in range(50):
             mid = self.choose_card(rec, member_id, replace_live)
             old = self.store.get_member(mid) or {}
-            new = {'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
-                   'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')}
+            # fields the answer does not carry (for example activities or contact links a member set while
+            # signed in) are kept; the answer's own fields replace the old ones
+            new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small', 'hidden', 'hidden_fields')}
+            new.update({'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
+                        'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')})
             for k in ('name', 'statement', 'bio'):
                 if k in rec['values']:
                     new[k] = rec['values'][k]
+            for k in ('hidden', 'hidden_fields'):
+                if old.get(k):
+                    new[k] = old[k]
             pictures = {}
             if 'photo_full' in rec['files']:
                 for size, key in (('full', 'photo'), ('small', 'photo_small')):
                     ext, data = edited[size] if edited else self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
-            self.store.put_member(mid, new, pictures)
+            try:
+                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card)
+            except Taken:
+                continue                       # another approval took this new id first: take the next one
             if edited:
                 self.store.log('picture_edited', id=sid, member=mid, by=by)
-        self.store.set_status(sid, 'approved', by=by, member_id=mid)
-        return self.rebuild()
+            return mid
+        raise Refused(409, 'A new card could not be made for these answers. Try again.')
 
     def review_list(self):
         subs = self.store.submissions()
