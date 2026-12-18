@@ -12,11 +12,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
-ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
-        "fill='%23E91E63'/%3E%3Cpath d='M6 24 L16 8 L26 24 M11 24 L16 16 L21 24' fill='none' stroke='%23FFFFFF' stroke-width='2.8' "
-        "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-BRAND_SVG = ('<svg aria-hidden="true" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke-width="2.6" stroke-linecap="round" '
-             'stroke-linejoin="round"><path d="M4 22 L14 6 L24 22"/><path d="M9 22 L14 14 L19 22"/></svg>')
+LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: mark.png, icon.png, full.jpg
 
 
 class ContentError(Exception):
@@ -195,7 +191,8 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 %(robots)s%(canonical)s<meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
-<link rel="icon" href="%(icon)s">
+<link rel="icon" type="image/png" href="%(prefix)s%(icon)s">
+<link rel="apple-touch-icon" href="%(prefix)s%(icon)s">
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="%(prefix)s%(css)s">
 <script>document.documentElement.classList.add('js')</script>
@@ -204,7 +201,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="%(home)s">%(brand)s Project Altiora <em>Ad Altiora</em></a>
+    <a class="brand" href="%(home)s"><img class="brand-mark" src="%(prefix)s%(mark)s" alt="" width="56" height="30"> Project Altiora <em>Ad Altiora</em></a>
     <nav class="nav" aria-label="Main">%(nav)s</nav>
   </div>
 </header>
@@ -213,6 +210,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 </main>
 <footer>
   <div class="wrap">
+    <img class="foot-logo" src="%(prefix)s%(logo)s" alt="Project Altiora logo: a flowing letter A with a star over painted mountains, with the words towards higher" width="200" height="200" loading="lazy">
     <div class="foot-mark">Project Altiora</div>
     <div class="foot-motto">Ad Altiora</div>
     %(foot)s
@@ -225,9 +223,9 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 %(data)s%(scripts)s
 </body>
 </html>
-''' % {'title': h(full_title), 'desc': h(description or site.get('disclaimer', '')), 'icon': ICON, 'prefix': prefix,
+''' % {'title': h(full_title), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'mark': assets['logo_mark'], 'logo': assets['logo_full'], 'prefix': prefix,
        'font': assets['font'], 'css': css, 'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview,
-       'home': prefix or './', 'brand': BRAND_SVG, 'nav': nav, 'body': body, 'foot': footer_links(ctx, prefix),
+       'home': prefix or './', 'nav': nav, 'body': body, 'foot': footer_links(ctx, prefix),
        'aff': h(site.get('affiliation', '')), 'disc': h(site.get('disclaimer', '')), 'data': data_tag, 'scripts': script_tags,
        'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
@@ -257,6 +255,8 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     a['css'] = asset.add_bytes('site.css', css.encode('utf-8'))
+    for key, name in (('logo_mark', 'mark.png'), ('logo_icon', 'icon.png'), ('logo_full', 'full.jpg')):
+        a[key] = asset(os.path.join(LOGO, name))
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js'):
             with open(os.path.join(STATIC, n), 'rb') as f:

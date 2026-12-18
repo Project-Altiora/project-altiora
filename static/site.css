@@ -5,16 +5,16 @@
 @font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(/*FONT:instrument-serif-italic*/) format("woff2")}
 @font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url(/*FONT:instrument-sans-variable*/) format("woff2")}
 :root{
-  --bg:#FFF8F7;--paper:#FFFFFF;--tint:#FADADD;--ink:#33202A;--body:#4E3740;--muted:#735A62;--line:#EDD3D7;
-  --rose:#B98A8C;--rose-deep:#6B454B;
+  --bg:#FFF8F6;--paper:#FFFFFF;--tint:#F9DAD6;--ink:#33202A;--body:#4E3740;--muted:#735A62;--line:#EDD3D7;
+  --rose:#B98A8C;--rose-deep:#6B454B;--mauve:#B55466;--green:#7C7F4C;--green-deep:#4F5230;--green-soft:#EEEFDD;
   --display:'Instrument Serif',Georgia,'Times New Roman',serif;--serif:'Instrument Serif',Georgia,serif;--text:'Instrument Sans',system-ui,sans-serif;
   --r-lg:20px;--r-md:12px;--r-sm:8px;--ease:cubic-bezier(.2,.7,.2,1);
-  --c:#C2185B;--c-fill:#E2185E;--on-fill:#FFFFFF;--c-deep:#6B454B;--c-soft:#FADADD;--c-line:#8E666C;
+  --c:#A8475C;--c-fill:#B55466;--on-fill:#FFFFFF;--c-deep:#6B454B;--c-soft:#F9DAD6;--c-line:#8E666C;
   --ok:#1F5E3A;--ok-soft:#E3F3E8;--warn:#7A4B00;--warn-soft:#FFF0D6;--bad:#8A1C2B;--bad-soft:#FBE3E6;
 }
-[data-sector="health"]{--c:#276E6F;--c-fill:#A7D8D8;--on-fill:#123B3C;--c-deep:#1F5556;--c-soft:#E4F3F3}
-[data-sector="knowledge"]{--c:#C2185B;--c-fill:#E2185E;--on-fill:#FFFFFF;--c-deep:#7A0F3A;--c-soft:#FDE7ED}
-[data-sector="opportunity"]{--c:#885900;--c-fill:#FFE08A;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FFE8DA}
+[data-sector="health"]{--c:#5F6133;--c-fill:#B9BC8C;--on-fill:#2F3118;--c-deep:#4F5230;--c-soft:#EEEFDD}
+[data-sector="knowledge"]{--c:#A8475C;--c-fill:#B55466;--on-fill:#FFFFFF;--c-deep:#6E2B3A;--c-soft:#FBE6E4}
+[data-sector="opportunity"]{--c:#885900;--c-fill:#F3D58F;--on-fill:#3B2A00;--c-deep:#5C3D00;--c-soft:#FCEFD9}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);line-height:1.55;font-size:17px}
@@ -36,7 +36,7 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding-block:12px}
 .brand{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font-family:var(--display);font-weight:700;font-size:20px}
-.brand svg{stroke:var(--c)}
+.brand-mark{display:block;height:30px;width:auto}
 .brand em{font-family:var(--serif);font-weight:400;font-size:19px;color:var(--muted);margin-inline-start:4px}
 .nav{display:flex;flex-wrap:wrap;gap:2px}
 .nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border-radius:999px;font-size:15px;font-weight:500;text-decoration:none}
@@ -208,13 +208,14 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 }
 
 /* footer, as on the home page */
-footer{background:var(--rose-deep);color:var(--bg);padding:64px 0 40px;margin-top:56px}
+.foot-logo{display:block;width:clamp(120px,14vw,170px);height:auto;border-radius:20px;margin-bottom:24px}
+footer{background:var(--green-deep);color:var(--bg);padding:64px 0 40px;margin-top:56px}
 .foot-mark{font-family:var(--display);font-weight:700;font-size:clamp(40px,8vw,120px);line-height:.92;letter-spacing:-.04em}
-.foot-motto{margin-top:10px;font-family:var(--serif);font-style:italic;font-size:clamp(22px,2.6vw,34px);color:#E9CDD4}
+.foot-motto{margin-top:10px;font-family:var(--serif);font-style:italic;font-size:clamp(22px,2.6vw,34px);color:#E6E7CF}
 .foot-links{margin-top:32px;display:flex;flex-wrap:wrap;gap:4px 8px;font-size:15px}
 .foot-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin-inline-start:-10px;border-radius:8px;color:var(--bg);text-decoration:underline;text-underline-offset:3px}
-.foot-links a:hover{background:#4A2E39}
-.foot-row{margin-top:32px;padding-top:24px;border-top:1px solid #4A2E39;display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between;font-size:15px;color:#E9CDD4}
+.foot-links a:hover{background:#6B6E45}
+.foot-row{margin-top:32px;padding-top:24px;border-top:1px solid #6B6E45;display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between;font-size:15px;color:#E6E7CF}
 .foot-row div:last-child{max-width:600px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 

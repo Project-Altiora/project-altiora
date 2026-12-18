@@ -130,6 +130,8 @@ def build_home(asset, ctx):
     page = page.replace('/*FRAMES*/[]', json.dumps(['frames/' + n for n in frames]))
     prog_dir = media('programmes')
     prog = sorted(n for n in os.listdir(prog_dir) if n.endswith('.jpg')) if os.path.isdir(prog_dir) else []
+    for name in ('mark.png', 'icon.png', 'full.jpg'):
+        page = page.replace('/*LOGO:%s*/' % name.split('.')[0], asset(media('logo', name)))
     page = page.replace('/*PROGART*/{}', json.dumps({n[:-4]: asset(media('programmes', n)) for n in prog}))
     if os.path.exists(media('stops.json')):
         with open(media('stops.json')) as f:
