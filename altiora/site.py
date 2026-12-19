@@ -1,8 +1,8 @@
-"""Builds every page except the home page, and the small links the programmes page gets.
+"""Builds every page except the home page.
 
-load() reads content/ into one context. home_slots() returns the links and data the programmes page
-(src/shell.html) needs. build_pages() writes the other pages. check_output() scans what was written for leaks
-(records waiting for review, editor notes) and broken internal links."""
+load() reads content/ and src/data/ into one context. layout() is the shared page frame in the V4 design
+(header, phone menu, footer). build_pages() writes the pages. check_output() scans what was written for
+leaks (records waiting for review, editor notes) and broken internal links."""
 import datetime, json, os, re
 
 from . import records as R
@@ -12,7 +12,9 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
-LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: full-mark.png (headers), icon.png, full.jpg
+LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
+LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
+PAGE_ART = os.path.join(HERE, 'src', 'media', 'pages')   # smaller copies of the home page's pictures, for the other pages
 
 
 class ContentError(Exception):
@@ -85,12 +87,18 @@ def load(content_dir, src, preview=False, today=None, enable=()):
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
 
     areas = {}
-    for k in SECTOR_LABEL:
-        for a in load_json(os.path.join(src, 'data', k + '.json')):
-            areas[k + '/' + a['slug']] = dict(a, sector=k)
+    for a in load_json(os.path.join(src, 'data', 'programmes.json'))['programmes']:
+        if a.get('sector') not in SECTOR_LABEL:
+            problems.append('src/data/programmes.json: %s has no sector (health, knowledge or opportunity)' % a.get('slug'))
+            continue
+        areas[a['sector'] + '/' + a['slug']] = dict(a, key=a['sector'] + '/' + a['slug'])
     for old, v in legacy.items():
         if v['to'] not in areas:
             problems.append('legacy-routes.json: %s points to %s, which is not a programme page' % (old, v['to']))
+    for person in scholars:
+        for f in person.get('focus', []):
+            if f.get('programme') and f['programme'] not in areas:
+                problems.append('src/data/scholars.json: %s points to %s, which is not a programme' % (person['id'], f['programme']))
 
     forms_dir = os.path.join(content_dir, 'forms')
     forms = []
@@ -118,103 +126,102 @@ def link(ctx, mid, prefix):
     return prefix + m['route']
 
 
-# ---------------------------------------------------------------- home page slots
-
-def home_slots(ctx, asset, prefix=''):
-    """The small additions the programmes page (src/shell.html) gets, all generated from modules.json.
-
-    prefix leads from the page's folder to the site's top (programmes/ needs '../')."""
-    nav = ''.join('<a href="%s%s"%s>%s</a>' % (h(prefix), h(m['route']), ' class="nav-start"' if m['id'] == 'start' else '', h(m['title']))
-                  for m in sorted([m for m in ctx['modules'] if m['on'] and m.get('nav') and m.get('route')], key=lambda m: -m['order']))
-    slots = {'<!--NAV-LINKS-->': nav}
-    for k in SECTOR_LABEL:
-        card = sector = ''
-        for m in ctx['modules']:
-            if not m['on'] or not m.get('route'):
-                continue
-            if 'card:' + k in m.get('home_links', []):
-                card = '<a class="card-more" href="%s%s">%s</a>' % (h(prefix), h(m['route']), h(m['title']))
-            if 'sector:' + k in m.get('home_links', []):
-                sector = '<a class="btn" href="%s%s">%s</a>' % (h(prefix), h(m['route']), h(m['title']))
-        slots['<!--CARD-LINK:%s-->' % k] = card
-        slots['<!--SECTOR-LINK:%s-->' % k] = sector
-    slots['<!--FOOTER-LINKS-->'] = footer_links(ctx, prefix)
-    slots['/*LEGACY*/{}'] = js_json({k: {'to': v['to'], 'note': v['note']} for k, v in ctx['legacy'].items()})
-    # scholars on the programmes page get an approved onboarding photo, if one exists
-    # only members with an approved profile appear there
-    home = []
-    for p in ctx['team']:
-        if not p.get('profile'):
-            continue
-        q = {'name': p['name'], 'bio': p.get('bio', ''), 'statement': p.get('statement', ''), 'focus': p['focus']}
-        photo = p.get('photo_small') or p.get('photo')
-        if photo:
-            q['photo'] = asset(os.path.join(HERE, photo), prefix) if not photo.startswith(('http', 'data:')) else photo
-        home.append(q)
-    ctx['home_scholars'] = home
-    return slots
-
-
 def footer_links(ctx, prefix):
     items = [m for m in ctx['modules'] if m['on'] and m.get('footer') and m.get('route')]
     if not items:
         return ''
+    links = [(m['route'], m['title']) for m in items]
+    links.insert(1 if links and items[0]['id'] == 'start' else 0, ('programmes/', 'What we do'))
     return '<nav class="foot-links" aria-label="Site">' + ''.join(
-        '<a href="%s%s">%s</a>' % (h(prefix), h(m['route']), h(m['title'])) for m in items) + '</nav>'
+        '<a href="%s%s">%s</a>' % (h(prefix), h(r), h(t)) for r, t in links) + '</nav>'
 
 
 # ---------------------------------------------------------------- shared layout
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None):
+ICON = lambda path, box='0 0 24 24': ('<svg viewBox="%s" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" '
+                                     'stroke-linejoin="round" aria-hidden="true" focusable="false">%s</svg>' % (box, path))
+ARROW_SVG = ICON('<path d="M2 12h19m-7-7 7 7-7 7"/>')       # the home page's arrow
+NE_SVG = ICON('<path d="M5 19 19 5M6 5h13v13"/>')            # the home page's arrow to another page
+MENU_SVG = ICON('<path d="M2 9h20M2 15h20"/>')
+
+
+def nav_items(ctx, prefix, active=None):
+    """The home page's six header links, in its order: the three foundations (each opens its view on the
+    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current)."""
+    home = prefix or './'
+    items = [(v, '%s#%s' % (home, k), k, False) for k, v in SECTOR_LABEL.items()]
+    items.append(('What we do', prefix + 'programmes/', None, active == 'programmes'))
+    for mid in ('team', 'start'):
+        m = ctx['mods'].get(mid)
+        if m and m['on'] and m.get('route'):
+            items.append((m['title'], prefix + m['route'], None, active == mid))
+    return items
+
+
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra=''):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
     site = ctx['site']
-    css = assets['css']
-    nav = ''.join('<a href="%s#%s" data-sector="%s"><i></i>%s</a>' % (prefix or './', k, k, v) for k, v in SECTOR_LABEL.items())
-    nav += '<a href="%s#explore">What we do</a>' % (prefix or './')
-    for m in sorted([m for m in ctx['modules'] if m['on'] and m.get('nav') and m.get('route')], key=lambda m: -m['order']):
-        cur = ' aria-current="page"' if m['id'] == active else ''
-        cls = ' class="nav-start"' if m['id'] == 'start' else ''
-        nav += '<a href="%s%s"%s%s>%s</a>' % (prefix, h(m['route']), cls, cur, h(m['title']))
+    items = nav_items(ctx, prefix, active)
+    cur = lambda c: ' aria-current="page"' if c else ''
+    dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
+    nav = ''.join('<a href="%s"%s>%s%s%s</a>' % (h(u), cur(c), dot(k), h(t), NE_SVG if t == 'Start here' else '') for t, u, k, c in items)
+    menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
-    return '''<!doctype html>
+    return TEMPLATE % {
+        'title': h(full_title), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'prefix': prefix,
+        'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
+        'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
+        'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
+        'motto': h(site.get('motto', '')), 'aff': h(site.get('affiliation', '')), 'disc': h(site.get('disclaimer', '')),
+        'data': data_tag, 'scripts': script_tags,
+        'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
+        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
+
+
+# The phone menu is a details element, so it opens without JavaScript. The small script only closes it
+# with Escape or a tap outside, as the home page's menu box closes.
+TEMPLATE = '''<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
-<meta name="theme-color" content="#FFF8F7">
+<meta name="theme-color" content="#faf2e7">
 %(robots)s%(canonical)s<meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
 <link rel="icon" type="image/png" href="%(prefix)s%(icon)s">
 <link rel="apple-touch-icon" href="%(prefix)s%(icon)s">
+<link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="%(prefix)s%(css)s">
+%(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body%(sector)s>
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <div class="wrap">
-    <a class="brand" href="%(home)s"><img class="brand-mark" src="%(prefix)s%(mark)s" alt="" width="44" height="30"> Project Altiora <em>Ad Altiora</em></a>
-    <nav class="nav" aria-label="Main">%(nav)s</nav>
-  </div>
+  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <nav class="nav" aria-label="Main">%(nav)s</nav>
+  <details class="menu"><summary>Menu%(menu_icon)s</summary>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s</nav>
+  </details>
 </header>
 <main id="main" tabindex="-1">
 %(body)s
 </main>
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <img class="foot-logo" src="%(prefix)s%(logo)s" alt="Project Altiora logo: a flowing letter A with a star over painted mountains, with the words towards higher" width="200" height="200" loading="lazy">
-    <div class="foot-mark">Project Altiora</div>
-    <div class="foot-motto">Ad Altiora</div>
+    <div class="foot-top">
+      <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+      <p class="foot-motto">%(motto)s</p>
+    </div>
     %(foot)s
     <div class="foot-row">
       <div>%(aff)s</div>
@@ -222,25 +229,28 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     </div>
   </div>
 </footer>
+<script>(function(){var m=document.querySelector('.menu');if(!m)return;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false});})()</script>
 %(data)s%(scripts)s
 </body>
 </html>
-''' % {'title': h(full_title), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'mark': assets['logo_mark'], 'logo': assets['logo_full'], 'prefix': prefix,
-       'font': assets['font'], 'css': css, 'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview,
-       'home': prefix or './', 'nav': nav, 'body': body, 'foot': footer_links(ctx, prefix),
-       'aff': h(site.get('affiliation', '')), 'disc': h(site.get('disclaimer', '')), 'data': data_tag, 'scripts': script_tags,
-       'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
-       'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
+'''
 
 
-def head(title, lede='', crumbs=(), eyebrow=''):
-    crumb = ''
-    if crumbs:
-        crumb = '<nav class="crumb" aria-label="You are here">' + '<span aria-hidden="true">/</span>'.join(
-            ('<a href="%s">%s</a>' % (h(u), h(t)) if u else '<span aria-current="page">%s</span>' % h(t)) for t, u in crumbs) + '</nav>'
-    return '<div class="page-head"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s</div></div>' % (
-        crumb, '<p class="eyebrow" style="margin-top:18px">%s</p>' % h(eyebrow) if eyebrow else '', h(title),
-        '<p class="lede">%s</p>' % lede if lede else '')
+def crumbs_html(crumbs):
+    if not crumbs:
+        return ''
+    return '<nav class="crumb" aria-label="You are here">' + '<span aria-hidden="true">/</span>'.join(
+        ('<a href="%s">%s</a>' % (h(u), h(t)) if u else '<span aria-current="page">%s</span>' % h(t)) for t, u in crumbs) + '</nav>'
+
+
+def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
+    """The top of an ordinary page: the warm gradient of the home page's Team view and a large display
+    title. title_html may set a word in italics, as the home page does (What we <em>do</em>)."""
+    return '<div class="page-head"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>' % (
+        crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
+        '<p class="lede">%s</p>' % lede if lede else '', extra)
 
 
 # ---------------------------------------------------------------- build
@@ -256,9 +266,14 @@ def static_assets(ctx, asset):
         a['font:' + n] = url
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
+    css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
     a['css'] = asset.add_bytes('site.css', css.encode('utf-8'))
-    for key, name in (('logo_mark', 'full-mark.png'), ('logo_icon', 'icon.png'), ('logo_full', 'full.jpg')):
-        a[key] = asset(os.path.join(LOGO, name))
+    a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
+    if os.path.isdir(PAGE_ART):
+        for n in sorted(os.listdir(PAGE_ART)):
+            if n.endswith('.webp'):
+                a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
+    a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js'):
             with open(os.path.join(STATIC, n), 'rb') as f:
@@ -347,6 +362,6 @@ def check_output(ctx, out, files):
             target = os.path.normpath(os.path.join(out, base, u))
             if u.endswith('/'):
                 target = os.path.join(target, 'index.html')
-            if not os.path.exists(target) and not (u.startswith('frames/') or '/frames/' in u):
+            if not os.path.exists(target):
                 problems.append('%s links to %s, which was not built' % (rel, u))
     return problems

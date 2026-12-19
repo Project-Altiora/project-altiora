@@ -1,0 +1,373 @@
+{
+ "_about": "The four programmes, one page each at /programmes/<slug>/. Every sentence comes from the official pillar proposals (December 2026). Keep the wording; do not add facts, numbers, partners or claims. Personal names from the proposals are left out until each member has an approved profile. sector is the primary impact category; key (sector/slug) is what scholars.json, apps and legacy-routes.json point to.",
+ "programmes": [
+  {
+   "slug": "global-health-literacy",
+   "sector": "health",
+   "title": "Global Health Literacy & Engagement",
+   "short": "GHLE",
+   "art": "portrait",
+   "secondary": [
+    "knowledge",
+    "opportunity"
+   ],
+   "flagship": "Digital Health & Accessibility Platform",
+   "extra": [
+    [
+     "Inaugural campaign",
+     "Cancer"
+    ]
+   ],
+   "mission": "To improve the quality of life of individuals living with invisible disabilities and chronic illnesses through accessible, research-informed health resources and digital innovation, while expanding access to biomedical science and engineering education for underserved students worldwide.",
+   "description": [
+    "The Global Health Literacy & Engagement pillar aims to address inequalities in healthcare accessibility and biomedical education through technology, research, and educational outreach.",
+    "Our primary objective is to develop a free, globally accessible, cross-platform application that supports individuals living with invisible disabilities and chronic illnesses. The application will serve as a practical toolkit for navigating everyday challenges, informed by scientific research and patient experiences.",
+    "Our inaugural campaign will focus on cancer, with future expansion into Parkinson’s disease, Type 1 diabetes, and other conditions.",
+    "Alongside patient accessibility, we aim to provide students in under-resourced communities with opportunities to explore biomedical science, biotechnology, and engineering through hands-on educational kits, workshops, and innovation challenges."
+   ],
+   "audience": [
+    "Individuals living with invisible disabilities and chronic illnesses.",
+    "Cancer patients, survivors, and caregivers.",
+    "Communities with limited access to reliable healthcare information.",
+    "Students in under-resourced regions with limited access to biomedical education and research opportunities."
+   ],
+   "initiatives": [
+    {
+     "name": "Digital Health & Accessibility",
+     "items": [
+      "Development of a free, accessible application supporting individuals living with chronic illnesses and invisible disabilities.",
+      "Condition-specific educational resources.",
+      "Practical daily living and organizational tools.",
+      "Patient-centered resources informed by interviews and research.",
+      "Multilingual and accessible digital materials."
+     ]
+    },
+    {
+     "name": "Bioengineering in a Box",
+     "intro": "Expansion of biomedical science and engineering education through practical, accessible learning experiences.",
+     "items": [
+      "Hands-on biomedical education kits.",
+      "Scientific workshops and experimental activities.",
+      "Assistive technology and engineering challenges.",
+      "Opportunities for students to develop innovative solutions to healthcare challenges."
+     ]
+    },
+    {
+     "name": "Health Literacy, Research & Advocacy",
+     "items": [
+      "Increasing public understanding of chronic illnesses, invisible disabilities, and healthcare accessibility.",
+      "Educational social media campaigns.",
+      "Podcasts, videos, and patient interviews.",
+      "E-books and digital educational materials.",
+      "Literature reviews and research publications.",
+      "Community awareness and engagement campaigns."
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "title": "Inaugural campaign: Cancer",
+     "intro": "The pillar will initially focus on cancer, establishing a foundation for its digital, educational, and research initiatives.",
+     "lead": "Potential areas of focus:",
+     "items": [
+      "Cancer biology and disease literacy.",
+      "Invisible symptoms and long-term effects of treatment.",
+      "Patient experiences and quality of life.",
+      "Global disparities in healthcare accessibility.",
+      "Biomedical technologies and cancer research.",
+      "Youth-led innovation addressing cancer-related challenges."
+     ],
+     "outro": "Future campaigns will expand into Parkinson’s disease, Type 1 diabetes, and other chronic illnesses and invisible disabilities."
+    }
+   ],
+   "needed": [
+    "Medical and scientific advisors.",
+    "Healthcare and educational partnerships.",
+    "Application development resources.",
+    "Funding and materials for educational kits.",
+    "Translation and accessibility support.",
+    "Research ethics, informed consent, and data privacy protocols."
+   ],
+   "implementation": [
+    [
+     "Research",
+     "Conduct literature reviews, identify patient needs, and establish the specific focus of the cancer campaign."
+    ],
+    [
+     "Development",
+     "Create the application prototype, educational kits, and health literacy materials."
+    ],
+    [
+     "Launch",
+     "Pilot the application, conduct workshops, and introduce the inaugural awareness campaign."
+    ],
+    [
+     "Expansion",
+     "Evaluate impact, improve existing resources, and expand into additional health conditions."
+    ]
+   ],
+   "impact": [
+    "To empower individuals to better understand and navigate their health while equipping young people with the knowledge, resources, and opportunities necessary to contribute to the future of healthcare.",
+    "By connecting patient needs with biomedical education and youth-led innovation, the pillar seeks to develop accessible solutions that transcend geographical and socioeconomic barriers."
+   ],
+   "caveat": "",
+   "credit": "the Global Health Literacy & Engagement team"
+  },
+  {
+   "slug": "mental-health-wellbeing",
+   "sector": "health",
+   "title": "Mental Health & Psychological Wellbeing",
+   "short": "MHPW",
+   "art": "ocean",
+   "secondary": [
+    "knowledge"
+   ],
+   "flagship": "Youth Mental Health Awareness & Support",
+   "extra": [
+    [
+     "Primary focus",
+     "Youth and young men's mental health"
+    ]
+   ],
+   "mission": "To provide young people with equitable access to mental health education, support, and resources, while addressing stigma and amplifying the voices of those often overlooked in mental health conversations, particularly young men.",
+   "description": [
+    "The Mental Health & Psychological Wellbeing pillar aims to improve youth mental health literacy and accessibility through educational resources, awareness campaigns, and community engagement.",
+    "Our primary objective is to develop accessible mental health guides, educational courses, and digital resources that help young people navigate emotional, social, and psychological challenges, including difficult family circumstances and legal situations.",
+    "Through social campaigns and peer-support initiatives, we aim to create an inclusive environment where young people feel understood, supported, and encouraged to seek appropriate help."
+   ],
+   "audience": [
+    "Secondary school and early university students.",
+    "Young men who are often overlooked in mental health conversations.",
+    "Young people experiencing emotional, social, or family difficulties.",
+    "Individuals with limited access to mental health education and support resources."
+   ],
+   "initiatives": [
+    {
+     "name": "Mental Health Literacy & Education",
+     "items": [
+      "Accessible mental health guides and digital resources.",
+      "Introductory courses on psychological wellbeing.",
+      "Educational materials addressing emotional regulation, stress, and healthy coping strategies.",
+      "Resources for navigating difficult family and legal circumstances.",
+      "Directories of professional mental health and support services."
+     ]
+    },
+    {
+     "name": "Mental Health Awareness & Advocacy",
+     "items": [
+      "Educational social media campaigns.",
+      "Youth and men's mental health awareness campaigns.",
+      "Digital storytelling and educational videos.",
+      "Initiatives addressing mental health stigma and encouraging help-seeking."
+     ]
+    },
+    {
+     "name": "Youth Connection & Peer Support",
+     "items": [
+      "Handwritten letters and messages of encouragement.",
+      "Community-based mental wellbeing initiatives.",
+      "Potential moderated online peer-support spaces.",
+      "Opportunities for young people to share experiences and build supportive connections."
+     ],
+     "note": "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care."
+    }
+   ],
+   "sections": [],
+   "needed": [
+    "Qualified mental health professionals and advisors.",
+    "Educational content and website reviewers.",
+    "Partnerships with mental health organizations.",
+    "Professional connections and funding opportunities.",
+    "Safeguarding, moderation, and crisis-response protocols."
+   ],
+   "implementation": [
+    [
+     "Research",
+     "Identify youth mental health needs and consult qualified professionals."
+    ],
+    [
+     "Development",
+     "Create the initial mental health guide, educational resources, and social media materials."
+    ],
+    [
+     "Launch",
+     "Introduce the inaugural awareness campaign and publish educational resources."
+    ],
+    [
+     "Expansion",
+     "Develop educational courses, community initiatives, and professionally guided peer-support opportunities."
+    ]
+   ],
+   "impact": [
+    "To foster a generation of young people who are better informed about mental health, equipped with healthy coping strategies, and empowered to seek support without fear of stigma or exclusion."
+   ],
+   "caveat": "",
+   "credit": "the Mental Health & Psychological Wellbeing team"
+  },
+  {
+   "slug": "financial-digital-literacy",
+   "sector": "knowledge",
+   "title": "Financial & Digital Literacy",
+   "short": "FDL",
+   "art": "tower",
+   "secondary": [
+    "opportunity"
+   ],
+   "flagship": "Digital & Financial Education Platform",
+   "extra": [],
+   "mission": "To provide equitable access to financial, digital, and AI education, equipping individuals with the knowledge and practical skills necessary to navigate an increasingly technological and financially complex world.",
+   "description": [
+    "The Financial & Digital Literacy pillar aims to reduce technological and financial marginalization through accessible online courses, interactive learning materials, and educational resources. The curriculum will begin with foundational concepts in artificial intelligence, digital technology, and responsible finance before expanding into specialized topics, including global AI policy, digital ethics, and financial regulations."
+   ],
+   "audience": [
+    "Middle-aged and older adults with limited technological or financial literacy.",
+    "Students using AI without adequate guidance.",
+    "Underserved communities experiencing technological and financial barriers."
+   ],
+   "initiatives": [
+    {
+     "name": "AI Literacy",
+     "items": [
+      "Foundational AI education.",
+      "Effective and responsible AI use.",
+      "AI ethics, global policy, and governance."
+     ]
+    },
+    {
+     "name": "Digital Literacy",
+     "items": [
+      "Interactive technology education courses.",
+      "Foundational digital skills.",
+      "Online safety, cybersecurity, and data privacy."
+     ]
+    },
+    {
+     "name": "Financial Literacy",
+     "items": [
+      "Budgeting, saving, and money management.",
+      "Credit, debt, and financial responsibility.",
+      "Taxation and financial regulations.",
+      "Financial fraud and scam prevention."
+     ]
+    }
+   ],
+   "sections": [
+    {
+     "title": "Legal & ethical integration",
+     "lead": "Curriculum development, legal research, and internal content review will focus on:",
+     "items": [
+      "Global AI policy and governance.",
+      "Financial and technological regulations.",
+      "Responsible content development and distribution.",
+      "Disclaimers, privacy, and content safety."
+     ],
+     "outro": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate."
+    }
+   ],
+   "needed": [
+    "Qualified professional advisors.",
+    "Course and website reviewers.",
+    "Participants for pilot testing.",
+    "Partnerships, professional connections, and funding."
+   ],
+   "implementation": [
+    [
+     "Research",
+     "Identify educational gaps and establish curricula."
+    ],
+    [
+     "Development",
+     "Create courses and interactive resources."
+    ],
+    [
+     "Launch",
+     "Publish materials, conduct pilot testing, and collect feedback."
+    ],
+    [
+     "Expansion",
+     "Introduce advanced topics and global policy perspectives."
+    ]
+   ],
+   "impact": [
+    "To reduce technological and financial inequalities by providing accessible education that promotes informed decision-making, responsible technology use, and financial literacy."
+   ],
+   "caveat": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate.",
+   "credit": "the Financial & Digital Literacy team"
+  },
+  {
+   "slug": "youth-innovation-entrepreneurship",
+   "sector": "opportunity",
+   "title": "Youth Innovation & Entrepreneurship",
+   "short": "YIE",
+   "art": "sphere",
+   "secondary": [
+    "knowledge"
+   ],
+   "flagship": "Global Youth Opportunity Platform",
+   "extra": [],
+   "mission": "To provide young people with equitable access to the resources, knowledge, networks, and opportunities necessary to achieve their potential, regardless of their financial circumstances or geographical location.",
+   "description": [
+    "The Youth Innovation & Entrepreneurship pillar aims to develop a globally accessible digital platform that centralizes scholarships, competitions, educational programs, learning resources, and networking opportunities. The platform will primarily support young people who lack access to financial resources, mentorship, or professional connections. Through resource accessibility and international collaboration, we aim to empower students to pursue their ambitions, develop innovative ideas, and connect with like-minded individuals."
+   ],
+   "audience": [
+    "Young adults, particularly those with limited access to educational resources, mentorship, professional networks, and financial support."
+   ],
+   "initiatives": [
+    {
+     "name": "Global Youth Opportunity Platform",
+     "items": [
+      "Scholarship, competition, and opportunity databases.",
+      "Research, internship, and summer program directories.",
+      "Search filters based on eligibility, location, and affordability."
+     ]
+    },
+    {
+     "name": "Knowledge & Resource Accessibility",
+     "items": [
+      "Free and affordable educational resources.",
+      "Entrepreneurship and innovation courses.",
+      "Application guides and skill development materials."
+     ]
+    },
+    {
+     "name": "Global Youth Network",
+     "items": [
+      "Mentorship and networking opportunities.",
+      "International student collaboration.",
+      "Peer-to-peer knowledge sharing and project development."
+     ]
+    }
+   ],
+   "sections": [],
+   "needed": [
+    "Website and educational resource reviewers.",
+    "Mentors and professional connections.",
+    "Organizational partnerships.",
+    "Sponsors and funding opportunities."
+   ],
+   "implementation": [
+    [
+     "Research",
+     "Collect, categorize, and verify opportunities and resources."
+    ],
+    [
+     "Development",
+     "Build the digital platform and its databases."
+    ],
+    [
+     "Launch",
+     "Introduce the platform, establish partnerships, and collect feedback."
+    ],
+    [
+     "Expansion",
+     "Introduce mentorship, networking, and collaborative innovation opportunities."
+    ]
+   ],
+   "impact": [
+    "To ensure that young people's potential is not limited by their circumstances by providing them with the opportunities, knowledge, and connections necessary to succeed."
+   ],
+   "caveat": "",
+   "credit": "the Youth Innovation & Entrepreneurship team"
+  }
+ ]
+}

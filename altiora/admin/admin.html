@@ -7,39 +7,52 @@
 <title>Review · Project Altiora</title>
 <link rel="stylesheet" href="/admin/avatar.css">
 <style>
-:root{--r-md:12px;--tint:#F3E3E8;--ink:#2A1620;--rose:#CFAFB9;--bg:#FFF8F8}
-body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#2A1620;background:#FFF8F8;margin:0}
-main{max-width:1000px;margin:0 auto;padding:24px}
-h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:32px 0 8px}
-.box{background:#fff;border:1px solid #EAD6DC;border-radius:14px;padding:16px;margin:12px 0}
-label{display:block;font-weight:600;margin:10px 0 4px}
-input,select,button{font:inherit;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #CFAFB9}
-button{background:#2A1620;color:#fff;border-color:#2A1620;cursor:pointer}button.ghost{background:#fff;color:#2A1620}
-button.danger{background:#8A1C2B;border-color:#8A1C2B}
+/* The review page in the site's V4 design: the same typefaces, colours, buttons and panels (static/site.css). */
+@font-face{font-family:Display;font-weight:400;font-display:swap;src:url(/admin/fonts/instrument-serif-regular.woff2) format("woff2")}
+@font-face{font-family:Text;font-weight:100 900;font-display:swap;src:url(/admin/fonts/instrument-sans-variable.woff2) format("woff2")}
+:root{--r-md:12px;--tint:#f3d6cc;--ink:#3b2028;--rose:#54263a73;--bg:#faf2e7;--wine:#431d2c;--line:#62303f52;--line-soft:#dccfc9;--panel:#fff7f1;--muted:#713849}
+*{box-sizing:border-box}
+body{font:450 16px/1.55 Text,Arial,sans-serif;letter-spacing:-.008em;color:var(--ink);background:var(--bg);margin:0}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;min-height:62px;padding:0 3.8vw;background:rgba(255,247,240,.92);border-bottom:1px solid #e9cfc566;font:400 26px/1 Display,Georgia,serif;letter-spacing:-.03em}
+header.top small{font:520 14px Text,Arial,sans-serif;letter-spacing:0;color:var(--muted)}
+.hero{background:radial-gradient(ellipse 60% 96% at 0 105%,#edb194a3,transparent),linear-gradient(112deg,#f8cec2 0%,#ffede2 39%,#fffaf1 90%);border-bottom:1px solid #e9cfc566}
+.hero div,main{max-width:1000px;margin:0 auto;padding:24px}
+.hero div{padding:48px 24px 36px}
+h1{font:400 clamp(44px,6vw,80px)/1 Display,Georgia,serif;letter-spacing:-.046em;margin:0 0 10px}
+h2{font:400 clamp(28px,3vw,40px)/1.1 Display,Georgia,serif;letter-spacing:-.02em;margin:40px 0 10px}
+h3{font-family:Display,Georgia,serif;font-weight:400}
+.box{background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;padding:18px;margin:12px 0}
+label{display:block;font-weight:540;margin:10px 0 4px}
+input,select,button{font:inherit;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--rose);background:#fffbef;color:var(--ink)}
+button{background:var(--wine);color:#fff6f1;border-color:var(--wine);cursor:pointer;font-weight:540}button:hover{background:#5a2639}
+button.ghost{background:#fffbefbd;color:var(--ink);border-color:var(--rose)}button.ghost:hover{color:#8c2841;border-color:#8c2841}
+button.danger{background:#8a1c2b;border-color:#8a1c2b}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .sub{display:grid;grid-template-columns:140px 1fr;gap:16px}
-.sub img{width:128px;height:128px;border-radius:50%;object-fit:cover;background:#F3E3E8}
+.sub img{width:128px;height:128px;border-radius:50%;object-fit:cover;background:var(--tint)}
 .sub img.small-copy{width:72px;height:72px;flex:none;margin-inline-end:8px}
-.copies{display:flex;align-items:center;margin-top:8px;font-size:13px;color:#6B5560}
-.pic-note{font-size:14px;margin:8px 0}.pic-note.edited{background:#FFF3D6;border:1px solid #E8C88C;border-radius:10px;padding:6px 10px}
-.picture-edit{grid-column:1/-1;border:1px solid #EAD6DC;border-radius:12px;padding:16px;background:#FFFCFC}
-.picture-edit h3{font-size:17px;margin:0 0 4px}
+.copies{display:flex;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
+.pic-note{font-size:14px;margin:8px 0}.pic-note.edited{background:#fff0d3;border:1px solid #e8c88c;border-radius:10px;padding:6px 10px}
+.picture-edit{grid-column:1/-1;border:1px solid var(--line-soft);border-radius:12px;padding:16px;background:#fffbef}
+.picture-edit h3{font-size:24px;margin:0 0 4px}
 .picture-edit .edit-row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:12px}
 .picture-edit .edit-row>div:first-child{flex:0 1 360px;min-width:0}
-.picture-edit input[type=range]{border:0;padding:0}
+.picture-edit input[type=range]{border:0;padding:0;background:none}
 .picture-edit .zoom{margin-top:8px}.picture-edit .small{font-size:14px}
-.muted{color:#6B5560;font-size:14px}.msg{padding:10px 14px;border-radius:10px;background:#E3F3E8;margin:10px 0}.err{background:#FBE3E6}
-.link{word-break:break-all;font-family:ui-monospace,monospace;background:#F7EEF0;padding:8px;border-radius:8px}
-table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #EAD6DC;padding:8px;text-align:left;font-size:14px}
+.muted{color:var(--muted);font-size:14px}.msg{padding:10px 14px;border-radius:10px;background:#e9f1e2;border:1px solid #a9c9a6;margin:10px 0}.err{background:#fbe3e2;border-color:#e9a9b2}
+.link{word-break:break-all;font-family:ui-monospace,monospace;background:#fffbef;border:1px solid var(--line-soft);padding:8px;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;font-size:14px}
 pre{white-space:pre-wrap;margin:4px 0;font:inherit;unicode-bidi:plaintext}
-.who{font-size:18px;margin:4px 0 8px}.note{background:#FFF3D6;border:1px solid #E8C88C;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
+.who{font:400 26px/1.1 Display,Georgia,serif;margin:4px 0 8px}.note{background:#fff0d3;border:1px solid #e8c88c;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid #2A1620;outline-offset:2px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
-<body><main>
-<h1>Review</h1>
-<p class="muted">Only for the Altiora team. Nothing you do here is public until you approve it.</p>
+<body>
+<header class="top">Project Altiora <small>Review</small></header>
+<div class="hero"><div><h1>Review</h1>
+<p class="muted">Only for the Altiora team. Nothing you do here is public until you approve it.</p></div></div>
+<main>
 <form id="login" class="box row"><div style="flex:1"><label for="pw">Review password</label><input type="password" id="pw" autocomplete="current-password" style="width:100%"></div><button>Open</button></form>
 <div id="app" hidden>
  <div id="msg" role="status" aria-live="polite"></div>

@@ -3,7 +3,7 @@
 This guide is for anyone who keeps the site up to date. You need Python 3 (nothing to install) and a
 copy of this repository. Every change follows the same three steps:
 
-1. Edit a file in `content/` (or `src/` for the home page and the programme pages).
+1. Edit a file in `content/` (or `src/` for the home page, the programmes and the scholars).
 2. Run `python3 build.py`. It stops and lists every problem if a record is incomplete.
 3. Open the pages in a browser and check them, then commit. Deploying is a separate decision.
 
@@ -17,7 +17,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | Path | What it is |
 |---|---|
 | `src/home.html`, `src/media/home/` | The home page and its pictures: Health, Knowledge and Opportunity, What we do, Team and Start here. Its Team view lists the members on the team page; its search reads `search-index.json`. Keep the design as it is. |
-| `src/shell.html`, `src/parts/`, `src/data/` | The programmes page (`/programmes/`): What we do, the three sector pages (`#health`) and the four programme pages (`#health/health-medical`). Change text here; keep the design as it is. Its old home view, the climb, sits between `HOME-ONLY` markers and is not built. |
+| `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). Every sentence comes from the official pillar proposals; change the words here, keep them faithful to the proposals, and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `src/data/scholars.json` | The scholars: name, interests and the programme each belongs to. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
@@ -87,8 +87,8 @@ GitHub. It never deploys or changes anything.
 
 `content/modules.json` lists every page and tool. A module is visible when **both**
 `"enabled": true` and `"status": "published"`. Each entry also says whether it appears in the top
-navigation (`nav`) and the footer (`footer`), and `home_links` adds a button to a sector page on the
-programmes page (for example `"sector:health"`). No code change is needed.
+navigation (`nav`) and the footer (`footer`), and `home_links` adds a button to a foundation on What we
+do (for example `"sector:health"` puts Find local help beside Health). No code change is needed.
 
 Switched off on 17 December 2026, at the project lead's request:
 
@@ -267,7 +267,7 @@ What to set up, once, in the Railway project that runs the site:
    If it says `no database, so forms are closed`, step 2 is missing: the site still works, the forms
    stay closed.
 6. **Check it.** Open the site, then `/healthz` (it should say `ok`), then `/admin/` and sign in with
-   the review password. Addresses such as `/content/site.json` and `/src/shell.html` should now show the
+   the review password. Addresses such as `/content/site.json` and `/src/home.html` should now show the
    "page not found" page.
 7. **Make the shared link** on the review page, section Links, and post it in the group chat. The
    profile form is already open in the code; there is nothing to edit.

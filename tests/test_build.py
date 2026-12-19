@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-from tests.helpers import TempContent, load, save
+from tests.helpers import REPO, TempContent, load, save
 
 NOTE = 'EDITOR-ONLY-NOTE: this sentence must never be published anywhere.'
 
@@ -99,30 +99,40 @@ class Production(unittest.TestCase):
         self.assertNotIn('target="_blank"', html)
         self.assertNotIn('project-altiora-production', html.split('<script>')[0])
 
-    def test_the_programme_pages_have_their_own_page_without_the_climb(self):
+    def test_what_we_do_and_the_four_programme_pages(self):
         page = self.files['programmes/index.html']
-        self.assertIn('data-view="area"', page)
-        self.assertIn('data-view="explore"', page)
-        self.assertNotIn('<section class="view" data-view="home"', page)
-        self.assertNotIn('id="climb"', page)
-        self.assertNotIn('Skip the intro', page)
-        self.assertIn("var HOME_URL = '../';", page)
-        self.assertIn('var CLIMB_FRAMES = [];', page)
-        self.assertNotIn('frames/f0', page)
+        progs = json.load(open(os.path.join(REPO, 'src', 'data', 'programmes.json'), encoding='utf-8'))['programmes']
+        self.assertEqual(len(progs), 4)
+        for a in progs:
+            self.assertIn('href="../programmes/%s/"' % a['slug'], page)
+            own = self.files['programmes/%s/index.html' % a['slug']]
+            self.assertIn(a['mission'].replace("'", '&#x27;'), own)
+            for x in a['initiatives']:
+                self.assertIn(x['name'].replace('&', '&amp;'), own)
+            self.assertIn('not a crisis or medical service', own)
+            self.assertNotIn('Draft page', own)
+            self.assertIn('programmes/%s/' % a['slug'], self.files['sitemap.xml'])
+        # no part of the old programmes page is left
+        for gone in ('data-view="area"', 'id="climb"', 'CLIMB_FRAMES', 'Skip the intro', 'Health &amp; Medical</'):
+            self.assertNotIn(gone, page)
+        # old addresses (programmes/#health/health-medical and the earlier programme names) move on
+        legacy = json.loads(re.search(r'var to=(\{.*?\}),k=', page).group(1))
+        self.assertEqual(legacy['health/health-medical'], 'programmes/global-health-literacy/')
+        self.assertEqual(legacy['knowledge/ai-literacy'], 'programmes/financial-digital-literacy/')
+        self.assertNotIn('health', legacy)   # a foundation is a section of this page
         self.assertIsNone(re.search(r'(src|href)="assets/', page))
-        self.assertIn('<a class="brand" href="../" data-route="home">', page)
-        self.assertNotIn('href="#" data-route="home"', page)
-        self.assertIn('programmes/', self.files['sitemap.xml'])
 
-    def test_programme_links_lead_to_the_programmes_page(self):
+    def test_programme_links_lead_to_the_programme_pages(self):
         items = json.loads(self.files['search-index.json'])['items']
         progs = [i for i in items if i['type'] == 'programme']
         self.assertEqual(len(progs), 4)
         for i in progs:
-            self.assertRegex(i['url'], r'^programmes/#(health|knowledge|opportunity)/[a-z-]+$')
+            self.assertRegex(i['url'], r'^programmes/[a-z-]+/$')
+            self.assertIn(i['kind'], ('health', 'knowledge', 'opportunity'))
+            self.assertIn(i['url'] + 'index.html', self.files)
         for rel, text in self.files.items():
             if rel.endswith('.html'):
-                self.assertIsNone(re.search(r'href="(\.\./)?#(health|knowledge|opportunity)/', text), rel)
+                self.assertIsNone(re.search(r'href="[^"]*#(health|knowledge|opportunity)/', text), rel)
 
     def test_calendar_file_for_a_listing_without_a_deadline_is_not_offered(self):
         self.assertNotIn('.ics', self.files['opportunities/harvard-cs50x/index.html'])
@@ -197,21 +207,20 @@ class Refuses(unittest.TestCase):
         finally:
             tc.cleanup()
 
-    def test_the_home_page_lists_only_members_with_an_approved_profile(self):
+    def test_programme_pages_name_only_members_with_an_approved_profile(self):
         tc = TempContent()
         try:
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            home = tc.read_all()['programmes/index.html']
-            self.assertIn('var SCHOLARS = [];', home)
+            page = tc.read_all()['programmes/mental-health-wellbeing/index.html']
+            self.assertNotIn('Kimberly', page)
+            self.assertNotIn('The scholars', page)
             save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-            home = tc.read_all()['programmes/index.html']
-            data = json.loads(re.search(r'var SCHOLARS = (\[.*?\]);\n', home, re.S).group(1))
-            self.assertEqual([s['name'] for s in data], ['Kimberly'])
-            self.assertEqual(data[0]['statement'], 'A synthetic statement.')
-            self.assertTrue(data[0]['focus'])
+            files = tc.read_all()
+            self.assertIn('href="../../team/#kimberly"', files['programmes/mental-health-wellbeing/index.html'])
+            self.assertNotIn('Kimberly', files['programmes/financial-digital-literacy/index.html'])
         finally:
             tc.cleanup()
 

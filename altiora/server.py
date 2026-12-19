@@ -45,6 +45,7 @@ from .store import RateLimit, iso, now, open_store
 from .util import load_json
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('instrument-serif-regular', 'instrument-sans-variable')}
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
 REVIEW_MAX_ZOOM = 2
@@ -469,6 +470,8 @@ def make_handler(app):
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.js'), 'text/javascript; charset=utf-8')
             if path == '/admin/avatar.css':
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.css'), 'text/css; charset=utf-8')
+            if path in ADMIN_FONTS:   # the site's own typefaces, so the review page looks like the site
+                return self.static_file(os.path.join(HERE, 'src', 'media', 'fonts', path.rsplit('/', 1)[1]), 'font/woff2')
             return self.site_file(path)
 
         def static_file(self, fp, ctype, extra=None):

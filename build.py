@@ -9,12 +9,12 @@
 
 src/home.html       the home page (the V4 design): styles, the Health, Knowledge and Opportunity
                     views, What we do, Team, Start here, and its script
-src/shell.html      the programmes page, programmes/: What we do, the sector pages and the programme
-                    pages (it was the home page before; its climb is no longer built)
-src/parts/          the Health, Knowledge and Opportunity sector pages
-src/data/           the programme pages (health.json, knowledge.json, opportunity.json) and the
-                    scholars (scholars.json)
-src/media/          fonts, the home page's pictures (home/), sector pictures and programme pictures
+src/data/           the four programmes (programmes.json, from the official pillar proposals) and
+                    the scholars (scholars.json)
+src/media/          fonts, the logo, the home page's pictures (home/) and smaller copies of them for
+                    the other pages (pages/)
+altiora/, static/   every other page, in the same design: What we do and the programme pages
+                    (programmes/), Start here, Team, About, the finders and the forms
 content/            everything the other pages show: opportunities, local help, contact details,
                     the module list and the forms. See EDITING.md.
 
@@ -81,20 +81,6 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-def scholars_for_page(scholars):
-    """The home page script reads each scholar as {name, bio, statement, photo, focus:[[foundation, interest, programme]]}."""
-    out = []
-    for s in scholars:
-        item = {'name': s['name'], 'bio': s.get('bio', '')}
-        if s.get('statement'):
-            item['statement'] = s['statement']
-        if s.get('photo'):
-            item['photo'] = s['photo']
-        item['focus'] = [[f['foundation'], f['interest'], f.get('programme', '')] for f in s['focus']]
-        out.append(item)
-    return out
-
-
 HOME_PICTURES = ('portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere') + tuple('sphere%d' % i for i in range(1, 10))
 
 
@@ -122,68 +108,6 @@ def build_home(asset, ctx):
                     for n in ('instrument-serif-regular', 'instrument-sans-variable')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     return page
-
-
-def build_programmes(asset, ctx):
-    """The programmes page, programmes/, from src/shell.html: What we do, the three sector pages and the
-    four programme pages (#health, #health/health-medical, ...), in the look they always had.
-
-    src/shell.html was the home page before the V4 home page (src/home.html). Its home view (the climb)
-    sits between HOME-ONLY markers and is left out here, so the film and its stills are not loaded."""
-    media = lambda *p: os.path.join(SRC, 'media', *p)
-    prefix = '../'
-    site_asset = asset
-    asset = lambda path, prefix=prefix: site_asset(path, prefix)
-    asset.inline = site_asset.inline
-    from altiora import site as sitegen
-    slots = sitegen.home_slots(ctx, site_asset, prefix)
-    page = re.sub(r'<!--HOME-ONLY-->.*?<!--/HOME-ONLY-->\n?', '', read('shell.html'), flags=re.S)
-    page = page.replace("'/*HOME_URL*/'", "'%s'" % prefix)
-    page = page.replace('<a class="brand" href="./" data-route="home">', '<a class="brand" href="%s" data-route="home">' % prefix)
-    areas = {k: json.loads(read('data', k + '.json')) for k in SECTORS}
-    # apps live on their own programme page (apps/<id>.json "programme": "health/health-medical"),
-    # only when the apps module is switched on; there is no separate apps page
-    from altiora.site import on as module_on
-    if module_on(ctx, 'apps'):
-        for a in ctx['apps']:
-            k, _, slug = (a.get('programme') or '').partition('/')
-            for area in areas.get(k, []):
-                if area.get('slug') == slug and a.get('title'):
-                    area.setdefault('apps', []).append({'title': a['title'], 'summary': a.get('summary', ''), 'url': a.get('url', ''),
-                                                        'cost': a.get('cost', ''), 'data': a.get('data_it_collects', '')})
-    js = lambda v: json.dumps(v, ensure_ascii=False, indent=1).replace('</', '<\\/')
-    page = page.replace('/*AREAS*/', js(areas))
-    page = page.replace('/*SCHOLARS*/[]', js(scholars_for_page(ctx['home_scholars'])))
-    for k in SECTORS:
-        page = page.replace('<!--' + k.upper() + '-->', read('parts', k + '.html').strip())
-        page = page.replace('/*ART:%s*/' % k, asset(media(k + '.jpg')))
-    for k in SECTORS + ['intro']:
-        # clips are optional: with no file the page simply shows the picture
-        page = page.replace('/*VID:%s*/' % k, asset(media(k + '.mp4')))
-        page = page.replace('/*ANIM:%s*/' % k, asset(media(k + '.webp')))
-    fonts = sorted(n[:-6] for n in os.listdir(media('fonts')) if n.endswith('.woff2')) if os.path.isdir(media('fonts')) else []
-    font_url = {}
-    for n in fonts:
-        font_url[n] = asset(media('fonts', n + '.woff2'))
-        page = page.replace('/*FONT:%s*/' % n, font_url[n])
-
-    page = page.replace('/*FRAMES*/[]', '[]').replace('/*STILLS*/[]', '[]').replace('/*STOPS*/null', 'null').replace('/*CLIMB*/null', 'null')
-    prog_dir = media('programmes')
-    prog = sorted(n for n in os.listdir(prog_dir) if n.endswith('.jpg')) if os.path.isdir(prog_dir) else []
-    for name in ('full-mark.png', 'icon.png', 'full.jpg'):
-        page = page.replace('/*LOGO:%s*/' % name.split('.')[0], asset(media('logo', name)))
-    page = page.replace('/*PROGART*/{}', json.dumps({n[:-4]: asset(media('programmes', n)) for n in prog}))
-
-    # Fetch the title's fonts straight away, so the first screen settles sooner.
-    preload = []
-    if not asset.inline:
-        for n in ('instrument-serif-regular', 'instrument-sans-variable'):
-            if n in font_url:
-                preload.append('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % font_url[n])
-    page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
-    for key, value in slots.items():
-        page = page.replace(key, value)
-    return page.replace('href="#" data-route="home"', 'href="%s" data-route="home"' % prefix)
 
 
 def write(path, text):
@@ -217,7 +141,7 @@ def main(argv=None):
         return 0
 
     write(os.path.join(out, 'index.html'), page)
-    files = sitegen.build_pages(ctx, out, asset, extra=[('programmes/index.html', build_programmes(asset, ctx))])
+    files = sitegen.build_pages(ctx, out, asset)
     asset.prune()
     problems = sitegen.check_output(ctx, out, ['index.html'] + files)
     print('index.html written: %.0f KB; %d other files; %d assets%s' % (

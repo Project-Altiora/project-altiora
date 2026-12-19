@@ -128,7 +128,7 @@ class Server(unittest.TestCase):
     # ---------------------------------------------------------------- what it serves
     def test_only_the_built_site_is_served(self):
         self.assertEqual(self.req('GET', '/')[0], 200)
-        for p in ('/src/shell.html', '/content/site.json', '/build.py', '/altiora/server.py', '/tools/forms.py',
+        for p in ('/src/home.html', '/src/data/programmes.json', '/content/site.json', '/build.py', '/altiora/server.py', '/tools/forms.py',
                   '/assets/../build.py', '/.altiora-build.json', '/assets/.hidden', '/%2e%2e/build.py'):
             self.assertEqual(self.req('GET', p)[0], 404, p)
 

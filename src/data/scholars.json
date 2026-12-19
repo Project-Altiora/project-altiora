@@ -8,7 +8,7 @@
    {
     "foundation": "health",
     "interest": "Health in general",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "health",
@@ -18,17 +18,17 @@
    {
     "foundation": "knowledge",
     "interest": "Health and cancer literacy and education",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "knowledge",
     "interest": "Scientific communication and accessible medical education",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "opportunity",
     "interest": "Bridging communities with healthcare professionals and institutions",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    }
   ]
  },
@@ -64,7 +64,7 @@
    {
     "foundation": "health",
     "interest": "Food security and nutrition",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "health",
@@ -92,7 +92,7 @@
    {
     "foundation": "health",
     "interest": "Invisible disabilities and healthcare accessibility",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    }
   ]
  },
@@ -105,7 +105,7 @@
    {
     "foundation": "health",
     "interest": "Women's physical health and fitness technology",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "knowledge",
@@ -123,12 +123,12 @@
    {
     "foundation": "health",
     "interest": "Biomedical engineering and healthcare innovation",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    },
    {
     "foundation": "knowledge",
     "interest": "Biomedical and scientific education",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    }
   ]
  },
@@ -243,7 +243,7 @@
    {
     "foundation": "opportunity",
     "interest": "Healthcare policy reform and advocacy for neurodivergent women",
-    "programme": "health/health-medical"
+    "programme": "health/global-health-literacy"
    }
   ]
  },

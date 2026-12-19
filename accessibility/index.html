@@ -5,49 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accessibility · Project Altiora</title>
 <meta name="description" content="How we make the site work for everyone, and how to tell us when it does not.">
-<meta name="theme-color" content="#FFF8F7">
+<meta name="theme-color" content="#faf2e7">
 <link rel="canonical" href="https://project-altiora-production.up.railway.app/accessibility/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Accessibility · Project Altiora">
 <meta property="og:description" content="How we make the site work for everyone, and how to tell us when it does not.">
 <link rel="icon" type="image/png" href="../assets/icon.4a3d8f016a.png">
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
+<link rel="preload" href="../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.76cc01aeca.css">
+<link rel="stylesheet" href="../assets/site.753bbb4528.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <div class="wrap">
-    <a class="brand" href="../"><img class="brand-mark" src="../assets/full-mark.f2f7cba588.png" alt="" width="44" height="30"> Project Altiora <em>Ad Altiora</em></a>
-    <nav class="nav" aria-label="Main"><a href="../#health" data-sector="health"><i></i>Health</a><a href="../#knowledge" data-sector="knowledge"><i></i>Knowledge</a><a href="../#opportunity" data-sector="opportunity"><i></i>Opportunity</a><a href="../#explore">What we do</a><a href="../team/">Team</a><a href="../start/" class="nav-start">Start here</a></nav>
-  </div>
+  <a class="brand" href="../"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <nav class="nav" aria-label="Main"><a href="../#health"><i data-sector="health"></i>Health</a><a href="../#knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="../#opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="../programmes/">What we do</a><a href="../team/">Team</a><a href="../start/">Start here<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+  <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2><a href="../#health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../#knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../#opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../programmes/"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../team/"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../start/"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
+  </details>
 </header>
 <main id="main" tabindex="-1">
 <div class="page-head"><div class="wrap"><nav class="crumb" aria-label="You are here"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Accessibility</span></nav><h1 class="page-title">Accessibility</h1><p class="lede">How we make the site work for everyone, and how to tell us when it does not.</p></div></div><div class="wrap narrow prose" style="padding-bottom:40px"><p>We want everyone to be able to use Altiora, including people using a screen reader, a keyboard, a slow connection or an older phone.</p>
 <h2 class="h3">What we do</h2>
 <ul><li>Pages work without JavaScript; filters and saving need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
 <li>Text and controls meet WCAG 2.2 AA contrast, and tap targets are at least 44 pixels.</li>
-<li>Motion is reduced when your device asks for less motion, and the home page shows still pictures instead of its film on a data-saving connection.</li>
+<li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
-<ul><li>The home page&rsquo;s climb is a long scrolling film. Keyboard users can skip it with the &ldquo;Skip the intro&rdquo; link that appears when you press Tab.</li>
-<li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
+<ul><li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
 <h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. We aim to fix barriers before other changes.</p></div>
 </main>
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <img class="foot-logo" src="../assets/full.12ae2a8dc1.jpg" alt="Project Altiora logo: a flowing letter A with a star over painted mountains, with the words towards higher" width="200" height="200" loading="lazy">
-    <div class="foot-mark">Project Altiora</div>
-    <div class="foot-motto">Ad Altiora</div>
-    <nav class="foot-links" aria-label="Site"><a href="../start/">Start here</a><a href="../opportunities/">Find opportunities</a><a href="../help/">Find local help</a><a href="../team/">Team</a><a href="../contact/">Contact</a><a href="../about/">About</a><a href="../accessibility/">Accessibility</a><a href="../privacy/">Privacy</a><a href="../corrections/">Corrections &amp; reports</a></nav>
+    <div class="foot-top">
+      <a class="foot-brand" href="../"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+      <p class="foot-motto">Ad Altiora</p>
+    </div>
+    <nav class="foot-links" aria-label="Site"><a href="../start/">Start here</a><a href="../programmes/">What we do</a><a href="../opportunities/">Find opportunities</a><a href="../help/">Find local help</a><a href="../team/">Team</a><a href="../contact/">Contact</a><a href="../about/">About</a><a href="../accessibility/">Accessibility</a><a href="../privacy/">Privacy</a><a href="../corrections/">Corrections &amp; reports</a></nav>
     <div class="foot-row">
       <div>A youth-led project by Yale Young Global Scholars</div>
       <div>Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</div>
     </div>
   </div>
 </footer>
+<script>(function(){var m=document.querySelector('.menu');if(!m)return;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false});})()</script>
 
 </body>
 </html>

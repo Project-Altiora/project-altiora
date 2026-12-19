@@ -2,19 +2,24 @@
  "_about": "Addresses from earlier versions of the site. Each old address opens the programme that now covers it, with a short note. Add a line when a page is renamed or merged; never delete one.",
  "routes": {
   "health/biomedical-innovation": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Biomedical engineering and healthcare innovation",
-   "note": "“Biomedical engineering and healthcare innovation” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Biomedical engineering and healthcare innovation” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "health/food-security": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Food security and nutrition",
-   "note": "“Food security and nutrition” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Food security and nutrition” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
+  },
+  "health/health-medical": {
+   "to": "health/global-health-literacy",
+   "was": "Health & Medical",
+   "note": "Health & Medical was a draft programme. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement took its place under Health."
   },
   "health/invisible-disabilities": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Invisible disabilities and healthcare accessibility",
-   "note": "“Invisible disabilities and healthcare accessibility” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Invisible disabilities and healthcare accessibility” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "health/mens-mental-health": {
    "to": "health/mental-health-wellbeing",
@@ -27,9 +32,9 @@
    "note": "“Youth substance use prevention and addiction recovery” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
   },
   "health/womens-health-fitness-tech": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Women's physical health and fitness technology",
-   "note": "“Women's physical health and fitness technology” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Women's physical health and fitness technology” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "health/youth-mental-health": {
    "to": "health/mental-health-wellbeing",
@@ -42,9 +47,9 @@
    "note": "“AI literacy” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
   },
   "knowledge/biomedical-education": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Biomedical and scientific education",
-   "note": "“Biomedical and scientific education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Biomedical and scientific education” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "knowledge/drug-prevention-education": {
    "to": "health/mental-health-wellbeing",
@@ -57,9 +62,9 @@
    "note": "“Financial literacy” is now part of Financial & Digital Literacy. The site was reorganised into four programmes in December 2026."
   },
   "knowledge/health-cancer-literacy": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Health and cancer literacy and education",
-   "note": "“Health and cancer literacy and education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Health and cancer literacy and education” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "knowledge/legal-information": {
    "to": "knowledge/financial-digital-literacy",
@@ -77,9 +82,9 @@
    "note": "“Neurodivergence education, research and awareness” is now part of Mental Health & Psychological Wellbeing. The site was reorganised into four programmes in December 2026."
   },
   "knowledge/science-communication": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Scientific communication and accessible medical education",
-   "note": "“Scientific communication and accessible medical education” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Scientific communication and accessible medical education” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "opportunity/ai-entrepreneurship": {
    "to": "opportunity/youth-innovation-entrepreneurship",
@@ -102,9 +107,9 @@
    "note": "“Entrepreneurship and equal opportunity” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
   },
   "opportunity/healthcare-bridges": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Bridging communities with healthcare professionals and institutions",
-   "note": "“Bridging communities with healthcare professionals and institutions” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Bridging communities with healthcare professionals and institutions” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "opportunity/legal-accessibility": {
    "to": "knowledge/financial-digital-literacy",
@@ -117,9 +122,9 @@
    "note": "“Mentorship and resources for aspiring young innovators” is now part of Youth Innovation & Entrepreneurship. The site was reorganised into four programmes in December 2026."
   },
   "opportunity/neurodivergent-women-policy": {
-   "to": "health/health-medical",
+   "to": "health/global-health-literacy",
    "was": "Healthcare policy reform and advocacy for neurodivergent women",
-   "note": "“Healthcare policy reform and advocacy for neurodivergent women” is now part of Health & Medical. The site was reorganised into four programmes in December 2026."
+   "note": "“Healthcare policy reform and advocacy for neurodivergent women” was part of Health & Medical. In December 2026 the programmes were rewritten from the official pillar proposals, and Global Health Literacy & Engagement is now the Health programme that page leads to."
   },
   "opportunity/social-entrepreneurship": {
    "to": "opportunity/youth-innovation-entrepreneurship",
