@@ -107,12 +107,12 @@ class Answers(unittest.TestCase):
         out, err = self.answers(name='Te\u202est\u200b Pe\x00rson')
         self.assertEqual(out['name'], 'Test Person')
 
-    def test_arabic_text_and_joiners_are_kept(self):
-        out, err = self.answers(name='\u0645\u062d\u0645\u062f \u0639\u0644\u064a', statement='\u200f\u0623\u0631\u064a\u062f \u0623\u0646 \u064a\u062c\u062f \u0643\u0644 \u0634\u0627\u0628 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0635\u062d\u064a\u0629 \u0645\u0648\u062b\u0648\u0642\u0629 \U0001f469\u200d\U0001f52c')
+    def test_arabic_and_persian_text_and_joiners_are_kept_in_the_introduction(self):
+        bio = '\u200f\u0647\u0630\u0647 \u0645\u0642\u062f\u0645\u0629 \u0642\u0635\u064a\u0631\u0629. \u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 \u06a9\u0645\u06a9 \u06a9\u0646\u0645.'
+        out, err = self.answers(bio=bio)
         self.assertEqual(err, {})
-        self.assertEqual(out['name'], '\u0645\u062d\u0645\u062f \u0639\u0644\u064a')
-        self.assertIn('\u200d', out['statement'])
-        self.assertTrue(out['statement'].startswith('\u200f'))
+        self.assertEqual(out['bio'], bio)
+        self.assertIn('\u200c', out['bio'])
 
     def test_links_are_refused_in_text(self):
         self.assertIn('statement', self.answers(statement='Read more at https://example.org please, thanks')[1])

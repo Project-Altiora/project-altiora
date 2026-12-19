@@ -140,6 +140,49 @@ class Server(unittest.TestCase):
         self.assertEqual(r.getheader('X-Frame-Options'), 'DENY')
         self.assertEqual(r.getheader('Referrer-Policy'), 'no-referrer')
 
+    def test_every_page_answers_head_like_get_without_a_body(self):
+        for path in ('/', '/team/', '/privacy/', '/opportunities/', '/favicon.ico', '/apple-touch-icon.png', '/healthz',
+                     '/admin/', '/no-such-page/', '/team'):
+            g_status, g_body, g = self.req('GET', path)
+            c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=20)
+            c.request('HEAD', path)
+            r = c.getresponse()
+            body = r.read()
+            c.close()
+            self.assertEqual(r.status, g_status, path)
+            self.assertEqual(body, b'', path)
+            self.assertEqual(r.getheader('Content-Length'), g.getheader('Content-Length'), path)
+            self.assertEqual(r.getheader('Content-Type'), g.getheader('Content-Type'), path)
+
+    def test_head_keeps_the_connection_usable(self):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=20)
+        c.request('HEAD', '/')
+        r = c.getresponse()
+        r.read()
+        c.request('GET', '/privacy/')
+        r = c.getresponse()
+        self.assertEqual(r.status, 200)
+        self.assertIn(b'Privacy', r.read())
+        c.close()
+
+    def test_the_api_does_not_answer_head(self):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=20)
+        c.request('HEAD', '/api/forms/member-profile')
+        r = c.getresponse()
+        r.read()
+        c.close()
+        self.assertEqual((r.status, r.getheader('Allow')), (405, 'GET, POST'))
+
+    def test_the_root_icons_are_the_official_logo(self):
+        with open(os.path.join(REPO, 'src', 'media', 'logo', 'icon.png'), 'rb') as f:
+            logo = f.read()
+        st, body, r = self.req('GET', '/apple-touch-icon.png')
+        self.assertEqual((st, r.getheader('Content-Type'), body), (200, 'image/png', logo))
+        st, body, r = self.req('GET', '/favicon.ico')
+        self.assertEqual(st, 200)
+        self.assertEqual(body[:6], b'\x00\x00\x01\x00\x01\x00')
+        self.assertEqual(body[22:], logo)
+
     def test_health_check(self):
         st, body, _ = self.req('GET', '/healthz')
         self.assertEqual((st, body), (200, b'ok'))

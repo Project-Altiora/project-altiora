@@ -19,7 +19,7 @@
       j.forms.forEach(function(f){ forms[f.id] = f; var o = el('option', f.title + (f.on ? '' : ' (switched off)')); o.value = f.id; $('form').appendChild(o); });
       var main = j.forms.filter(function(f){ return f.on && f.target === 'member'; })[0]; if(main) $('form').value = main.id;
       var mem = $('member'); mem.length = 1; j.cards.forEach(function(c){ var o = el('option', c.name); o.value = c.id; mem.appendChild(o); });
-      formChosen(); invites(j.invites); load(); accounts();
+      formChosen(); invites(j.invites); load(); if(j.accounts) accounts(); else $('accounts-box').hidden = true;
     }).catch(function(e){ msg(e.message, true); });
   }
   function formChosen(){

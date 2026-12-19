@@ -428,6 +428,21 @@ class App:
         return True, 'Saved and the site was rebuilt.'
 
 
+class _NoBody:
+    """Stands in for the response stream while answering HEAD: headers go out, the body does not."""
+    def __init__(self, stream):
+        self.stream, self.headers_sent = stream, False
+
+    def write(self, data):
+        if not self.headers_sent:
+            self.headers_sent = True
+            return self.stream.write(data)
+        return len(data)
+
+    def flush(self):
+        return self.stream.flush()
+
+
 def make_handler(app):
     class H(http.server.BaseHTTPRequestHandler):
         server_version = 'Altiora'
@@ -446,6 +461,22 @@ def make_handler(app):
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
             self.end_headers()
+
+        def do_HEAD(self):
+            """The same answer as GET without the body: search engines and link checkers ask for pages this way.
+            The API answers only GET and POST."""
+            if urllib.parse.urlsplit(self.path).path.startswith('/api/'):
+                self.send_response(405)
+                self.send_header('Allow', 'GET, POST')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            real = self.wfile
+            self.wfile = _NoBody(real)
+            try:
+                self.do_GET()
+            finally:
+                self.wfile = real
 
         def json(self, code, data):
             b = json.dumps(data, ensure_ascii=False).encode()
@@ -558,7 +589,8 @@ def make_handler(app):
             if path == '/api/admin/invites':
                 return self.json(200, {'invites': app.store.list_invites(), 'forms': [
                     {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'target': f['target'], 'on': bool(app.form_on(f['id']))}
-                    for f in app.forms.values()], 'cards': app.cards()})
+                    for f in app.forms.values()], 'cards': app.cards(),
+                    'accounts': getattr(app.store, 'kind', '') == 'database'})
             m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/file/([a-z_]+)$', path)
             if m:
                 try:

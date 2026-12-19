@@ -1,8 +1,8 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
-import datetime, json, os
+import datetime, json, os, struct
 
 from . import records as R
-from .site import ARROW_SVG, ICON, NE_SVG, SECTOR_LABEL, crumbs_html, head, layout, on
+from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, crumbs_html, head, layout, on
 from .util import h, human_date, js_json, parse_date
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
@@ -853,6 +853,18 @@ def programme_pages(ctx, assets, asset):
         yield programme_page(ctx, assets, asset, a)
 
 
+def root_icons():
+    """/favicon.ico and /apple-touch-icon.png, which browsers and phones ask for at the site root whatever the
+    page says. Both are the official tab icon (src/media/logo/icon.png): the .ico holds the same PNG, which every
+    current browser reads."""
+    with open(os.path.join(LOGO, 'icon.png'), 'rb') as f:
+        data = f.read()
+    w, hgt = struct.unpack('>II', data[16:24])
+    bits = {2: 24, 6: 32}.get(data[25], 32)
+    ico = struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', w % 256, hgt % 256, 0, 0, 1, bits, len(data), 22) + data
+    return [('favicon.ico', ico), ('apple-touch-icon.png', data)]
+
+
 def all_pages(ctx, assets, asset, extra=()):
     from . import extras
     out, routes = [], []
@@ -894,6 +906,7 @@ def all_pages(ctx, assets, asset, extra=()):
     for pair in extra:
         add(pair)
     out.append(not_found(ctx, assets))
+    out.extend(root_icons())
     out.append(('search-index.json', json.dumps({'items': search_index(ctx)}, ensure_ascii=False)))
     if not ctx['preview']:
         out.append(('sitemap.xml', sitemap(ctx, routes)))
