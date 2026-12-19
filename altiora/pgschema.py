@@ -131,4 +131,37 @@ create unique index altiora_stats_daily_key on altiora_stats_daily (day, kind, p
 create index altiora_stats_daily_kind on altiora_stats_daily (kind, day);
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS)]
+V4_INBOX_CONTACT = """
+create table altiora_notifications (
+  id bigserial primary key,
+  account_id text not null references altiora_accounts (id) on delete cascade,
+  kind text not null check (kind in ('contact_request', 'profile_approved', 'profile_rejected', 'picture_approved',
+                                     'picture_rejected', 'listing_recheck', 'reported', 'queue_waiting')),
+  ref text not null default '' check (length(ref) <= 80),
+  note text not null default '' check (length(note) <= 300),
+  created timestamptz not null default now(),
+  read_on timestamptz
+);
+create index altiora_notifications_account on altiora_notifications (account_id, id);
+
+create table altiora_contact_requests (
+  id bigserial primary key,
+  member_id text not null,
+  sender_name text not null check (length(sender_name) between 1 and 80),
+  reply_email text not null check (length(reply_email) between 6 and 200),
+  message text not null check (length(message) between 10 and 1000),
+  status text not null default 'screening' check (status in ('screening', 'delivered', 'dropped', 'reported', 'deleted')),
+  ip_key text not null,
+  created timestamptz not null default now(),
+  decided_by text,
+  decided_on timestamptz
+);
+create index altiora_contact_requests_member on altiora_contact_requests (member_id, created);
+
+alter table altiora_accounts add column adult_confirmed_on date;
+
+alter table altiora_reports drop constraint altiora_reports_kind_check;
+alter table altiora_reports add constraint altiora_reports_kind_check check (kind in ('profile', 'listing', 'contact'));
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT)]

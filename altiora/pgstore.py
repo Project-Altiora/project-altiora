@@ -21,6 +21,7 @@ from . import records as R
 from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
+from .pg_inbox import InboxMixin
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -110,6 +111,8 @@ def build_member(rec, media, pics):
         rec['links'] = links
     if (contact.get('email') or {}).get('show') and 'email' not in hidden:
         rec['email_shown'] = True               # only that there is one to show, never the address
+    if contact.get('requests') is True and 'contact' not in hidden:
+        rec['contact_open'] = True
     for key in ('photo', 'photo_small'):
         fn = rec.get(key)
         if fn in pics and os.path.basename(fn) == fn:
@@ -121,7 +124,7 @@ def build_member(rec, media, pics):
     return rec
 
 
-class PgStore(AccountsMixin, ListingsMixin, StatsMixin):
+class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin):
     kind = 'database'
 
     def __init__(self, url, schema=None):

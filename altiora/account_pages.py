@@ -3,7 +3,7 @@
 Written only when the accounts module is on (content/modules.json, id "accounts"). They need the forms server
 with a database; the API they use is altiora/api.py."""
 from .extras import field_html
-from .site import head, layout, on
+from .site import contact_requests_on, head, inbox_on, layout, on, optional_script_on
 from .util import h
 
 WARNING = ('Anyone can see what you switch on here, and it stays visible until you switch it off. '
@@ -129,9 +129,12 @@ def account_page(ctx, assets):
   <div id="two-step-msg" class="notice" role="status" hidden></div>
  </div>
 
- <div class="btns"><a class="btn" href="listings/">Listings</a><a class="btn" href="editor/" id="editor-link" hidden>Editors' queue</a><button type="button" class="btn" id="sign-out">Sign out</button></div>
+ %(more)s
+ <div class="btns"><a class="btn" href="listings/">Listings</a>%(inbox)s<a class="btn" href="editor/" id="editor-link" hidden>Editors' queue</a><button type="button" class="btn" id="sign-out">Sign out</button></div>
 </div>
 </div>''' % {
+        'more': numbers_card(ctx) + contact_card(ctx),
+        'inbox': '<a class="btn" href="inbox/" id="inbox-link">Inbox <span class="badge review" id="unread" hidden></span></a>' if inbox_on(ctx) else '',
         'user': text_field('username', 'Username', autocomplete='username'),
         'pw': text_field('password', 'Password', 'password', '', 200, autocomplete='current-password'),
         'code': text_field('code', 'Six-digit code from your authenticator app', 'text', '', 6, autocomplete='one-time-code'),
@@ -148,8 +151,67 @@ def account_page(ctx, assets):
                                'help': 'A clear picture of you, or anything that represents you. Location and camera details are removed.'}),
         'newcode': text_field('totp', 'The six-digit code your app shows now', 'text', '', 6, autocomplete='one-time-code'),
     }
-    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['account.js', 'avatar.js'],
+    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['account.js', 'avatar.js'] + more_script(ctx),
                                          data={'page': 'account', 'api': '../api/account/'}, noindex=True)
+
+
+def more_script(ctx):
+    return ['account-more.js'] if optional_script_on(ctx, 'account-more.js') else []
+
+
+def numbers_card(ctx):
+    if not on(ctx, 'analytics'):
+        return ''
+    return '''<section class="form-card" style="margin-top:28px" id="numbers" aria-labelledby="numbers-h">
+  <h2 id="numbers-h">Your numbers</h2>
+  <p class="small muted">Counts only: how often your card was opened on the team page, and how your listings were used, week by week. Visits by you and by editors are not counted. Nobody can see who the visitors were, and neither can we.</p>
+  <div id="numbers-box"><p class="muted">Loading&hellip;</p></div>
+ </section>'''
+
+
+def contact_policy(ctx):
+    m = ctx['mods'].get('contact-requests') or {}
+    pol = dict({'screening': 'editors-first', 'adults_only': True}, **(m.get('policy') or {}))
+    return pol
+
+
+def contact_card(ctx):
+    if not contact_requests_on(ctx):
+        return ''
+    pol = contact_policy(ctx)
+    how = ('An editor reads each request first and passes it on to your inbox.' if pol['screening'] == 'editors-first'
+           else 'Requests reach your inbox straight away; an editor reads any that look unsafe first.')
+    adult = ('<label class="check" id="c-adult-field"><input type="checkbox" name="adult"> I am 18 or older.</label>'
+             '<p class="field-error" data-error-for="adult" hidden></p>'
+             '<p class="small muted">This stays off for members under 18. If you are under 18, ask the team how a parent or guardian can be reached instead.</p>'
+             if pol['adults_only'] else '')
+    return '''<form class="form-card" style="margin-top:28px" id="contact-settings" novalidate>
+  <h2>Contact requests</h2>
+  <p>When this is on, visitors see an Ask to contact button on your card on the team page. They write a short message and give an email address you can reply to. %(how)s Your own email address is never shown to them, and you decide whether to reply.</p>
+  <div id="contact-summary" class="notice bad" tabindex="-1" hidden></div>
+  <label class="check"><input type="checkbox" name="requests"> Let visitors ask to contact me.</label>
+  %(adult)s
+  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save</button></div>
+  <div id="contact-done" class="notice ok" role="status" tabindex="-1" hidden></div>
+ </form>''' % {'how': h(how), 'adult': adult}
+
+
+def inbox_page(ctx, assets):
+    route = 'account/inbox/'
+    body = head('Inbox', 'News about your profile, your picture and your listings, and contact requests passed on to you.',
+                crumbs=(('Home', '../../'), ('Your account', '../'), ('Inbox', '')), eyebrow='Members') + '''
+<div class="wrap narrow">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="inbox" hidden>
+ <p id="inbox-count" class="small muted" role="status"></p>
+ <div id="items" class="listing-rows"></div>
+ <div class="btns"><a class="btn" href="../">Back to your account</a></div>
+</div>
+<div id="msg" class="notice" role="status" hidden></div>
+</div>'''
+    return route + 'index.html', layout(ctx, assets, route, 'Inbox', body, scripts=['account-more.js'],
+                                         data={'page': 'inbox', 'api': '../../api/'}, noindex=True)
 
 
 def select(name, label, options, hint=''):
@@ -246,24 +308,29 @@ def editor_page(ctx, assets):
 <div id="queue" hidden>
  <h2>Reports</h2><div id="reports" class="listing-rows"></div>
  <h2 style="margin-top:28px">Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
- <h2 style="margin-top:28px">Listings waiting</h2><div id="listings" class="listing-rows"></div>
+ <h2 style="margin-top:28px">Listings waiting</h2><div id="listings" class="listing-rows"></div>%(contacts)s
  <h2 style="margin-top:28px">Hide or restore a profile</h2>
  <form id="hide" class="form-card" novalidate>
   <div class="field"><label for="e-member">Member</label><select id="e-member" name="member"></select></div>
   <div class="field"><label for="e-field">What to hide</label><select id="e-field" name="field">
    <option value="">The whole profile</option><option value="statement">Statement</option><option value="bio">Introduction</option>
-   <option value="activities">Activities</option><option value="links">Links</option><option value="email">Email</option><option value="photo">Picture</option></select></div>
+   <option value="activities">Activities</option><option value="links">Links</option><option value="email">Email</option><option value="photo">Picture</option>%(contact_opt)s</select></div>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="hide">Hide</button><button type="button" class="btn" data-act="show">Show again</button><button type="button" class="btn" data-act="history">Earlier versions</button></div>
   <div id="history" class="listing-rows"></div>
  </form>
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
-</div>'''
-    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['account-editor.js'],
+</div>''' % {'contacts': '''
+ <h2 style="margin-top:28px">Contact requests waiting</h2>
+ <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
+ <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else '',
+             'contact_opt': '<option value="contact">Contact requests</option>' if contact_requests_on(ctx) else ''}
+    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['account-editor.js'] + more_script(ctx),
                                          data={'api': '../../api/'}, noindex=True)
 
 
 def pages(ctx, assets):
     if not on(ctx, 'accounts'):
         return []
-    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), editor_page(ctx, assets)]
+    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), editor_page(ctx, assets)] + (
+        [inbox_page(ctx, assets)] if inbox_on(ctx) else [])

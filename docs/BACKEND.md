@@ -92,6 +92,10 @@ answer statuses (for new rows).
 Change 3 adds `altiora_stats_events` and `altiora_stats_daily` for the site statistics (`docs/ANALYTICS.md`). They stay
 empty while the analytics module is off.
 
+Change 4 adds `altiora_notifications` and `altiora_contact_requests`, a date column `adult_confirmed_on` on
+`altiora_accounts`, and lets a report be about a contact request. They stay empty while the inbox and contact requests
+are off.
+
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
 ## Fixes from the 18 December audit
@@ -138,3 +142,39 @@ Still to decide:
 
 Drafts of that wording, and a plain list of what the first push changes in the live database, are in
 PUSH-AND-WORDING.md beside the bundle.
+
+## Inbox and contact requests
+
+Two modules, both off (`content/modules.json`), both needing member accounts and the database. The build writes
+`inbox` and `contact_requests` into `.altiora-build.json`; the server reads those flags, so with a module off its
+addresses answer 404 and nothing is stored (tested).
+
+**Inbox** (`inbox`, page `/account/inbox/`, script `static/account-more.js`). A member gets a note when an editor
+publishes or declines their profile change or picture, when the daily check takes a listing of theirs off the site,
+when someone reports their profile or listing (never who or why), and when a contact request is passed on. Editors
+get one "something waits in the queue" note until they read it, not one per item. The account page shows the unread
+count on an Inbox button; opening the inbox marks everything read. Read notes are deleted after the retention period
+(90 days). Code: `altiora/inbox.py`, `altiora/pg_inbox.py`, routes in `altiora/api.py`.
+
+Email is not built. A notification is one row in `altiora_notifications`; sending an email later means one function
+called where `notify` inserts the row, plus a per-member switch. Nothing else changes.
+
+**Contact requests** (`contact-requests`, script `static/contact.js` on the team page). Defaults, in the module's
+`policy` (change them there, no code change):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `screening` | `editors-first` | An editor reads every request and passes it on or declines it. `flagged-only` sends clean requests straight to the member; flagged words still go to an editor. |
+| `adults_only` | `true` | A member can switch requests on only after ticking "I am 18 or older". Turning requests off clears it. |
+| `per_connection_hour` | 3 | Requests one connection can send in an hour (all attempts count). |
+| `per_member_day` | 10 | Requests one member can receive in 24 hours. |
+| `retention_days` | 90 | Requests older than this are deleted; declined ones after a day; a member's Delete removes the row at once. |
+| `min_seconds` | 8 | Forms sent faster than this, or with the hidden box filled, get the usual thank-you and nothing is kept. |
+
+A member's card shows "Ask to contact" only when the member switched it on, their account is active, they confirmed
+their age (when required), and no editor hid `contact` on their profile. The visitor gives a name, a reply address and
+a message of 10 to 1000 characters; phone numbers, email addresses and links in the name or message are refused. The
+member sees the name and message in their inbox, and the reply address only when they press "Show their reply
+address"; the member's own address is never shown to the visitor. A member can report a request (it goes to the
+editors' queue) or delete it. The build only ever sees `contact_open: true`, never an address. Tests:
+`tests/test_inbox.py` and, in a browser with axe in English and Arabic, `tests/test_inbox_browser.py`.

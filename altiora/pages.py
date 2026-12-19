@@ -2,7 +2,7 @@
 import datetime, json, os, struct
 
 from . import records as R
-from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, crumbs_html, head, layout, on
+from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on
 from .util import h, human_date, js_json, parse_date
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
@@ -511,6 +511,8 @@ def member_extra(ctx, p):
         btns = ''
         if p.get('email_shown'):
             btns += '<button type="button" class="btn small" data-show-email="%s">Show email</button>' % h(p['id'])
+        if contact_requests_on(ctx) and p.get('contact_open'):
+            btns += '<button type="button" class="btn small" data-contact="%s">Ask to contact</button>' % h(p['id'])
         btns += '<button type="button" class="btn small" data-report="%s">Report</button>' % h(p['id'])
         out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
     return out
@@ -558,6 +560,8 @@ def team_page(ctx, assets, asset):
     body = head('The team', lede, title_html='The <em>team</em>',
                 crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted" style="margin-top:22px">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
     scripts = ['member.js'] if on(ctx, 'accounts') else []
+    if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
+        scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team',
                                      scripts=scripts, data={'api': '../api/'} if scripts else None)
 

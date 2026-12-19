@@ -34,6 +34,7 @@ from . import images as I
 from . import records as R
 from . import safety as S
 from . import stats as T
+from . import inbox as I
 from .store import Conflict
 from .util import load_json
 
@@ -50,10 +51,10 @@ LINK_REASON = {
     'revoked': 'This setup link has been replaced or switched off. Ask the team for a new one.',
     'expired': 'This setup link has expired. Ask the team for a new one.',
 }
-PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '/api/report',
+PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '/api/report', '/api/contact/',
             '/api/admin/accounts', '/api/admin/listings/')
 PROFILE_FIELDS = ('name', 'statement', 'bio', 'activities', 'contact')
-HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo')
+HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo', 'contact')
 
 
 class Picture(Exception):
@@ -167,6 +168,13 @@ def route(app, h, method, path, body):
         return 200, {'email': em['value']}, None
     if path == '/api/report' and method == 'POST':
         return report(app, h, body) + (None,)
+    m = re.match(r'^/api/contact/([a-z0-9-]+)$', path)
+    if m:
+        if not ID_RE.match(m.group(1)):
+            return 404, {'error': 'Not found.'}, None
+        if method == 'GET':
+            return I.contact_form(app, h, m.group(1)) + (None,)
+        return I.contact_send(app, h, m.group(1), body) + (None,)
     if path.startswith('/api/account/'):
         return account(app, h, method, path, body)
     if path.startswith('/api/listings'):
@@ -199,6 +207,7 @@ def report_inner(app, h, body):
     if not 10 <= len(reason) <= 500:
         return 422, {'error': 'Say what is wrong in 10 to 500 characters.'}
     app.store.add_report(kind, target, reason, app.ip_key(h))
+    I.reported(app, kind, target)
     # nothing is hidden automatically, so reports cannot be used to take someone's profile down
     return 200, {'ok': True, 'message': 'Thank you. An editor will look at it.'}
 
@@ -238,9 +247,28 @@ def account(app, h, method, path, body):
         return 200, {'ok': True}, cookie('')
     if path == '/api/account/me' and method == 'GET':
         waiting = [s for s in st.submissions('member-profile', 'waiting') if s.get('member_id') == acc['member_id']]
-        return 200, {'account': A.public_account(acc), 'profile': st.get_member(acc['member_id']),
-                     'waiting_for_review': bool(waiting),
+        prof = st.get_member(acc['member_id'])
+        return 200, {'account': A.public_account(acc), 'profile': prof,
+                     'waiting_for_review': bool(waiting), 'unread': st.unread(acc['id']),
+                     'contact': {'on': I.contact_on(app), 'adults_only': I.policy(app)['adults_only'],
+                                 'requests': ((prof or {}).get('contact') or {}).get('requests') is True,
+                                 'adult': st.adult_confirmed(acc['id'])},
                      'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, None
+    if path == '/api/account/inbox' and method == 'GET':
+        return 200, inbox_items(app, acc), None
+    if path == '/api/account/inbox/read' and method == 'POST':
+        ids = body.get('ids')
+        if body.get('all') is True:
+            ids = None
+        elif not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+            return 422, {'error': 'Send the ids to mark as read, or all.'}, None
+        st.mark_read(acc['id'], ids)
+        return 200, {'ok': True, 'unread': st.unread(acc['id'])}, None
+    if path == '/api/account/contact-settings' and method == 'POST':
+        return contact_settings(app, acc, body) + (None,)
+    m = re.match(r'^/api/account/contacts/([0-9]{1,12})/(reply-email|report|delete)$', path)
+    if m:
+        return own_contact(app, h, acc, int(m.group(1)), m.group(2), method) + (None,)
     if path == '/api/account/stats' and method == 'GET':
         if not T.is_on(app):
             return 200, {'on': False}, None
@@ -289,6 +317,58 @@ def account(app, h, method, path, body):
     return 404, {'error': 'Not found.'}, None
 
 
+def inbox_items(app, acc):
+    st = app.store
+    items = st.inbox(acc['id'])
+    for it in items:
+        if it['kind'] == 'contact_request':
+            c = st.contact(it['ref']) if it['ref'].isdigit() else None
+            if c and c['member_id'] == acc['member_id'] and c['status'] == 'delivered':
+                it['contact'] = {'id': c['id'], 'name': c['sender_name'], 'message': c['message'], 'sent': c['created']}
+            else:
+                it['contact'] = None
+    return {'unread': st.unread(acc['id']), 'items': items}
+
+
+def contact_settings(app, acc, body):
+    st = app.store
+    if not I.contact_on(app):
+        return 404, {'error': 'Contact requests are switched off on this site.'}
+    want = body.get('requests') is True
+    pol = I.policy(app)
+    if want and pol['adults_only'] and body.get('adult') is not True:
+        return 422, {'error': 'Contact requests are only for members who are 18 or older. Tick the box if you are.',
+                     'fields': {'adult': 'Please tick this box if you are 18 or older.'}}
+    mid = acc['member_id']
+    old = st.get_member(mid)
+    if not old or old.get('status') != 'published':
+        return 409, {'error': 'Your profile must be on the team page first.'}
+    contact = dict(old.get('contact') or {}, requests=want)
+    st.put_member(mid, dict(old, contact=contact), {}, by=by(acc), action='contact-requests-' + ('on' if want else 'off'))
+    st.set_adult(acc['id'], want and body.get('adult') is True)
+    ok, msg = app.rebuild()
+    return 200, {'ok': True, 'requests': want,
+                 'message': ('Visitors can now ask to contact you.' if want else 'Contact requests are off.') if ok else msg}
+
+
+def own_contact(app, h, acc, rid, act, method):
+    st = app.store
+    c = st.contact(rid)
+    if not c or c['member_id'] != acc['member_id'] or c['status'] != 'delivered':
+        return 404, {'error': 'No such request.'}
+    if act == 'reply-email' and method == 'GET':
+        return 200, {'email': st.contact_reply_email(rid, acc['member_id'])}
+    if method != 'POST':
+        return 404, {'error': 'Not found.'}
+    if act == 'report':
+        st.set_contact_status(rid, 'reported', by(acc), expect=('delivered',))
+        st.add_report('contact', str(rid), 'Reported by the member who received it.', app.ip_key(h))
+        I.queue(app, 'A contact request was reported.')
+        return 200, {'ok': True, 'message': 'Thank you. An editor will look at it. You do not need to reply.'}
+    st.delete_contact(rid, acc['member_id'])
+    return 200, {'ok': True, 'message': 'Deleted.'}
+
+
 def sign_in(app, h, body):
     st = app.store
     username = str(body.get('username') or '').strip().lower()[:61]
@@ -330,11 +410,14 @@ def edit_profile(app, acc, body):
     if not old.get('consent_recorded_on') and body.get('consent') is not True:
         return 422, {'error': 'Tick the box to agree that your profile can appear on the site. If you are under 18, '
                               'a parent or guardian agrees too.', 'fields': {'consent': 'Please tick this box.'}}
+    if 'contact' in clean and ((old.get('contact') or {}).get('requests') is True):
+        clean['contact'] = dict(clean['contact'], requests=True)
     if flags:
         # saved, but an editor looks before it goes live; the live profile stays as it is meanwhile
         keep_files = pending_files(st, mid)
         st.add_submission('member-profile', dict(clean, consent=True), keep_files, member_id=mid)
         st.log('profile-flagged', member=mid, account=acc['id'], reasons=len(flags))
+        I.queue(app, 'A profile change waits for an editor.')
         return 200, {'ok': True, 'live': False,
                      'message': 'Saved. An editor will check it before it appears, because: %s.' % '; '.join(flags)}
     base = app.member_profile(mid) or {}
@@ -377,6 +460,7 @@ def send_photo(app, acc, body):
         values = {k: cur[k] for k in ('name', 'statement', 'bio', 'activities', 'contact') if k in cur}
     values['consent'] = True
     st.add_submission('member-profile', values, {'photo_full': pics['full'], 'photo_small': pics['small']}, member_id=mid)
+    I.queue(app, 'A new picture waits for an editor.')
     return 200, {'ok': True, 'live': False, 'message': 'Thank you. An editor will check your new picture before it appears.'}
 
 
@@ -437,6 +521,8 @@ def publish_or_hold(app, lid, rec, acc, origin, action, **kw):
     saved = app.store.put_listing(lid, rec, origin, by(acc), action, note=note, **kw)
     if saved is None:
         return None, note
+    if note:
+        I.queue(app, 'A listing waits for an editor.')
     if saved['status'] == 'published' or action != 'added':
         app.rebuild()
     return saved, note
@@ -517,7 +603,7 @@ def listings_inner(app, h, acc, method, path, body):
                                                                     'Saved. It goes live once a member verifies it.')}
 
 
-def sweep_listings(store, when=None):
+def sweep_listings(store, when=None, notify=False):
     """Hide published listings whose deadline has passed or whose 90-day check is overdue. They go back to
     review with a note, so their owner (or any member) can check and verify them again. Returns how many."""
     t = when or today()
@@ -535,6 +621,8 @@ def sweep_listings(store, when=None):
             if store.put_listing(row['id'], rec, row['origin'], 'daily check', 'hidden-by-check', note=why,
                                  expect_version=row['version']):
                 n += 1
+                if notify:
+                    I.recheck(store, row['id'], row.get('added_by') or '', why)
     return n
 
 
@@ -547,7 +635,19 @@ def editor(app, h, method, path, body):
         for s in waiting:
             s['current'] = st.get_member(s['member_id']) or {}
         return 200, {'reports': st.reports('open'), 'profiles_waiting': waiting,
-                     'listings_waiting': st.listings(status='review'), 'cards': app.cards()}
+                     'listings_waiting': st.listings(status='review'), 'cards': app.cards(),
+                     'contacts': st.contacts(statuses=('screening', 'reported')) if I.contact_on(app) else None}
+    m = re.match(r'^/api/editor/contacts/([0-9]{1,12})/(release|drop)$', path)
+    if m and method == 'POST':
+        rid, act = int(m.group(1)), m.group(2)
+        if act == 'release':
+            ok = I.release(app, rid, by(acc))
+        else:
+            ok = st.set_contact_status(rid, 'dropped', by(acc), expect=('screening', 'reported'))
+        if ok:
+            T.form_step(app, None, 'contact', 'approved' if act == 'release' else 'not-approved', visitor=False)
+        return (200, {'ok': True, 'message': 'Passed on to the member.' if act == 'release' else 'Not passed on. It will be deleted.'}) \
+            if ok else (409, {'error': 'This request was already decided.'})
     m = re.match(r'^/api/editor/submissions/([0-9a-f-]+)/file/(photo_full|photo_small)$', path)
     if m and method == 'GET':
         try:
@@ -625,6 +725,7 @@ def editor(app, h, method, path, body):
             except Conflict:
                 return 409, {'error': 'These answers were already decided.'}
             T.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
+            I.decided(app, rec, False)
             return 200, {'ok': True, 'message': 'Not published. The live profile is unchanged.'}
         from .server import Refused
         try:

@@ -41,6 +41,7 @@ import urllib.parse
 
 from . import api
 from . import stats
+from . import inbox
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
@@ -127,7 +128,7 @@ class App:
         """Hide member listings whose deadline passed or whose check is overdue (database only)."""
         if not self.store or self.store.kind != 'database':
             return 0
-        return api.sweep_listings(self.store, when)
+        return api.sweep_listings(self.store, when, notify=inbox.inbox_on(self))
 
     def purge(self):
         return self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()}) if self.store else 0
@@ -376,6 +377,7 @@ class App:
             except Conflict:
                 raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
         stats.form_step(self, None, self.funnel_of(rec), 'approved', visitor=False)
+        inbox.decided(self, rec, True)
         return self.rebuild()
 
     @staticmethod
@@ -711,6 +713,7 @@ def make_handler(app):
                 if act == 'reject':
                     app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])
                     stats.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
+                    inbox.decided(app, rec, False)
                     return self.json(200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'})
                 app.store.delete(sid)
                 return self.json(200, {'ok': True, 'message': 'Deleted.'})
@@ -720,6 +723,11 @@ def make_handler(app):
 
 
 def stats_daily(app):
+    try:
+        if app.store and getattr(app.store, 'kind', '') == 'database':
+            app.store.purge_contacts(inbox.policy(app)['retention_days'])
+    except Exception as e:
+        sys.stderr.write('contact request purge failed: %r\n' % type(e).__name__)
     try:
         stats.daily(app)
     except Exception as e:

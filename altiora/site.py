@@ -67,7 +67,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         person = dict(s)
         person['statement'] = ''
         if m and _visible(m.get('status'), preview):
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
@@ -77,7 +77,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     for mid, m in members.items():
         if mid not in known and m.get('name') and _visible(m.get('status'), preview):
             person = {'id': mid, 'focus': [], 'statement': '', 'profile': True}
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
@@ -267,6 +267,23 @@ def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
 
 # ---------------------------------------------------------------- build
 
+def inbox_on(ctx):
+    return on(ctx, 'inbox') and on(ctx, 'accounts')
+
+
+def contact_requests_on(ctx):
+    return on(ctx, 'contact-requests') and inbox_on(ctx)
+
+
+OPTIONAL_SCRIPTS = {'stats.js': lambda ctx: on(ctx, 'analytics'),
+                    'contact.js': contact_requests_on,
+                    'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}
+
+
+def optional_script_on(ctx, name):
+    return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
+
+
 def static_assets(ctx, asset):
     """Shared CSS and scripts, fingerprinted. The CSS refers to the fonts by their fingerprinted names."""
     a = {}
@@ -287,7 +304,7 @@ def static_assets(ctx, asset):
                 a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
     a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
     for n in sorted(os.listdir(STATIC)):
-        if n.endswith('.js') and (n != 'stats.js' or on(ctx, 'analytics')):
+        if n.endswith('.js') and optional_script_on(ctx, n):
             with open(os.path.join(STATIC, n), 'rb') as f:
                 a[n] = asset.add_bytes(n, f.read())
     return a
@@ -325,7 +342,8 @@ def build_pages(ctx, out, asset, extra=()):
                     os.rmdir(d)
                     d = os.path.dirname(d)
     with open(man, 'w') as f:
-        json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics')}, f, indent=0)
+        json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
+                   'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx)}, f, indent=0)
     return written
 
 

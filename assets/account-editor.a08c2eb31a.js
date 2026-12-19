@@ -30,7 +30,7 @@
     if(!q.reports.length) empty(rep, 'No open reports.');
     q.reports.forEach(function(x){
       var row = el('div', '', 'listing-row');
-      row.appendChild(el('b', (x.kind === 'profile' ? 'Profile: ' : 'Listing: ') + x.target));
+      row.appendChild(el('b', ({profile: 'Profile: ', listing: 'Listing: ', contact: 'Contact request: '}[x.kind] || '') + x.target));
       row.appendChild(el('p', x.reason, 'small'));
       var b = el('div', '', 'btns'); b.appendChild(button('Close the report', function(){ act('editor/reports/' + x.id + '/close'); }));
       row.appendChild(b); rep.appendChild(row);

@@ -42,7 +42,7 @@ API_WORDS = {'api', 'forms', 'profile', 'email', 'report', 'account', 'setup', '
              'hide', 'show', 'restore', 'history', 'archive', 'submissions', 'approve', 'reject', 'delete', 'file',
              'reports', 'close', 'admin', 'accounts', 'setup-link', 'suspend', 'role', 'two-step-off', 'import-files',
              'import-ai', 'invites', 'revoke', 'stats', 'csv', 'inbox', 'read', 'contact', 'contacts', 'release', 'drop',
-             'photo_full', 'photo_small', 'reply-email', 'settings', ''}
+             'photo_full', 'photo_small', 'reply-email', 'settings', 'contact-settings', ''}
 ACCOUNT_PAGES = ('/account/', '/account/setup/', '/account/listings/', '/account/editor/', '/account/inbox/')
 
 
@@ -232,13 +232,17 @@ def listing_of_page(page):
     return m.group(1) if m else None
 
 
-def manifest_flag(site):
+def manifest_get(site, key):
     p = os.path.join(site, '.altiora-build.json')
     try:
         with open(p, encoding='utf-8') as f:
-            return bool(json.load(f).get('analytics'))
+            return bool(json.load(f).get(key))
     except (OSError, ValueError):
         return False
+
+
+def manifest_flag(site):
+    return manifest_get(site, 'analytics')
 
 
 def is_on(app):

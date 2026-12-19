@@ -24,5 +24,7 @@
 "volunteer/index.html"
 ],
 "preview": false,
-"analytics": false
+"analytics": false,
+"inbox": false,
+"contact_requests": false
 }

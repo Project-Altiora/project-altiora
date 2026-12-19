@@ -98,6 +98,8 @@ Switched off on 17 December 2026, at the project lead's request:
 | Start a local project | The templates need a check, and an adult must review the permission questions. | `content/planner/_README.md` |
 | Apps | No apps exist yet. Apps appear on their own programme page, not a separate apps page. | `content/apps/_README.md` |
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
+| Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
+| Ask to contact a member (`contact-requests`) | Built on 19 December 2026; the safeguarding defaults for members under 18 wait for the project lead. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.
