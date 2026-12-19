@@ -38,6 +38,7 @@ import time
 import unicodedata
 import urllib.parse
 
+from . import api
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
@@ -118,6 +119,12 @@ class App:
                     continue
                 self.forms[f['id']] = f
         self.purge()
+
+    def sweep_listings(self, when=None):
+        """Hide member listings whose deadline passed or whose check is overdue (database only)."""
+        if not self.store or self.store.kind != 'database':
+            return 0
+        return api.sweep_listings(self.store, when)
 
     def purge(self):
         return self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()}) if self.store else 0
@@ -363,7 +370,7 @@ class App:
             new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small', 'hidden', 'hidden_fields')}
             new.update({'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
                         'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')})
-            for k in ('name', 'statement', 'bio'):
+            for k in ('name', 'statement', 'bio', 'activities', 'contact'):
                 if k in rec['values']:
                     new[k] = rec['values'][k]
             for k in ('hidden', 'hidden_fields'):
@@ -486,6 +493,8 @@ def make_handler(app):
                 b = b'ok' if ok else b'building'
                 self.head(200 if ok else 503, 'text/plain; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
                 return self.wfile.write(b)
+            if api.handles(path):
+                return api.dispatch(app, self, 'GET', path, None)
             if path.startswith('/api/admin/'):
                 if not self.admin_ok():
                     return
@@ -572,6 +581,8 @@ def make_handler(app):
                     self.close_connection = True
                     return self.json(413, {'error': 'The answers are too large to send. Choose a smaller picture or shorten your text.'})
                 return self.json(400, {'error': 'The answers could not be read, or are too large.'})
+            if api.handles(path):
+                return api.dispatch(app, self, 'POST', path, body)
             m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
             if m:
                 try:
@@ -635,6 +646,11 @@ def purge_daily(app):
             app.purge()
         except Exception as e:
             sys.stderr.write('purge failed: %r\n' % e)
+        try:
+            if app.sweep_listings():
+                app.rebuild()
+        except Exception as e:
+            sys.stderr.write('listing check failed: %r\n' % e)
 
 
 def main(argv=None):
@@ -684,6 +700,12 @@ def main(argv=None):
         for name in os.listdir(app.site):
             p = os.path.join(app.site, name)
             shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        try:
+            hidden = app.sweep_listings()
+            if hidden:
+                print('Hid %d listings whose deadline passed or whose check is overdue.' % hidden)
+        except Exception as e:                    # never stop the site from starting over this
+            print('The daily listing check could not run (%s).' % type(e).__name__)
         ok, msg = app.rebuild()
         print(msg)
         if not ok:

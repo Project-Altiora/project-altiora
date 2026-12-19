@@ -290,3 +290,9 @@ switch its link off on the review page.
 - No photos or video of a person without their recorded consent.
 - When you are not sure, leave it out and add it to `content/help/_gaps.json` or a record's
   `editor_notes`.
+
+## Member accounts and member listings
+
+Members can have accounts to edit their own profiles and to add and verify listings, and the opportunity listings
+can live in the database. How it works, its safeguards, and the command-line tool (`tools/members.py`) are in
+`docs/BACKEND.md`. The pages for it come after the new homepage.

@@ -17,8 +17,11 @@ import tempfile
 import psycopg
 from psycopg.types.json import Jsonb
 
+from . import records as R
+from .pg_accounts import AccountsMixin
+from .pg_listings import ListingsMixin
 from .store import Conflict, Taken, fingerprint, iso, now
-from .util import dump_json
+from .util import dump_json, load_json
 
 SCHEMA = """
 create table if not exists altiora_settings (
@@ -90,7 +93,32 @@ def _t(v):
     return iso(v.astimezone(datetime.timezone.utc).replace(microsecond=0)) if isinstance(v, datetime.datetime) else v
 
 
-class PgStore:
+def build_member(rec, media, pics):
+    """The profile as the build may see it. The email address is never written for the build, so it can never
+    appear in a page: visitors get it only from the server, one address at a time (Show email). A hidden profile
+    is marked so the build leaves it out; hidden fields are dropped."""
+    rec = dict(rec)
+    if rec.get('hidden'):
+        rec['status'] = 'hidden'
+    hidden = rec.pop('hidden_fields', None) or []
+    for k in hidden:
+        rec.pop(k, None)
+    contact = rec.pop('contact', None) or {}
+    links = [ln for ln in contact.get('links') or [] if ln.get('show')]
+    if links and 'links' not in hidden:
+        rec['links'] = links
+    for key in ('photo', 'photo_small'):
+        fn = rec.get(key)
+        if fn in pics and os.path.basename(fn) == fn:
+            with open(os.path.join(media, fn), 'wb') as f:
+                f.write(pics[fn][1])
+            rec[key] = os.path.join(media, fn)     # an absolute path: the build reads it as is
+        else:
+            rec.pop(key, None)
+    return rec
+
+
+class PgStore(AccountsMixin, ListingsMixin):
     kind = 'database'
 
     def __init__(self, url, schema=None):
@@ -409,16 +437,18 @@ class PgStore:
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
-                rec = dict(rec)
-                for key in ('photo', 'photo_small'):
-                    fn = rec.get(key)
-                    if fn in pics and os.path.basename(fn) == fn:
-                        with open(os.path.join(media, fn), 'wb') as f:
-                            f.write(pics[fn][1])
-                        rec[key] = os.path.join(media, fn)     # an absolute path: the build reads it as is
-                    else:
-                        rec.pop(key, None)
-                dump_json(os.path.join(mdir, mid + '.json'), rec)
+                dump_json(os.path.join(mdir, mid + '.json'), build_member(rec, media, pics))
+            listings = [r for r in c.execute('select id, record from altiora_listings').fetchall()]
+        if listings:
+            countries = {x['code']: x for x in load_json(os.path.join(dst, 'countries.json'))['countries']}
+            odir = os.path.join(dst, 'opportunities')
+            for lid, rec in listings:
+                problems = R.validate_opportunity(rec, countries)
+                if problems or rec.get('id') != lid:
+                    # a record that would stop the build is left out, so one bad listing never takes the site down
+                    self.log('listing-skipped-at-build', listing=lid, problems=len(problems))
+                    continue
+                dump_json(os.path.join(odir, lid + '.json'), rec)
         return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)
 
     def dump_for_tests(self):

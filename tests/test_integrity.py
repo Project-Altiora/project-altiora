@@ -1,13 +1,12 @@
 """Problems found in the 18 December 2026 audit, each proven fixed: approvals, link counting, the rebuild
 snapshot and schema updates. The review-flow tests run with the folder store and, when a test database is
 given, with PostgreSQL too."""
-import json
 import os
 import threading
 import unittest
 
 from tests.helpers import load
-from tests.test_server import ADMIN, TEST_DB, Server, drop_schema, new_schema
+from tests.test_server import TEST_DB, Server, drop_schema, new_schema
 
 
 class Integrity(Server):

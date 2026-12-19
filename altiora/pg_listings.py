@@ -1,0 +1,82 @@
+"""Opportunity listings kept in PostgreSQL, with every earlier version kept for restoring.
+
+Part of PgStore (pgstore.py). The record is the same JSON as a file in content/opportunities/, checked by
+records.validate_opportunity. status is the record's own status (review, published, archived); the
+verification columns copy what records.py needs into columns that can be searched and swept daily.
+"""
+import datetime
+
+from psycopg.types.json import Jsonb
+
+from .store import iso
+from .util import parse_date
+
+LISTING_COLS = 'id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note, version, created, updated'
+
+
+def _listing(row):
+    if not row:
+        return None
+    d = dict(zip([c.strip() for c in LISTING_COLS.split(',')], row))
+    for k in ('created', 'updated'):
+        d[k] = iso(d[k].astimezone(datetime.timezone.utc).replace(microsecond=0))
+    for k in ('verified_on', 'next_check_by'):
+        d[k] = d[k].isoformat() if d[k] else None
+    return d
+
+
+class ListingsMixin:
+    def listings(self, status=None, added_by=None):
+        with self._conn() as c:
+            return [_listing(r) for r in c.execute(
+                'select %s from altiora_listings where (%%s::text is null or status = %%s) and '
+                '(%%s::text is null or added_by = %%s) order by id' % LISTING_COLS,
+                (status, status, added_by, added_by)).fetchall()]
+
+    def get_listing(self, listing_id):
+        with self._conn() as c:
+            return _listing(c.execute('select %s from altiora_listings where id = %%s' % LISTING_COLS,
+                                      (str(listing_id),)).fetchone())
+
+    def put_listing(self, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None):
+        """Save a listing. The status comes from the record. The version it replaces goes to the history.
+        create_only refuses an id that exists; expect_version refuses a listing someone else changed meanwhile.
+        Returns the saved listing, or None when one of those refusals applies."""
+        record = dict(record, id=listing_id)
+        record.pop('_file', None)
+        checks = record.get('checks') or {}
+        with self._conn() as c:
+            with c.transaction():
+                old = c.execute('select %s from altiora_listings where id = %%s for update' % LISTING_COLS,
+                                (listing_id,)).fetchone()
+                old = _listing(old)
+                if old and (create_only or (expect_version is not None and old['version'] != expect_version)):
+                    return None
+                if old:
+                    c.execute('insert into altiora_listing_history (listing_id, version, record, status, action, by) '
+                              'values (%s, %s, %s, %s, %s, %s)',
+                              (listing_id, old['version'], Jsonb(old['record']), old['status'], action, by))
+                row = c.execute(
+                    'insert into altiora_listings (id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note) '
+                    'values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update set record = excluded.record, '
+                    'status = excluded.status, verified_by = excluded.verified_by, verified_on = excluded.verified_on, '
+                    'next_check_by = excluded.next_check_by, note = excluded.note, version = altiora_listings.version + 1, '
+                    'updated = now() returning ' + LISTING_COLS,
+                    (listing_id, Jsonb(record), record['status'], origin, by, checks.get('human_checked_by'),
+                     parse_date(checks.get('human_checked_on')), parse_date(checks.get('next_check_by')), note)).fetchone()
+        self.log('listing-' + action, listing=listing_id, by=by, status=record['status'])
+        return _listing(row)
+
+    def listing_history(self, listing_id):
+        with self._conn() as c:
+            return [{'id': i, 'version': v, 'record': r, 'status': s, 'action': a, 'by': b,
+                     'at': iso(t.astimezone(datetime.timezone.utc).replace(microsecond=0))}
+                    for i, v, r, s, a, b, t in c.execute(
+                        'select id, version, record, status, action, by, at from altiora_listing_history '
+                        'where listing_id = %s order by id desc', (listing_id,)).fetchall()]
+
+    def listing_version(self, listing_id, history_id):
+        with self._conn() as c:
+            row = c.execute('select record from altiora_listing_history where listing_id = %s and id = %s',
+                            (listing_id, int(history_id))).fetchone()
+        return row[0] if row else None

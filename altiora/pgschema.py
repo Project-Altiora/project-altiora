@@ -26,6 +26,7 @@ create table altiora_accounts (
   password_set timestamptz,
   totp_secret text,
   totp_on boolean not null default false,
+  totp_last bigint,
   status text not null default 'active' check (status in ('active', 'suspended')),
   suspended_on timestamptz,
   suspended_reason text,
