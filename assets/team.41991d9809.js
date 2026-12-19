@@ -1,0 +1,91 @@
+// The generator has already applied the approval rules. Keep the full articles
+// available without JavaScript and enhance those same rows on capable browsers.
+(function () {
+  const people = Array.from(document.querySelectorAll('.member'));
+  if (!people.length || typeof HTMLDialogElement === 'undefined') return;
+
+  const drawer = document.createElement('dialog');
+  drawer.className = 'profile';
+  drawer.setAttribute('aria-labelledby', 'profile-title');
+  drawer.innerHTML =
+    '<button type="button" class="profile-close" aria-label="Close profile">Close ×</button>' +
+    '<div class="profile-text" aria-live="polite"></div>' +
+    '<button type="button" class="profile-next">Next profile →</button>';
+  document.body.append(drawer);
+  const box = drawer.querySelector('.profile-text');
+  const next = drawer.querySelector('.profile-next');
+  const close = drawer.querySelector('.profile-close');
+  let current = 0,
+    origin = null;
+
+  function open(i) {
+    const article = people[i];
+    const parts = [];
+    const avatar = article.querySelector('.avatar').cloneNode(true);
+    const image = avatar.querySelector('img');
+    if (image) {
+      image.loading = 'eager';
+      if (image.dataset.full) image.src = image.dataset.full;
+    }
+    const name = document.createElement('h2');
+    name.dir = 'auto';
+    name.id = 'profile-title';
+    name.textContent = article.querySelector('h3').textContent;
+    parts.push(avatar, name);
+    for (const p of article.querySelectorAll('.member-role, p, .review')) parts.push(p.cloneNode(true));
+    box.replaceChildren(...parts);
+    current = i;
+    if (!drawer.open) {
+      origin = article.querySelector('button');
+      drawer.showModal();
+      close.focus({ preventScroll: true });
+    } else {
+      close.focus({ preventScroll: true });
+    }
+    drawer.scrollTop = 0;
+  }
+  function photoFallback(img) {
+    if (!(img instanceof HTMLImageElement) || !img.closest('.avatar')) return;
+    const avatar = img.closest('.avatar');
+    avatar.textContent = avatar.parentElement.querySelector('h2, h3').textContent.slice(0, 1);
+  }
+  document.addEventListener('error', (e) => photoFallback(e.target), true);
+  people.forEach((article, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-labelledby', article.querySelector('h3').id);
+    button.className = 'profile-link';
+    button.addEventListener('click', () => open(i));
+    article.append(button);
+    const image = article.querySelector('img');
+    if (image && image.complete && !image.naturalWidth) photoFallback(image);
+  });
+  document.querySelector('.team').classList.add('directory');
+  next.hidden = people.length < 2;
+  next.addEventListener('click', () => open((current + 1) % people.length));
+  close.addEventListener('click', () => drawer.close());
+  drawer.addEventListener('click', (e) => {
+    if (e.target !== drawer) return;
+    const r = drawer.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom)
+      drawer.close();
+  });
+  drawer.addEventListener('close', () => {
+    box.replaceChildren();
+    if (people.some((p) => '#' + p.id === location.hash))
+      history.replaceState(history.state, '', location.pathname + location.search);
+    if (origin) origin.focus({ preventScroll: true });
+  });
+  function deepLink() {
+    const i = people.findIndex((a) => '#' + a.id === location.hash);
+    if (i >= 0) open(i);
+    else if (drawer.open) drawer.close();
+  }
+  window.addEventListener('hashchange', deepLink);
+  // Revalidate after a back-forward cache restore, including withdrawals.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) location.reload();
+  });
+  deepLink();
+})();

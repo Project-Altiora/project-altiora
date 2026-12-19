@@ -1,0 +1,10 @@
+/* Small previews derived from the production WebPs at 80 px wide.
+   Regenerate when replacing an original with ffmpeg -i FILE.webp -vf scale=80:-1
+   -c:v libwebp -quality 43 -f webp pipe:1 | base64 -w0
+   Keep object and background alignment identical until decode finishes. */
+.cover{background-size:cover;background-position:center}
+.sea .cover{background-position:57.8% 74.4952%}
+.evening .cover{background-position:75.76% 84.8%}
+[data-art="portrait"]{background-image:url("data:image/webp;base64,UklGRhYBAABXRUJQVlA4IAoBAAAwCACdASpQAC0APuVmrE+pJaQiLNVZySAciUAXwYSlC6U7MhowzpMbel9G7ADHdnZNoaEJjKTN9+PWZJYQMYcgPxPUnMmCREMgAAD+6+xwbs7axsyE2o7qW27my1YdsoNhFm+Mv81sr1MgmtEPgpyYetIelxy96cQpk6rNIRTay44s+JNRFsrurvxtr+TYSWqRen6pvbTFSyHcJg5fCAMkcyAsUbKm+Il8TSVurnxe2Ob625jrrmgK5b93rmHoAJKl6Fd+lxHpqkeKjXRX8CZXOpjgLlzPEvZBOJrm6Uc2jj+Kzfv/kabhRQyIv78Heeb+ryByFMNqFKGruUn+qToBEM16eastQmAAAA==")}
+[data-art="ocean"]{background-image:url("data:image/webp;base64,UklGRi4BAABXRUJQVlA4ICIBAADQCQCdASpQAC0APuVcoU0pJSKiMRn8kSAciWQAtRveT/8gP//HJKACe/KLGR6m5Un+dR1XxUjrETIFciMvrD81iKkoH9D+DRRIkH7lPQ0/qF8P9pm1WQAA8IH4N2m32ihfxV5q8o52pp16YXXEpxU+WOjNd6/KcOD+Xny+6hK3r68Q9ynY/MS7WGaRS/g8mhL01acyS2h32Wl9iy2R/UxkrSoD2rnBeZjNbImYF+1XKpEdAnzKT1423Q3tvFaSLVSA6+Agzs7ixGt5VnYrXXMYCXNTUvBKKTceY3V2rKjMdtBzOx8hEh9TSYEEbGqBfi9M/Ma4HgMcnK8v6A8mL2JCsOGkDs1R0B2eZivoYFvTdAOFNAU44nHaLzxML3bBDTAAAA==")}
+[data-art="tower"]{background-image:url("data:image/webp;base64,UklGRlgBAABXRUJQVlA4IEwBAABQCACdASpQAC0APuViq02pJaQpMRQKSSAciWIAnTN20kjPiZ5GnCTDGlvpg/bweTMRORJmFgmJ7x6lY084gPfCUXT64mHbFGWprQAA/uwPHmcv31XJlX4ML22Y2fZqdFfW1kSN6WwexWSxY37b+Leyw1H/Ds4h6Yh8sGUnTSmrsAUCvCP9R7vT4ESq4scuI756+LzX/qiX7s9JU7uywpjmOFcMPnwu7FcG29qh6U1GTm4UN78YH3TGCpvGroc3tBEFEmNlOw81A3pJ80jDBBIUSPSXhaac7qRtSmMYUv8VV2hS24am8HugEkOmlBscTOtoVcEGwecUf4yErI/grZw8oG+fKPVYYuhbKkMkt2X0FaGUW4Vney+4HNZOjLYjVR4dIZ4wwvEzqhVG/MNToSk3rGxIOL37ofqwbp3HTAmTRsh+mlQsCTpzNwAAAA==")}
