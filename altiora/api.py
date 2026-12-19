@@ -250,9 +250,9 @@ def account(app, h, method, path, body):
         prof = st.get_member(acc['member_id'])
         return 200, {'account': A.public_account(acc), 'profile': prof,
                      'waiting_for_review': bool(waiting), 'unread': st.unread(acc['id']),
-                     'contact': {'on': I.contact_on(app), 'adults_only': I.policy(app)['adults_only'],
+                     'contact': {'on': I.contact_on(app),
                                  'requests': ((prof or {}).get('contact') or {}).get('requests') is True,
-                                 'adult': st.adult_confirmed(acc['id'])},
+                                 'consent': st.contact_consented(acc['id'])},
                      'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, None
     if path == '/api/account/inbox' and method == 'GET':
         return 200, inbox_items(app, acc), None
@@ -335,17 +335,16 @@ def contact_settings(app, acc, body):
     if not I.contact_on(app):
         return 404, {'error': 'Contact requests are switched off on this site.'}
     want = body.get('requests') is True
-    pol = I.policy(app)
-    if want and pol['adults_only'] and body.get('adult') is not True:
-        return 422, {'error': 'Contact requests are only for members who are 18 or older. Tick the box if you are.',
-                     'fields': {'adult': 'Please tick this box if you are 18 or older.'}}
+    if want and body.get('consent') is not True:
+        return 422, {'error': 'Tick the box to consent before you switch contact requests on.',
+                     'fields': {'consent': 'Please tick this box to consent.'}}
     mid = acc['member_id']
     old = st.get_member(mid)
     if not old or old.get('status') != 'published':
         return 409, {'error': 'Your profile must be on the team page first.'}
     contact = dict(old.get('contact') or {}, requests=want)
     st.put_member(mid, dict(old, contact=contact), {}, by=by(acc), action='contact-requests-' + ('on' if want else 'off'))
-    st.set_adult(acc['id'], want and body.get('adult') is True)
+    st.set_contact_consent(acc['id'], want)
     ok, msg = app.rebuild()
     return 200, {'ok': True, 'requests': want,
                  'message': ('Visitors can now ask to contact you.' if want else 'Contact requests are off.') if ok else msg}

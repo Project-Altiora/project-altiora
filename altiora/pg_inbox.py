@@ -57,14 +57,14 @@ class InboxMixin:
             return c.execute('update altiora_notifications set read_on = now() where account_id = %s and read_on is null '
                              'and id = any(%s)', (account_id, [int(i) for i in ids])).rowcount
 
-    def set_adult(self, account_id, on):
+    def set_contact_consent(self, account_id, on):
         with self._conn() as c:
-            c.execute('update altiora_accounts set adult_confirmed_on = %s where id = %s',
+            c.execute('update altiora_accounts set contact_consent_on = %s where id = %s',
                       (datetime.date.today() if on else None, account_id))
 
-    def adult_confirmed(self, account_id):
+    def contact_consented(self, account_id):
         with self._conn() as c:
-            row = c.execute('select adult_confirmed_on from altiora_accounts where id = %s', (account_id,)).fetchone()
+            row = c.execute('select contact_consent_on from altiora_accounts where id = %s', (account_id,)).fetchone()
         return bool(row and row[0])
 
     def add_contact(self, member_id, name, email, message, status, ip_key):

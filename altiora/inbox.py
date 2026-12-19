@@ -6,7 +6,7 @@ from . import safety as S
 from . import stats as T
 from .util import load_json
 
-POLICY = {'screening': 'editors-first', 'adults_only': True, 'per_connection_hour': 3, 'per_member_day': 10,
+POLICY = {'screening': 'editors-first', 'per_connection_hour': 3, 'per_member_day': 10,
           'retention_days': 90, 'min_seconds': 8}
 LINK_IN_TEXT = re.compile(r'https?://|www\.|\b[a-z0-9-]+\.(com|org|net|io|me|ly|gg|app|link)\b', re.I)
 
@@ -89,7 +89,7 @@ def contact_open(app, member_id):
     acc = app.store.account_for_member(member_id)
     if not acc:
         return False
-    if policy(app)['adults_only'] and not app.store.adult_confirmed(acc):
+    if not app.store.contact_consented(acc):
         return False
     return True
 

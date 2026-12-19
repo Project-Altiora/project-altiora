@@ -95,7 +95,7 @@ class InboxBrowser(TM.Accounts.__bases__[0]):
             s = self.sign_in(m['id'])[2]
             st, j, _ = self.call('POST', '/api/account/profile', {'consent': True, 'values': m['values']}, session=s)
             self.assertEqual(st, 200, j)
-            st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'adult': True}, session=s)
+            st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'consent': True}, session=s)
             self.assertEqual(st, 200, j)
             self.seed_numbers(m['id'])
         self.seed_site()

@@ -158,7 +158,7 @@ create table altiora_contact_requests (
 );
 create index altiora_contact_requests_member on altiora_contact_requests (member_id, created);
 
-alter table altiora_accounts add column adult_confirmed_on date;
+alter table altiora_accounts add column contact_consent_on date;
 
 alter table altiora_reports drop constraint altiora_reports_kind_check;
 alter table altiora_reports add constraint altiora_reports_kind_check check (kind in ('profile', 'listing', 'contact'));

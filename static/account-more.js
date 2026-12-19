@@ -96,17 +96,17 @@
     var f = $('contact-settings');
     if(!f || !me.contact) return;
     f.elements.requests.checked = !!me.contact.requests;
-    if(f.elements.adult) f.elements.adult.checked = !!me.contact.adult;
+    f.elements.consent.checked = !!me.contact.consent;
   }
   var cf = $('contact-settings');
   if(cf) cf.addEventListener('submit', function(e){
     e.preventDefault();
-    var s = $('contact-summary'), done = $('contact-done'), err = cf.querySelector('[data-error-for="adult"]');
+    var s = $('contact-summary'), done = $('contact-done'), err = cf.querySelector('[data-error-for="consent"]');
     s.hidden = true; done.hidden = true; if(err){ err.hidden = true; err.textContent = ''; }
-    var body = {requests: cf.elements.requests.checked, adult: cf.elements.adult ? cf.elements.adult.checked : false};
+    var body = {requests: cf.elements.requests.checked, consent: cf.elements.consent.checked};
     call('POST', 'account/contact-settings', body).then(function(r){
       if(r.code === 200){ note(done, r.j.message, 'ok'); done.focus(); return; }
-      if(err && (r.j.fields || {}).adult){ err.textContent = r.j.fields.adult; err.hidden = false; cf.elements.adult.setAttribute('aria-invalid', 'true'); }
+      if((r.j.fields || {}).consent){ err.textContent = r.j.fields.consent; err.hidden = false; cf.elements.consent.setAttribute('aria-invalid', 'true'); }
       s.textContent = r.j.error || 'Nothing was changed.'; s.hidden = false; s.focus();
     }).catch(function(){ s.textContent = 'The connection failed. Nothing was changed.'; s.hidden = false; s.focus(); });
   });

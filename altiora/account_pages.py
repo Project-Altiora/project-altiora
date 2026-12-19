@@ -171,7 +171,7 @@ def numbers_card(ctx):
 
 def contact_policy(ctx):
     m = ctx['mods'].get('contact-requests') or {}
-    pol = dict({'screening': 'editors-first', 'adults_only': True}, **(m.get('policy') or {}))
+    pol = dict({'screening': 'editors-first'}, **(m.get('policy') or {}))
     return pol
 
 
@@ -181,19 +181,17 @@ def contact_card(ctx):
     pol = contact_policy(ctx)
     how = ('An editor reads each request first and passes it on to your inbox.' if pol['screening'] == 'editors-first'
            else 'Requests reach your inbox straight away; an editor reads any that look unsafe first.')
-    adult = ('<label class="check" id="c-adult-field"><input type="checkbox" name="adult"> I am 18 or older.</label>'
-             '<p class="field-error" data-error-for="adult" hidden></p>'
-             '<p class="small muted">This stays off for members under 18. If you are under 18, ask the team how a parent or guardian can be reached instead.</p>'
-             if pol['adults_only'] else '')
+    consent = ('<label class="check" id="c-consent-field"><input type="checkbox" name="consent"> I consent to visitors asking to contact me through this site.</label>'
+               '<p class="field-error" data-error-for="consent" hidden></p>')
     return '''<form class="form-card" style="margin-top:28px" id="contact-settings" novalidate>
   <h2>Contact requests</h2>
   <p>When this is on, visitors see an Ask to contact button on your card on the team page. They write a short message and give an email address you can reply to. %(how)s Your own email address is never shown to them, and you decide whether to reply.</p>
   <div id="contact-summary" class="notice bad" tabindex="-1" hidden></div>
   <label class="check"><input type="checkbox" name="requests"> Let visitors ask to contact me.</label>
-  %(adult)s
+  %(consent)s
   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save</button></div>
   <div id="contact-done" class="notice ok" role="status" tabindex="-1" hidden></div>
- </form>''' % {'how': h(how), 'adult': adult}
+ </form>''' % {'how': h(how), 'consent': consent}
 
 
 def inbox_page(ctx, assets):

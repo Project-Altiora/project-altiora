@@ -92,7 +92,7 @@ answer statuses (for new rows).
 Change 3 adds `altiora_stats_events` and `altiora_stats_daily` for the site statistics (`docs/ANALYTICS.md`). They stay
 empty while the analytics module is off.
 
-Change 4 adds `altiora_notifications` and `altiora_contact_requests`, a date column `adult_confirmed_on` on
+Change 4 adds `altiora_notifications` and `altiora_contact_requests`, a date column `contact_consent_on` on
 `altiora_accounts`, and lets a report be about a contact request. They stay empty while the inbox and contact requests
 are off.
 
@@ -165,14 +165,13 @@ called where `notify` inserts the row, plus a per-member switch. Nothing else ch
 | Setting | Default | Meaning |
 |---|---|---|
 | `screening` | `editors-first` | An editor reads every request and passes it on or declines it. `flagged-only` sends clean requests straight to the member; flagged words still go to an editor. |
-| `adults_only` | `true` | A member can switch requests on only after ticking "I am 18 or older". Turning requests off clears it. |
 | `per_connection_hour` | 3 | Requests one connection can send in an hour (all attempts count). |
 | `per_member_day` | 10 | Requests one member can receive in 24 hours. |
 | `retention_days` | 90 | Requests older than this are deleted; declined ones after a day; a member's Delete removes the row at once. |
 | `min_seconds` | 8 | Forms sent faster than this, or with the hidden box filled, get the usual thank-you and nothing is kept. |
 
-A member's card shows "Ask to contact" only when the member switched it on, their account is active, they confirmed
-their age (when required), and no editor hid `contact` on their profile. The visitor gives a name, a reply address and
+A member's card shows "Ask to contact" only when the member switched it on, their account is active, they ticked
+"I consent" (at any age; turning requests off clears it), and no editor hid `contact` on their profile. The visitor gives a name, a reply address and
 a message of 10 to 1000 characters; phone numbers, email addresses and links in the name or message are refused. The
 member sees the name and message in their inbox, and the reply address only when they press "Show their reply
 address"; the member's own address is never shown to the visitor. A member can report a request (it goes to the

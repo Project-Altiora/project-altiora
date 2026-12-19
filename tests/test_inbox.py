@@ -1,5 +1,5 @@
 """Members' inbox and contact requests: what creates a notification, the unread count, and every safeguard on
-contact requests (off until the member switches it on, 18 or older by default, screened by an editor first, no
+contact requests (off until the member switches it on and ticks I consent, at any age, screened by an editor first, no
 contact details or links in the message, the honeypot and timing check, the limits, reporting, deleting and
 retention). The server tests need PostgreSQL (ALTIORA_TEST_DATABASE_URL). Every name and message is synthetic."""
 import base64
@@ -54,7 +54,8 @@ class Build(unittest.TestCase):
         self.assertEqual((self.manifest()['inbox'], self.manifest()['contact_requests']), (True, True))
         page = open(os.path.join(self.tc.out, 'account', 'index.html'), encoding='utf-8').read()
         self.assertIn('id="contact-settings"', page)
-        self.assertIn('I am 18 or older.', page)
+        self.assertIn('I consent to visitors asking to contact me', page)
+        self.assertNotIn('18 or older', page)
         self.assertTrue(os.path.exists(os.path.join(self.tc.out, 'account', 'inbox', 'index.html')))
 
 
@@ -98,7 +99,7 @@ class Inbox(TM.Accounts.__bases__[0]):
 
     def open_requests(self, mid):
         s = self.member(mid)
-        st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'adult': True}, session=s)
+        st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'consent': True}, session=s)
         self.assertEqual(st, 200, j)
         return s
 
@@ -172,19 +173,19 @@ class Inbox(TM.Accounts.__bases__[0]):
         s = self.member('kimberly')
         self.flags(inbox=False, contact_requests=False)
         self.call('POST', '/api/report', {'kind': 'profile', 'target': 'kimberly', 'reason': 'A synthetic report.'})
-        self.app.store.set_adult(self.app.store.account_for_member('kimberly'), True)
+        self.app.store.set_contact_consent(self.app.store.account_for_member('kimberly'), True)
         self.assertEqual(self.db('select count(*) from altiora_notifications')[0][0], 0)
         self.assertEqual(self.call('GET', '/api/contact/kimberly')[0], 404)
-        self.assertEqual(self.call('POST', '/api/account/contact-settings', {'requests': True, 'adult': True}, session=s)[0], 404)
+        self.assertEqual(self.call('POST', '/api/account/contact-settings', {'requests': True, 'consent': True}, session=s)[0], 404)
 
     # ------------------------------------------------------------------ contact requests: who can be contacted
-    def test_contact_is_off_until_the_member_switches_it_on_and_says_they_are_18_or_older(self):
+    def test_contact_is_off_until_the_member_switches_it_on_and_ticks_i_consent(self):
         s = self.member('vidushi')
         self.assertEqual(self.call('GET', '/api/contact/vidushi')[0], 404)
         st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True}, session=s)
-        self.assertEqual((st, list(j['fields'])), (422, ['adult']))
+        self.assertEqual((st, list(j['fields'])), (422, ['consent']))
         self.assertEqual(self.call('GET', '/api/contact/vidushi')[0], 404)
-        st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'adult': True}, session=s)
+        st, j, _ = self.call('POST', '/api/account/contact-settings', {'requests': True, 'consent': True}, session=s)
         self.assertEqual(st, 200, j)
         st, j, _ = self.call('GET', '/api/contact/vidushi')
         self.assertEqual((st, j['screening']), (200, True))
@@ -192,7 +193,7 @@ class Inbox(TM.Accounts.__bases__[0]):
         self.assertEqual(self.call('GET', '/api/contact/vidushi')[0], 200, 'editing the profile keeps the choice')
         self.call('POST', '/api/account/contact-settings', {'requests': False}, session=s)
         self.assertEqual(self.call('GET', '/api/contact/vidushi')[0], 404)
-        self.assertFalse(self.call('GET', '/api/account/me', session=s)[1]['contact']['adult'])
+        self.assertFalse(self.call('GET', '/api/account/me', session=s)[1]['contact']['consent'])
 
     def test_an_editor_can_close_contact_for_a_member_and_suspended_accounts_take_none(self):
         self.open_requests('nidhi')
