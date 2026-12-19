@@ -59,23 +59,24 @@
     [].forEach.call(form.querySelectorAll('[name=where]'), function(r){ r.checked = r.value === (st.where || ''); });
     [].forEach.call(form.querySelectorAll('[name=type]'), function(c){ c.checked = st.type.indexOf(c.value) > -1; });
     [].forEach.call(form.querySelectorAll('[name=cost]'), function(c){ c.checked = st.cost.indexOf(c.value) > -1; });
-    form.open.checked = !!st.open; if(sortEl) sortEl.value = st.sort || '';
+    form.elements.open.checked = !!st.open; if(sortEl) sortEl.value = st.sort || '';
   }
   function fromUrl(){
     var p = new URLSearchParams(location.search);
     var st = { q: p.get('q') || '', live: p.get('live') || '', age: parseInt(p.get('age'), 10) || null, where: p.get('where') || '',
       type: p.getAll('type'), cost: p.getAll('cost'), open: p.get('open') === '1', sort: p.get('sort') || '' };
-    if(!p.toString() && D.mode === 'volunteer') st.type = ['volunteering'];
+    if(D.mode === 'volunteer') st.type = ['volunteering'];
     if(st.live && !countryName[st.live]) st.live = '';
     return st;
   }
   function toUrl(st){
-    var p = new URLSearchParams();
+    var p = new URLSearchParams(location.search);
+    ['q','live','age','where','type','cost','open','sort'].forEach(function(k){p.delete(k)});
     if(st.q) p.set('q', st.q); if(st.live) p.set('live', st.live); if(st.age) p.set('age', st.age);
     if(st.where) p.set('where', st.where); st.type.forEach(function(t){ p.append('type', t); });
     st.cost.forEach(function(c){ p.append('cost', c); }); if(st.open) p.set('open', '1'); if(st.sort) p.set('sort', st.sort);
     var s = p.toString();
-    try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '')); } catch(e) {}
+    try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch(e) {}
   }
 
   /* ---- one listing against the filters: a yes or no, the reasons it fits, and what stopped it ---- */
@@ -183,7 +184,7 @@
   var LABEL = { q: 'your search words', type: 'the kind of listing', age: 'your age', live: 'where you live', where: 'where it happens', cost: 'the cost filters', open: '\u201copen now\u201d', saved: 'saved only' };
   function empty(n, failCounts, st, total){
     emptyEl.innerHTML = ''; emptyEl.hidden = n > 0;
-    if(n > 0) return;
+    if(n > 0 || !total){ emptyEl.hidden = true; return; }
     var h = document.createElement('h3');
     h.textContent = total ? 'Nothing matches all of those.' : 'No listings are published yet.';
     emptyEl.appendChild(h);
@@ -285,6 +286,12 @@
     write({q:'', live:'', age:null, where:'', type: D.mode === 'volunteer' ? ['volunteering'] : [], cost:[], open:false, sort:''}); apply();
   });
   if(sortEl) sortEl.addEventListener('change', function(){ apply(); });
-  write(fromUrl());
-  apply();
+  function restore(){
+    clearTimeout(timer);
+    write(fromUrl());
+    apply();
+  }
+  window.addEventListener('popstate', restore);
+  window.addEventListener('pageshow', function(e){if(e.persisted)restore()});
+  restore();
 })();

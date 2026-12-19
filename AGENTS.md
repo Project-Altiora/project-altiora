@@ -3,7 +3,7 @@
 Read `README.md` and `EDITING.md` first. These rules hold for every change:
 
 - Edit `src/`, `content/`, `altiora/`, `static/` or `tools/`, never the built files. Run `python3 build.py` and commit the output with the source change.
-- The home page (`src/home.html`, the V4 design from 18 December 2026) keeps its design and structure unless the project lead asks. Every other page uses the same design through `static/site.css` and `altiora/site.py` (`layout`); keep them in step with the home page, and build anything new from the tokens at the top of `static/site.css`.
+- The home page (`src/home.html` and the journey in `src/journey/`, the V6 design from 19 December 2026) keeps its design and structure unless the project lead asks. Every other page uses the same design through `static/site.css` and `altiora/site.py` (`layout`); keep them in step with the home page, and build anything new from the tokens at the top of `static/site.css`.
 - The programme pages come from `src/data/programmes.json`, which holds the official pillar proposals' own words. Do not add facts, numbers, partners or names to it.
 - The repository is public, so nothing secret goes in it: no tokens, no database addresses, no answers from forms, no `.env`. Secrets live only in the host's variables.
 - Never invent listings, statistics, quotes, partnerships, social handles or team statements. Synthetic data belongs only in `tests/`.
