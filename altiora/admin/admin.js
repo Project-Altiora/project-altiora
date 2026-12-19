@@ -19,7 +19,7 @@
       j.forms.forEach(function(f){ forms[f.id] = f; var o = el('option', f.title + (f.on ? '' : ' (switched off)')); o.value = f.id; $('form').appendChild(o); });
       var main = j.forms.filter(function(f){ return f.on && f.target === 'member'; })[0]; if(main) $('form').value = main.id;
       var mem = $('member'); mem.length = 1; j.cards.forEach(function(c){ var o = el('option', c.name); o.value = c.id; mem.appendChild(o); });
-      formChosen(); invites(j.invites); load();
+      formChosen(); invites(j.invites); load(); accounts();
     }).catch(function(e){ msg(e.message, true); });
   }
   function formChosen(){
@@ -199,5 +199,41 @@
     right.appendChild(row); box.appendChild(left); box.appendChild(right);
     return box;
   }
+  function showLink(j){
+    var box = $('acc-link'); box.innerHTML = '';
+    box.appendChild(el('p', 'Setup link for ' + j.account + ', shown once, works until ' + j.expires.slice(0, 10) + ':'));
+    var inp = el('input'); inp.readOnly = true; inp.value = location.origin + j.path; inp.style.width = '100%'; box.appendChild(inp); inp.select();
+  }
+  function accounts(){
+    api('accounts').then(function(j){
+      $('accounts-box').hidden = false;
+      var sel = $('acc-card'), have = {}; sel.innerHTML = '';
+      j.accounts.forEach(function(a){ have[a.id] = true; });
+      j.cards.forEach(function(c){ if(!have[c.id]){ var o = el('option', c.name + ' (' + c.id + ')'); o.value = c.id; sel.appendChild(o); } });
+      var list = $('accounts'); list.innerHTML = '';
+      j.accounts.forEach(function(a){
+        var row = el('div', '', 'box row');
+        row.appendChild(el('b', a.id));
+        row.appendChild(el('span', a.role + ', ' + (a.status === 'active' ? 'active' : 'suspended') + ', two-step ' + (a.totp_on ? 'on' : 'off') +
+          (a.has_password ? '' : ', no password yet'), 'muted'));
+        function btn(text, path, body, then){
+          var b = el('button', text, 'ghost'); b.type = 'button';
+          b.addEventListener('click', function(){ api('accounts/' + a.id + '/' + path, body || {}).then(function(r){ if(then) then(r); else msg(r.message || 'Done.'); accounts(); }).catch(function(e){ msg(e.message, true); }); });
+          row.appendChild(b);
+        }
+        btn('New setup link', 'setup-link', {}, showLink);
+        if(a.status === 'active') btn('Suspend', 'suspend', {reason: 'Suspended on the review page'});
+        else btn('Restore', 'restore');
+        btn(a.role === 'member' ? 'Make editor' : 'Make member', 'role', {role: a.role === 'member' ? 'editor' : 'member'});
+        if(a.totp_on) btn('Turn off two-step', 'two-step-off');
+        list.appendChild(row);
+      });
+    }).catch(function(){ $('accounts-box').hidden = true; });
+  }
+  $('new-account').addEventListener('submit', function(e){
+    e.preventDefault();
+    api('accounts', {member_id: $('acc-card').value, role: $('acc-role').value}).then(function(j){ showLink(j); accounts(); })
+      .catch(function(err){ msg(err.message, true); });
+  });
   if(pw) start();
 })();

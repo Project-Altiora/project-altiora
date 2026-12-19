@@ -85,6 +85,7 @@
     });
     $('consent-field').hidden = !!p.consent_recorded_on;
     $('two-step-needed').hidden = !x.needs_two_step;
+    $('editor-link').hidden = ['editor', 'admin'].indexOf(x.account.role) < 0;
     var on = x.account.totp_on;
     $('two-step-state').textContent = on ? 'Two-step sign-in is on. You type a code from your authenticator app each time you sign in.'
       : 'Two-step sign-in is off. Turning it on means a stolen password alone cannot open your account.';
@@ -121,6 +122,24 @@
       showErrors(profile, s, r.j);
     }).catch(function(){ showErrors(profile, s, {error: 'The connection failed. Nothing was saved. Try again.'}); })
       .then(function(){ busy(profile, false); });
+  });
+
+  var pic = $('picture');
+  pic.addEventListener('submit', function(e){
+    e.preventDefault();
+    var done = $('picture-done'), ed = window.AltioraAvatar && window.AltioraAvatar.all().photo;
+    if(!ed){ note(done, 'The picture editor did not load. Reload the page and try again.', 'bad'); return; }
+    if(ed.error){ note(done, ed.error, 'bad'); return; }
+    busy(pic, true);
+    ed.export().then(function(p){
+      if(!p){ note(done, 'Choose a picture first.', 'warn'); return null; }
+      return call('POST', 'photo', p).then(function(r){
+        if(r.code === 200){ note(done, r.j.message, 'ok'); done.focus(); return; }
+        if(r.code === 401){ showSignIn(); return; }
+        note(done, r.j.error || 'The picture could not be sent.', 'bad');
+      });
+    }).catch(function(){ note(done, 'The connection failed. Nothing was sent. Try again.', 'bad'); })
+      .then(function(){ busy(pic, false); });
   });
 
   var pwf = $('password');

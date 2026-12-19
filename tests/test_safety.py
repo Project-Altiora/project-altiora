@@ -114,3 +114,26 @@ class AccountPages(unittest.TestCase):
             self.assertNotIn('account/', open(os.path.join(tc.out, 'sitemap.xml'), encoding='utf-8').read())
         finally:
             tc.cleanup()
+
+    def test_team_cards_show_chosen_links_and_activities_and_buttons_only_when_switched_on(self):
+        import json
+        from tests.helpers import TempContent
+        tc = TempContent()
+        try:
+            rec = {'id': 'ney', 'name': 'Ney', 'status': 'published', 'statement': 'A synthetic statement long enough.',
+                   'activities': ['Synthetic club'], 'links': [{'url': 'https://github.com/synthetic', 'kind': 'GitHub'}],
+                   'email_shown': True}
+            with open(tc.path('members', 'ney.json'), 'w', encoding='utf-8') as f:
+                json.dump(rec, f)
+            self.assertEqual(tc.build().returncode, 0)
+            team = open(os.path.join(tc.out, 'team', 'index.html'), encoding='utf-8').read()
+            self.assertIn('Synthetic club', team)
+            self.assertIn('href="https://github.com/synthetic" rel="nofollow noopener noreferrer"', team)
+            self.assertNotIn('data-show-email', team)
+            self.assertEqual(tc.build(env={'ALTIORA_ENABLE': 'accounts'}).returncode, 0)
+            team = open(os.path.join(tc.out, 'team', 'index.html'), encoding='utf-8').read()
+            self.assertIn('data-show-email="ney"', team)
+            self.assertIn('data-report="ney"', team)
+            self.assertNotIn('@', team.split('<main')[1].split('</main>')[0].replace('@context', ''))
+        finally:
+            tc.cleanup()

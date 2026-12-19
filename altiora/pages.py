@@ -495,6 +495,27 @@ def help_page(ctx, assets):
 
 # ---------------------------------------------------------------- team
 
+def member_extra(ctx, p):
+    """Activities and the contact a member chose to show. The email address itself is never in the page: the
+    Show email button asks the server for it (only when member accounts are switched on)."""
+    out = ''
+    acts = [a for a in p.get('activities') or [] if isinstance(a, str) and a.strip()]
+    if acts:
+        out += '<ul class="member-acts">%s</ul>' % ''.join('<li dir="auto">%s</li>' % h(a) for a in acts[:8])
+    links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
+    if links:
+        out += '<p class="member-links">%s</p>' % ' '.join(
+            '<a href="%s" rel="nofollow noopener noreferrer">%s</a>' % (h(ln['url']), h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
+            for ln in links[:4])
+    if on(ctx, 'accounts'):
+        btns = ''
+        if p.get('email_shown'):
+            btns += '<button type="button" class="btn small" data-show-email="%s">Show email</button>' % h(p['id'])
+        btns += '<button type="button" class="btn small" data-report="%s">Report</button>' % h(p['id'])
+        out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
+    return out
+
+
 def team_page(ctx, assets, asset):
     """The team page shows only the members who have sent a profile and had it approved."""
     shown = [p for p in ctx['team'] if p.get('profile')]
@@ -508,8 +529,8 @@ def team_page(ctx, assets, asset):
             pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
                 h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
         cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3></div></div>
-%(statement)s%(bio)s%(review)s</article>''' % {
-            'id': h(p['id']), 'pic': pic, 'name': h(p['name']),
+%(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
+            'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
             'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
             'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
             'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
@@ -536,7 +557,9 @@ def team_page(ctx, assets, asset):
         lede = 'Scholars from around the world work on Altiora&rsquo;s four programmes.'
     body = head('The team', lede, title_html='The <em>team</em>',
                 crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted" style="margin-top:22px">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team')
+    scripts = ['member.js'] if on(ctx, 'accounts') else []
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team',
+                                     scripts=scripts, data={'api': '../api/'} if scripts else None)
 
 
 # ---------------------------------------------------------------- contact and simple pages

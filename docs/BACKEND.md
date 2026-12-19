@@ -112,19 +112,26 @@ Built (behind the `accounts` module, switched off in `content/modules.json` unti
   the address bar as soon as the page reads it.
 - **Your account** (`/account/`): sign in (with the code step when two-step sign-in is on), edit your profile
   (name, statement, introduction, activities, email with the "my own address" and "show" boxes, up to 4 links,
-  the consent box the first time), change your password, turn on two-step sign-in, sign out.
+  the consent box the first time), send a new picture with the existing picture editor (an editor approves it),
+  change your password, turn on two-step sign-in, sign out.
+- **Listings** (`/account/listings/`): your listings, add or edit one (the same fields and rules as the files),
+  publish it with the "I opened the provider's page today" box, and verify listings waiting for a member.
+- **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): open reports, waiting profile
+  changes and pictures (approve or not), waiting listings (archive), and hiding a profile or one of its parts or
+  restoring earlier words.
+- **Team page:** activities and the links a member chose show on their card. With the module on, each card also
+  gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
+  the page). Listing pages keep their existing "Report something out of date" link to the corrections page.
+- **Review page** (`/admin/`): an Accounts section to make accounts with their setup link, make a new link,
+  suspend or restore, change a role, and turn off two-step sign-in for someone who lost their phone.
 
 To try them: `ALTIORA_ENABLE=accounts` when building or starting the server. To switch them on for everyone, set
 the module's `enabled` to true and `status` to published.
 
-Still to build:
+Still to decide:
 
-1. Changing your picture from Your account (until then, members use the shared profile form).
-2. My listings, add or edit a listing, the verify box, and the list of listings waiting for a member.
-3. The editors' queue.
-4. Team page cards: activities, links (`rel="nofollow noopener noreferrer"`), a Show email button, a Report button.
-5. A Report button on listing pages.
-6. The review page (`/admin/`): an Accounts section (create, setup link, suspend, role). Until then, use
-   `tools/members.py`.
-7. Wording the project lead decides: the team page and privacy page now say Altiora publishes no contact
+1. Wording the project lead decides: the team page and privacy page now say Altiora publishes no contact
    details for team members. That must change before contact details go live.
+
+Drafts of that wording, and a plain list of what the first push changes in the live database, are in
+PUSH-AND-WORDING.md beside the bundle.

@@ -67,7 +67,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         person = dict(s)
         person['statement'] = ''
         if m and _visible(m.get('status'), preview):
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
@@ -77,7 +77,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     for mid, m in members.items():
         if mid not in known and m.get('name') and _visible(m.get('status'), preview):
             person = {'id': mid, 'focus': [], 'statement': '', 'profile': True}
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'

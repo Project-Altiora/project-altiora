@@ -55,6 +55,13 @@ PROFILE_FIELDS = ('name', 'statement', 'bio', 'activities', 'contact')
 HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo')
 
 
+class Picture(Exception):
+    """A picture to send instead of JSON (an editor looking at a waiting picture)."""
+    def __init__(self, ext, data):
+        super().__init__(ext)
+        self.ext, self.data = ext, data
+
+
 class Stop(Exception):
     def __init__(self, code, data, cookie=None):
         super().__init__(code)
@@ -85,6 +92,10 @@ def dispatch(app, h, method, path, body):
         return send(h, code, data, cookie)
     except Stop as e:
         return send(h, e.code, e.data, e.cookie)
+    except Picture as p:
+        h.head(200, {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}[p.ext], len(p.data),
+               {'Cache-Control': 'no-store'})
+        h.wfile.write(p.data)
     except Exception as e:  # never show internals
         import sys
         sys.stderr.write('api error: %r\n' % e)
@@ -487,8 +498,23 @@ def editor(app, h, method, path, body):
     acc = signed_in(app, h, editor=True)
     if path == '/api/editor/queue' and method == 'GET':
         waiting = [s for s in st.submissions('member-profile', 'waiting') if s.get('member_id')]
+        for s in waiting:
+            s['current'] = st.get_member(s['member_id']) or {}
         return 200, {'reports': st.reports('open'), 'profiles_waiting': waiting,
-                     'listings_waiting': st.listings(status='review')}
+                     'listings_waiting': st.listings(status='review'), 'cards': app.cards()}
+    m = re.match(r'^/api/editor/submissions/([0-9a-f-]+)/file/(photo_full|photo_small)$', path)
+    if m and method == 'GET':
+        try:
+            rec = st.get(m.group(1))
+            if not rec.get('member_id'):
+                raise KeyError
+            ext, data = st.file(m.group(1), m.group(2))
+        except (KeyError, OSError):
+            return 404, {'error': 'No such picture.'}
+        raise Picture(ext, data)
+    m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/history$', path)
+    if m and method == 'GET':
+        return 200, {'current': st.get_member(m.group(1)), 'history': st.member_history(m.group(1))[:20]}
     if method != 'POST':
         return 404, {'error': 'Not found.'}
     m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/(hide|show|restore)$', path)

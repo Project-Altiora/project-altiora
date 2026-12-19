@@ -104,9 +104,11 @@ def build_member(rec, media, pics):
     for k in hidden:
         rec.pop(k, None)
     contact = rec.pop('contact', None) or {}
-    links = [ln for ln in contact.get('links') or [] if ln.get('show')]
+    links = [{'url': ln['url'], 'kind': ln.get('kind', 'website')} for ln in contact.get('links') or [] if ln.get('show')]
     if links and 'links' not in hidden:
         rec['links'] = links
+    if (contact.get('email') or {}).get('show') and 'email' not in hidden:
+        rec['email_shown'] = True               # only that there is one to show, never the address
     for key in ('photo', 'photo_small'):
         fn = rec.get(key)
         if fn in pics and os.path.basename(fn) == fn:

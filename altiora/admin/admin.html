@@ -66,6 +66,16 @@ pre{white-space:pre-wrap;margin:4px 0;font:inherit;unicode-bidi:plaintext}
   <p class="muted" id="link-hint"></p>
   <div id="newlink"></div></form>
  <div id="invites"></div>
+ <div id="accounts-box" hidden>
+ <h2>Accounts</h2>
+ <form id="new-account" class="box"><div class="row">
+  <div><label for="acc-card">Member</label><select id="acc-card"></select></div>
+  <div><label for="acc-role">Role</label><select id="acc-role"><option value="member">Member</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
+  <button>Make account</button></div>
+  <p class="muted">Each account comes with a setup link that works once, for 7 days. Send it to that member privately, never in the group chat.</p>
+  <div id="acc-link"></div></form>
+ <div id="accounts"></div>
+ </div>
  <h2>Decided</h2><div id="decided"></div>
 </div>
 </main>
