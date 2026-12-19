@@ -405,3 +405,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 .page-head~.section .wrap{padding-bottom:0}
 .emergency+.notice{margin-top:10px}
 .section>h2+p,.section>h2+div,.section>h2+ul{margin-top:12px}
+/* Your account (account/) */
+.activity-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.link-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.link-row input[type=url]{flex:1 1 260px}

@@ -1,5 +1,6 @@
 """The checks behind member accounts and member edits, without a database: password storage and rules,
 two-step codes, and what a profile or listing may contain."""
+import os
 import time
 import unittest
 
@@ -94,3 +95,22 @@ class Profiles(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AccountPages(unittest.TestCase):
+    def test_the_account_pages_are_built_only_when_switched_on(self):
+        from tests.helpers import TempContent
+        tc = TempContent()
+        try:
+            p = tc.build()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertFalse(os.path.exists(os.path.join(tc.out, 'account')))
+            p = tc.build(env={'ALTIORA_ENABLE': 'accounts'})
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            for rel in ('account/index.html', 'account/setup/index.html'):
+                page = open(os.path.join(tc.out, rel), encoding='utf-8').read()
+                self.assertIn('noindex', page)
+                self.assertIn('account.', page)
+            self.assertNotIn('account/', open(os.path.join(tc.out, 'sitemap.xml'), encoding='utf-8').read())
+        finally:
+            tc.cleanup()

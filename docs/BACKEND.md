@@ -1,9 +1,8 @@
 # Member accounts, member listings and richer profiles (backend)
 
-Built on 18-19 December 2026 for the project lead's plan. This part is the server and the database only. The
-pages that use it come after the new homepage is merged (see "Pages still to build"). Until then, merging this
-changes nothing a visitor sees: the database gains new tables, and the new addresses answer only to signed-in
-members, editors or the review password.
+Built on 18-19 December 2026 for the project lead's plan. Merging this changes nothing a visitor sees: the
+database gains new tables, the new addresses answer only to signed-in members, editors or the review password, and
+the account pages stay switched off until the project lead switches them on (see "Pages").
 
 Everything here needs the database (`DATABASE_URL`). Without it, these addresses answer "needs the database" and
 the rest of the site works as before. The server still runs on Python's standard library alone; only the database
@@ -105,15 +104,27 @@ Tests: `tests/test_integrity.py` (14 of its 17 fail on the code before the fixes
 `tests/test_safety.py`. Run with a throwaway database: `ALTIORA_TEST_DATABASE_URL=... python3 -m unittest
 discover -s tests`.
 
-## Pages still to build (after the new homepage is merged)
+## Pages
 
-1. Set password (`/account/setup/`, the address the setup link opens) and sign in, with the code step.
-2. My profile: the fields above, contact switches with the warning "Anyone can see this. If you are under 18, check
-   with a parent or guardian.", the consent box, and the existing picture editor.
-3. My listings, add or edit a listing, the verify box, and the list of listings waiting for a member.
-4. The editors' queue.
-5. Team page cards: activities, links (`rel="nofollow noopener noreferrer"`), a Show email button, a Report button.
-6. A Report button on listing pages.
-7. The review page (`/admin/`): an Accounts section (create, setup link, suspend, role).
-8. Wording the project lead decides: the team page and privacy page now say Altiora publishes no contact
+Built (behind the `accounts` module, switched off in `content/modules.json` until the project lead switches it on):
+
+- **Choose your password** (`/account/setup/`, the address the setup link opens). The link's key is removed from
+  the address bar as soon as the page reads it.
+- **Your account** (`/account/`): sign in (with the code step when two-step sign-in is on), edit your profile
+  (name, statement, introduction, activities, email with the "my own address" and "show" boxes, up to 4 links,
+  the consent box the first time), change your password, turn on two-step sign-in, sign out.
+
+To try them: `ALTIORA_ENABLE=accounts` when building or starting the server. To switch them on for everyone, set
+the module's `enabled` to true and `status` to published.
+
+Still to build:
+
+1. Changing your picture from Your account (until then, members use the shared profile form).
+2. My listings, add or edit a listing, the verify box, and the list of listings waiting for a member.
+3. The editors' queue.
+4. Team page cards: activities, links (`rel="nofollow noopener noreferrer"`), a Show email button, a Report button.
+5. A Report button on listing pages.
+6. The review page (`/admin/`): an Accounts section (create, setup link, suspend, role). Until then, use
+   `tools/members.py`.
+7. Wording the project lead decides: the team page and privacy page now say Altiora publishes no contact
    details for team members. That must change before contact details go live.

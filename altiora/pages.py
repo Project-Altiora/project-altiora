@@ -674,7 +674,7 @@ def not_found(ctx, assets):
 
 def sitemap(ctx, routes):
     base = ctx['site'].get('base_url', '').rstrip('/') + '/'
-    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith('forms/'))
+    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith(('forms/', 'account/')))
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 
