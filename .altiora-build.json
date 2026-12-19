@@ -23,5 +23,6 @@
 "team/index.html",
 "volunteer/index.html"
 ],
-"preview": false
+"preview": false,
+"analytics": false
 }

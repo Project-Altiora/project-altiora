@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 from . import records as R
 from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
+from .pg_stats import StatsMixin
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -120,7 +121,7 @@ def build_member(rec, media, pics):
     return rec
 
 
-class PgStore(AccountsMixin, ListingsMixin):
+class PgStore(AccountsMixin, ListingsMixin, StatsMixin):
     kind = 'database'
 
     def __init__(self, url, schema=None):

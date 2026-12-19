@@ -21,6 +21,7 @@ What it does
 """
 import argparse
 import base64
+import datetime
 import hashlib
 import hmac
 import http.server
@@ -39,6 +40,7 @@ import unicodedata
 import urllib.parse
 
 from . import api
+from . import stats
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
@@ -106,6 +108,7 @@ class App:
         self.limits = RateLimit()
         self.build_lock = threading.Lock()
         self.approve_lock = threading.Lock()
+        self.stats, self.stats_lock = None, threading.Lock()
         self.load_forms()
 
     # ------------------------------------------------------------ configuration
@@ -225,6 +228,7 @@ class App:
         if form['mode'] in ('invite', 'link'):
             inv, why = self.check_link(form, token)
             if not inv:
+                stats.form_step(self, handler, form_id, 'rejected', 'link-' + why)
                 return 403, {'error': REASON[why], 'reason': why}
             out['expires'] = inv['expires']
             if form['target'] == 'member' and form['mode'] == 'invite':
@@ -232,9 +236,23 @@ class App:
                 if not prof:
                     return 403, {'error': REASON['unknown'], 'reason': 'unknown'}
                 out['current'] = prof
+        stats.form_step(self, handler, form_id, 'opened')
         return 200, out
 
     def post_form(self, handler, form_id, token, body):
+        code, data = self.post_form_inner(handler, form_id, token, body)
+        if code == 200 and data.get('_dropped'):
+            data.pop('_dropped')
+            stats.form_step(self, handler, form_id, 'rejected', 'spam')
+        elif code == 200:
+            stats.form_step(self, handler, form_id, 'sent')
+        elif form_id in self.forms:
+            why = data.get('reason')
+            stats.form_step(self, handler, form_id, 'rejected', 'link-' + why if why in REASON else
+                            {422: 'fields', 429: 'rate', 409: 'stale', 404: 'off'}.get(code, 'error'))
+        return code, data
+
+    def post_form_inner(self, handler, form_id, token, body):
         form = self.form_on(form_id)
         if not form:
             return 404, {'error': 'This form is not open.'}
@@ -269,7 +287,7 @@ class App:
         # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
         if body.get('website') or age is None or age < lim['min_seconds']:
             self.store.log('dropped', form=form_id, why='honeypot' if body.get('website') else 'timing')
-            return 200, ok_reply
+            return 200, dict(ok_reply, _dropped=True)
         values, errors = F.clean(form, body.get('values'))
         files = {}
         for fl in form['fields']:
@@ -357,7 +375,14 @@ class App:
                     self.store.set_status(sid, 'approved', by=by, expect='waiting')
             except Conflict:
                 raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
+        stats.form_step(self, None, self.funnel_of(rec), 'approved', visitor=False)
         return self.rebuild()
+
+    @staticmethod
+    def funnel_of(rec):
+        if not rec.get('member_id'):
+            return rec.get('form')
+        return 'picture' if 'photo_full' in (rec.get('files') or {}) else 'profile-edit'
 
     def approve_profile(self, rec, member_id, replace_live, edited, by):
         sid = rec['id']
@@ -452,6 +477,8 @@ def make_handler(app):
             sys.stderr.write('%s %s\n' % (self.command, urllib.parse.urlsplit(self.path).path))
 
         def head(self, code, ctype, length, extra=None):
+            if code >= 400:
+                stats.http_error(app, self, code)
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(length))
@@ -531,6 +558,8 @@ def make_handler(app):
                     return
                 return self.admin_get(path)
             if path in ('/admin', '/admin/'):
+                if self.command == 'GET':
+                    stats.server_event(app, self, 'view', page='/admin/')
                 return self.send_bytes(admin_page().encode('utf-8'), 'text/html; charset=utf-8',
                                        {'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
             if path == '/admin.js':
@@ -590,7 +619,16 @@ def make_handler(app):
                 return self.json(200, {'invites': app.store.list_invites(), 'forms': [
                     {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'target': f['target'], 'on': bool(app.form_on(f['id']))}
                     for f in app.forms.values()], 'cards': app.cards(),
-                    'accounts': getattr(app.store, 'kind', '') == 'database'})
+                    'accounts': getattr(app.store, 'kind', '') == 'database', 'analytics': stats.is_on(app)})
+            if path == '/api/admin/stats':
+                if not stats.is_on(app):
+                    return self.json(200, {'on': False})
+                return self.json(200, dict(stats.dashboard(app.store), on=True))
+            if path == '/api/admin/stats/csv':
+                if not stats.is_on(app):
+                    return self.json(404, {'error': 'Statistics are switched off.'})
+                b = stats.csv_export(app.store, stats.now_utc().date() - datetime.timedelta(days=365)).encode('utf-8')
+                return self.send_bytes(b, 'text/csv; charset=utf-8', {'Content-Disposition': 'attachment; filename="altiora-statistics.csv"'})
             m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/file/([a-z_]+)$', path)
             if m:
                 try:
@@ -605,6 +643,15 @@ def make_handler(app):
         # ---------------------------------------------------- POST
         def do_POST(self):
             path = urllib.parse.urlsplit(self.path).path
+            if path == '/api/stats':
+                try:
+                    stats.collect(app, self)
+                except Exception as e:
+                    sys.stderr.write('statistics skipped: %s\n' % type(e).__name__)
+                self.send_response(204)
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                return
             try:
                 body = self.body()
             except (ValueError, json.JSONDecodeError) as e:
@@ -663,6 +710,7 @@ def make_handler(app):
                     return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
                 if act == 'reject':
                     app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])
+                    stats.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
                     return self.json(200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'})
                 app.store.delete(sid)
                 return self.json(200, {'ok': True, 'message': 'Deleted.'})
@@ -671,9 +719,18 @@ def make_handler(app):
     return H
 
 
+def stats_daily(app):
+    try:
+        stats.daily(app)
+    except Exception as e:
+        sys.stderr.write('statistics roll-up failed: %r\n' % type(e).__name__)
+
+
 def purge_daily(app):
+    stats_daily(app)
     while True:
         time.sleep(24 * 3600)
+        stats_daily(app)
         try:
             app.purge()
         except Exception as e:

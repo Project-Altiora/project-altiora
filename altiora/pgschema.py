@@ -103,4 +103,32 @@ create table altiora_reports (
 create index altiora_reports_open on altiora_reports (status, at);
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS)]
+V3_STATS = """
+create table altiora_stats_events (
+  id bigserial primary key,
+  day date not null,
+  hour smallint not null check (hour between 0 and 23),
+  kind text not null check (kind ~ '^[a-z_]{2,20}$'),
+  page text not null default '' check (length(page) <= 120),
+  device text not null default '' check (device in ('', 'phone', 'tablet', 'desktop')),
+  ref text not null default '' check (length(ref) <= 80),
+  dims jsonb not null default '{}'::jsonb check (length(dims::text) <= 600),
+  value integer
+);
+create index altiora_stats_events_day on altiora_stats_events (day);
+
+create table altiora_stats_daily (
+  day date not null,
+  kind text not null,
+  page text not null default '',
+  device text not null default '',
+  ref text not null default '',
+  dims jsonb not null default '{}'::jsonb,
+  value integer,
+  count integer not null
+);
+create unique index altiora_stats_daily_key on altiora_stats_daily (day, kind, page, device, ref, dims, coalesce(value, -1));
+create index altiora_stats_daily_kind on altiora_stats_daily (kind, day);
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS)]

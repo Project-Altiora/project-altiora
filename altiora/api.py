@@ -33,6 +33,7 @@ from . import accounts as A
 from . import images as I
 from . import records as R
 from . import safety as S
+from . import stats as T
 from .store import Conflict
 from .util import load_json
 
@@ -162,6 +163,7 @@ def route(app, h, method, path, body):
         hidden = set(rec.get('hidden_fields') or [])
         if rec.get('status') != 'published' or rec.get('hidden') or 'email' in hidden or not em.get('show'):
             return 404, {'error': 'No email address is shown for this member.'}, None
+        T.server_event(app, h, 'email_shown', member=m.group(1))
         return 200, {'email': em['value']}, None
     if path == '/api/report' and method == 'POST':
         return report(app, h, body) + (None,)
@@ -175,6 +177,13 @@ def route(app, h, method, path, body):
 
 
 def report(app, h, body):
+    code, data = report_inner(app, h, body)
+    T.form_step(app, h, 'report', 'sent' if code == 200 else 'rejected',
+                '' if code == 200 else {429: 'rate', 404: 'not-found'}.get(code, 'fields'))
+    return code, data
+
+
+def report_inner(app, h, body):
     if not app.limits.allow('report:' + app.ip_key(h), REPORTS_PER_HOUR):
         return 429, {'error': 'Too many reports from this connection. Try again later.'}
     kind, target = body.get('kind'), str(body.get('target') or '')
@@ -200,18 +209,28 @@ def account(app, h, method, path, body):
         token = h.token()
         acc, why = st.check_account_link(token)
         if not acc:
+            T.form_step(app, h, 'setup', 'rejected', 'link-' + why)
             return 403, {'error': LINK_REASON[why], 'reason': why}, None
         if method == 'GET':
+            T.form_step(app, h, 'setup', 'opened')
             return 200, {'username': acc['id'], 'has_password': acc['has_password']}, None
         problem = A.password_problem(body.get('password'), acc['id'])
         if problem:
+            T.form_step(app, h, 'setup', 'rejected', 'password')
             return 422, {'error': problem, 'fields': {'password': problem}}, None
         if not st.set_password_with_link(token, A.hash_password(body['password'])):
+            T.form_step(app, h, 'setup', 'rejected', 'link-used')
             return 403, {'error': LINK_REASON['used'], 'reason': 'used'}, None
+        T.form_step(app, h, 'setup', 'accepted')
         return 200, {'ok': True, 'username': acc['id'], 'message': 'Your password is set. Sign in with it now.'}, None
 
     if path == '/api/account/sign-in' and method == 'POST':
-        return sign_in(app, h, body)
+        code, data, ck = sign_in(app, h, body)
+        if code == 200:
+            T.form_step(app, h, 'sign-in', 'signed-in')
+        else:
+            T.form_step(app, h, 'sign-in', 'rejected', data.pop('_why', 'error'))
+        return code, data, ck
 
     acc = signed_in(app, h)
     if path == '/api/account/sign-out' and method == 'POST':
@@ -222,6 +241,10 @@ def account(app, h, method, path, body):
         return 200, {'account': A.public_account(acc), 'profile': st.get_member(acc['member_id']),
                      'waiting_for_review': bool(waiting),
                      'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, None
+    if path == '/api/account/stats' and method == 'GET':
+        if not T.is_on(app):
+            return 200, {'on': False}, None
+        return 200, dict(T.member_numbers(st, acc['member_id'], acc['id']), on=True), None
     if method != 'POST':
         return 404, {'error': 'Not found.'}, None
     if path == '/api/account/password':
@@ -255,9 +278,14 @@ def account(app, h, method, path, body):
         st.set_totp(acc['id'], None, False)
         return 200, {'ok': True}, None
     if path == '/api/account/profile':
-        return edit_profile(app, acc, body) + (None,)
+        code, data = edit_profile(app, acc, body)
+        T.form_step(app, h, 'profile-edit', ('live' if data.get('live') else 'waiting') if code == 200 else 'rejected',
+                    ('' if data.get('live') else 'flagged') if code == 200 else ('consent' if 'consent' in (data.get('fields') or {}) else 'fields'))
+        return code, data, None
     if path == '/api/account/photo':
-        return send_photo(app, acc, body) + (None,)
+        code, data = send_photo(app, acc, body)
+        T.form_step(app, h, 'picture', 'waiting' if code == 200 else 'rejected', '' if code == 200 else 'image')
+        return code, data, None
     return 404, {'error': 'Not found.'}, None
 
 
@@ -267,23 +295,23 @@ def sign_in(app, h, body):
     ip = app.ip_key(h)
     refused = st.sign_in_allowed(username, ip)
     if refused == 'locked':
-        return 429, {'error': 'Too many wrong passwords for this account. Wait 15 minutes, then try again.'}, None
+        return 429, {'error': 'Too many wrong passwords for this account. Wait 15 minutes, then try again.', '_why': 'locked'}, None
     if refused:
-        return 429, {'error': 'Too many sign-in tries from this connection. Try again in an hour.'}, None
+        return 429, {'error': 'Too many sign-in tries from this connection. Try again in an hour.', '_why': 'rate'}, None
     acc = st.get_account(username) if ID_RE.match(username) else None
     ok = A.verify_password(body.get('password'), acc['password_hash'] if acc else None)
     if not ok or acc['status'] != 'active':
         st.record_sign_in(username, ip, False)
         # one message for every reason, so it does not tell which usernames exist or are suspended
-        return 401, {'error': 'That username and password do not match.'}, None
+        return 401, {'error': 'That username and password do not match.', '_why': 'wrong'}, None
     if acc['totp_on']:
         code = body.get('code')
         if not code:
-            return 401, {'error': 'Type the six-digit code from your authenticator app.', 'needs_code': True}, None
+            return 401, {'error': 'Type the six-digit code from your authenticator app.', 'needs_code': True, '_why': 'needs-code'}, None
         step = A.totp_match(acc['totp_secret'], code)
         if step is None or not st.use_totp_step(acc['id'], step):
             st.record_sign_in(username, ip, False)
-            return 401, {'error': 'That code is not right. Type the six digits your app shows now.', 'needs_code': True}, None
+            return 401, {'error': 'That code is not right. Type the six digits your app shows now.', 'needs_code': True, '_why': 'wrong-code'}, None
     st.record_sign_in(username, ip, True)
     token = secrets.token_urlsafe(32)
     st.create_session(acc['id'], token)
@@ -415,8 +443,26 @@ def publish_or_hold(app, lid, rec, acc, origin, action, **kw):
 
 
 def listings(app, h, method, path, body):
-    st = app.store
     acc = signed_in(app, h)
+    if method != 'POST':
+        return listings_inner(app, h, acc, method, path, body)
+    verifying = path.endswith('/verify')
+    try:
+        code, data = listings_inner(app, h, acc, method, path, body)
+    except Stop as e:
+        T.form_step(app, h, 'listing', 'rejected', 'problems' if e.data.get('problems') else 'fields')
+        raise
+    if code == 200:
+        st = data['listing']['status']
+        T.form_step(app, h, 'listing', 'verified' if verifying and st == 'published' else
+                    ('published' if st == 'published' else 'waiting'), 'flagged' if 'editor' in data.get('message', '') else '')
+    else:
+        T.form_step(app, h, 'listing', 'rejected', {409: 'conflict', 403: 'off', 404: 'not-found'}.get(code, 'fields'))
+    return code, data
+
+
+def listings_inner(app, h, acc, method, path, body):
+    st = app.store
     if method == 'GET':
         if path == '/api/listings/mine':
             return 200, {'listings': st.listings(added_by=by(acc))}
@@ -578,6 +624,7 @@ def editor(app, h, method, path, body):
                 st.set_status(sid, 'rejected', by=by(acc), expect='waiting')
             except Conflict:
                 return 409, {'error': 'These answers were already decided.'}
+            T.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
             return 200, {'ok': True, 'message': 'Not published. The live profile is unchanged.'}
         from .server import Refused
         try:

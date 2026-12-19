@@ -19,7 +19,7 @@
       j.forms.forEach(function(f){ forms[f.id] = f; var o = el('option', f.title + (f.on ? '' : ' (switched off)')); o.value = f.id; $('form').appendChild(o); });
       var main = j.forms.filter(function(f){ return f.on && f.target === 'member'; })[0]; if(main) $('form').value = main.id;
       var mem = $('member'); mem.length = 1; j.cards.forEach(function(c){ var o = el('option', c.name); o.value = c.id; mem.appendChild(o); });
-      formChosen(); invites(j.invites); load(); if(j.accounts) accounts(); else $('accounts-box').hidden = true;
+      formChosen(); invites(j.invites); load(); if(j.accounts) accounts(); else $('accounts-box').hidden = true; if(j.analytics) stats(); else $('stats-box').hidden = true;
     }).catch(function(e){ msg(e.message, true); });
   }
   function formChosen(){
@@ -234,6 +234,56 @@
     e.preventDefault();
     api('accounts', {member_id: $('acc-card').value, role: $('acc-role').value}).then(function(j){ showLink(j); accounts(); })
       .catch(function(err){ msg(err.message, true); });
+  });
+  function table(caption, heads, rows, empty){
+    var box = el('div', null, 'box'), h = el('h3', caption); box.appendChild(h);
+    if(!rows.length){ box.appendChild(el('p', empty || 'Nothing counted yet.', 'muted')); return box; }
+    var t = el('table'), tr = t.createTHead().insertRow();
+    heads.forEach(function(x){ var th = el('th', x); th.scope = 'col'; tr.appendChild(th); });
+    var tb = t.createTBody();
+    rows.forEach(function(r){ var row = tb.insertRow(); r.forEach(function(v){ row.insertCell().textContent = v == null ? '' : String(v); }); });
+    box.appendChild(t); return box;
+  }
+  function pct(a, b){ return b ? Math.round(100 * a / b) + '%' : ''; }
+  var STEP = {opened: 'Opened', started: 'Started', sent: 'Sent', accepted: 'Accepted', rejected: 'Refused', approved: 'Approved',
+    'not-approved': 'Not approved', live: 'Live at once', waiting: 'Waiting for an editor', published: 'Published', verified: 'Verified',
+    'signed-in': 'Signed in'};
+  function stats(){
+    api('stats').then(function(j){
+      var box = $('stats-box'), out = $('stats'); box.hidden = !j.on; out.innerHTML = '';
+      if(!j.on) return;
+      var t = j.totals;
+      out.appendChild(table('Page views', ['Today', 'Last 7 days', 'Last 30 days'], [[t.today, t.last_7_days, t.last_30_days]]));
+      out.appendChild(table('Page views by day (last 30 days)', ['Day', 'Views'], j.by_day.slice().reverse()));
+      out.appendChild(table('Page views by week', ['Week starting', 'Views'], j.by_week.slice().reverse()));
+      out.appendChild(table('Page views by month', ['Month', 'Views'], j.by_month.slice().reverse()));
+      var note = el('p', 'The tables below cover the last 30 days. Times are in UTC.', 'muted'); out.appendChild(note);
+      out.appendChild(table('Top pages', ['Page', 'Views'], j.pages));
+      out.appendChild(table('Home page views', ['View', 'Times shown'], j.home_views));
+      out.appendChild(table('Sites that linked here', ['Site', 'Views'], j.referrers, 'No other site has linked here yet, or visitors arrived directly.'));
+      out.appendChild(table('Devices', ['Device', 'Views'], j.devices));
+      out.appendChild(table('Forms, step by step', ['Form', 'Step', 'Why refused', 'Count'],
+        j.funnels.map(function(f){ return [f[0], STEP[f[1]] || f[1], f[2], f[3]]; })));
+      out.appendChild(table('Searches', ['Page', 'Searches', 'Nothing found', 'Share with nothing found'],
+        j.searches.map(function(s){ return [s[0], s[1], s[2], pct(s[2], s[1])]; })));
+      out.appendChild(table('Filters used in Find opportunities', ['Filter', 'Times'], j.filters));
+      out.appendChild(table('Listings opened from a list', ['Listing', 'Opened'], j.opened));
+      out.appendChild(table('Apply links followed', ['Listing', 'Clicks'], j.applied));
+      out.appendChild(table('Find local help: countries chosen', ['Country', 'Times'], j.help_countries));
+      out.appendChild(table('Find local help: services opened', ['Country', 'How', 'Clicks'], j.help_out));
+      out.appendChild(table('Start here: paths picked', ['From page', 'To', 'Times'], j.start_paths));
+      out.appendChild(table('Links to other sites followed', ['Site', 'Clicks'], j.outbound));
+      out.appendChild(table('Script errors in browsers', ['Page', 'Message', 'Where', 'Count'], j.errors, 'No script errors.'));
+      out.appendChild(table('Server errors by address', ['Address', 'Status', 'Count'], j.http, 'No errors.'));
+      out.appendChild(table('Speed by page and device (milliseconds; layout shift in thousandths)', ['Page', 'Device', 'Measure', 'Median', '3 in 4 under', 'Visits'],
+        j.performance));
+    }).catch(function(e){ msg(e.message, true); });
+  }
+  $('stats-csv').addEventListener('click', function(){
+    api('stats/csv').then(function(b){
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'altiora-statistics.csv';
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }).catch(function(e){ msg(e.message, true); });
   });
   if(pw) start();
 })();

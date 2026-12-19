@@ -97,6 +97,7 @@ Switched off on 17 December 2026, at the project lead's request:
 | Learn for free | The four guides need a check by the Knowledge programme. | `content/learn/_README.md` |
 | Start a local project | The templates need a check, and an adult must review the permission questions. | `content/planner/_README.md` |
 | Apps | No apps exist yet. Apps appear on their own programme page, not a separate apps page. | `content/apps/_README.md` |
+| Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.

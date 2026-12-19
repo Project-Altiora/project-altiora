@@ -45,6 +45,8 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
   (`python3 tools/approve.py --waiting`). Until one is approved, those pages say that no listings are
   published yet.
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
+- Site statistics (first-party, in the site's own database) are built and switched off until the privacy page
+  wording is approved: `docs/ANALYTICS.md`.
 - Every page uses the V4 design of the home page (18 December 2026): `static/site.css` carries it to the other pages.
 - What we do (`/programmes/`) and the four programme pages (`/programmes/<name>/`) are written from the official pillar proposals (December 2026).
 - Scholar statements and pictures come in through the shared onboarding link once Railway has its

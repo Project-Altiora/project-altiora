@@ -89,6 +89,9 @@ Change 2 adds `altiora_member_history`, `altiora_accounts`, `altiora_account_lin
 `altiora_login_attempts`, `altiora_listings`, `altiora_listing_history` and `altiora_reports`, and a check on the
 answer statuses (for new rows).
 
+Change 3 adds `altiora_stats_events` and `altiora_stats_daily` for the site statistics (`docs/ANALYTICS.md`). They stay
+empty while the analytics module is off.
+
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
 ## Fixes from the 18 December audit

@@ -1,0 +1,31 @@
+{
+ "_about": "The privacy page's words about site statistics. Shown on the privacy page only while the analytics module is on. Drafted for the project lead, whose decision the wording is: the analytics module cannot be switched on for visitors until status is published (the build stops otherwise). Set approved_by and approved_on when it is approved. \"replace\" lists sentences elsewhere on the site that would no longer be true with statistics on, and the words that take their place while it is on; the build checks that none of the old sentences is left.",
+ "status": "review",
+ "drafted_on": "2026-12-19",
+ "approved_by": "",
+ "approved_on": "",
+ "heading": "Site statistics",
+ "intro": "The website counts how it is used, so the team can see what helps people and fix what is slow or broken. The counting runs on Altiora's own server and is kept in Altiora's own database. No other company receives it, and no tracking script from anyone else is loaded.",
+ "items": [
+  "What is counted: which pages are opened, the name of the website that linked here (only its name), whether the screen is a phone, a tablet or a computer, how fast pages load and respond, script errors, and how the site's tools are used, for example how many results a search found, which filters were ticked, which country was chosen in Find local help, which listings were opened and which apply links were followed.",
+  "What is never kept: your IP address, your browser's full details, the words you type into any search box or form, the part of a page address after a question mark or a hash sign, and who you are if you are signed in. The counting uses no cookies and stores nothing on your device.",
+  "Members' own numbers: a team member can see how often their profile card was seen, how often Show email was pressed, how often their links were followed, and how the listings they added were used. They never see who.",
+  "Pages for members and the review page are only counted, nothing else. Health apps send nothing.",
+  "How long: each single count is deleted after 14 days. After that only the totals for each day are kept.",
+  "Saying no: if your browser sends the Global Privacy Control signal, nothing is counted for you."
+ ],
+ "replace": [
+  [
+   "Your choices stay on this page: they are not saved, not added to the address, and not sent to us.",
+   "Your choices are not saved on your device and not added to the address. The site statistics count which country is chosen, never who chose it."
+  ],
+  [
+   "<b>Find local help</b> keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.",
+   "<b>Find local help</b> saves nothing on your device and does not add your choice to the page address. The site statistics count which country and kind of help are chosen, without anything that could identify you."
+  ],
+  [
+   "Nothing you pick is saved or sent.",
+   "Nothing you pick is saved on your device."
+  ]
+ ]
+}

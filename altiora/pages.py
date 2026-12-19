@@ -653,17 +653,25 @@ def about_page(ctx, assets):
 
 
 def privacy_prose(ctx):
+    logs = ('may keep standard access logs (such as IP address and the page requested) for security; we do not use them to '
+            'identify visitors.')
+    collect = 'The website has no analytics, no advertising trackers and no accounts. The server that hosts it ' + logs
+    w = ctx.get('analytics_privacy')
+    if on(ctx, 'analytics') and w:
+        collect = ('The website has no advertising trackers and no accounts. The server that hosts it %s</p>\n<h2 class="h3">%s</h2>\n'
+                   '<p>%s</p>\n<ul>%s</ul>\n<p>%s' % (logs, h(w['heading']), h(w['intro']), ''.join('<li>%s</li>' % h(i) for i in w['items'][:-1]),
+                                                     h(w['items'][-1])))
     return '''<p>This page says what the site keeps, where, and for how long. It covers this website only. The official sites we link to have their own policies.</p>
 <h2 class="h3">What stays on your device</h2>
 <ul><li><b>Saved and compared listings</b> in Find opportunities are kept in your browser&rsquo;s local storage on this device. They are never sent to us. Use &ldquo;Delete what this site saved&rdquo; on that page, or clear your browser&rsquo;s site data, to remove them.</li>
 <li><b>Find local help</b> keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.</li>
 <li>The home page remembers nothing about you.</li></ul>
 <h2 class="h3">What we collect</h2>
-<p>The website has no analytics, no advertising trackers and no accounts. The server that hosts it may keep standard access logs (such as IP address and the page requested) for security; we do not use them to identify visitors.</p>
+<p>%(collect)s</p>
 <h2 class="h3">Forms</h2>
 <p>Team members complete their profile through a link that the team shares only in its own group and that stops working after a set time. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
 <p>If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live.</p>
-<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>'''
+<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>''' % {'collect': collect}
 
 
 def accessibility_prose(ctx):
