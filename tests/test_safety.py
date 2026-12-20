@@ -102,6 +102,7 @@ class AccountPages(unittest.TestCase):
         from tests.helpers import TempContent
         tc = TempContent()
         try:
+            tc.disable_accounts()
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             self.assertFalse(os.path.exists(os.path.join(tc.out, 'account')))
@@ -120,6 +121,7 @@ class AccountPages(unittest.TestCase):
         from tests.helpers import TempContent
         tc = TempContent()
         try:
+            tc.disable_accounts()
             rec = {'id': 'ney', 'name': 'Ney', 'status': 'published', 'statement': 'A synthetic statement long enough.',
                    'activities': ['Synthetic club'], 'links': [{'url': 'https://github.com/synthetic', 'kind': 'GitHub'}],
                    'email_shown': True}

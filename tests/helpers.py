@@ -57,6 +57,13 @@ class TempContent:
     def path(self, *p):
         return os.path.join(self.content, *p)
 
+    def disable_accounts(self):
+        """Exercise the off-to-on switch even when the live site has accounts enabled."""
+        path = self.path('modules.json')
+        config = load(path)
+        next(m for m in config['modules'] if m['id'] == 'accounts')['enabled'] = False
+        save(path, config)
+
     def publish(self, coll, rid, **extra):
         p = self.path(coll, rid + '.json')
         r = load(p)

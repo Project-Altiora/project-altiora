@@ -44,10 +44,12 @@ class Build(unittest.TestCase):
         self.assertNotIn('data-contact', open(os.path.join(self.tc.out, 'team', 'index.html'), encoding='utf-8').read())
 
     def test_contact_requests_need_the_inbox_and_the_inbox_needs_accounts(self):
+        self.tc.disable_accounts()
         p = self.tc.build(env={'ALTIORA_ENABLE': 'contact-requests'})
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual((self.manifest()['inbox'], self.manifest()['contact_requests']), (False, False))
         p = self.tc.build(env={'ALTIORA_ENABLE': 'inbox,contact-requests'})
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual((self.manifest()['inbox'], self.manifest()['contact_requests']), (False, False))
         p = self.tc.build(env={'ALTIORA_ENABLE': 'accounts,inbox,contact-requests'})
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
