@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Editors&#x27; queue · Project Altiora</title>
+<meta name="description" content="Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.">
+<meta name="theme-color" content="#faf2e7">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Editors&#x27; queue · Project Altiora">
+<meta property="og:description" content="Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.">
+<link rel="icon" type="image/png" href="../../assets/icon.4a3d8f016a.png">
+<link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
+<link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.6d2d697a69.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body data-page="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="../../#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <nav class="nav" aria-label="Main"><a href="../../#health"><i data-sector="health"></i>Health</a><a href="../../#knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="../../#opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="../../programmes/">What we do</a><a href="../../team/">Team</a><a href="../../start/">Start here<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+  <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2><a href="../../#health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../programmes/"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../team/"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../start/"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
+  </details>
+</header>
+<main id="main" tabindex="-1">
+<div class="page-head"><div class="wrap"><nav class="crumb" aria-label="You are here"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../">Your account</a><span aria-hidden="true">/</span><span aria-current="page">Editors&#x27; queue</span></nav><p class="eyebrow">Editors</p><h1 class="page-title">Editors&#x27; queue</h1><p class="lede">Reports, waiting profile changes and pictures, and listings that wait for a check.</p></div></div>
+<div class="wrap narrow">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="queue" hidden>
+ <h2>Reports</h2><div id="reports" class="listing-rows"></div>
+ <h2 style="margin-top:28px">Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
+ <h2 style="margin-top:28px">Listings waiting</h2><div id="listings" class="listing-rows"></div>
+ <h2 style="margin-top:28px">Hide or restore a profile</h2>
+ <form id="hide" class="form-card" novalidate>
+  <div class="field"><label for="e-member">Member</label><select id="e-member" name="member"></select></div>
+  <div class="field"><label for="e-field">What to hide</label><select id="e-field" name="field">
+   <option value="">The whole profile</option><option value="statement">Statement</option><option value="bio">Introduction</option>
+   <option value="activities">Activities</option><option value="links">Links</option><option value="email">Email</option><option value="photo">Picture</option></select></div>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="hide">Hide</button><button type="button" class="btn" data-act="show">Show again</button><button type="button" class="btn" data-act="history">Earlier versions</button></div>
+  <div id="history" class="listing-rows"></div>
+ </form>
+</div>
+<div id="msg" class="notice" role="status" hidden></div>
+</div>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="foot-brand" href="../../"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+      <p class="foot-motto">Ad Altiora</p>
+    </div>
+    <nav class="foot-links" aria-label="Site"><a href="../../start/">Start here</a><a href="../../programmes/">What we do</a><a href="../../opportunities/">Find opportunities</a><a href="../../help/">Find local help</a><a href="../../team/">Team</a><a href="../../contact/">Contact</a><a href="../../about/">About</a><a href="../../accessibility/">Accessibility</a><a href="../../privacy/">Privacy</a><a href="../../corrections/">Corrections &amp; reports</a></nav>
+    <div class="foot-row">
+      <div>A youth-led project by Yale Young Global Scholars</div>
+      <div>Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</div>
+    </div>
+  </div>
+</footer>
+<script>(function(){var m=document.querySelector('.menu');if(!m)return;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
+window.addEventListener('pageshow',function(){m.open=false});})()</script>
+<script type="application/json" id="page-data">{"api":"../../api/"}</script><script src="../../assets/account-editor.a08c2eb31a.js" defer></script>
+</body>
+</html>
