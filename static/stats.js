@@ -4,7 +4,7 @@
   var counted = /^\/account\//.test(path);
   var width = window.innerWidth || document.documentElement.clientWidth || 0;
   var device = width < 600 ? 'phone' : width < 1024 ? 'tablet' : 'desktop';
-  var VIEWS = ['health', 'knowledge', 'opportunity', 'explore', 'team', 'start'];
+  var VIEWS = ['health', 'knowledge', 'opportunity'];
   var NOW = {start_path: 1, apply: 1, outbound: 1, open_listing: 1, help_out: 1, member_link: 1};
   var FORMS = {signin: 'sign-in', setup: 'setup', profile: 'profile-edit', picture: 'picture', listing: 'listing'};
 

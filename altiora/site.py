@@ -186,7 +186,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'title': h(full_title), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'prefix': prefix,
+        'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
@@ -202,7 +202,7 @@ TEMPLATE = '''<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
 <meta name="theme-color" content="#faf2e7">
@@ -216,10 +216,10 @@ TEMPLATE = '''<!doctype html>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
 <script>document.documentElement.classList.add('js')</script>
 </head>
-<body%(sector)s>
+<body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav>
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
     <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s</nav>
@@ -243,7 +243,8 @@ TEMPLATE = '''<!doctype html>
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
-document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false});})()</script>
+document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
+window.addEventListener('pageshow',function(){m.open=false});})()</script>
 %(data)s%(scripts)s
 </body>
 </html>

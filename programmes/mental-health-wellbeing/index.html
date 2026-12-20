@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mental Health &amp; Psychological Wellbeing · Project Altiora</title>
 <meta name="description" content="To provide young people with equitable access to mental health education, support, and resources, while addressing stigma and amplifying the voices of those often overlooked in mental health conversations, particularly young men.">
 <meta name="theme-color" content="#faf2e7">
@@ -14,13 +14,13 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.482acc73d7.css">
+<link rel="stylesheet" href="../../assets/site.6d2d697a69.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
-<body data-sector="health">
+<body data-sector="health" data-page="programmes">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="../../"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="../../#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main"><a href="../../#health"><i data-sector="health"></i>Health</a><a href="../../#knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="../../#opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="../../programmes/" aria-current="page">What we do</a><a href="../../team/">Team</a><a href="../../start/">Start here<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
   <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
     <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2><a href="../../#health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../programmes/" aria-current="page"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../team/"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../start/"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
@@ -55,7 +55,8 @@
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
-document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false});})()</script>
+document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
+window.addEventListener('pageshow',function(){m.open=false});})()</script>
 
 </body>
 </html>

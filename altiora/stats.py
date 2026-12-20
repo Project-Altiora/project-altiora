@@ -21,7 +21,7 @@ BOT_RE = re.compile(r'bot\b|bot/|crawl|spider|slurp|preview|facebookexternalhit|
 SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{0,80}$')
 HOST = re.compile(r'^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$')
 IPV4 = re.compile(r'^\d+\.\d+\.\d+\.\d+$')
-VIEWS = ('health', 'knowledge', 'opportunity', 'explore', 'team', 'start')
+VIEWS = ('health', 'knowledge', 'opportunity')
 FILTERS = ('q', 'live', 'age', 'where', 'type', 'cost', 'open', 'sort')
 COSTS = ('free', 'noappfee', 'waiver', 'funded')
 WHERE = ('', 'online', 'near')

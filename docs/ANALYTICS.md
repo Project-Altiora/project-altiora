@@ -27,7 +27,7 @@ shows the draft wording on the privacy page, so never deploy it.
 | Kind | Details kept |
 |---|---|
 | Page views | the page's path, the referring site's name, phone / tablet / desktop (from the window width) |
-| Home page views | which of Health, Knowledge, Opportunity, What we do (`explore`), Team, Start here |
+| Home page views | which of the home page's three scenes: Health, Knowledge, Opportunity (What we do, Team and Start here are their own pages and count as page views) |
 | Searches | page, how many results, whether nothing came back; in Find opportunities also which filters were used, the kinds and cost boxes ticked, the "where I live" country and online / near |
 | Listings | opened from a list; apply links followed |
 | Find local help | country and kind of help chosen from the lists; services opened (web or phone), by country |

@@ -161,7 +161,7 @@ def finder_page(ctx, assets, mode):
     opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
-        t, ' checked' if mode == 'volunteer' and t == 'volunteering' else '', R.TYPE_PLURAL[t]) for t in R.OPP_TYPES)
+        t, ' checked' if mode == 'volunteer' and t == 'volunteering' else '', R.TYPE_PLURAL[t]) for t in R.OPP_TYPES if mode != 'volunteer' or t == 'volunteering')
     title = 'Volunteer' if mode == 'volunteer' else 'Find opportunities'
     lede = ('Remote and local roles, with the minimum age and who supervises shown for each. Roles for adults only are marked, never hidden in the small print.'
             if mode == 'volunteer' else
@@ -191,7 +191,7 @@ def finder_page(ctx, assets, mode):
     <label class="check"><input type="radio" name="where" value="online"> Online only</label>
     <label class="check"><input type="radio" name="where" value="near"> In the country I live in</label>
   </fieldset>
-  <fieldset class="field"><legend>Kind</legend>%(types)s</fieldset>
+  %(kind_filter)s
   <fieldset class="field"><legend>Cost</legend>
     <label class="check"><input type="checkbox" name="cost" value="free"> No costs at all</label>
     <label class="check"><input type="checkbox" name="cost" value="noappfee"> Free to apply</label>
@@ -214,7 +214,8 @@ def finder_page(ctx, assets, mode):
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
   <p class="small" style="margin-top:8px">Know an opening we should list, or found a mistake? <a href="%(pre)scorrections/">Tell us</a>.</p>
 </div>
-</div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'types': types, 'n': len(shown),
+</div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
+                               else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
                    's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix}
@@ -403,13 +404,13 @@ def start_page(ctx, assets):
     start_art = assets.get('art:start-full', '')
     body = '''<div class="start-hero">%s<div class="wrap"><div class="starter">
 <h1 class="page-title">What would<br>help you <em>today?</em></h1>
-<p class="lede">Search everything on Altiora, or pick a task below. Everything here is free, and nothing needs an account.</p>
+<p class="lede">Search Altiora or choose where to start. No account needed.</p>
 <form id="ask" class="ask" role="search" action="../opportunities/" method="get">
 <label for="ask-q" class="sr-only">Search Altiora</label>
-<input type="search" id="ask-q" name="q" dir="auto" placeholder="Try: volunteering, scholarships, Egypt" autocomplete="off">
+<input type="search" id="ask-q" name="q" dir="auto" placeholder="Search Altiora" autocomplete="off">
 <button type="submit" aria-label="Search">%s</button></form>
 <div id="ask-suggest" class="suggest" aria-live="polite"></div>
-<div id="ask-results" class="results" aria-live="polite"></div>
+<div id="ask-results" class="results" aria-label="Search results" role="region" aria-live="polite"></div>
 <div class="tasks">%s</div>
 <p class="small" style="margin-top:18px">Want to know who we are? Meet the <a href="../team/">team</a> or read <a href="../about/">about Altiora</a>.</p>
 </div></div></div>%s''' % ('<img class="art" src="../%s" alt="" width="1672" height="941" fetchpriority="high">' % h(start_art) if start_art else '',
@@ -530,9 +531,10 @@ def team_page(ctx, assets, asset):
             full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
             pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
                 h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
-        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 dir="auto">%(name)s</h3></div></div>
+        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3>%(role)s</div></div>
 %(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
             'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
+            'role': '<span class="member-role">%s</span>' % h(p['role']) if p.get('role') else '',
             'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
             'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
             'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
@@ -559,11 +561,11 @@ def team_page(ctx, assets, asset):
         lede = 'Scholars from around the world work on Altiora&rsquo;s four programmes.'
     body = head('The team', lede, title_html='The <em>team</em>',
                 crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted" style="margin-top:22px">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
-    scripts = ['member.js'] if on(ctx, 'accounts') else []
+    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team',
-                                     scripts=scripts, data={'api': '../api/'} if scripts else None)
+                                     scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 
 # ---------------------------------------------------------------- contact and simple pages
@@ -702,7 +704,7 @@ def corrections_prose(ctx):
 
 def not_found(ctx, assets):
     body = head('Page not found', 'This page does not exist, or it has moved.', eyebrow='404') + \
-        '<div class="wrap narrow"><div class="btns"><a class="btn solid" href="/">Go to the home page</a>%s</div></div>' % (
+        '<div class="wrap"><div class="btns"><a class="btn solid" href="/">Go to the home page</a>%s</div></div>' % (
             '<a class="btn" href="/start/">Start here</a>' if on(ctx, 'start') else '')
     return '404.html', layout(ctx, assets, '', 'Page not found', body, noindex=True, prefix='/')
 
@@ -754,9 +756,17 @@ def legacy_script(ctx):
     for old, v in ctx['legacy'].items():
         to[old] = 'programmes/%s/' % ctx['areas'][v['to']]['slug']
     to['scholars'] = 'team/' if on(ctx, 'team') else ''
-    to['explore'] = ''
-    return '''<script>(function(){var to=%s,k=location.hash.replace(/^#\\/?/,'');if(!k||!(k in to))return;var t=to[k];if(!t)return;
-location.replace('../'+t)})()</script>''' % js_json({k: v for k, v in to.items() if v is not None})
+    to['team'] = to['scholars']
+    to['start'] = 'start/' if on(ctx, 'start') else ''
+    return '''<script>(function(){
+function resolve(){
+  var to=%s,k=location.hash.replace(/^#\\/?/,'').split('#');
+  if(!k[0]||!Object.hasOwn(to,k[0])||!to[k[0]])return;
+  location.replace('../'+to[k[0]]+location.search+(k[1]?'#'+k[1]:''));
+}
+addEventListener('hashchange',resolve);
+resolve();
+})()</script>''' % js_json({k: v for k, v in to.items() if v is not None})
 
 
 def programmes_index(ctx, assets):
@@ -776,12 +786,12 @@ def programmes_index(ctx, assets):
             'tools': '<div class="btns">%s</div>' % tools if tools else ''}
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <h1 class="page-title">What we <em>do</em></h1>
-<p class="lede">Explore our work in health, everyday skills and access to opportunities. Four programmes carry the work. Each sits under one of three foundations: Health, Knowledge or Opportunity.</p>
+<p class="lede">Explore our work in health, everyday skills and access to opportunities.</p>
 <div class="rows" style="margin-top:clamp(22px,4vh,40px)">%(all)s</div></div></div>
 %(groups)s''' % {'art': art(assets, 'aerial', prefix, eager=True), 'crumb': crumbs_html((('Home', '../'), ('What we do', ''))),
-                 'all': ''.join('<a class="row-link" href="#%s"><span><small>%s</small><strong>%s</strong></span>%s</a>' % (
-                     k, h('%d programme%s' % (len(sector_programmes(ctx, k)), '' if len(sector_programmes(ctx, k)) == 1 else 's')), h(v),
-                     ICON('<path d="M12 2v19m-7-7 7 7 7-7"/>')) for k, v in SECTOR_LABEL.items()),
+                 'all': ''.join('<a class="row-link programme-link" href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
+                     h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
+                     for a in ctx['areas'].values()),
                  'groups': groups}
     return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + legacy_script(ctx),
                                            description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes')

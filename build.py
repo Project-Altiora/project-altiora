@@ -7,8 +7,7 @@
                                   only accept a single file (the other pages are not included)
     python3 build.py --out DIR    write the site into DIR instead of beside this file
 
-src/home.html       the home page (the V4 design): styles, the Health, Knowledge and Opportunity
-                    views, What we do, Team, Start here, and its script
+src/home.html       the home page (V6): styles, the cinematic journey and its navigation
 src/data/           the four programmes (programmes.json, from the official pillar proposals) and
                     the scholars (scholars.json)
 src/media/          fonts, the logo, the home page's pictures (home/) and smaller copies of them for
@@ -85,13 +84,14 @@ HOME_PICTURES = ('portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere') + tu
 
 
 def build_home(asset, ctx):
-    """The home page, from src/home.html (the V4 design): the morning-to-night pan across Health,
-    Knowledge and Opportunity, and the What we do, Team and Start here views.
+    """The home page, from src/home.html (V6): the morning-to-night pan across Health,
+    Knowledge and Opportunity. The directory, team and start page are generated routes.
 
-    Its pictures are in src/media/home/ and its fonts are the site's own (src/media/fonts/). The Team
-    view reads the built team page and the Start here view reads search-index.json, both from this site."""
+    Resolve links from the same public catalogue used by the other pages."""
     media = lambda *p: os.path.join(SRC, 'media', *p)
-    page = read('home.html')
+    # Compose the frontend before resolving the existing asset placeholders.
+    page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->',
+                  lambda match: read('journey', match[1]), read('home.html'))
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
     page = page.replace('/*LOGO:mask*/', asset(media('home', 'logo-mask.svg')))
@@ -101,8 +101,18 @@ def build_home(asset, ctx):
     if missing:
         raise SystemExit('src/media/home/ is missing: ' + ', '.join(n + '.webp' for n in missing))
     page = page.replace('/*PICS*/{}', json.dumps(pics, separators=(',', ':')))
-    preload = []
-    if not asset.inline:
+    destinations = {m['id']: m['route'] for m in ctx['modules'] if m['on'] and m.get('route')}
+    programmes = {sector: [{'title': a['title'], 'url': 'programmes/' + a['slug'] + '/'}
+                            for a in ctx['areas'].values() if a['sector'] == sector] for sector in SECTORS}
+    links = {'routes': destinations, 'programmes': programmes}
+    payload = json.dumps(links, separators=(',', ':')).replace('<', r'\u003c')
+    page = re.sub(r'/\*LINKS\*/\s*\{\}', lambda _: payload, page)
+    # Cache the three tiny coastal first paints together. Do not fetch other globes.
+    if asset.inline:
+        preload = []
+    else:
+        cover = asset(os.path.join(SRC, 'journey', 'first-paint.css'))
+        preload = ['<link rel="stylesheet" href="%s">' % cover]
         preload += ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high">' % pics[n] for n in ('portrait', 'ocean')]
         preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
                     for n in ('instrument-serif-regular', 'instrument-sans-variable')]

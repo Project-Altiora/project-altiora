@@ -25,10 +25,10 @@ async function visit(ctx, name) {
   page.on('pageerror', e => out.problems.push(name + ' pageerror: ' + e));
   await page.goto(cfg.base + '/');
   await wait(800);
-  await page.evaluate(() => { location.hash = '#team'; });
+  await page.evaluate(() => { location.hash = '#knowledge'; });
   await wait(600);
-  await page.evaluate(() => { location.hash = '#start'; });
-  await wait(600);
+  await page.evaluate(() => { location.hash = '#opportunity'; });
+  await wait(1600);
   const homeBox = page.locator('.ask input');
   if (await homeBox.isVisible()) { await homeBox.fill(cfg.secret); await wait(3000); }
   await storage(page, name + ' home');
