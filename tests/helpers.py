@@ -53,6 +53,17 @@ class TempContent:
         # never touch the real members folder from a test
         shutil.rmtree(os.path.join(self.content, 'members'), ignore_errors=True)
         os.makedirs(os.path.join(self.content, 'members'))
+        self.admin_area(False)
+
+    def admin_area(self, on):
+        """The tests start from the admin area, listing drafts and the Input button switched off, whatever the live
+        site has, so the review page tests keep testing it; tests of the admin area switch it on (ALTIORA_ENABLE)."""
+        path = self.path('modules.json')
+        config = load(path)
+        for m in config['modules']:
+            if m['id'] in ('admin-area', 'listing-drafts', 'input'):
+                m.update(enabled=on, status='published' if on else 'review')
+        save(path, config)
 
     def path(self, *p):
         return os.path.join(self.content, *p)
