@@ -13,7 +13,7 @@ The website for Project Altiora, a global youth-led organisation uniting young p
 | `content/` | Everything editors change: listings, local help, modules, forms, organisation details. |
 | `altiora/` | The page generator and the optional forms server. |
 | `static/` | Scripts and styles for the inner pages. |
-| `tools/` | Editor tools: `approve.py` (publish checked listings), `check.py` (weekly check), `forms.py` (form links). |
+| `tools/` | Editor tools: `members.py` (accounts and database listings from the command line, and the way back in if nobody can open the admin area), `check.py` (weekly check), `approve.py` (publish checked help records), `forms.py` (forms). |
 | `tests/` | Automated tests. |
 | `EDITING.md` | **The editor guide.** Start here to change anything. |
 
@@ -34,24 +34,27 @@ incomplete, and checks the output for broken links and for anything that must no
 ## Putting it online
 
 Railway runs the site with the small Python server in `altiora/server.py` (`Dockerfile`, `railway.json`):
-it builds the site, serves only the built files, and runs the forms and the member onboarding link,
+it builds the site, serves only the built files, and runs the forms, member accounts and the admin area,
 keeping their data in Railway PostgreSQL. The setup steps are in `EDITING.md`, "Running it on
 Railway". Any static host can still serve the built files alone (`index.html`, the page folders,
 `assets/`, `search-index.json`, `sitemap.xml` and `robots.txt`), without the forms.
 
 ## Status
 
-- Opportunity and local help listings are researched and waiting for an editor's check
-  (`python3 tools/approve.py --waiting`). Until one is approved, those pages say that no listings are
-  published yet.
+- The admin area, listing drafts and the Input button are switched on (20 December 2026). Editors and admins work
+  signed in, with two-step sign-in, at `/account/admin/`. It retired the review page, its password and the shared
+  profile link. Members are added there (or imported with the Input button) and write their own
+  profiles from a setup link. If nobody can get into the admin area, `EDITING.md` says how to get back in from the
+  command line, with no code change. Details: `docs/BACKEND.md`, "The admin area".
+- Opportunity listings are researched and waiting for a member's check. Once an admin brings the files into the
+  database (admin area, Listing files), the database copy of each is the one the site shows; members verify them
+  on Your account, Listings. Until one is verified, the opportunity pages say that no listings are published yet.
+  Local help listings are still published from the files (`python3 tools/approve.py --waiting`).
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
-- One admin area under Your account (replacing the review page and the shared profile link), listing drafts with a Needs you list, and an Input button for importing opportunities and members from a table are built and switched off: `docs/BACKEND.md`, "The admin area".
 - Site statistics (first-party, in the site's own database) are built and switched off until the privacy page
-  wording is approved: `docs/ANALYTICS.md`.
+  wording is approved: `docs/ANALYTICS.md`. The inbox and contact requests are built and switched off: `docs/BACKEND.md`.
 - The home page is the V6 design (19 December 2026): the morning-to-night journey across Health, Knowledge and Opportunity. What we do, Team and Start here are their own pages, and `static/site.css` carries the design to every page.
 - What we do (`/programmes/`) and the four programme pages (`/programmes/<name>/`) are written from the official pillar proposals (December 2026).
-- Scholar statements and pictures come in through the shared onboarding link once Railway has its
-  database and the link is posted in the group chat. The profile form is open in the code.
 
 ## Credits
 

@@ -305,6 +305,6 @@ class Docs(unittest.TestCase):
             with open(os.path.join(REPO, name), encoding='utf-8') as f:
                 text = f.read()
             for line in text.splitlines():
-                if re.search(r'ADMIN_TOKEN|review password|review page|/admin/(?!\w)|shared (profile |onboarding )?link|forms\.py invite', line):
+                if re.search(r'ADMIN_TOKEN|review password|review page|(?<!account)/admin/|shared profile link|onboarding link|link in the group chat', line):
                     self.assertRegex(line, r'(?i)retired|until 2\d December 2026|history|no longer|used to|before the admin area',
                                      '%s still points to a retired tool: %s' % (name, line))
