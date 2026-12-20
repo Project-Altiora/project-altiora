@@ -1,8 +1,8 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
-import datetime, json, os
+import datetime, json, os, struct
 
 from . import records as R
-from .site import ARROW_SVG, ICON, NE_SVG, SECTOR_LABEL, crumbs_html, head, layout, on
+from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on
 from .util import h, human_date, js_json, parse_date
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
@@ -496,6 +496,29 @@ def help_page(ctx, assets):
 
 # ---------------------------------------------------------------- team
 
+def member_extra(ctx, p):
+    """Activities and the contact a member chose to show. The email address itself is never in the page: the
+    Show email button asks the server for it (only when member accounts are switched on)."""
+    out = ''
+    acts = [a for a in p.get('activities') or [] if isinstance(a, str) and a.strip()]
+    if acts:
+        out += '<ul class="member-acts">%s</ul>' % ''.join('<li dir="auto">%s</li>' % h(a) for a in acts[:8])
+    links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
+    if links:
+        out += '<p class="member-links">%s</p>' % ' '.join(
+            '<a href="%s" rel="nofollow noopener noreferrer">%s</a>' % (h(ln['url']), h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
+            for ln in links[:4])
+    if on(ctx, 'accounts'):
+        btns = ''
+        if p.get('email_shown'):
+            btns += '<button type="button" class="btn small" data-show-email="%s">Show email</button>' % h(p['id'])
+        if contact_requests_on(ctx) and p.get('contact_open'):
+            btns += '<button type="button" class="btn small" data-contact="%s">Ask to contact</button>' % h(p['id'])
+        btns += '<button type="button" class="btn small" data-report="%s">Report</button>' % h(p['id'])
+        out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
+    return out
+
+
 def team_page(ctx, assets, asset):
     """The team page shows only the members who have sent a profile and had it approved."""
     shown = [p for p in ctx['team'] if p.get('profile')]
@@ -509,8 +532,8 @@ def team_page(ctx, assets, asset):
             pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
                 h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
         cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3>%(role)s</div></div>
-%(statement)s%(bio)s%(review)s</article>''' % {
-            'id': h(p['id']), 'pic': pic, 'name': h(p['name']),
+%(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
+            'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
             'role': '<span class="member-role">%s</span>' % h(p['role']) if p.get('role') else '',
             'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
             'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
@@ -538,7 +561,11 @@ def team_page(ctx, assets, asset):
         lede = 'Scholars from around the world work on Altiora&rsquo;s four programmes.'
     body = head('The team', lede, title_html='The <em>team</em>',
                 crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted" style="margin-top:22px">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team', scripts=['team.js'])
+    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
+    if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
+        scripts.append('contact.js')
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team',
+                                     scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 
 # ---------------------------------------------------------------- contact and simple pages
@@ -632,17 +659,25 @@ def about_page(ctx, assets):
 
 
 def privacy_prose(ctx):
+    logs = ('may keep standard access logs (such as IP address and the page requested) for security; we do not use them to '
+            'identify visitors.')
+    collect = 'The website has no analytics, no advertising trackers and no accounts. The server that hosts it ' + logs
+    w = ctx.get('analytics_privacy')
+    if on(ctx, 'analytics') and w:
+        collect = ('The website has no advertising trackers and no accounts. The server that hosts it %s</p>\n<h2 class="h3">%s</h2>\n'
+                   '<p>%s</p>\n<ul>%s</ul>\n<p>%s' % (logs, h(w['heading']), h(w['intro']), ''.join('<li>%s</li>' % h(i) for i in w['items'][:-1]),
+                                                     h(w['items'][-1])))
     return '''<p>This page says what the site keeps, where, and for how long. It covers this website only. The official sites we link to have their own policies.</p>
 <h2 class="h3">What stays on your device</h2>
 <ul><li><b>Saved and compared listings</b> in Find opportunities are kept in your browser&rsquo;s local storage on this device. They are never sent to us. Use &ldquo;Delete what this site saved&rdquo; on that page, or clear your browser&rsquo;s site data, to remove them.</li>
 <li><b>Find local help</b> keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.</li>
 <li>The home page remembers nothing about you.</li></ul>
 <h2 class="h3">What we collect</h2>
-<p>The website has no analytics, no advertising trackers and no accounts. The server that hosts it may keep standard access logs (such as IP address and the page requested) for security; we do not use them to identify visitors.</p>
+<p>%(collect)s</p>
 <h2 class="h3">Forms</h2>
 <p>Team members complete their profile through a link that the team shares only in its own group and that stops working after a set time. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
 <p>If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live.</p>
-<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>'''
+<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>''' % {'collect': collect}
 
 
 def accessibility_prose(ctx):
@@ -676,7 +711,7 @@ def not_found(ctx, assets):
 
 def sitemap(ctx, routes):
     base = ctx['site'].get('base_url', '').rstrip('/') + '/'
-    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith('forms/'))
+    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith(('forms/', 'account/')))
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 
@@ -840,6 +875,18 @@ def programme_pages(ctx, assets, asset):
         yield programme_page(ctx, assets, asset, a)
 
 
+def root_icons():
+    """/favicon.ico and /apple-touch-icon.png, which browsers and phones ask for at the site root whatever the
+    page says. Both are the official tab icon (src/media/logo/icon.png): the .ico holds the same PNG, which every
+    current browser reads."""
+    with open(os.path.join(LOGO, 'icon.png'), 'rb') as f:
+        data = f.read()
+    w, hgt = struct.unpack('>II', data[16:24])
+    bits = {2: 24, 6: 32}.get(data[25], 32)
+    ico = struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', w % 256, hgt % 256, 0, 0, 1, bits, len(data), 22) + data
+    return [('favicon.ico', ico), ('apple-touch-icon.png', data)]
+
+
 def all_pages(ctx, assets, asset, extra=()):
     from . import extras
     out, routes = [], []
@@ -881,6 +928,7 @@ def all_pages(ctx, assets, asset, extra=()):
     for pair in extra:
         add(pair)
     out.append(not_found(ctx, assets))
+    out.extend(root_icons())
     out.append(('search-index.json', json.dumps({'items': search_index(ctx)}, ensure_ascii=False)))
     if not ctx['preview']:
         out.append(('sitemap.xml', sitemap(ctx, routes)))

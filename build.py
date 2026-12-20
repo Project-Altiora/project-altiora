@@ -117,7 +117,14 @@ def build_home(asset, ctx):
         preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
                     for n in ('instrument-serif-regular', 'instrument-sans-variable')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
+    if sitegen_on(ctx, 'analytics') and not asset.inline:
+        page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset(os.path.join(HERE, 'static', 'stats.js')), 1)
     return page
+
+
+def sitegen_on(ctx, mid):
+    m = ctx['mods'].get(mid)
+    return bool(m and m['on'])
 
 
 def write(path, text):

@@ -97,6 +97,9 @@ Switched off on 17 December 2026, at the project lead's request:
 | Learn for free | The four guides need a check by the Knowledge programme. | `content/learn/_README.md` |
 | Start a local project | The templates need a check, and an adult must review the permission questions. | `content/planner/_README.md` |
 | Apps | No apps exist yet. Apps appear on their own programme page, not a separate apps page. | `content/apps/_README.md` |
+| Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
+| Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
+| Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.
@@ -276,8 +279,25 @@ What to set up, once, in the Railway project that runs the site:
    the internet: treat it like a password), install the package once with
    `python3 -m pip install -r requirements.txt`, then for example:
    `DATABASE_URL='<the public address>' python3 tools/forms.py list`.
-9. **Backups.** Look at the backup options Railway shows on the database service. Without them, a copy
-   can be made with `pg_dump` and the public address from step 8.
+9. **Backups.** Look at the backup options Railway shows on the database service. Without them, or as
+   well as them, make a copy by hand (see "Copying the database by hand" below), at least before every
+   deploy that changes the database and once a month.
+
+### Copying the database by hand
+
+The copy holds member accounts and profiles, some of them of people under 18. Keep it encrypted, never put it
+in this repository or a chat, keep only the last few, and delete older ones.
+
+1. Install the PostgreSQL client tools, the same major version as the Railway database or newer
+   (`pg_dump --version`; the database's version is on its Railway page).
+2. Copy `DATABASE_PUBLIC_URL` from the database service's **Variables** (step 8).
+3. Make the copy:
+   `pg_dump --format=custom --no-owner --file altiora-$(date +%F).dump '<the public address>'`
+4. Check it: `pg_restore --list altiora-YYYY-MM-DD.dump` lists every `altiora_` table.
+5. To restore, make a new, empty database (a new Railway PostgreSQL service), then
+   `pg_restore --no-owner --dbname '<the new database's public address>' altiora-YYYY-MM-DD.dump`,
+   and point the site's `DATABASE_URL` at the new database. Restoring into a new database leaves the
+   old one untouched until you are sure. Try a restore once, before you need it.
 
 To stop the forms at any time, remove `DATABASE_URL` from the site's variables, or set a form's
 `"enabled"` to `false`. The site keeps working either way. To close the profile form without a deploy,
@@ -290,3 +310,9 @@ switch its link off on the review page.
 - No photos or video of a person without their recorded consent.
 - When you are not sure, leave it out and add it to `content/help/_gaps.json` or a record's
   `editor_notes`.
+
+## Member accounts and member listings
+
+Members can have accounts to edit their own profiles and to add and verify listings, and the opportunity listings
+can live in the database. How it works, its safeguards, and the command-line tool (`tools/members.py`) are in
+`docs/BACKEND.md`. The pages for it come after the new homepage.

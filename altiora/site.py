@@ -67,7 +67,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         person = dict(s)
         person['statement'] = ''
         if m and _visible(m.get('status'), preview):
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
@@ -77,7 +77,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     for mid, m in members.items():
         if mid not in known and m.get('name') and _visible(m.get('status'), preview):
             person = {'id': mid, 'focus': [], 'statement': '', 'profile': True}
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small'):
+            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
@@ -108,9 +108,19 @@ def load(content_dir, src, preview=False, today=None, enable=()):
             for p in F.validate_config(f):
                 problems.append('forms/%s: %s' % (f.get('_file'), p))
             forms.append(f)
+    wording_file = os.path.join(content_dir, 'analytics-privacy.json')
+    wording = load_json(wording_file) if os.path.exists(wording_file) else None
+    a = mods.get('analytics')
+    if a and a.get('enabled') and a.get('status') == 'published':
+        if not wording or wording.get('status') != 'published' or not wording.get('approved_by'):
+            problems.append('modules.json: analytics is switched on, but the privacy page wording in content/analytics-privacy.json '
+                            'is not approved (status published, approved_by set). Statistics must not run while the privacy page '
+                            'says the site has none.')
+    if a and a['on'] and not wording:
+        problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'today': day, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -171,6 +181,8 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
+    if on(ctx, 'analytics'):
+        scripts = list(scripts) + ['stats.js']
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
@@ -256,6 +268,23 @@ def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
 
 # ---------------------------------------------------------------- build
 
+def inbox_on(ctx):
+    return on(ctx, 'inbox') and on(ctx, 'accounts')
+
+
+def contact_requests_on(ctx):
+    return on(ctx, 'contact-requests') and inbox_on(ctx)
+
+
+OPTIONAL_SCRIPTS = {'stats.js': lambda ctx: on(ctx, 'analytics'),
+                    'contact.js': contact_requests_on,
+                    'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}
+
+
+def optional_script_on(ctx, name):
+    return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
+
+
 def static_assets(ctx, asset):
     """Shared CSS and scripts, fingerprinted. The CSS refers to the fonts by their fingerprinted names."""
     a = {}
@@ -276,7 +305,7 @@ def static_assets(ctx, asset):
                 a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
     a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
     for n in sorted(os.listdir(STATIC)):
-        if n.endswith('.js'):
+        if n.endswith('.js') and optional_script_on(ctx, n):
             with open(os.path.join(STATIC, n), 'rb') as f:
                 a[n] = asset.add_bytes(n, f.read())
     return a
@@ -297,7 +326,11 @@ def build_pages(ctx, out, asset, extra=()):
     from . import pages
     assets = static_assets(ctx, asset)
     written = []
+    swaps = (ctx.get('analytics_privacy') or {}).get('replace', []) if on(ctx, 'analytics') else []
     for rel, text in pages.all_pages(ctx, assets, asset, extra):
+        if swaps and isinstance(text, str):
+            for old, new in swaps:
+                text = text.replace(old, new)
         write(out, rel, text, written)
     # remove pages an earlier build wrote that are no longer part of the site (a module switched off)
     man = os.path.join(out, MANIFEST)
@@ -310,8 +343,34 @@ def build_pages(ctx, out, asset, extra=()):
                     os.rmdir(d)
                     d = os.path.dirname(d)
     with open(man, 'w') as f:
-        json.dump({'files': sorted(written), 'preview': ctx['preview']}, f, indent=0)
+        json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
+                   'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx)}, f, indent=0)
     return written
+
+
+NO_ANALYTICS = 'The website has no analytics'
+STATS_SCRIPT = re.compile(r'<script src="[^"]*assets/stats\.[0-9a-f]{10}\.js"')
+
+
+def statistics_honesty(ctx, out, files):
+    problems = []
+    pages = [rel for rel in files if rel.endswith('.html')]
+    counting = [rel for rel in pages if STATS_SCRIPT.search(open(os.path.join(out, rel), encoding='utf-8').read())]
+    privacy = os.path.join(out, 'privacy', 'index.html')
+    says_none = os.path.exists(privacy) and NO_ANALYTICS in open(privacy, encoding='utf-8').read()
+    if counting and says_none:
+        problems.append('%d pages load the statistics script while the privacy page says the site has no analytics' % len(counting))
+    if on(ctx, 'analytics') and len(counting) != len(pages):
+        problems.append('statistics are on, but %d pages do not load the statistics script' % (len(pages) - len(counting)))
+    if not on(ctx, 'analytics') and counting:
+        problems.append('statistics are off, but %d pages load the statistics script' % len(counting))
+    if on(ctx, 'analytics'):
+        for old, _ in (ctx.get('analytics_privacy') or {}).get('replace', []):
+            for rel in files:
+                p = os.path.join(out, rel)
+                if rel.endswith(('.html', '.json')) and os.path.exists(p) and old in open(p, encoding='utf-8').read():
+                    problems.append('%s still says "%s", which is not true while statistics are on' % (rel, old[:60]))
+    return problems
 
 
 HREF_RE = re.compile(r'''(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')
@@ -344,6 +403,7 @@ def check_output(ctx, out, files):
             if len(note) >= 24:
                 forbidden[note[:60]] = 'the editor notes of %s/%s' % (sub, r['_file'])
     texts = {}
+    problems += statistics_honesty(ctx, out, files)
     for rel in files:
         p = os.path.join(out, rel)
         if rel.endswith(('.html', '.json', '.xml', '.ics', '.txt', '.js', '.css')) and os.path.exists(p):

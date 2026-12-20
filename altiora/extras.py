@@ -186,4 +186,6 @@ def pages(ctx, assets):
         out.extend(learn_pages(ctx, assets))
     if on(ctx, 'planner'):
         out.append(planner_page(ctx, assets))
+    from . import account_pages
+    out.extend(account_pages.pages(ctx, assets))
     return out

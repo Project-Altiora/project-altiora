@@ -21,6 +21,7 @@ What it does
 """
 import argparse
 import base64
+import datetime
 import hashlib
 import hmac
 import http.server
@@ -38,10 +39,13 @@ import time
 import unicodedata
 import urllib.parse
 
+from . import api
+from . import stats
+from . import inbox
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
-from .store import RateLimit, iso, now, open_store
+from .store import Conflict, RateLimit, Taken, iso, now, open_store
 from .util import load_json
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +108,8 @@ class App:
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
         self.limits = RateLimit()
         self.build_lock = threading.Lock()
+        self.approve_lock = threading.Lock()
+        self.stats, self.stats_lock = None, threading.Lock()
         self.load_forms()
 
     # ------------------------------------------------------------ configuration
@@ -117,6 +123,12 @@ class App:
                     continue
                 self.forms[f['id']] = f
         self.purge()
+
+    def sweep_listings(self, when=None):
+        """Hide member listings whose deadline passed or whose check is overdue (database only)."""
+        if not self.store or self.store.kind != 'database':
+            return 0
+        return api.sweep_listings(self.store, when, notify=inbox.inbox_on(self))
 
     def purge(self):
         return self.store.purge({k: v.get('retention_days') for k, v in self.forms.items()}) if self.store else 0
@@ -217,6 +229,7 @@ class App:
         if form['mode'] in ('invite', 'link'):
             inv, why = self.check_link(form, token)
             if not inv:
+                stats.form_step(self, handler, form_id, 'rejected', 'link-' + why)
                 return 403, {'error': REASON[why], 'reason': why}
             out['expires'] = inv['expires']
             if form['target'] == 'member' and form['mode'] == 'invite':
@@ -224,9 +237,23 @@ class App:
                 if not prof:
                     return 403, {'error': REASON['unknown'], 'reason': 'unknown'}
                 out['current'] = prof
+        stats.form_step(self, handler, form_id, 'opened')
         return 200, out
 
     def post_form(self, handler, form_id, token, body):
+        code, data = self.post_form_inner(handler, form_id, token, body)
+        if code == 200 and data.get('_dropped'):
+            data.pop('_dropped')
+            stats.form_step(self, handler, form_id, 'rejected', 'spam')
+        elif code == 200:
+            stats.form_step(self, handler, form_id, 'sent')
+        elif form_id in self.forms:
+            why = data.get('reason')
+            stats.form_step(self, handler, form_id, 'rejected', 'link-' + why if why in REASON else
+                            {422: 'fields', 429: 'rate', 409: 'stale', 404: 'off'}.get(code, 'error'))
+        return code, data
+
+    def post_form_inner(self, handler, form_id, token, body):
         form = self.form_on(form_id)
         if not form:
             return 404, {'error': 'This form is not open.'}
@@ -261,7 +288,7 @@ class App:
         # a filled hidden box or a form sent faster than a person can type: answer as usual, keep nothing
         if body.get('website') or age is None or age < lim['min_seconds']:
             self.store.log('dropped', form=form_id, why='honeypot' if body.get('website') else 'timing')
-            return 200, ok_reply
+            return 200, dict(ok_reply, _dropped=True)
         values, errors = F.clean(form, body.get('values'))
         files = {}
         for fl in form['fields']:
@@ -279,10 +306,13 @@ class App:
                 errors[fl['name']] = 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')
         if errors:
             return 422, {'error': 'Some answers need a change.', 'fields': errors}
+        if inv:
+            # count the use and check the limit in one step, so answers sent at the same moment cannot pass it
+            inv, why = self.store.claim_invite(token, form_id)
+            if not inv:
+                return 403, {'error': REASON[why], 'reason': why}
         rec = self.store.add_submission(form_id, values, files, invite=hashlib.sha256(token.encode()).hexdigest() if inv else None,
                                         member_id=member_id)
-        if inv:
-            self.store.use_invite(token)
         if publish_now:
             ok, msg = self.approve(rec['id'], by='automatic (review_before_publish is off)')
             ok_reply['published'] = ok
@@ -329,30 +359,63 @@ class App:
                 str(e) if isinstance(e, I.ImageError) else 'it arrived damaged'))
 
     def approve(self, sid, by='admin', member_id=None, replace_live=False, images=None):
-        rec = self.store.get(sid)
-        form = self.forms.get(rec['form'])
-        if not form:
-            return False, 'The form for this answer no longer exists.'
-        edited = None if images is None else self.edited_photo(rec, form, images)
-        mid = None
-        if form['target'] == 'member':
+        """Publish waiting answers. Only answers that are still waiting can be approved: a second open tab or a
+        repeated request is refused, so an older answer can never replace a newer live profile."""
+        with self.approve_lock:
+            rec = self.store.get(sid)
+            if rec.get('status') != 'waiting':
+                raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
+            form = self.forms.get(rec['form'])
+            if not form:
+                return False, 'The form for this answer no longer exists.'
+            edited = None if images is None else self.edited_photo(rec, form, images)
+            try:
+                if form['target'] == 'member':
+                    self.approve_profile(rec, member_id, replace_live, edited, by)
+                else:
+                    self.store.set_status(sid, 'approved', by=by, expect='waiting')
+            except Conflict:
+                raise Refused(409, 'These answers were already decided. Refresh the review page to see the newest answers.')
+        stats.form_step(self, None, self.funnel_of(rec), 'approved', visitor=False)
+        inbox.decided(self, rec, True)
+        return self.rebuild()
+
+    @staticmethod
+    def funnel_of(rec):
+        if not rec.get('member_id'):
+            return rec.get('form')
+        return 'picture' if 'photo_full' in (rec.get('files') or {}) else 'profile-edit'
+
+    def approve_profile(self, rec, member_id, replace_live, edited, by):
+        sid = rec['id']
+        new_card = member_id == 'new' and not rec.get('member_id')
+        for _ in range(50):
             mid = self.choose_card(rec, member_id, replace_live)
             old = self.store.get_member(mid) or {}
-            new = {'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
-                   'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')}
-            for k in ('name', 'statement', 'bio'):
+            # fields the answer does not carry (for example activities or contact links a member set while
+            # signed in) are kept; the answer's own fields replace the old ones
+            new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small', 'hidden', 'hidden_fields')}
+            new.update({'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
+                        'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')})
+            for k in ('name', 'statement', 'bio', 'activities', 'contact'):
                 if k in rec['values']:
                     new[k] = rec['values'][k]
+            for k in ('hidden', 'hidden_fields'):
+                if old.get(k):
+                    new[k] = old[k]
             pictures = {}
             if 'photo_full' in rec['files']:
                 for size, key in (('full', 'photo'), ('small', 'photo_small')):
                     ext, data = edited[size] if edited else self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
-            self.store.put_member(mid, new, pictures)
+            try:
+                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card)
+            except Taken:
+                continue                       # another approval took this new id first: take the next one
             if edited:
                 self.store.log('picture_edited', id=sid, member=mid, by=by)
-        self.store.set_status(sid, 'approved', by=by, member_id=mid)
-        return self.rebuild()
+            return mid
+        raise Refused(409, 'A new card could not be made for these answers. Try again.')
 
     def review_list(self):
         subs = self.store.submissions()
@@ -392,6 +455,21 @@ class App:
         return True, 'Saved and the site was rebuilt.'
 
 
+class _NoBody:
+    """Stands in for the response stream while answering HEAD: headers go out, the body does not."""
+    def __init__(self, stream):
+        self.stream, self.headers_sent = stream, False
+
+    def write(self, data):
+        if not self.headers_sent:
+            self.headers_sent = True
+            return self.stream.write(data)
+        return len(data)
+
+    def flush(self):
+        return self.stream.flush()
+
+
 def make_handler(app):
     class H(http.server.BaseHTTPRequestHandler):
         server_version = 'Altiora'
@@ -401,6 +479,8 @@ def make_handler(app):
             sys.stderr.write('%s %s\n' % (self.command, urllib.parse.urlsplit(self.path).path))
 
         def head(self, code, ctype, length, extra=None):
+            if code >= 400:
+                stats.http_error(app, self, code)
             self.send_response(code)
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(length))
@@ -410,6 +490,22 @@ def make_handler(app):
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
             self.end_headers()
+
+        def do_HEAD(self):
+            """The same answer as GET without the body: search engines and link checkers ask for pages this way.
+            The API answers only GET and POST."""
+            if urllib.parse.urlsplit(self.path).path.startswith('/api/'):
+                self.send_response(405)
+                self.send_header('Allow', 'GET, POST')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            real = self.wfile
+            self.wfile = _NoBody(real)
+            try:
+                self.do_GET()
+            finally:
+                self.wfile = real
 
         def json(self, code, data):
             b = json.dumps(data, ensure_ascii=False).encode()
@@ -457,11 +553,15 @@ def make_handler(app):
                 b = b'ok' if ok else b'building'
                 self.head(200 if ok else 503, 'text/plain; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
                 return self.wfile.write(b)
+            if api.handles(path):
+                return api.dispatch(app, self, 'GET', path, None)
             if path.startswith('/api/admin/'):
                 if not self.admin_ok():
                     return
                 return self.admin_get(path)
             if path in ('/admin', '/admin/'):
+                if self.command == 'GET':
+                    stats.server_event(app, self, 'view', page='/admin/')
                 return self.send_bytes(admin_page().encode('utf-8'), 'text/html; charset=utf-8',
                                        {'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
             if path == '/admin.js':
@@ -520,7 +620,17 @@ def make_handler(app):
             if path == '/api/admin/invites':
                 return self.json(200, {'invites': app.store.list_invites(), 'forms': [
                     {'id': f['id'], 'title': f['title'], 'mode': f['mode'], 'target': f['target'], 'on': bool(app.form_on(f['id']))}
-                    for f in app.forms.values()], 'cards': app.cards()})
+                    for f in app.forms.values()], 'cards': app.cards(),
+                    'accounts': getattr(app.store, 'kind', '') == 'database', 'analytics': stats.is_on(app)})
+            if path == '/api/admin/stats':
+                if not stats.is_on(app):
+                    return self.json(200, {'on': False})
+                return self.json(200, dict(stats.dashboard(app.store), on=True))
+            if path == '/api/admin/stats/csv':
+                if not stats.is_on(app):
+                    return self.json(404, {'error': 'Statistics are switched off.'})
+                b = stats.csv_export(app.store, stats.now_utc().date() - datetime.timedelta(days=365)).encode('utf-8')
+                return self.send_bytes(b, 'text/csv; charset=utf-8', {'Content-Disposition': 'attachment; filename="altiora-statistics.csv"'})
             m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/file/([a-z_]+)$', path)
             if m:
                 try:
@@ -535,6 +645,15 @@ def make_handler(app):
         # ---------------------------------------------------- POST
         def do_POST(self):
             path = urllib.parse.urlsplit(self.path).path
+            if path == '/api/stats':
+                try:
+                    stats.collect(app, self)
+                except Exception as e:
+                    sys.stderr.write('statistics skipped: %s\n' % type(e).__name__)
+                self.send_response(204)
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                return
             try:
                 body = self.body()
             except (ValueError, json.JSONDecodeError) as e:
@@ -543,6 +662,8 @@ def make_handler(app):
                     self.close_connection = True
                     return self.json(413, {'error': 'The answers are too large to send. Choose a smaller picture or shorten your text.'})
                 return self.json(400, {'error': 'The answers could not be read, or are too large.'})
+            if api.handles(path):
+                return api.dispatch(app, self, 'POST', path, body)
             m = re.match(r'^/api/forms/([a-z0-9-]+)$', path)
             if m:
                 try:
@@ -591,6 +712,8 @@ def make_handler(app):
                     return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
                 if act == 'reject':
                     app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])
+                    stats.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
+                    inbox.decided(app, rec, False)
                     return self.json(200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'})
                 app.store.delete(sid)
                 return self.json(200, {'ok': True, 'message': 'Deleted.'})
@@ -599,13 +722,32 @@ def make_handler(app):
     return H
 
 
+def stats_daily(app):
+    try:
+        if app.store and getattr(app.store, 'kind', '') == 'database':
+            app.store.purge_contacts(inbox.policy(app)['retention_days'])
+    except Exception as e:
+        sys.stderr.write('contact request purge failed: %r\n' % type(e).__name__)
+    try:
+        stats.daily(app)
+    except Exception as e:
+        sys.stderr.write('statistics roll-up failed: %r\n' % type(e).__name__)
+
+
 def purge_daily(app):
+    stats_daily(app)
     while True:
         time.sleep(24 * 3600)
+        stats_daily(app)
         try:
             app.purge()
         except Exception as e:
             sys.stderr.write('purge failed: %r\n' % e)
+        try:
+            if app.sweep_listings():
+                app.rebuild()
+        except Exception as e:
+            sys.stderr.write('listing check failed: %r\n' % e)
 
 
 def main(argv=None):
@@ -655,6 +797,12 @@ def main(argv=None):
         for name in os.listdir(app.site):
             p = os.path.join(app.site, name)
             shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        try:
+            hidden = app.sweep_listings()
+            if hidden:
+                print('Hid %d listings whose deadline passed or whose check is overdue.' % hidden)
+        except Exception as e:                    # never stop the site from starting over this
+            print('The daily listing check could not run (%s).' % type(e).__name__)
         ok, msg = app.rebuild()
         print(msg)
         if not ok:

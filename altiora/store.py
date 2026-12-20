@@ -32,6 +32,14 @@ def fingerprint(token):
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
 
+class Conflict(Exception):
+    """The answer is no longer in the state the caller expected (for example, someone already decided it)."""
+
+
+class Taken(Exception):
+    """A new member card id that another approval took first."""
+
+
 # ------------------------------------------------------------------ approved profiles (in content/members)
 class _Members:
     """Approved profiles, kept in content/members so they are committed with the site."""
@@ -181,6 +189,14 @@ class Store(_Members):
             return None, 'used'
         return rec, None
 
+    def claim_invite(self, token, form_id):
+        """Check the link and count one use in a single step, so the use limit can never be passed."""
+        with self.lock:
+            rec, why = self.check_invite(token, form_id)
+            if rec:
+                self.use_invite(token)
+            return rec, why
+
     def use_invite(self, token):
         with self.lock:
             inv = self._invites()
@@ -253,9 +269,11 @@ class Store(_Members):
         with open(os.path.join(self._sub_dir(sid), fn), 'rb') as f:
             return fn.rsplit('.', 1)[1], f.read()
 
-    def set_status(self, sid, status, by='', member_id=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None):
         with self.lock:
             rec = self.get(sid)
+            if expect and rec.get('status') != expect:
+                raise Conflict(rec.get('status'))
             rec['status'] = status
             rec['decided'] = iso(now())
             rec['decided_by'] = by
@@ -264,6 +282,18 @@ class Store(_Members):
             dump_json(os.path.join(self._sub_dir(sid), 'record.json'), rec)
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
+
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+        """Publish a profile and mark its answer approved together. The answer must still be waiting;
+        create_only refuses a card id that already has a profile."""
+        with self.lock:
+            if self.get(sid).get('status') != 'waiting':
+                raise Conflict(self.get(sid).get('status'))
+            if create_only and self.get_member(member_id) is not None:
+                raise Taken(member_id)
+            new = self.put_member(member_id, record, pictures)
+            self.set_status(sid, 'approved', by=by, member_id=member_id, expect='waiting')
+        return new
 
     def submissions(self, form_id=None, status=None):
         out = []

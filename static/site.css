@@ -491,3 +491,16 @@ main a:not(.btn){overflow-wrap:anywhere}
 .page-head~.section .wrap{padding-bottom:0}
 .emergency+.notice{margin-top:10px}
 .section>h2+p,.section>h2+div,.section>h2+ul{margin-top:12px}
+/* Your account (account/) */
+.activity-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.link-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.link-row input[type=url]{flex:1 1 260px}
+.member-acts{margin:10px 0 0;padding-left:1.2em;font-size:15px}
+.member-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:15px}
+.member-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
+.member-actions [data-member-msg]{flex-basis:100%;margin:0}
+.report-form{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
+.listing-rows{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.listing-row{padding:16px 18px;border-radius:12px;background:var(--panel);border:1px solid var(--line-soft);display:flex;flex-direction:column;gap:6px}
+.listing-row .btns{margin-top:6px}
+.evidence-row{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line-soft)}
