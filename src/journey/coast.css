@@ -42,19 +42,23 @@ noscript{display:block;padding:6vw}
  .mobile-menu svg{width:23px;height:22px}
 }
 
-/* Both waterlines land on source row 798. The silhouette travels on the same rail. */
+/* The three images are registered once. Only the shore moves horizontally. */
 .world{overflow:clip;touch-action:pinch-zoom;background:#ffe2db}
 .coast,.orbit{pointer-events:none;overflow:clip}
-.coast{transform-origin:76% 75%;background:#ffe2db}
+.coast{background:#ffe2db}
 .pan{
  --art:100cqh;--native:calc(var(--art)*1672/941);
- --offset:calc(124% + max(0px,100% - var(--native)));
+ --travel:124cqw;--offset:calc(124% + max(0px,100% - var(--native)));
  height:var(--art);
 }
-.photo,.sea,.evening,.planet{position:absolute;top:0}
-.photo{height:100%;width:var(--native);left:min(0px,calc((100% - var(--native))*.51))}
-.reflection{position:absolute;inset:-9%;background:radial-gradient(ellipse 21% 55% at 35% 42%,#ffd08db0,transparent 90%);opacity:.14;transition:transform .23s ease-out}
-.evening{height:100%;width:min(100%,var(--native));right:-124%;background:#ffc4a5}
+.shore{position:absolute;inset:0}
+.photo,.sea,.evening,.planet,.aerial{position:absolute;top:0}
+.photo{transform-origin:left bottom;height:100%;width:var(--native);left:min(0px,calc((100% - var(--native))*.51))}
+.sunlight{
+ position:absolute;left:0;top:0;width:40%;height:100%;opacity:0;
+ background:radial-gradient(ellipse 55% 69% at 67% 43%,#ffca83a6,#ff99533b 52%,transparent 88%);
+}
+.evening{height:100%;width:min(100%,var(--native));right:calc(-1 * var(--travel));background:#ffc4a5;transform-origin:right bottom}
 .evening .cover{object-position:75.76% 84.8%}
 .sun{position:absolute;left:max(12%,calc(75.76% - var(--native)*.3334));top:77.6%;border-radius:50%;width:calc(var(--art)*.06145);aspect-ratio:1;translate:-50% -50%;background:linear-gradient(#fffdef,#fff7bd 63%,#ffdda1);box-shadow:0 0 1.4cqw .5cqw #ffcc78,0 0 4cqw 1.7cqw #ffaf4299}
 .sea{
@@ -65,16 +69,26 @@ noscript{display:block;padding:6vw}
 .sea:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffd6cbb5 1%,#ffdfd9b0 44%,#ffdace30 66%,transparent 82%);mask-image:linear-gradient(#000 58%,#0005 73%,transparent 81%)}
 .photo .cover{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1003 565' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M0 0H378C383 29 395 57 388 100C380 147 357 192 373 231C403 298 461 357 493 388C520 416 542 455 521 489C507 513 484 527 454 537C441 541 439 551 445 565H0Z'/%3E%3C/svg%3E");mask-size:100% 100%;mask-repeat:no-repeat}
 
-/* The soft twilight edge travels with the night plate. The overscan
-   matches the resting translation so the illuminated rim bleeds off screen. */
-.orbit{
- width:123%;transform:translate3d(100vw,0,0);
- mask-image:radial-gradient(ellipse 128cqw 183cqh at 128cqw 51%,#000 88%,#000d 91%,#0003 97%,transparent);
-}
+/* Fit the night view once. The edges shade into the surrounding water
+   as the overhead camera crosses the beacon. Nothing stretches to fill. */
+.aerial{inset:0;overflow:hidden;background:#07162c;visibility:hidden}
+.pass{position:absolute;left:0;top:0;width:max(100%,var(--native));aspect-ratio:1672/941}
+.pass:after{content:"";position:absolute;inset:0;background:
+ linear-gradient(90deg,#07162c,transparent 14%),
+ linear-gradient(#07162c,transparent 16%,transparent 86%,#07162c)}
+.photo .cover,.planet .cover{transform-origin:0 0}
+.dusk{position:absolute;inset:0;background:#122944}
+.beacon,.bloom{position:absolute;top:0;left:0;pointer-events:none;opacity:0;translate:-50% -50%;border-radius:50%}
+.beacon{width:14%;aspect-ratio:1;background:radial-gradient(closest-side,#fff1ac 2%,#ffac47b0 8%,#ff863226 39%,transparent)}
+.wash{position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:#ffcf98}
+.bloom{width:384px;aspect-ratio:1;
+ background:radial-gradient(closest-side,#fff1ca 0%,#ffdfae 26%,#ffb676 54%,#ff995861 72%,transparent 96%)}
+.orbit{width:123%;left:-22cqw;opacity:0}
 .sky{background:#040719}
 .planet{
  --side:max(100cqh,77cqw);
- width:var(--side);aspect-ratio:1;left:min(0px,calc(81cqw - var(--side)));
+ width:var(--side);aspect-ratio:1;left:min(0px,calc(81cqw - var(--side)));overflow:hidden;
  mask-image:linear-gradient(90deg,#000 96%,transparent);
 }
 .view{display:flex;align-items:center;pointer-events:none;color:#381b26;transform-origin:50% 50%}
@@ -137,7 +151,7 @@ noscript{display:block;padding:6vw}
  .cta{padding:0 1em;min-height:clamp(44px,5.8cqh,64px);gap:.7em}
  .directions{bottom:max(1.5cqh,env(safe-area-inset-bottom));color:#3b1b24;text-shadow:none}
  .foot{font-size:clamp(13px,1.7cqh,18px);gap:.5em}
- .orbit{width:111%}
+ .orbit{width:111%;left:-10cqw}
  .planet{--side:min(115cqw,50cqh);left:0;transform:rotate(90deg)}
 }
 @container (max-width:540px){
@@ -174,13 +188,13 @@ noscript{display:block;padding:6vw}
  .view h1{font-size:13.5cqh}
  .O h1{font-size:12.9cqh}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reflection{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sunlight{display:none}}
 
-/* Restrict promotion to the active shot. Avoid resampling type on each tick. */
-.world.travelling .view:not(.parked),.world.travelling .pan{will-change:transform}
-.world.rising .orbit,.world.ascent .coast{will-change:transform}
-.world.split .directions .left{color:#3b1b24}
-.world.split .directions .right{color:#ffe2ac}
+.coastal .shore,.ascent .shore,.ascent .pass{will-change:transform}
+.ascent .dusk,.dawn .wash{will-change:opacity}
+.ascent .beacon,.dawn .bloom{will-change:transform,opacity}
+.travelling .directions{pointer-events:none}
+.nav .bar{will-change:transform}
 .dialog{border:0;color:#321e2a;background:#fff7f1;margin:auto;padding:clamp(25px,4vmin,52px);width:min(90vw,580px);max-height:83dvh;border-radius:16px;box-shadow:0 14px 76px #18020d36}
 .dialog::backdrop{background:#16081882}
 .dialog h2{font:400 clamp(38px,5vw,58px)/1 Display;letter-spacing:-.03em;margin:20px 0 24px}
@@ -197,28 +211,20 @@ noscript{display:block;padding:6vw}
 .dialog a:focus-visible{outline-offset:-2px}
 .dialog a svg{width:22px;height:22px;flex:none}
 .dialog h2{max-width:85%}
-.ray,.gleam{position:absolute;pointer-events:none;opacity:0}
-.ray{top:84.8%;left:0;width:44cqw;height:26%;translate:-50% -50%;
- background:radial-gradient(ellipse 12% 17%,#fffddd 0%,#ffd78580 25%,transparent 84%),
- radial-gradient(ellipse 50% 3%,#ffe7ac 4%,#ffdf8b80 47%,transparent),
- radial-gradient(ellipse 60% 52%,#ffb14e9e 0%,#ff98563a 55%,transparent 80%)}
-.ray:after{content:"";position:absolute;inset:49% 29% -20%;
- background:repeating-linear-gradient(178deg,#ffe3b499 0 1px,#ffb56930 2px 3px,transparent 4px 6px);
- mask-image:radial-gradient(ellipse 48% 80% at 50% 0,#000,transparent)}
-.gleam{width:14%;height:20%;left:23%;top:24%;background:radial-gradient(ellipse closest-side,#ffedbcb0,#ffb45d63 40%,transparent)}
-
-.world.dawn .ray,.world.dawn .gleam{will-change:opacity,transform}
-.nav .bar{will-change:transform}
-.world.rising .O .content{text-shadow:0 1px 5px #010619ac}
-.world.rising .cta{text-shadow:none}
 @container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
- .view:before{content:"";position:absolute;inset:43% -.5px 0;z-index:-1;
- background:linear-gradient(transparent,#ffe2db 15%)}
- .O:before{background:linear-gradient(transparent,#040719 15%)}
- .view{isolation:isolate}
- .orbit{mask-image:radial-gradient(ellipse 122cqw 145cqh at 122cqw 32%,#000 95%,transparent)}
+ .type:before,.type:after{content:"";position:absolute;inset:43% -.5px 0;z-index:-1;
+ background:linear-gradient(transparent,#ffe2db 15%);opacity:calc(1 - var(--night,0))}
+ .type:after{background:linear-gradient(transparent,#040719 15%);opacity:var(--night,0)}
+ .type{isolation:isolate}
  .head{z-index:5}
 }
 @container (max-height:680px) and (aspect-ratio < 1/1){
- .view:before{top:36%}
+ .type:before,.type:after{top:36%}
 }
+.air{position:absolute;inset:-20% 0;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse 120% 82% at -10% 88%,#101e38 41%,#123363 52%,#1e5592 61%,#133663 68%,#07132d 81%,#040719)}
+@container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
+ .air{background:radial-gradient(ellipse 145% 57% at -8% 12%,#101e38 41%,#123363 52%,#1e5592 61%,#133663 68%,#07132d 81%,#040719)}
+}
+.ascent .air{will-change:transform,opacity}
+.ascent .planet{will-change:translate}

@@ -84,13 +84,23 @@ class Production(unittest.TestCase):
     def test_home_page_stays_small(self):
         self.assertLess(len(self.files['index.html'].encode()), 200_000)
 
-    def test_the_home_page_is_the_v4_page_with_its_pictures_as_files(self):
+    def test_home_keeps_its_pictures_in_local_fingerprinted_files(self):
         html = self.files['index.html']
         self.assertIn('<title>Project Altiora · From morning to night</title>', html)
         self.assertNotIn('base64', html)
+        self.assertNotIn('first-paint.', html)
+        tiers = json.loads(re.search(r'const tiers=(\{.*?\});', html).group(1))
+        self.assertIn("art('aerial')", html)
         self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/', html))
         pics = json.loads(re.search(r'const pics=(\{.*?\});', html).group(1))
         self.assertEqual(sorted(pics), sorted(['portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere'] + ['sphere%d' % i for i in range(1, 10)]))
+        for key, choices in tiers.items():
+            self.assertIn(key, pics)
+            self.assertEqual(list(choices.values()).count(None), 1)
+            for width, url in choices.items():
+                if url is not None:
+                    self.assertTrue(url.startswith('assets/%s-%s.' % (key, width)))
+                    self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
         for url in pics.values():
             self.assertRegex(url, r'^assets/[a-z0-9]+\.[0-9a-f]{10}\.webp$')
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)

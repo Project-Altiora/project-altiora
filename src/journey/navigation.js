@@ -1,6 +1,5 @@
 // The controller owns the displayed pose, destination and history commit.
-// Units of distance are milliseconds of full-edge travel.
-const trip = { at: -1, target: -1, run: null, frame: 0, ticket: 0 };
+const trip = { at: -1, target: -1, run: null, frame: 0 };
 function route() {
   const [key, fragment] = location.hash.replace(/^#\/?/, '').split('#');
   const alias = { explore: 'programmes/', team: routes.team, scholars: routes.team, start: routes.start };
@@ -31,78 +30,80 @@ function finish(i, push, focus) {
   } else $('.spoken').textContent = data[i].title;
   neighbours(i);
 }
-function snap(i, push = false, focus = false) {
-  const path = pathFor(i === 0 ? 1 : i - 1, i);
-  paint(path, i === path.high ? 1 : 0);
-  finish(i, push, focus);
-}
-// A continuous speed envelope with a short launch and a longer braking arc.
-// Integrate the two smoothstep ramps analytically, independent of frame rate.
-function distanceAt(t, startSpeed) {
-  const a = 0.29,
-    b = 0.39,
-    v = (1 - (a * startSpeed) / 2) / (1 - (a + b) / 2);
-  const area = (x) => x * x * x * (1 - x / 2);
-  if (t < a) return startSpeed * t + (v - startSpeed) * a * area(t / a);
-  if (t > 1 - b) return 1 - b * v * area((1 - t) / b);
-  return (a * (v + startSpeed)) / 2 + (t - a) * v;
-}
-function leg(path, from, i) {
-  const to = path.high === i ? 1 : 0;
-  return { path, from, to, length: Math.abs(to - from) * path.ms };
+// Capture the displayed line poses on interruption. There is only one
+// departure and one arrival even when a route passes a third scene.
+function lettering(run) {
+  const { path, end, goal } = run;
+  const dir = Math.sign((path.to - path.from) * (end - run.start));
+  const vertical = path.name === 'ascent';
+  const exitX = vertical ? 0 : -dir * 24, exitY = vertical ? dir * 22 : 0;
+  const last = run.next || path;
+  const sign = Math.sign(goal - (goal === last.to ? last.from : last.to));
+  const enterX = last.name === 'ascent' ? 0 : sign * 22;
+  const enterY = last.name === 'ascent' ? -sign * 19 : 0;
+  const originals = lines.flatMap((group, i) => group.map((el, j) => ({
+    el, i, j, alpha: Number(el.style.opacity), x: el._x || 0, y: el._y || 0,
+  })));
+  const promptsAtStart = Number(directions.style.opacity);
+  return elapsed => {
+    const leave = ramp(elapsed, 0, Math.min(175, run.duration * .16));
+    const remaining = run.duration - elapsed;
+    const arrival = Math.min(run.duration * .36, 510);
+    const enter = ramp(remaining, arrival, 0);
+    directions.style.opacity = mix(promptsAtStart, 0, leave) + enter;
+    for (const {el, i, j, alpha, x, y} of originals) {
+      if (i !== goal && !alpha) continue;
+      const arriving = i === goal;
+      const amount = arriving ? ramp(remaining, arrival * (1 - .127 * j), arrival * (.16 - .05 * j)) : leave;
+      const opacity = mix(alpha, Number(arriving), amount);
+      if (el.style.opacity === '0' && !opacity) continue;
+      el.style.opacity = opacity;
+      el._x = mix(arriving && !alpha ? enterX : x, arriving ? 0 : exitX, amount);
+      el._y = mix(arriving && !alpha ? enterY : y, arriving ? 0 : exitY, amount);
+      move(el, el._x, el._y);
+    }
+  };
 }
 function ride(i, push, focus) {
+  if (!w) measure(); // Input can precede the first image decode.
   const old = trip.run;
   cancelAnimationFrame(trip.frame);
   if (motion.matches || (!old && i === trip.at)) {
-    snap(i, push, focus);
+    finish(i, push, focus);
     return;
   }
-  let segments = [],
-    speed = 0;
-  if (old) {
-    const { path, value, velocity } = old;
-    const same = i === path.low || i === path.high;
-    // When retargeting a third scene keep the current pose, pass through
-    // the nearest shared endpoint and brake only at the new destination.
-    const via = same ? i : value < 0.5 ? path.low : path.high;
-    segments.push(leg(path, value, via));
-    if (!same) segments.push(leg(pathFor(via, i), Number(via > i), i));
-    speed = Math.abs(velocity) * (Math.sign(velocity) === Math.sign(segments[0].to - value) ? 1 : 0.55);
-  } else segments.push(leg(pathFor(trip.at, i), Number(trip.at > i), i));
-  const length = segments.reduce((sum, l) => sum + l.length, 0);
-  if (length < 12) {
-    snap(i, push, focus);
+  const path = old ? old.path : pathFor(trip.at, i);
+  const start = old ? old.value : 0;
+  const same = i === path.from || i === path.to;
+  const end = same ? Number(i === path.to) : Number(start >= .5);
+  const next = same ? null : pathFor(end ? path.to : path.from, i);
+  const first = Math.abs(end - start) * path.ms;
+  const duration = first + (next ? next.ms : 0);
+  if (duration < 1) {
+    finish(i, push, focus);
     return;
   }
-  const duration = Math.min(1110, Math.max(125, length));
-  const initial = clamp((speed * duration) / length, 0, 1.3);
-  const start = performance.now();
-  const run = (trip.run = { path: segments[0].path, value: segments[0].from, velocity: 0, push, focus });
-  stagePath(run.path);
-  paint(run.path, run.value);
-  let last = start,
-    prior = 0;
+  const run = trip.run = { path, start, end, next, duration, value: start, goal: i, push, focus };
+  const copy = lettering(run);
+  if (!old) pose(Math.min(path.from, path.to));
+  stagePath(path);
+  paint(path, start);
+  const begin = performance.now();
   function frameAt(now) {
-    const u = clamp((now - start) / duration);
-    const d = length * distanceAt(u, initial);
-    let segment = segments[0],
-      offset = d;
-    if (segments.length === 2 && d >= segment.length) {
-      offset -= segment.length;
-      segment = segments[1];
+    const elapsed = clamp(now - begin, 0, duration);
+    if (next && elapsed >= first) {
+      if (run.path !== next) {
+        run.path = next;
+        pose(Math.min(next.from, next.to));
+        stagePath(next);
+      }
+      run.value = (elapsed - first) / next.ms;
+    } else {
+      run.value = mix(start, end, elapsed / first);
     }
-    if (segment.path !== run.path) {
-      run.path = segment.path;
-      stagePath(run.path);
-    }
-    const sign = Math.sign(segment.to - segment.from);
-    run.value = u === 1 ? segment.to : clamp(segment.from + (sign * offset) / run.path.ms);
-    run.velocity = (sign * (d - prior)) / Math.max(1, now - last);
-    last = now;
-    prior = d;
     paint(run.path, run.value);
-    if (u === 1) finish(i, run.push, run.focus);
+    copy(elapsed);
+    if (elapsed >= duration) finish(i, run.push, run.focus);
     else trip.frame = requestAnimationFrame(frameAt);
   }
   trip.frame = requestAnimationFrame(frameAt);
@@ -111,50 +112,66 @@ function jump(i, push = true, focus = false) {
   if (i < 0 || !data[i]) return;
   if (modal.open) modal.close();
   if (i === trip.target) {
-    if (!push && trip.run) trip.run.push = false;
+    if (trip.run) {
+      trip.run.push = push;
+      trip.run.focus ||= focus;
+    }
     return;
   }
-  const ticket = ++trip.ticket;
   trip.target = i;
-  const old = trip.run;
-  if (old) cancelAnimationFrame(trip.frame);
-  const needs = old ? [old.path.low, old.path.high] : [trip.at];
-  prepare(...needs, i).then(() => {
-    if (ticket !== trip.ticket) return;
-    ride(i, push, focus);
-  });
+  prepare(i);
+  if (!motion.matches && (i === 1 || trip.at === 1 || trip.run)) ready('aerial');
+  // Decode must never cancel a frame. Re-route from the last painted pose
+  // synchronously, including history traversal during a running shot.
+  ride(i, push, focus);
 }
 const blocked = () => modal.open;
-function step(delta) {
-  const run = trip.run;
-  if (run?.path.name === 'dawn' && trip.target !== 1) {
-    jump(delta === 1 ? 2 : 0);
-    return;
-  }
-  jump(clamp(trip.target + delta, 0, 2));
+function step(delta, focus = false) {
+  jump(clamp(trip.target + delta, 0, 2), true, focus);
 }
 function restore() {
   const i = route();
   if (i < 0) return;
-  if (modal.open) modal.close();
-  if (trip.at === i && !trip.run && trip.target === i) return;
-  ++trip.ticket;
+  if (trip.at !== -1) return jump(i, false);
   trip.target = i;
-  cancelAnimationFrame(trip.frame);
   prepare(i);
-  snap(i);
+  // Health starts at the CSS origin. Let the browser lay it out once
+  // before reading geometry. Deep links need their offset immediately.
+  if (i !== 0) measure();
+  finish(i, false, false);
 }
 addEventListener('popstate', restore);
 addEventListener('hashchange', restore);
-addEventListener('pageshow', (e) => {
+addEventListener('pageshow', e => {
   if (e.persisted) restore();
 });
 motion.addEventListener('change', () => {
-  if (motion.matches && trip.run) restore();
+  if (motion.matches) {
+    stopLight();
+    const run = trip.run;
+    if (run) {
+      cancelAnimationFrame(trip.frame);
+      finish(run.goal, run.push, run.focus);
+    }
+  } else neighbours(trip.at);
 });
-portraitMode.addEventListener('change', () => {
-  if (trip.run) paint(trip.run.path, trip.run.value);
-  else if (trip.at >= 0) paint(pathFor(trip.at === 0 ? 1 : trip.at - 1, trip.at), Number(trip.at !== 0));
+function reframe() {
+  if (trip.at < 0) return;
+  measure();
+  const run = trip.run;
+  if (run) {
+    pose(Math.min(run.path.from, run.path.to));
+    paint(run.path, run.value);
+  }
+  else pose(trip.at);
+}
+addEventListener('resize', () => {
+  if (w) reframe();
+  for (const id of decoding.keys()) ready(id);
+});
+// Only these two images use the source dimensions to set their lens limits.
+for (const id of ['portrait', 'sphere']) images.get(id).addEventListener('load', () => {
+  if (w) reframe();
 });
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a,button');
@@ -188,8 +205,8 @@ addEventListener('keydown', (e) => {
   if (delta || e.key === 'Home' || e.key === 'End') {
     e.preventDefault();
     if (e.repeat) return;
-    if (delta) step(delta);
-    else jump(e.key === 'Home' ? 0 : 2);
+    if (delta) step(delta, true);
+    else jump(e.key === 'Home' ? 0 : 2, true, true);
   }
 });
 
