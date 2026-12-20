@@ -47,7 +47,7 @@ falling back to the file.
 **To publish an opportunity**
 
 1. Sign in on Your account and open **Listings** (`/account/listings/`). **Needs you** lists the listings waiting to
-   be verified.
+   be verified, closing soonest first, with a Closing soon or Closed mark beside each deadline.
 2. Open the provider's page yourself. Check that it still says what the listing says: who can apply, the deadline and
    its time zone, and every cost. Fix the listing if anything changed.
 3. Tick "I opened this page today and it says what the listing says" and press **Verify and publish**. Today's date
@@ -121,6 +121,7 @@ Switched off on 17 December 2026, at the project lead's request:
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
 | Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
+| Deadline countdowns (`deadlines`) | Built on 20 December 2026; waits for the project lead. | "Deadlines" below |
 
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 
@@ -129,6 +130,27 @@ Switched on on 20 December 2026, at the project lead's request (live from the fi
 | Admin area (`admin-area`) | One signed-in area for editors and admins at `/account/admin/`. It retired the old review page, its password and the shared profile link. | "Members, accounts and the admin area" below; `docs/BACKEND.md`, The admin area |
 | Listing drafts (`listing-drafts`) | Start a listing from the provider's address, five sections saved as you go, and Needs you. | "Listings" above |
 | Input button (`input`) | Import opportunities or members from a table, with a preview, in the admin area. | `docs/BACKEND.md`, The admin area |
+
+**Deadlines.** Whether a listing is open, closed or opens later is worked out from the exact deadline instant in the
+provider's time zone (`altiora/records.py`, `status_at`), and the browser repeats the same rule (`static/deadlines.js`),
+so a page built yesterday still says Closed once the deadline has passed. A listing without a confirmed date and time
+zone says "Dates not announced" and gets no countdown. With the `deadlines` switch on, visitors also see:
+
+- a countdown on each open listing: Closes today, Closes tomorrow or Closes in 9 days, counted in the visitor's own
+  calendar days up to the exact deadline;
+- a red **Closing soon** badge in the last 14 days (14 × 24 hours) before the deadline;
+- the opening date on listings that open later ("Opens" and the date);
+- open listings closing soonest first in the default order;
+- when the listing was last checked, and whether by a team member or by the research check;
+- on the saved list, how many saved listings close within 14 days, and one button for a calendar file with every
+  saved deadline.
+
+Every calendar file reminds a week and three days before. Without JavaScript the page shows the fixed date only.
+Nothing is fetched or sent. To switch it on, set `"enabled": true` and `"status": "published"` on `deadlines` in
+`content/modules.json`, run `python3 build.py` and commit the result.
+
+For the team, whatever the switch: the Input preview refuses a row whose deadline has passed, says why in plain words,
+and marks a deadline within 14 days as Closing soon.
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.

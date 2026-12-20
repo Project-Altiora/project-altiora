@@ -28,6 +28,7 @@ def _visible(status, preview):
 def load(content_dir, src, preview=False, today=None, enable=()):
     """Read and check everything in content/. Raises ContentError listing every problem found."""
     day = today_of(today)
+    now = R.noon(day) if today else datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     problems = []
     site = load_json(os.path.join(content_dir, 'site.json'))
     modules = sorted(load_json(os.path.join(content_dir, 'modules.json'))['modules'], key=lambda m: m.get('order', 999))
@@ -45,7 +46,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
             problems.append('opportunities/%s: %s' % (r.get('_file'), p))
         if r.get('_file') != '%s.json' % r.get('id'):
             problems.append('opportunities/%s: the file name must be the id followed by .json' % r.get('_file'))
-        r['derived'] = R.derive(r, day)
+        r['derived'] = R.derive(r, day, now)
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             opps.append(r)
@@ -128,7 +129,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         raise ContentError('\n'.join(problems))
     return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'clips': clips, 'areas': areas, 'forms': forms,
-            'preview': preview, 'today': day, 'content_dir': content_dir, 'src': src,
+            'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
 
 

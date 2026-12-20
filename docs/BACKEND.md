@@ -227,7 +227,8 @@ as the page checked and the place to apply. Nothing is fetched from it. The form
 apply, dates, costs, evidence), done in any order; every change is saved to the draft, and the draft can be resumed
 later. Each section says what is still missing, from `records.validate_opportunity` itself. Sending it uses the same
 code as before: with "I opened the provider's page today" ticked it goes live, without it it waits for any member.
-Needs you: your drafts, listings waiting to be verified, 90-day checks due and deadlines in the next 14 days.
+Needs you: your drafts, listings waiting to be verified (closing soonest first), 90-day checks due and deadlines in
+the next 14 days (to the exact instant, as the site counts Closing soon).
 
 **The Input button.** Editors and admins upload a .xlsx, .csv, .ods or .docx file (at most 2 MB, 200 rows, 60
 columns) of opportunities or members; admins may instead paste a Google Sheets or Docs link shared as "anyone with

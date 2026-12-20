@@ -3,7 +3,7 @@
    This script filters, sorts, explains why each card shows, keeps the filters in the address,
    and keeps a shortlist in this browser only. */
 (function(){
-  var S = window.AltioraSearch, D = JSON.parse(document.getElementById('page-data').textContent);
+  var S = window.AltioraSearch, DL = window.AltioraDeadline, D = JSON.parse(document.getElementById('page-data').textContent);
   var byId = {}; D.opps.forEach(function(o){ byId[o.id] = o; });
   var form = document.getElementById('filters'), cardsBox = document.getElementById('cards');
   if(!form || !cardsBox) return;
@@ -33,18 +33,14 @@
   var showOnly = null; /* 'saved' when the visitor asks to see only saved listings */
 
   /* ---- status worked out again in the browser, so a page built days ago stays right ---- */
-  function liveStatus(o){
-    var now = Date.now(), d = o.derived;
-    if(d.deadline_utc && Date.parse(d.deadline_utc) < now) return 'closed';
-    if(o.opens && Date.parse(o.opens + 'T00:00:00Z') > now) return 'upcoming';
-    if(o.rolling) return 'rolling';
-    if(d.deadline_utc) return 'open';
-    return 'unconfirmed';
-  }
-  D.opps.forEach(function(o){ o.status = liveStatus(o); });
+  var now = Date.now();
+  function facts(o){ return {deadline_utc: o.derived.deadline_utc, opens_utc: o.derived.opens_utc, rolling: o.rolling, opens: o.opens}; }
+  D.opps.forEach(function(o){ o.status = DL.status(facts(o), now); var c = D.deadlines && DL.countdown(facts(o), now); o.soon = !!(c && c.soon); });
   cards.forEach(function(card){
     var o = byId[card.getAttribute('data-id')], b = card.querySelector('[data-status-badge]');
-    if(o && b && o.status !== o.derived.status){ b.textContent = STATUS_LABEL[o.status]; b.className = 'badge ' + STATUS_TONE[o.status]; }
+    if(!o) return;
+    if(D.deadlines){ DL.paint(card.querySelector('.opp-top'), facts(o), now, true); return; }
+    if(b && o.status !== o.derived.status){ b.textContent = STATUS_LABEL[o.status]; b.className = 'badge ' + STATUS_TONE[o.status]; }
   });
 
   /* ---- read and write the filters ---- */
@@ -142,6 +138,10 @@
         var y = b.derived.deadline_utc && b.status !== 'closed' ? Date.parse(b.derived.deadline_utc) : Infinity;
         return x - y || a.title.localeCompare(b.title);
       }
+      if(D.deadlines && a.status === b.status){
+        var key = a.status === 'open' ? 'deadline_utc' : a.status === 'upcoming' ? 'opens_utc' : null;
+        if(key && a.derived[key] && b.derived[key]) return Date.parse(a.derived[key]) - Date.parse(b.derived[key]) || a.title.localeCompare(b.title);
+      }
       return ORDER[a.status] - ORDER[b.status] || a.title.localeCompare(b.title);
     });
     cards.forEach(function(c){ c.hidden = true; });
@@ -225,15 +225,27 @@
       if(m){ var on2 = compare.indexOf(id) > -1; m.setAttribute('aria-pressed', on2); m.textContent = on2 ? 'In compare' : 'Compare'; }
     });
     var tray = $('tray'), t = $('tray-text');
-    var bits = [];
+    var bits = [], ahead = savedAhead();
     if(saved.length) bits.push(saved.length + ' saved');
+    if(D.deadlines && saved.length){
+      var soon = ahead.filter(function(o){ return o.soon; }).length;
+      bits.push(soon === 1 ? '1 closes within ' + DL.SOON_DAYS + ' days' : soon + ' close within ' + DL.SOON_DAYS + ' days');
+    }
     if(compare.length) bits.push(compare.length + ' to compare' + (compare.length < 2 ? ' (pick one more)' : ''));
     tray.hidden = !bits.length;
     t.textContent = bits.join(' \u00b7 ') + (store.ok ? '' : ' (this browser blocks saving, so the list goes when you leave)');
     $('show-saved').hidden = !saved.length; $('clear-saved').hidden = !saved.length;
     $('show-saved').textContent = showOnly === 'saved' ? 'Show all' : 'Show saved';
     $('show-compare').hidden = compare.length < 2;
+    if(D.deadlines) $('saved-ics').hidden = !ahead.length;
   }
+  function savedAhead(){
+    return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.status === 'open'; });
+  }
+  if(D.deadlines) $('saved-ics').addEventListener('click', function(){
+    var list = savedAhead().map(function(o){ return {id: o.id, title: o.title, apply_url: o.apply_url, deadline_utc: o.derived.deadline_utc}; });
+    DL.download(DL.calendar(list, Date.now()), 'altiora-saved-deadlines.ics');
+  });
   cardsBox.addEventListener('click', function(e){
     var s = e.target.closest('[data-save]'), m = e.target.closest('[data-compare]');
     if(s){ var id = s.getAttribute('data-save'), i = saved.indexOf(id); if(i > -1) saved.splice(i, 1); else saved.push(id); store.set(KEY, saved); syncButtons(); }

@@ -53,6 +53,8 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
 - Site statistics (first-party, in the site's own database) are built and switched off until the privacy page
   wording is approved: `docs/ANALYTICS.md`. The inbox and contact requests are built and switched off: `docs/BACKEND.md`.
+- Deadline countdowns (Closes in 9 days, Closing soon, opening dates, calendar reminders for saved listings) are
+  built and switched off: EDITING.md, Deadlines.
 - The home page is the V6 design (19 December 2026): the morning-to-night journey across Health, Knowledge and Opportunity. What we do, Team and Start here are their own pages, and `static/site.css` carries the design to every page.
 - What we do (`/programmes/`) and the four programme pages (`/programmes/<name>/`) are written from the official pillar proposals (December 2026).
 
