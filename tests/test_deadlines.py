@@ -148,18 +148,24 @@ class SameInTheBrowser(unittest.TestCase):
         got = browser([{'facts': f, 'now': '2027-03-27T12:00:00Z'}, {'facts': f, 'now': '2027-03-28T12:00:00Z'}], 'Europe/London')
         self.assertEqual([g['countdown'] for g in got], ['Closes in 6 days', 'Closes in 5 days'])
 
-    def test_the_saved_calendar_file_has_every_open_deadline_and_two_reminders_each(self):
+    def test_the_saved_calendar_file_has_every_deadline_still_ahead_and_two_reminders_each(self):
         items = [dict(facts(rec(LONDON)), id='synthetic-open', title='Synthetic, Open; Listing', apply_url='https://example.org/apply'),
                  dict(facts(rec(dict(LONDON, date='2026-12-01'))), id='synthetic-closed', title='Synthetic Closed',
                       apply_url='https://example.org/closed'),
                  dict(facts(rec(dict(LONDON, date='2027-02-01'))), id='synthetic-later',
-                      title='Synthetic ' + 'Long ' * 30 + '\u0645\u0646\u062d\u0629', apply_url='https://example.org/later')]
+                      title='Synthetic ' + 'Long ' * 30 + '\u0645\u0646\u062d\u0629', apply_url='https://example.org/later'),
+                 dict(facts(rec(dict(LONDON, date='2027-03-01'), opens='2027-02-01')), id='synthetic-opens-later',
+                      title='Synthetic Opens Later', apply_url='https://example.org/opens'),
+                 dict(facts(rec(None, opens='2027-02-01')), id='synthetic-no-deadline', title='Synthetic No Deadline',
+                      apply_url='https://example.org/none')]
         cal = browser([{'facts': facts(rec(None)), 'now': '2026-12-17T12:00:00Z', 'calendar': items}], 'UTC')[0]['calendar']
         self.assertTrue(cal.startswith('BEGIN:VCALENDAR\r\n') and cal.endswith('END:VCALENDAR\r\n'))
-        self.assertEqual(cal.count('BEGIN:VEVENT'), 2)
+        self.assertEqual(cal.count('BEGIN:VEVENT'), 3)
         self.assertNotIn('synthetic-closed', cal)
-        self.assertEqual(cal.count('TRIGGER:-P7D'), 2)
-        self.assertEqual(cal.count('TRIGGER:-P3D'), 2)
+        self.assertNotIn('synthetic-no-deadline', cal)
+        self.assertIn('UID:synthetic-opens-later-deadline@project-altiora', cal)
+        self.assertEqual(cal.count('TRIGGER:-P7D'), 3)
+        self.assertEqual(cal.count('TRIGGER:-P3D'), 3)
         self.assertIn('DTSTART:20270106T235900Z', cal)
         self.assertIn('SUMMARY:Deadline: Synthetic\\, Open\\; Listing', cal)
         for line in cal.split('\r\n'):

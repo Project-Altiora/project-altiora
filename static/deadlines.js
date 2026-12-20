@@ -55,7 +55,8 @@
   function calendar(list, now){
     var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Project Altiora//Opportunities//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
     list.forEach(function(o){
-      if(status(o, now) !== 'open') return;
+      var st = status(o, now);
+      if(!o.deadline_utc || (st !== 'open' && st !== 'upcoming')) return;
       lines = lines.concat(['BEGIN:VEVENT', 'UID:' + o.id + '-deadline@project-altiora', 'DTSTAMP:' + stamp(now),
         'DTSTART:' + stamp(instant(o.deadline_utc)), 'DURATION:PT15M', 'SUMMARY:' + esc('Deadline: ' + o.title),
         'DESCRIPTION:' + esc('Apply on the official site: ' + o.apply_url + '\nCheck the official page before you rely on this date.'),

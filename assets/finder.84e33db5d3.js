@@ -240,7 +240,7 @@
     if(D.deadlines) $('saved-ics').hidden = !ahead.length;
   }
   function savedAhead(){
-    return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.status === 'open'; });
+    return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.derived.deadline_utc && (o.status === 'open' || o.status === 'upcoming'); });
   }
   if(D.deadlines) $('saved-ics').addEventListener('click', function(){
     var list = savedAhead().map(function(o){ return {id: o.id, title: o.title, apply_url: o.apply_url, deadline_utc: o.derived.deadline_utc}; });
