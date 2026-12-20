@@ -112,7 +112,21 @@ class FormsTool(unittest.TestCase):
     def states(self):
         return [line.split()[-1] for line in self.forms('list').stdout.splitlines() if line.strip()]
 
+    def admin_area(self, on):
+        path = self.tc.path('modules.json')
+        cfg = load(path)
+        next(m for m in cfg['modules'] if m['id'] == 'admin-area').update(enabled=on, status='published' if on else 'review')
+        save(path, cfg)
+
+    def test_the_shared_link_is_retired_while_the_admin_area_is_on(self):
+        self.admin_area(True)
+        p = self.forms('invite', '--base', 'https://example.org/')
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('retired', p.stderr)
+        self.assertEqual(self.states(), [])
+
     def test_one_shared_link_list_and_switch_off(self):
+        self.admin_area(False)
         p = self.forms('invite', '--base', 'https://example.org/')
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn('https://example.org/forms/member-profile/#t=', p.stdout)

@@ -3,6 +3,9 @@
 "404.html",
 "about/index.html",
 "accessibility/index.html",
+"account/admin/index.html",
+"account/admin/members-template.csv",
+"account/admin/opportunities-template.csv",
 "account/editor/index.html",
 "account/index.html",
 "account/listings/index.html",
@@ -31,7 +34,7 @@
 "analytics": false,
 "inbox": false,
 "contact_requests": false,
-"admin_area": false,
-"listing_drafts": false,
-"input": false
+"admin_area": true,
+"listing_drafts": true,
+"input": true
 }

@@ -31,6 +31,14 @@
       var row = el('div', '', 'listing-row'), r = l.record;
       row.appendChild(el('b', r.title));
       row.appendChild(el('p', LABEL[l.status] || l.status, 'small'));
+      if(l.deadline_text){
+        var dl = el('p', 'Deadline: ' + l.deadline_text + (l.deadline_state === 'closed' ? '. It has passed.' : '.'), 'small');
+        if(l.deadline_state === 'soon' || l.deadline_state === 'closed'){
+          var badge = el('span', l.deadline_state === 'soon' ? 'Closing soon' : 'Closed', 'badge ' + (l.deadline_state === 'soon' ? 'soon' : 'bad'));
+          dl.insertBefore(document.createTextNode(' '), dl.firstChild); dl.insertBefore(badge, dl.firstChild);
+        }
+        row.appendChild(dl);
+      }
       if(l.note) row.appendChild(el('p', l.note, 'small muted'));
       var src = el('a', 'Open the provider\u2019s page'); src.href = r.source_url; src.rel = 'noopener noreferrer'; src.target = '_blank';
       row.appendChild(src);
@@ -87,7 +95,7 @@
     if(!list.length){ box.appendChild(el('p', empty, 'muted')); return; }
     list.forEach(function(l){
       var row = el('div', '', 'listing-row'), b = el('b', l.title); b.dir = 'auto'; row.appendChild(b);
-      row.appendChild(el('p', prefix + l[key] + '.', 'small'));
+      row.appendChild(el('p', prefix + (l[key + '_text'] || l[key]) + '.', 'small'));
       var src = el('a', 'Open the provider\u2019s page'); src.href = l.source_url; src.rel = 'noopener noreferrer'; src.target = '_blank'; row.appendChild(src);
       box.appendChild(row);
     });

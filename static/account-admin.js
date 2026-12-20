@@ -401,6 +401,7 @@
       var title = p.kind === 'opportunities' ? (r.title || '(no title)') + (r.id ? ' \u00b7 id ' + r.id : '') : (r.name || '(no name)');
       var t = el('span', 'Row ' + r.row + ': ' + title); t.dir = 'auto'; check.appendChild(t);
       row.appendChild(check);
+      if(r.closing_soon) row.appendChild(el('p', null, 'row-badges')).appendChild(el('span', 'Closing soon', 'badge soon'));
       var dl = el('dl', null, 'row-values');
       p.fields.forEach(function(fl){
         if(!(fl.key in r.values) || !String(r.values[fl.key]).trim()) return;

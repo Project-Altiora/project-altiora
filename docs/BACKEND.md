@@ -118,7 +118,7 @@ discover -s tests`.
 
 ## Pages
 
-Built (behind the `accounts` module, switched off in `content/modules.json` until the project lead switches it on):
+Built (behind the `accounts` module, now switched on in `content/modules.json`):
 
 - **Choose your password** (`/account/setup/`, the address the setup link opens). The link's key is removed from
   the address bar as soon as the page reads it.
@@ -134,8 +134,9 @@ Built (behind the `accounts` module, switched off in `content/modules.json` unti
 - **Team page:** activities and the links a member chose show on their card. With the module on, each card also
   gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
   the page). Listing pages keep their existing "Report something out of date" link to the corrections page.
-- **Review page** (`/admin/`): an Accounts section to make accounts with their setup link, make a new link,
-  suspend or restore, change a role, and turn off two-step sign-in for someone who lost their phone.
+- **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
+  section to make accounts with their setup link, make a new link, suspend or restore, change a role, and turn off
+  two-step sign-in. All of that is now in the admin area.
 
 To try them: `ALTIORA_ENABLE=accounts` when building or starting the server. To switch them on for everyone, set
 the module's `enabled` to true and `status` to published.
@@ -185,7 +186,7 @@ editors' queue) or delete it. The build only ever sees `contact_open: true`, nev
 
 ## The admin area, listing drafts and the Input button
 
-Built on 20 December 2026 for the project lead's brief. Three modules, all off (`content/modules.json`): `admin-area`,
+Built on 20 December 2026 for the project lead's brief and switched on the same day (`content/modules.json`): `admin-area`,
 `listing-drafts` and `input` (which needs the admin area). The build writes `admin_area`, `listing_drafts` and `input`
 into `.altiora-build.json`; with a module off its addresses answer 404 (tested). Code: `altiora/manage.py` (the API and
 its role table), `altiora/pg_manage.py` (the two new tables), `altiora/tables.py` (reading files, the Google fetch),
@@ -203,9 +204,16 @@ links to the admin area.
 **Switching the admin area on retires** the review page (`/admin/` sends visitors to `/account/admin/`), its password
 (every `/api/admin/` address answers 410) and the shared profile link: no new link can be made (`tools/forms.py
 invite` refuses too) and existing ones answer "retired". Answers already waiting are decided in the admin area.
-Published profiles are not touched. Before switching it on, make the first admin from the command line:
-`tools/members.py create <id> --role admin`, then open the setup link and turn on two-step sign-in. `ADMIN_TOKEN`
-can then be removed from Railway's variables.
+Published profiles are not touched. The first admin is made from the command line:
+`tools/members.py create <id> --role admin` for someone on the team list, or with `--name "Name"` for someone who is
+not (a card that stays off the team page until they write a profile and tick the consent box); then open the setup
+link and turn on two-step sign-in. `ADMIN_TOKEN` is no longer read once the admin area is on.
+
+**Nobody can be locked out for good.** If there is no active admin with a password and two-step sign-in, the server
+says so in its start-up log and `tools/members.py accounts` says so too; the existing commands (`create`, `role`,
+`restore`, `link`, `two-step-off`) run against the database from the lead's own computer and get an admin back in with
+no code change and no deploy (EDITING.md, "If nobody can get into the admin area"; tested in
+`tests/test_switch_on.py`).
 
 **Members.** Add a member: name and programmes in; a card, an account and a setup link out, in one transaction (all
 three or nothing). The link is shown once and only its fingerprint is stored. The new card (`status: card` in
@@ -219,7 +227,8 @@ as the page checked and the place to apply. Nothing is fetched from it. The form
 apply, dates, costs, evidence), done in any order; every change is saved to the draft, and the draft can be resumed
 later. Each section says what is still missing, from `records.validate_opportunity` itself. Sending it uses the same
 code as before: with "I opened the provider's page today" ticked it goes live, without it it waits for any member.
-Needs you: your drafts, listings waiting to be verified, 90-day checks due and deadlines in the next 14 days.
+Needs you: your drafts, listings waiting to be verified (closing soonest first), 90-day checks due and deadlines in
+the next 14 days (to the exact instant, as the site counts Closing soon).
 
 **The Input button.** Editors and admins upload a .xlsx, .csv, .ods or .docx file (at most 2 MB, 200 rows, 60
 columns) of opportunities or members; admins may instead paste a Google Sheets or Docs link shared as "anyone with

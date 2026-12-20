@@ -88,18 +88,27 @@ def cost_line(r):
 
 
 def deadline_text(r):
-    dates = r.get('dates') or {}
-    dl = dates.get('deadline')
-    if dl:
-        return '%s, %s (%s time)' % (human_date(dl['date']), dl.get('time') or '23:59', dl['tz'].split('/')[-1].replace('_', ' '))
-    if dates.get('rolling'):
-        return 'No deadline: open all year'
-    return 'Not announced yet'
+    return R.deadline_words(r)
 
 
-def badges(r):
+def checked_line(r):
+    checks = r.get('checks') or {}
+    if checks.get('human_checked_on'):
+        return 'Last checked %s by a team member.' % human_date(checks['human_checked_on'])
+    return 'Last checked %s by the research check against the official website. Not yet checked by a team member.' % (
+        human_date(checks.get('research_checked_on')))
+
+
+def badges(r, ctx=None):
     d = r['derived']
-    out = ['<span class="badge %s" data-status-badge>%s</span>' % (R.STATUS_TONE[d['status']], R.STATUS_LABEL[d['status']]),
+    label = R.STATUS_LABEL[d['status']]
+    countdown = ''
+    if ctx and on(ctx, 'deadlines'):
+        if d['status'] == 'upcoming' and (r.get('dates') or {}).get('opens'):
+            label = 'Opens ' + human_date(r['dates']['opens'])
+        if d['deadline_utc']:
+            countdown = '<span class="badge" data-countdown hidden></span>'
+    out = ['<span class="badge %s" data-status-badge>%s</span>' % (R.STATUS_TONE[d['status']], h(label)), countdown,
            '<span class="badge">%s</span>' % h(R.TYPE_LABEL[r['type']])]
     if d['fully_funded']:
         out.append('<span class="badge ok">Fully funded</span>')
@@ -120,11 +129,12 @@ def opp_card(ctx, r, prefix):
 <p class="by">%(prov)s</p>
 <p class="sum">%(sum)s</p>
 <div class="facts-row"><span><b>Who:</b> %(who)s</span><span><b>Age:</b> %(age)s</span><span><b>Where:</b> %(where)s</span><span><b>Cost:</b> %(cost)s</span><span><b>Deadline:</b> <span data-deadline>%(dl)s</span></span></div>
-<p class="why" data-why></p>
+<p class="why" data-why></p>%(checked)s
 <div class="opp-actions"><a class="btn small dark" href="%(url)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false">Compare</button></div>
-</article>''' % {'id': h(r['id']), 'badges': badges(r), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
+</article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
                   'sum': h(r['summary']), 'who': h(who_line(ctx, r)), 'age': h(age_line(r)), 'where': h(where_line(ctx, r)),
-                  'cost': h(cost_line(r)), 'dl': h(deadline_text(r))}
+                  'cost': h(cost_line(r)), 'dl': h(deadline_text(r)),
+                  'checked': '\n<p class="checked small">%s</p>' % h(checked_line(r)) if on(ctx, 'deadlines') else ''}
 
 
 def finder_data(ctx, opps):
@@ -141,6 +151,8 @@ def finder_data(ctx, opps):
             'deadline': deadline_text(r), 'where': where_line(ctx, r), 'who': who_line(ctx, r), 'age': age_line(r),
             'funding': (r.get('funding') or {}).get('type'), 'review': r.get('in_review', False),
         })
+        if on(ctx, 'deadlines'):
+            rows[-1]['apply_url'] = r['apply_url']
     return rows
 
 
@@ -158,7 +170,10 @@ def country_options(ctx, selected='', blank='Choose a country'):
 def finder_page(ctx, assets, mode):
     route = 'volunteer/' if mode == 'volunteer' else 'opportunities/'
     prefix = '../'
-    opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+    if on(ctx, 'deadlines'):
+        opps = sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
+    else:
+        opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
         t, ' checked' if mode == 'volunteer' and t == 'volunteering' else '', R.TYPE_PLURAL[t]) for t in R.OPP_TYPES if mode != 'volunteer' or t == 'volunteering')
@@ -209,17 +224,18 @@ def finder_page(ctx, assets, mode):
   <div id="suggest" class="suggest" hidden></div>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button><button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
   <p class="small" style="margin-top:8px">Know an opening we should list, or found a mistake? <a href="%(pre)scorrections/">Tell us</a>.</p>
 </div>
 </div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
-                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix}
+                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix,
+                   'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else ''}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
-            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix}
-    return route + 'index.html', layout(ctx, assets, route, title, body, description=lede, scripts=['search.js', 'finder.js'],
+            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines')}
+    return route + 'index.html', layout(ctx, assets, route, title, body, description=lede, scripts=['search.js', 'deadlines.js', 'finder.js'],
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
 
@@ -271,9 +287,9 @@ def opp_detail(ctx, assets, r):
     human = checks.get('human_checked_on')
     check_line = ('Checked by a team member on %s.' % human_date(human)) if human else \
         'Checked against the official website on %s. Not yet checked by a team member.' % human_date(checks.get('research_checked_on'))
-    status_note = {'closed': '<p class="notice bad"><b>This round has closed.</b> Check the official page for the next one.</p>',
-                   'unconfirmed': '<p class="notice warn"><b>The next dates have not been announced.</b> Check the official page before you plan around it.</p>',
-                   'upcoming': '<p class="notice warn"><b>Applications are not open yet.</b> They open on %s.</p>' % human_date(dates.get('opens'))}.get(d['status'], '')
+    status_note = {'closed': '<p class="notice bad" data-status-note><b>This round has closed.</b> Check the official page for the next one.</p>',
+                   'unconfirmed': '<p class="notice warn" data-status-note><b>The next dates have not been announced.</b> Check the official page before you plan around it.</p>',
+                   'upcoming': '<p class="notice warn" data-status-note><b>Applications are not open yet.</b> They open on %s.</p>' % human_date(dates.get('opens'))}.get(d['status'], '')
     review = '<p class="notice warn"><b>Waiting for review.</b> This listing is in the preview build only.</p>' if r.get('in_review') else ''
     body = head(r['title'], h(r['summary']), crumbs=(('Home', '../../'), ('Find opportunities', '../'), (r['title'], '')),
                 eyebrow=R.TYPE_LABEL[r['type']]) + '''
@@ -314,7 +330,7 @@ def opp_detail(ctx, assets, r):
    <p class="small" style="margin-top:12px">Next check due by %(next)s. <a href="../../corrections/?ref=%(id)s">Report something out of date</a></p></div>
 </aside>
 </div></div>''' % {
-        'badges': badges(r), 'review': review, 'status_note': status_note, 'minor': minor_note,
+        'badges': badges(r, ctx), 'review': review, 'status_note': status_note, 'minor': minor_note,
         'apply': ext(r['apply_url'], 'Go to the official application ' + ARROW, 'btn solid'), 'ics': ics, 'prov': h(r['provider']['name']),
         'who': h(who_line(ctx, r)), 'resnote': '<br><span class="small">%s</span>' % h(r['residence']['notes']) if (r.get('residence') or {}).get('notes') else '',
         'nat': h({'any': 'Any', 'list': names(ctx, (r.get('nationality') or {}).get('countries') or []), 'unknown': 'Not stated separately',
@@ -329,8 +345,9 @@ def opp_detail(ctx, assets, r):
         'deadline': h(deadline_text(r)), 'opens': h(human_date(dates.get('opens')) or 'Not stated'), 'starts': h(human_date(dates.get('starts')) or 'Not stated'),
         'dnotes': h(dates.get('notes') or '—'), 'vol': vol, 'provlink': ext(r['provider'].get('url') or r['source_url'], h(r['provider']['name'])),
         'check': h(check_line), 'evidence': evidence, 'next': h(human_date(checks.get('next_check_by')) or 'not set'), 'id': h(r['id'])}
-    data = {'deadline_utc': d['deadline_utc'], 'status': d['status'], 'opens': dates.get('opens'), 'rolling': bool(dates.get('rolling'))}
-    return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['detail.js'], data=data,
+    data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
+            'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
+    return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,
                                          sector='opportunity', active='opportunities')
 
 
@@ -353,8 +370,11 @@ def ics(ctx, r):
              'BEGIN:VEVENT', 'UID:%s-deadline@project-altiora' % r['id'], 'DTSTAMP:' + stamp, 'DTSTART:' + start, 'DURATION:PT15M',
              'SUMMARY:' + esc('Deadline: ' + r['title']),
              'DESCRIPTION:' + esc('Apply on the official site: %s\nCheck the official page before you rely on this date.' % r['apply_url']),
-             'URL:' + r['apply_url'], 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('3 days left: ' + r['title']), 'TRIGGER:-P3D',
-             'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
+             'URL:' + r['apply_url']]
+    if on(ctx, 'deadlines'):
+        lines += ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('A week left: ' + r['title']), 'TRIGGER:-P7D', 'END:VALARM']
+    lines += ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc('3 days left: ' + r['title']), 'TRIGGER:-P3D',
+              'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
     return '\r\n'.join(fold(l) for l in lines) + '\r\n'
 
 

@@ -37,7 +37,7 @@ SECTION_OF = [('title', 'what'), ('summary', 'what'), ('type', 'what'), ('provid
               ('source_url', 'what'), ('format', 'what'), ('location', 'what'), ('id', 'what'), ('audience', 'who'),
               ('residence', 'who'), ('nationality', 'who'), ('dates', 'dates'), ('costs', 'costs'), ('funding', 'costs'),
               ('fee_waiver', 'costs'), ('evidence', 'evidence')]
-SOON_DAYS = 14
+SOON_DAYS = R.SOON_DAYS
 MAX_FOCUS = 12
 RANK = {'member': 0, 'editor': 1, 'admin': 2}
 
@@ -86,6 +86,10 @@ def scholars():
 
 def today():
     return datetime.date.today()
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc)
 
 
 def answers(app, acc, body, sid=None, act=None, name=None):
@@ -274,6 +278,14 @@ def check_rows(app, acc, kind, table, mapping, source):
             problems += own
             skip = M.covered(own)
             problems += [M.plain(p) for p in R.validate_opportunity(rec, cmap) if not p.startswith(skip)]
+            when = R.status_at(rec, now()) if R.deadline_instant((rec.get('dates') or {}).get('deadline')) else None
+            if when == 'closed':
+                problems.append('Deadline: %s has already passed, so this row cannot be imported. If there is a new round, '
+                                'put its deadline in the file.' % R.deadline_words(rec))
+            elif when and R.closing_soon(rec, now()):
+                warnings.append('Closing soon: the deadline is %s, within %d days. Once imported, a member must verify it '
+                                'before then or it never appears on the site.' % (R.deadline_words(rec), SOON_DAYS))
+                item['closing_soon'] = True
             if rec['id'] in existing:
                 problems.append('Id: %s is already used by a listing. Give this row another id.' % rec['id'])
             if rec['id'] and rec['id'] in out_ids:
@@ -418,6 +430,7 @@ def draft_record(record, account_id):
 
 def soon(app):
     t = today()
+    at = now()
     edge = t + datetime.timedelta(days=SOON_DAYS)
     checks, deadlines = [], []
     for row in app.store.listings(status='published'):
@@ -426,10 +439,22 @@ def soon(app):
                  'source_url': row['record'].get('source_url')}
         if nxt and nxt <= edge:
             checks.append(dict(brief, due=nxt.isoformat()))
-        d = R.derive(row['record'], t)
-        if d['deadline_utc'] and d['status'] == 'open' and d['deadline_utc'][:10] <= edge.isoformat():
-            deadlines.append(dict(brief, deadline=d['deadline_utc'][:10]))
+        if R.closing_soon(row['record'], at):
+            utc = R.derive(row['record'], t, at)['deadline_utc']
+            deadlines.append(dict(brief, deadline=utc[:10], deadline_utc=utc, deadline_text=R.deadline_words(row['record'])))
+    deadlines.sort(key=lambda x: (x['deadline_utc'], x['title'] or ''))
     return checks, deadlines
+
+
+def waiting_by_urgency(app):
+    at = now()
+    rows = app.store.listings(status='review')
+    for row in rows:
+        rec = row['record']
+        st = R.status_at(rec, at)
+        row['deadline_text'] = R.deadline_words(rec) if R.deadline_instant((rec.get('dates') or {}).get('deadline')) else ''
+        row['deadline_state'] = 'closed' if st == 'closed' else 'soon' if R.closing_soon(rec, at) else st
+    return sorted(rows, key=lambda r: R.urgency(r['record'], at))
 
 
 def drafts(app, h, method, path, body):
@@ -439,7 +464,7 @@ def drafts(app, h, method, path, body):
         if method == 'GET':
             checks, deadlines = soon(app)
             return 200, {'drafts': [draft_view(app, d) for d in st.drafts(acc['id'])],
-                         'waiting': st.listings(status='review'), 'checks_due': checks, 'deadlines_soon': deadlines,
+                         'waiting': waiting_by_urgency(app), 'checks_due': checks, 'deadlines_soon': deadlines,
                          'soon_days': SOON_DAYS}
         address = str(body.get('address') or '').strip()
         if not R._url(address) or len(address) > 500:

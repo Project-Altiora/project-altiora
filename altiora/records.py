@@ -4,7 +4,7 @@ Every record is a JSON file in content/opportunities/ or content/help/. validate
 plain-language problems; an empty list means the record can be built."""
 import datetime, os, re
 
-from .util import deadline_instant, is_slug, load_json, parse_date
+from .util import deadline_instant, human_date, is_slug, load_json, parse_date
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
 TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
@@ -100,8 +100,53 @@ def validate_opportunity(r, countries):
     return p
 
 
-def derive(r, today):
-    """Facts worked out from the record, the same way at build time and in the browser."""
+SOON_DAYS = 14
+
+
+def noon(day):
+    """The instant a build for a given day (--today, in tests) treats as now: midday UTC."""
+    return datetime.datetime.combine(day, datetime.time(12, 0), tzinfo=datetime.timezone.utc)
+
+
+def opens_instant(dates):
+    """When applications open: the start of the opening day in the provider's time zone (the deadline's), or in
+    UTC when no time zone is given."""
+    d = parse_date((dates or {}).get('opens'))
+    if not d:
+        return None
+    tz = ((dates or {}).get('deadline') or {}).get('tz')
+    start = None
+    if tz:
+        start = deadline_instant({'date': d.isoformat(), 'time': '00:00', 'tz': tz})
+    return start or datetime.datetime(d.year, d.month, d.day, tzinfo=datetime.timezone.utc)
+
+
+def status_at(r, now):
+    """The listing's status at an instant. static/finder.js, static/detail.js and static/deadlines.js work it out
+    the same way in the browser from deadline_utc and opens_utc (tests/test_deadlines.py compares them)."""
+    dates = r.get('dates') or {}
+    inst = deadline_instant(dates.get('deadline'))
+    opens = opens_instant(dates)
+    if inst and now >= inst:
+        return 'closed'
+    if opens and now < opens:
+        return 'upcoming'
+    if dates.get('rolling'):
+        return 'rolling'
+    if inst:
+        return 'open'
+    return 'unconfirmed'
+
+
+def closing_soon(r, now):
+    """Open, with a confirmed deadline at most SOON_DAYS days away (to the exact instant)."""
+    inst = deadline_instant((r.get('dates') or {}).get('deadline'))
+    return bool(inst and status_at(r, now) == 'open' and inst - now <= datetime.timedelta(days=SOON_DAYS))
+
+
+def derive(r, today, now=None):
+    """Facts worked out from the record, the same way at build time and in the browser. now is the build's instant;
+    without it, midday UTC on today."""
     costs = r.get('costs') or {}
     funding = r.get('funding') or {}
     st = {k: (costs.get(k) or {}).get('status', 'unknown') for k in COST_KEYS}
@@ -113,18 +158,8 @@ def derive(r, today):
     required = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'required']
     dates = r.get('dates') or {}
     inst = deadline_instant(dates.get('deadline'))
-    opens = parse_date(dates.get('opens'))
-    now = datetime.datetime.combine(today, datetime.time(12, 0), tzinfo=datetime.timezone.utc)
-    if inst and inst < now:
-        status = 'closed'
-    elif opens and opens > today:
-        status = 'upcoming'
-    elif dates.get('rolling'):
-        status = 'rolling'
-    elif inst:
-        status = 'open'
-    else:
-        status = 'unconfirmed'
+    opens = opens_instant(dates)
+    now = now or noon(today)
     return {
         'no_application_fee': st['application'] in ('none', 'not-applicable'),
         'no_required_spending': no_spend,
@@ -133,8 +168,27 @@ def derive(r, today):
         'fee_waiver': (r.get('fee_waiver') or {}).get('available', 'unknown'),
         'fully_funded': funding.get('type') == 'full',
         'deadline_utc': inst.strftime('%Y-%m-%dT%H:%M:%SZ') if inst else None,
-        'status': status,
+        'opens_utc': opens.strftime('%Y-%m-%dT%H:%M:%SZ') if opens else None,
+        'status': status_at(r, now),
     }
+
+
+def deadline_words(r):
+    dates = r.get('dates') or {}
+    dl = dates.get('deadline')
+    if dl:
+        return '%s, %s (%s time)' % (human_date(dl['date']), dl.get('time') or '23:59', dl['tz'].split('/')[-1].replace('_', ' '))
+    if dates.get('rolling'):
+        return 'No deadline: open all year'
+    return 'Not announced yet'
+
+
+def urgency(r, now):
+    st = status_at(r, now)
+    dates = r.get('dates') or {}
+    when = {'open': deadline_instant(dates.get('deadline')), 'upcoming': opens_instant(dates)}.get(st)
+    return ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[st], when.timestamp() if when else 0,
+            (r.get('title') or '').lower())
 
 
 STATUS_LABEL = {'open': 'Open now', 'rolling': 'Open all year', 'upcoming': 'Opens soon', 'closed': 'Closed',

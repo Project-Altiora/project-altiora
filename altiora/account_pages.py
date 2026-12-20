@@ -471,7 +471,8 @@ def admin_page(ctx, assets):
 %(input)s%(stats)s
  <section id="files" class="admin-section" aria-labelledby="files-h">
   <h2 id="files-h">Listing files</h2>
-  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone.</p>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone, so pressing it again changes nothing.</p>
+  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit and verify listings on <a href="../listings/">Listings</a>.</p>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>

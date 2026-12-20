@@ -153,6 +153,11 @@ def main(argv=None):
     if status == 'published' and not (a.by and a.by.strip()):
         ap.error('--by "your name" is needed to publish, so the record shows who checked it')
 
+    mods = {m['id']: m for m in load_json(os.path.join(a.content, 'modules.json'))['modules']}
+    if any(r.startswith('opportunities/') for r in refs) and mods.get('admin-area', {}).get('enabled'):
+        print('Note: with the admin area on, once the listing files are brought into the database the database copy is the one '
+              'the site shows, and a change to the file no longer reaches the site. Verify those listings on Your account, '
+              'Listings, instead (EDITING.md, "Listings: opportunities and local help").\n')
     cmap = countries(a.content)
     changed = skipped = 0
     for ref in refs:

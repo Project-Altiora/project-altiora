@@ -21,35 +21,55 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `src/data/scholars.json` | The scholars: name, interests and the programme each belongs to. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
-| `content/opportunities/` | One file per opportunity listing. |
+| `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
 | `content/help/` | One file per local help service or official directory. `_gaps.json` lists what is still missing. |
-| `content/members/` | Approved member profiles and pictures, written by the review page. Do not edit by hand. |
+| `content/members/` | On a laptop without a database only: approved member profiles and pictures, written by the server. On Railway they live in the database. Do not edit by hand. |
 | `content/forms/` | Form definitions (the member profile form and two switched-off examples). |
 | `content/learn/`, `content/planner/`, `content/apps/` | Switched-off modules. Each has a `_README.md` with the steps to publish. |
 | `content/legacy-routes.json` | Old addresses and the page that now covers each. |
 | `altiora/` | The page generator and the forms server. Code, not content. |
-| `tools/` | Editor tools: `approve.py`, `check.py`, `forms.py`. |
-| `static/` | The scripts and styles the inner pages use. The picture editor (`avatar.js`, `avatar.css`) is also the one on the review page. |
+| `tools/` | Editor tools: `members.py` (accounts and database listings from the command line, and the way back in if nobody can open the admin area), `check.py`, `approve.py` (help records), `forms.py`. |
+| `static/` | The scripts and styles the inner pages use. The picture editor (`avatar.js`, `avatar.css`) is also the one in the admin area. |
 | `tests/` | Automated tests: `python3 -m unittest discover -s tests`. |
 
 ## Listings: opportunities and local help
 
-Every listing starts as `"status": "review"` and is not on the public site until a person checks it.
+Every listing starts waiting for a check and is not on the public site until a person checks it.
 
-**To publish a listing**
+**Opportunities live in the database.** Since the admin area was switched on (December 2026), the opportunity
+listings are kept in the site's database, not in the files. An admin brings the files in once: the admin area
+(`/account/admin/`), section Listing files, **Bring the listing files in** (or `python3 tools/members.py import-files`
+from your own computer; "Running it on Railway", step 7). Pressing it again changes nothing. From then on the
+database copy is the one that counts: the site shows it, and a change to a file in `content/opportunities/` with
+the same id no longer reaches the site. A listing whose database copy is broken is left off the site rather than
+falling back to the file.
 
-1. Open the record's `source_url` yourself. Check that the provider's page still says what the record
-   says: who can apply, the deadline and its time zone, and every cost.
+**To publish an opportunity**
+
+1. Sign in on Your account and open **Listings** (`/account/listings/`). **Needs you** lists the listings waiting to
+   be verified, closing soonest first, with a Closing soon or Closed mark beside each deadline.
+2. Open the provider's page yourself. Check that it still says what the listing says: who can apply, the deadline and
+   its time zone, and every cost. Fix the listing if anything changed.
+3. Tick "I opened this page today and it says what the listing says" and press **Verify and publish**. Today's date
+   and your account are recorded (never shown on the site) and the next check is set at most 90 days ahead. The site
+   is rebuilt at once.
+
+To add one, paste the provider's page address into **Start a listing** on the same page and fill the five sections,
+or import a table with the Input button in the admin area. The server checks every listing by the same rules as the
+files (`altiora/records.py`) and hides a published one when its deadline passes or its 90-day check is overdue.
+
+**Local help** is still published from the files:
+
+1. Open the record's `source_url` yourself. Check that the provider's page still says what the record says.
 2. Fix the record if anything changed.
-3. Run `python3 tools/approve.py opportunities/<id> --by "Your name"`. It shows the record, refuses if
-   anything is missing, and asks you to type yes. It writes today's date and your name into
-   `checks` (your name is never shown on the site) and sets the next check for 90 days later if none
-   is set.
-4. Run `python3 build.py` and look at the listing page.
+3. Run `python3 tools/approve.py help/<id> --by "Your name"`. It shows the record, refuses if anything is missing,
+   and asks you to type yes. It writes today's date and your name into `checks` (your name is never shown on the
+   site) and sets the next check for 90 days later if none is set.
+4. Run `python3 build.py` and look at the page.
 
-`python3 tools/approve.py --waiting` lists everything that waits for review. `--all opportunities`
-goes through a whole collection one record at a time. `--unpublish` puts a record back to review and
-`--archive` takes it off the site for good while keeping the file.
+`python3 tools/approve.py --waiting` lists every file that waits for review. `--all help` goes through a whole
+collection one record at a time. `--unpublish` puts a record back to review and `--archive` takes it off the site for
+good while keeping the file.
 
 **Help records marked `"sensitive": true`** (emergency numbers, crisis lines, protection hotlines): call
 or open the route yourself before you publish. A wrong number can hurt someone.
@@ -60,16 +80,17 @@ or open the route yourself before you publish. A wrong number can hurt someone.
 - Unknown is an answer. If a cost or date is not stated, set its status to `unknown`; the site says
   "not stated" rather than guessing. Never write "free" unless the page says so.
 - Deadlines need the provider's time zone (`tz`, for example `Europe/London`). Without it the site shows
-  the date as unconfirmed.
+  "Dates not announced", never a countdown.
 - `editor_notes` is for editors only and is never copied to the site.
 - Where someone lives is not their nationality. Keep `residence` and `nationality` separate.
 
-**Adding a listing:** copy an existing file in the same folder, rename it to the new id (lower-case words
-joined by hyphens), change every field, set `"status": "review"`, and run `python3 build.py`.
+**Adding a help record:** copy an existing file in the same folder, rename it to the new id (lower-case words joined
+by hyphens), change every field, set `"status": "review"`, and run `python3 build.py`.
 
 ## The weekly check
 
-`python3 tools/check.py` changes nothing. It lists:
+`python3 tools/check.py` changes nothing. It reads the files only, so for opportunities it covers the files, not the
+database copies; Needs you and the server's daily check cover those. It lists:
 
 - **Must fix before the next deploy:** broken records, published listings whose deadline has passed,
   published records whose check is overdue. It exits with an error when this list is not empty.
@@ -100,9 +121,36 @@ Switched off on 17 December 2026, at the project lead's request:
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
 | Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
-| Admin area (`admin-area`) | Built on 20 December 2026. Switching it on retires the review page, its password and the shared profile link. Make an admin first: `tools/members.py create <id> --role admin`. | `docs/BACKEND.md`, The admin area |
-| Listing drafts (`listing-drafts`) | Built on 20 December 2026: start a listing from the provider's address, five sections saved as you go, Needs you. | `docs/BACKEND.md`, The admin area |
-| Input button (`input`) | Built on 20 December 2026: import opportunities or members from a table, with a preview. Needs the admin area. | `docs/BACKEND.md`, The admin area |
+| Deadline countdowns (`deadlines`) | Built on 20 December 2026; waits for the project lead. | "Deadlines" below |
+
+Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
+
+| Module | What it is | Where it is described |
+|---|---|---|
+| Admin area (`admin-area`) | One signed-in area for editors and admins at `/account/admin/`. It retired the old review page, its password and the shared profile link. | "Members, accounts and the admin area" below; `docs/BACKEND.md`, The admin area |
+| Listing drafts (`listing-drafts`) | Start a listing from the provider's address, five sections saved as you go, and Needs you. | "Listings" above |
+| Input button (`input`) | Import opportunities or members from a table, with a preview, in the admin area. | `docs/BACKEND.md`, The admin area |
+
+**Deadlines.** Whether a listing is open, closed or opens later is worked out from the exact deadline instant in the
+provider's time zone (`altiora/records.py`, `status_at`), and the browser repeats the same rule (`static/deadlines.js`),
+so a page built yesterday still says Closed once the deadline has passed. A listing without a confirmed date and time
+zone says "Dates not announced" and gets no countdown. With the `deadlines` switch on, visitors also see:
+
+- a countdown on each open listing: Closes today, Closes tomorrow or Closes in 9 days, counted in the visitor's own
+  calendar days up to the exact deadline;
+- a red **Closing soon** badge in the last 14 days (14 × 24 hours) before the deadline;
+- the opening date on listings that open later ("Opens" and the date);
+- open listings closing soonest first in the default order;
+- when the listing was last checked, and whether by a team member or by the research check;
+- on the saved list, how many saved listings close within 14 days, and one button for a calendar file with every
+  saved deadline.
+
+Every calendar file reminds a week and three days before. Without JavaScript the page shows the fixed date only.
+Nothing is fetched or sent. To switch it on, set `"enabled": true` and `"status": "published"` on `deadlines` in
+`content/modules.json`, run `python3 build.py` and commit the result.
+
+For the team, whatever the switch: the Input preview refuses a row whose deadline has passed, says why in plain words,
+and marks a deadline within 14 days as Closing soon.
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.
@@ -113,94 +161,71 @@ To try a switched-off module without changing the file:
 until it is real and checked. Empty values are not shown to visitors, and `tools/check.py` lists them.
 Never fill a slot with a guess, a placeholder address or an account you have not opened yourself.
 
-## Member profiles and the onboarding link
+## Members, accounts and the admin area
 
-Every scholar fills in the same form, opened from one shared link that you post in the group chat. They
-give the name to show, a statement, a short bio and a picture. The picture editor lets them crop, zoom
-and move the picture and shows the round result. Pictures are resized in their browser, then checked
-again on the server and stripped of camera data (location, device) before anything is saved.
+Editors and admins do their work in the admin area: sign in on Your account (`/account/`) with two-step sign-in on,
+then press **Admin area** (`/account/admin/`). Every action needs an editor or admin account; adding members, accounts
+and roles needs an admin.
 
-This needs the forms server (below). On Railway, everything the onboarding keeps (links, answers
-waiting for review, decisions, approved profiles and their pictures) is in the Railway PostgreSQL
-database, so a redeploy or a restart loses nothing. The form is already open in
-`content/forms/member-profile.json` (`"status": "published"`, `"enabled": true`, `"mode": "link"`), so
-there is nothing to edit there.
+**Adding a member.** In the admin area, Members, **Add a member**: their name to show and, if you know them, their
+programmes. It makes their card, their account and a setup link in one step. The link is shown once and never stored:
+send it to them privately (never in the group chat). It works once, for 7 days. With it they choose their own
+password, sign in, and write their profile themselves: name, statement, introduction and picture. Their card stays off
+the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
+appears in the Editors' queue (`/account/editor/`), with the picture editor to fix the crop before approving.
 
-1. Make the shared link: on the review page (`/admin/`, section Links, form "Your Altiora profile"), or
-   with `python3 tools/forms.py invite`. It works for 14 days (choose 1 to 60), for anyone who has it,
-   until it expires or you switch it off. Making a new link switches off the old one, so post the new
-   one in its place. The link is shown once and never stored; only a fingerprint of it is kept.
-2. Post the link in the group chat. Anyone who has it can open the form, so post it only where the group
-   can see it. If it reaches anyone else, switch it off on the review page (or make a new one).
-3. Each answer waits on the review page, showing the name it says it is from. Anyone with the link can
-   type any name, so check with the member that they sent it. Answers that give the same name are
-   marked. Choose which scholar card the answer updates, or **Add as a new member**, look at the picture
-   and the text, then press Approve and publish. The site is rebuilt at once with the new profile;
-   there is nothing to commit.
-4. If the picture needs a better crop, press **Edit picture** under it before you approve. The same
-   editor the member used opens with the picture they sent. Drag the picture, or use the arrow keys, to
-   move it. Zoom with the slider, the mouse wheel, two fingers, or plus and minus. Zoom stops at 2
-   times, so the picture is never enlarged more than twice and stays sharp. **Back to the sent picture**
-   puts it back exactly as the member sent it. Press **Use this picture**: the card then shows the
-   edited picture, marked Edited, and that is exactly what Approve and publish puts on the team page.
-   Nothing is saved until you approve, and Cancel keeps the picture the card showed before. The editor
-   only reframes the picture the member sent: it cannot add a picture to an answer that has none, or
-   use another one. An edited picture is checked like a member's (type, camera data, square, size).
-   Only the published profile takes the edited picture: the database (or `content/members/` on a
-   laptop) and the team page show it. The stored answer keeps the picture the member sent, like every
-   answer, until the answer is deleted: by the daily purge after the form's `retention_days` (180 days
-   for this form), or at once if you press Delete on it under Decided. Deleting an answer does not
-   change the team page. Under Decided, the answer's card says that the team page shows the edited
-   picture.
-5. A card that already has a live profile is only replaced after you confirm it, so one person cannot
-   overwrite someone else's profile. Nothing is replaced or published on its own: if someone sends the
-   form twice, both answers wait until you decide (approve one, and mark the other Do not publish).
+For someone already on the team list (`src/data/scholars.json`) who has no account yet, use the Roster: make their
+account and send them the setup link. **Members waiting from an import** (the Input button) are approved one by one,
+which makes the card, the account and the link as Add a member does.
 
-The shared link never shows anyone's current profile, so the form always starts empty. To change their
-profile later, a member opens the shared link again and fills in the form once more; you approve it for
-their card.
-
-A member added with **Add as a new member** gets their own card on the team page with their name,
-statement, bio and picture, and no programmes. The review page shows the card's id (for example
-`sam`); to list their programmes, add them to `src/data/scholars.json` with that id. With the admin area
-on, edit any card's programmes there instead (Members, Roster, Programmes); `scholars.json` then never needs
+**Programmes** for any card are edited in the browser (Members, Roster, Programmes); `scholars.json` never needs
 editing by hand.
 
-**With the admin area switched on** (`admin-area` in `content/modules.json`), everything above moves to
-`/account/admin/`, signed in with two-step sign-in, and the shared link is retired: add each new member with
-Add a member (name and programmes; it makes their card, account and a setup link shown once), or import a list
-with the Input button and approve each one. Answers that were already waiting are decided in the admin area.
+**A forgotten password or a lost phone:** in the Roster, make a new setup link, or turn off two-step sign-in for that
+member (they turn it on again). An admin cannot suspend themselves, change their own role or turn off their own
+two-step sign-in, so another admin does it, or you use the command line below.
 
-Limits: at most 20 answers an hour from one connection, and 200 an hour through the shared link in all.
-Past either, the form says so and keeps what the person typed, so they can send it again later.
+**Young members:** the profile collects no phone, school or social handles unless the member switches a contact item
+on, and the consent line asks members under 18 to check with a parent or guardian first. The wording is a decision for
+the project lead.
 
-On a laptop without a database (`--data`), approved profiles are written to `content/members/`
-instead; commit that folder and the rebuilt pages.
+**Taking a profile down.** In the Editors' queue an editor can hide a whole profile or one part of it (statement,
+introduction, activities, links, email, picture) at once. When a member asks for their profile to be removed for good:
+`DATABASE_URL='<the public address>' python3 tools/forms.py withdraw --member <id>`, then restart the site service on
+Railway (the site is rebuilt on every start). `python3 tools/forms.py purge` deletes stored answers older than each
+form's `retention_days`; the server also does this once a day by itself.
 
-Other commands:
+### If nobody can get into the admin area
 
-- `python3 tools/forms.py list` lists links (by a short reference, never the link itself).
-- `python3 tools/forms.py revoke <ref>` switches a link off at once (or press Switch off on the review
-  page).
-- `python3 tools/forms.py withdraw --member <id>` takes a profile and picture off the site, for
-  example when a member asks. On Railway, restart the site service afterwards (the site is rebuilt on
-  every start); on a laptop, rebuild.
-- `python3 tools/forms.py purge` deletes stored answers older than each form's `retention_days`. The
-  server also does this once a day by itself.
+If there is no active admin with a password and two-step sign-in (everyone lost their phone, the only admin was
+suspended, or no admin was ever made), the server's start-up log on Railway says "Nobody can use the admin area".
+Getting back in needs no code change and no deploy. From your own computer, with the database's public address
+(`DATABASE_PUBLIC_URL`, "Running it on Railway", step 7; treat it like a password):
 
-These commands work on the folder given with `--data`. To use them on the Railway database from your
-own computer, see "Running it on Railway", step 8.
+```
+DATABASE_URL='<the public address>' python3 tools/members.py accounts
+```
 
-**Young members:** the profile form collects no email, phone, school or social handles, and the team
-page shows no contact details for anyone. The consent line on the form asks members under 18 to check
-with a parent or guardian first. The wording is a decision for the project lead. Because the link is
-shared, the form cannot prove who sent an answer: never publish a picture or a statement for a card
-until the member has told you it is theirs.
+shows every account and ends with "Admins who can use the admin area now". Then, whichever fits:
 
-**Review before publish** is on (`"review_before_publish": true` in `content/site.json` and in each
-form). With it off, an answer would go straight to the site on the next build. Leave it on unless the
-project lead decides otherwise. The profile form cannot turn it off: with one shared link, a person has
-to choose which card each answer updates, so the build stops and the form stays closed if it is off.
+| What happened | Command | Then |
+|---|---|---|
+| No admin at all, or you are not on the team list | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
+| An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
+| An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
+| The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. |
+| An account should be an admin | `python3 tools/members.py role <id> admin` | They sign in; two-step sign-in must be on. |
+
+Each command needs `DATABASE_URL='<the public address>'` in front, as above. Run `accounts` again to check.
+
+### Answers from the old shared link (history)
+
+Until 20 December 2026, scholars filled in one form opened from a shared link posted in the group chat, and an
+editor approved each answer on the review page (`/admin/`) with a password (`ADMIN_TOKEN`). The admin area retired
+all three: `/admin/` now leads to the admin area, the review page's addresses answer that they are retired, the shared
+link answers "retired", and `tools/forms.py invite` refuses to make a new one. Answers that were already waiting are
+decided in the admin area, Waiting answers: choose the card each one updates, or **Add as a new member**, check the
+picture (**Edit picture** opens the same editor), then approve. Published profiles were not touched.
 
 ## Other forms: opinions, feedback, public suggestions
 
@@ -218,7 +243,7 @@ The three modes:
 | Mode | Who can open it | Use it for |
 |---|---|---|
 | `invite` | One named member per link | No form uses it now |
-| `link` | Anyone with one shared link, until it expires or is switched off | Member profiles, a class, a workshop, an event |
+| `link` | Anyone with one shared link, until it expires or is switched off | A class, a workshop, an event (member profiles used it until 20 December 2026) |
 | `public` | Anyone | Suggestions, open questions. Expect spam. |
 
 Field types: `text`, `textarea`, `select`, `radio`, `checkbox`, `email`, `url`, `image` (invite and link
@@ -233,33 +258,30 @@ forms create the shared link with `python3 tools/forms.py invite --form <id> --d
 
 The site is served by a small Python server, `altiora/server.py`. It builds the site, serves only the
 built files (never `src/`, `content/`, the Python files or anything else in the repository), and runs
-the forms and the review page.
+the forms, member accounts and the admin area.
 
-On a laptop, for testing, it keeps answers in a folder:
+On a laptop, for testing, it keeps everything in a PostgreSQL database:
 
 ```
-ADMIN_TOKEN='<at least 24 random characters>' python3 -m altiora.server --site . --data ~/altiora-data
+python3 -m pip install -r requirements.txt
+python3 -m altiora.server --site . --database-url 'postgresql://localhost/altiora_test'
 ```
 
-- `--data` is where answers and pictures wait for review. It must be **outside** the site folder and is
-  never committed.
-- `ADMIN_TOKEN` is the review page password. Generate it (`python3 -c "import secrets;print(secrets.token_urlsafe(32))"`),
-  keep it in a password manager, and never commit it.
-- `--preview` opens forms whose status is `review`, for testing.
-- With `--database-url` (or `DATABASE_URL` set) it uses a PostgreSQL database instead of the folder.
-  That needs one package: `python3 -m pip install -r requirements.txt`.
+Member accounts and the admin area need the database. Without `--database-url` (or `DATABASE_URL`) the server keeps
+form answers in a folder (`--data`, outside the site folder, never committed) and member accounts are off; that
+folder mode still has the retired review page, opened with an `ADMIN_TOKEN` password, for testing only. `--preview`
+opens forms whose status is `review`, for testing.
 
 ## Running it on Railway
 
 `Dockerfile` and `railway.json` tell Railway how to run the site: it installs the one package, starts
-`python3 -m altiora.server --railway`, builds the site with the approved profiles from the database,
-and serves it. `--railway` listens on Railway's `PORT`, reads `DATABASE_URL` and `ADMIN_TOKEN` from the
-service's variables, keeps nothing on the service's own disk (Railway wipes it on every deploy), and
-reads the visitor's address only from Railway's proxy. Railway checks `/healthz` before it switches
-visitors to a new deploy, so a deploy that fails to start leaves the old one running.
+`python3 -m altiora.server --railway`, builds the site with the approved profiles and listings from the
+database, and serves it. `--railway` listens on Railway's `PORT`, reads `DATABASE_URL` from the service's
+variables, keeps nothing on the service's own disk (Railway wipes it on every deploy), and reads the
+visitor's address only from Railway's proxy. Railway checks `/healthz` before it switches visitors to a new
+deploy, so a deploy that fails to start leaves the old one running.
 
-Nothing secret is ever committed: the database address and the review password live only in
-Railway's variables.
+Nothing secret is ever committed: the database address lives only in Railway's variables.
 
 What to set up, once, in the Railway project that runs the site:
 
@@ -270,28 +292,31 @@ What to set up, once, in the Railway project that runs the site:
    `DATABASE_URL` whose value is `${{Postgres.DATABASE_URL}}`. If the database service has another
    name, use that name in place of `Postgres`. This is Railway's private address for the database,
    which only services in the project can reach.
-3. **Set the review password.** In the same **Variables**, add `ADMIN_TOKEN` with a value made by
-   `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`. Keep a copy in a password manager.
-4. **Set the port.** Add `PORT` with the value `8080`. Then, under **Settings**, **Networking**, make sure
+3. **Set the port.** Add `PORT` with the value `8080`. Then, under **Settings**, **Networking**, make sure
    the public domain points at port `8080`.
-5. **Deploy.** When this branch is merged into `main`, Railway builds from `Dockerfile` (it reads
+4. **Deploy.** When a branch is merged into `main`, Railway builds from `Dockerfile` (it reads
    `railway.json`). Under **Deployments**, the log should end with
-   `Serving /tmp/altiora-site on http://0.0.0.0:8080, answers kept in the database (review on at /admin/)`.
-   If it says `no database, so forms are closed`, step 2 is missing: the site still works, the forms
-   stay closed.
-6. **Check it.** Open the site, then `/healthz` (it should say `ok`), then `/admin/` and sign in with
-   the review password. Addresses such as `/content/site.json` and `/src/home.html` should now show the
-   "page not found" page.
-7. **Make the shared link** on the review page, section Links, and post it in the group chat. The
-   profile form is already open in the code; there is nothing to edit.
-8. **From your own computer (optional).** `tools/forms.py` can work on the same database. In the
+   `Serving /tmp/altiora-site on http://0.0.0.0:8080, answers kept in the database (admin area at /account/admin/)`.
+   If it says `no database, so forms are closed`, step 2 is missing: the site still works, the forms and
+   accounts stay closed. If the next line says `Nobody can use the admin area`, see "If nobody can get into the
+   admin area".
+5. **Check it.** Open the site, then `/healthz` (it should say `ok`), then `/account/`, sign in and open the
+   admin area. Addresses such as `/content/site.json` and `/src/home.html` should show the "page not found" page.
+6. **The first admin.** Make it from your own computer (step 7) before anyone needs the admin area:
+   `DATABASE_URL='<the public address>' python3 tools/members.py create <id> --role admin --name "Your name"`,
+   open the setup link it prints, choose a password, sign in and turn on two-step sign-in. Everyone else is added
+   in the admin area.
+7. **From your own computer.** `tools/members.py` and `tools/forms.py` work on the same database. In the
    database service's **Variables**, copy `DATABASE_PUBLIC_URL` (this one reaches the database over
    the internet: treat it like a password), install the package once with
    `python3 -m pip install -r requirements.txt`, then for example:
-   `DATABASE_URL='<the public address>' python3 tools/forms.py list`.
-9. **Backups.** Look at the backup options Railway shows on the database service. Without them, or as
+   `DATABASE_URL='<the public address>' python3 tools/members.py accounts`. Run them from a copy of the
+   repository at the same commit as the live site: a newer copy brings the database up to its own version.
+8. **Backups.** Look at the backup options Railway shows on the database service. Without them, or as
    well as them, make a copy by hand (see "Copying the database by hand" below), at least before every
    deploy that changes the database and once a month.
+
+`ADMIN_TOKEN` is no longer used now that the admin area is on; if it is still in the site's variables, remove it.
 
 ### Copying the database by hand
 
@@ -300,7 +325,7 @@ in this repository or a chat, keep only the last few, and delete older ones.
 
 1. Install the PostgreSQL client tools, the same major version as the Railway database or newer
    (`pg_dump --version`; the database's version is on its Railway page).
-2. Copy `DATABASE_PUBLIC_URL` from the database service's **Variables** (step 8).
+2. Copy `DATABASE_PUBLIC_URL` from the database service's **Variables** (step 7).
 3. Make the copy:
    `pg_dump --format=custom --no-owner --file altiora-$(date +%F).dump '<the public address>'`
 4. Check it: `pg_restore --list altiora-YYYY-MM-DD.dump` lists every `altiora_` table.
@@ -310,8 +335,8 @@ in this repository or a chat, keep only the last few, and delete older ones.
    old one untouched until you are sure. Try a restore once, before you need it.
 
 To stop the forms at any time, remove `DATABASE_URL` from the site's variables, or set a form's
-`"enabled"` to `false`. The site keeps working either way. To close the profile form without a deploy,
-switch its link off on the review page.
+`"enabled"` to `false`. The site keeps working either way, but member accounts and the admin area need the
+database, so they stop too.
 
 ## Writing for the site
 
@@ -323,6 +348,5 @@ switch its link off on the review page.
 
 ## Member accounts and member listings
 
-Members can have accounts to edit their own profiles and to add and verify listings, and the opportunity listings
-can live in the database. How it works, its safeguards, and the command-line tool (`tools/members.py`) are in
-`docs/BACKEND.md`. The pages for it come after the new homepage.
+How member accounts, member listings, the admin area and their safeguards work, and the command-line tool
+(`tools/members.py`), are in `docs/BACKEND.md`.
