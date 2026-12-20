@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin area · Project Altiora</title>
+<meta name="description" content="Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.">
+<meta name="theme-color" content="#faf2e7">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Admin area · Project Altiora">
+<meta property="og:description" content="Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.">
+<link rel="icon" type="image/png" href="../../assets/icon.4a3d8f016a.png">
+<link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
+<link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/account-extra.9cbafba647.css">
+<link rel="stylesheet" href="../../assets/site.6d2d697a69.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body data-page="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="../../#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <nav class="nav" aria-label="Main"><a href="../../#health"><i data-sector="health"></i>Health</a><a href="../../#knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="../../#opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="../../programmes/">What we do</a><a href="../../team/">Team</a><a href="../../start/">Start here<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+  <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2><a href="../../#health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../#opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../programmes/"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../team/"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="../../start/"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
+  </details>
+</header>
+<main id="main" tabindex="-1">
+<div class="page-head"><div class="wrap"><nav class="crumb" aria-label="You are here"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../">Your account</a><span aria-hidden="true">/</span><span aria-current="page">Admin area</span></nav><p class="eyebrow">Editors and admins</p><h1 class="page-title">Admin area</h1><p class="lede">Members, accounts, waiting answers and imports, for editors and admins with two-step sign-in.</p></div></div>
+<div class="wrap">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="area" hidden>
+ <nav class="admin-tabs btns" aria-label="Admin area"><a class="btn small" href="#members">Members</a><a class="btn small" href="#answers">Waiting answers</a><a class="btn small" href="#input">Input</a><a class="btn small" href="#files">Listing files</a><a class="btn small" href="../editor/">Editors' queue</a></nav>
+ <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
+
+ <section id="members" class="admin-section" aria-labelledby="members-h">
+  <h2 id="members-h">Members</h2>
+  <form id="add-member" class="form-card" novalidate hidden>
+   <h3>Add a member</h3>
+   <p class="small muted">Makes their card, their account and a setup link in one step. The card stays off the team page until they write their profile. The link is shown once and never stored: send it to them privately, never in the group chat.</p>
+   <div id="add-summary" class="notice bad" tabindex="-1" hidden></div>
+   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="60" dir="auto" autocomplete="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <fieldset class="field" data-field="programmes"><legend>Programmes <small>Optional</small></legend><label class="check"><input type="checkbox" name="programme" value="health/global-health-literacy"> Global Health Literacy &amp; Engagement</label><label class="check"><input type="checkbox" name="programme" value="health/mental-health-wellbeing"> Mental Health &amp; Psychological Wellbeing</label><label class="check"><input type="checkbox" name="programme" value="knowledge/financial-digital-literacy"> Financial &amp; Digital Literacy</label><label class="check"><input type="checkbox" name="programme" value="opportunity/youth-innovation-entrepreneurship"> Youth Innovation &amp; Entrepreneurship</label><p class="field-error" data-error-for="programmes" hidden></p></fieldset>
+   <div class="field"><label for="m-role">Role</label><select id="m-role" name="role"><option value="member">Member</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
+  </form>
+  <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <h3>Roster</h3>
+  <p class="small muted">Every card on the team list, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
+  <form id="prog-form" class="form-card" novalidate hidden>
+   <h3 id="prog-title">Programmes</h3>
+   <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
+   <div id="prog-rows" class="listing-rows"></div>
+   <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="prog-add">Add a programme</button></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save programmes</button><button type="button" class="btn" id="prog-cancel">Cancel</button></div>
+  </form>
+ </section>
+
+ <section id="answers" class="admin-section" aria-labelledby="answers-h">
+  <h2 id="answers-h">Waiting answers</h2>
+  <p class="small muted">Answers sent through the shared profile link. Choose the card each one updates, check the picture, then approve. Nothing is public until you approve.</p>
+  <div id="waiting" class="listing-rows"></div>
+  <h3>Decided</h3>
+  <div id="decided" class="listing-rows"></div>
+ </section>
+
+ <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
+  <h2 id="input-h">Input</h2>
+  <p>Bring opportunities or members in from a table. You see every row and its problems before anything is saved. Opportunities are saved waiting for a member to verify them, never published. Members wait for an admin to approve them; no account or link is made until then.</p>
+  <p class="small muted">Limits: one file of at most 2 MB and 200 rows, in .xlsx, .csv, .ods or .docx (the first sheet, or the first table in a document). Only the values typed into cells are read: formulas, macros, pictures and links in the file are never run or opened. The file is not kept after the import.</p>
+  <form id="input-form" class="form-card" novalidate>
+   <div id="input-summary" class="notice bad" tabindex="-1" hidden></div>
+   <fieldset class="field"><legend>What the file holds</legend>
+    <label class="check"><input type="radio" name="kind" value="opportunities" checked> Opportunities</label>
+    <label class="check"><input type="radio" name="kind" value="members"> Members</label>
+   </fieldset>
+   <p class="small">Templates: <a href="opportunities-template.csv" download>opportunities (CSV)</a> and <a href="members-template.csv" download>members (CSV)</a>. Open them in any spreadsheet app, fill one row per item and keep the first row.</p>
+   <div class="field"><label for="i-file">File</label><input type="file" id="i-file" name="file" accept=".xlsx,.csv,.ods,.docx"></div>
+   <div class="field" id="google-field" hidden><label for="i-google">Or a Google Sheets or Google Docs link <small>Admins only</small></label>
+    <p class="small muted" id="i-google-help">The file must be shared as "anyone with the link". The server fetches it from Google once and keeps nothing.</p>
+    <input type="url" id="i-google" name="google" aria-describedby="i-google-help" placeholder="https://docs.google.com/" autocomplete="off"></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Read the file</button></div>
+  </form>
+  <div id="input-preview" hidden></div>
+ </section>
+ <section id="files" class="admin-section" aria-labelledby="files-h">
+  <h2 id="files-h">Listing files</h2>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone, so pressing it again changes nothing.</p>
+  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit and verify listings on <a href="../listings/">Listings</a>.</p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
+  <div id="files-msg" class="notice" role="status" hidden></div>
+ </section>
+</div>
+</div>
+<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
+ <div class="edit" data-edit hidden>
+  <div class="edit-row">
+   <div>
+    <div class="crop" data-crop tabindex="0" role="application" aria-roledescription="picture editor"
+         aria-label="Picture position. Drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
+    <div class="zoom"><label for="review-zoom">Zoom</label><input type="range" id="review-zoom" min="1" max="2" step="0.01" value="1" data-zoom></div>
+    <div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-reset>Back to the sent picture</button></div>
+   </div>
+   <div class="previews" aria-hidden="true"><div class="big"><canvas width="256" height="256"></canvas></div><div class="tiny"><canvas width="80" height="80"></canvas></div><p class="small muted">How it will look</p></div>
+  </div>
+ </div>
+ <p class="small" data-status aria-live="polite"></p>
+</div></template>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="foot-brand" href="../../"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+      <p class="foot-motto">Ad Altiora</p>
+    </div>
+    <nav class="foot-links" aria-label="Site"><a href="../../start/">Start here</a><a href="../../programmes/">What we do</a><a href="../../opportunities/">Find opportunities</a><a href="../../help/">Find local help</a><a href="../../team/">Team</a><a href="../../contact/">Contact</a><a href="../../about/">About</a><a href="../../accessibility/">Accessibility</a><a href="../../privacy/">Privacy</a><a href="../../corrections/">Corrections &amp; reports</a></nav>
+    <div class="foot-row">
+      <div>A youth-led project by Yale Young Global Scholars</div>
+      <div>Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</div>
+    </div>
+  </div>
+</footer>
+<script>(function(){var m=document.querySelector('.menu');if(!m)return;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
+window.addEventListener('pageshow',function(){m.open=false});})()</script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.2e373183bb.js" defer></script>
+</body>
+</html>
