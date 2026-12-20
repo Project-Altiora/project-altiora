@@ -83,6 +83,34 @@ class Assets:
 HOME_PICTURES = ('portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere') + tuple('sphere%d' % i for i in range(1, 10))
 
 
+def picture_tiers(asset, folder):
+    """Index only supplied exports. Keep the original as the small-screen fallback."""
+    from altiora.images import _webp
+    tiers = {}
+    if asset.inline or not os.path.isdir(folder):
+        return tiers
+    for filename in sorted(os.listdir(folder)):
+        if not filename.endswith('.webp'):
+            continue
+        name, _, suffix = filename[:-5].rpartition('-')
+        if name not in HOME_PICTURES or not suffix.isdecimal():
+            raise SystemExit('Expected NAME-WIDTH.webp in home/tiers: ' + filename)
+        path = os.path.join(folder, filename)
+        with open(path, 'rb') as source:
+            w, h, _ = _webp(source.read())
+        ratio = 1 if name.startswith('sphere') else 941 / 1672
+        if str(w) != suffix or abs(w * ratio - h) > 1:
+            raise SystemExit('Wrong resolution or aspect ratio in home/tiers: ' + filename)
+        if name not in tiers:
+            with open(os.path.join(os.path.dirname(folder), name + '.webp'), 'rb') as source:
+                original, _, _ = _webp(source.read())
+            tiers[name] = {original: None}
+        if w in tiers[name]:
+            raise SystemExit('Duplicate resolution in home/tiers: ' + filename)
+        tiers[name][w] = asset(path)
+    return tiers
+
+
 def build_home(asset, ctx):
     """The home page, from src/home.html (V6): the morning-to-night pan across Health,
     Knowledge and Opportunity. The directory, team and start page are generated routes.
@@ -101,21 +129,21 @@ def build_home(asset, ctx):
     if missing:
         raise SystemExit('src/media/home/ is missing: ' + ', '.join(n + '.webp' for n in missing))
     page = page.replace('/*PICS*/{}', json.dumps(pics, separators=(',', ':')))
+    tiers = picture_tiers(asset, media('home', 'tiers'))
+    page = page.replace('/*TIERS*/{}', json.dumps(tiers, separators=(',', ':')))
     destinations = {m['id']: m['route'] for m in ctx['modules'] if m['on'] and m.get('route')}
     programmes = {sector: [{'title': a['title'], 'url': 'programmes/' + a['slug'] + '/'}
                             for a in ctx['areas'].values() if a['sector'] == sector] for sector in SECTORS}
     links = {'routes': destinations, 'programmes': programmes}
     payload = json.dumps(links, separators=(',', ':')).replace('<', r'\u003c')
     page = re.sub(r'/\*LINKS\*/\s*\{\}', lambda _: payload, page)
-    # Cache the three tiny coastal first paints together. Do not fetch other globes.
+    # Never preload a fallback when the viewport may select a different export.
     if asset.inline:
         preload = []
     else:
-        cover = asset(os.path.join(SRC, 'journey', 'first-paint.css'))
-        preload = ['<link rel="stylesheet" href="%s">' % cover]
-        preload += ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high">' % pics[n] for n in ('portrait', 'ocean')]
+        preload = ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high">' % pics[n] for n in ('portrait', 'ocean') if n not in tiers]
         preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
-                    for n in ('instrument-serif-regular', 'instrument-sans-variable')]
+                    for n in ('instrument-serif-regular', 'instrument-sans-variable', 'instrument-serif-italic')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     if sitegen_on(ctx, 'analytics') and not asset.inline:
         page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset(os.path.join(HERE, 'static', 'stats.js')), 1)

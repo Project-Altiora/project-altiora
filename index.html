@@ -5,11 +5,11 @@
 <meta property="og:description" content="A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.">
 <link rel="icon" type="image/png" href="assets/icon.4a3d8f016a.png">
 <link rel="apple-touch-icon" href="assets/icon.4a3d8f016a.png">
-<link rel="stylesheet" href="assets/first-paint.d3d9c84a8c.css">
 <link rel="preload" href="assets/portrait.423fcb98a8.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="preload" href="assets/ocean.cd7e159857.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="preload" href="assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/instrument-serif-italic.5a51946dff.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:Display;src:url(assets/instrument-serif-regular.5eb09b5ac0.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Display;src:url(assets/instrument-serif-italic.5a51946dff.woff2) format("woff2");font-style:italic;font-display:swap}
 @font-face{font-family:Text;src:url(assets/instrument-sans-variable.2ee17598a9.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -57,19 +57,22 @@ noscript{display:block;padding:6vw}
  .mobile-menu svg{width:23px;height:22px}
 }
 
-/* Both waterlines land on source row 798. The silhouette travels on the same rail. */
+/* The waterlines meet at row 798. Each depth now moves independently. */
 .world{overflow:clip;touch-action:pinch-zoom;background:#ffe2db}
 .coast,.orbit{pointer-events:none;overflow:clip}
-.coast{transform-origin:76% 75%;background:#ffe2db}
+.coast{background:#ffe2db}
 .pan{
  --art:100cqh;--native:calc(var(--art)*1672/941);
  --offset:calc(124% + max(0px,100% - var(--native)));
  height:var(--art);
 }
-.photo,.sea,.evening,.planet{position:absolute;top:0}
-.photo{height:100%;width:var(--native);left:min(0px,calc((100% - var(--native))*.51))}
-.reflection{position:absolute;inset:-9%;background:radial-gradient(ellipse 21% 55% at 35% 42%,#ffd08db0,transparent 90%);opacity:.14;transition:transform .23s ease-out}
-.evening{height:100%;width:min(100%,var(--native));right:-124%;background:#ffc4a5}
+.photo,.sea,.evening,.planet,.aerial{position:absolute;top:0}
+.photo{transform-origin:left bottom;height:100%;width:var(--native);left:min(0px,calc((100% - var(--native))*.51))}
+.sunlight{
+ position:absolute;left:0;top:0;width:40%;height:100%;opacity:0;
+ background:radial-gradient(ellipse 55% 69% at 67% 43%,#ffca83a6,#ff99533b 52%,transparent 88%);
+}
+.evening{height:100%;width:min(100%,var(--native));right:-124%;translate:-124cqw 0;background:#ffc4a5;transform-origin:right bottom}
 .evening .cover{object-position:75.76% 84.8%}
 .sun{position:absolute;left:max(12%,calc(75.76% - var(--native)*.3334));top:77.6%;border-radius:50%;width:calc(var(--art)*.06145);aspect-ratio:1;translate:-50% -50%;background:linear-gradient(#fffdef,#fff7bd 63%,#ffdda1);box-shadow:0 0 1.4cqw .5cqw #ffcc78,0 0 4cqw 1.7cqw #ffaf4299}
 .sea{
@@ -80,16 +83,20 @@ noscript{display:block;padding:6vw}
 .sea:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffd6cbb5 1%,#ffdfd9b0 44%,#ffdace30 66%,transparent 82%);mask-image:linear-gradient(#000 58%,#0005 73%,transparent 81%)}
 .photo .cover{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1003 565' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M0 0H378C383 29 395 57 388 100C380 147 357 192 373 231C403 298 461 357 493 388C520 416 542 455 521 489C507 513 484 527 454 537C441 541 439 551 445 565H0Z'/%3E%3C/svg%3E");mask-size:100% 100%;mask-repeat:no-repeat}
 
-/* The soft twilight edge travels with the night plate. The overscan
-   matches the resting translation so the illuminated rim bleeds off screen. */
-.orbit{
- width:123%;transform:translate3d(100vw,0,0);
- mask-image:radial-gradient(ellipse 128cqw 183cqh at 128cqw 51%,#000 88%,#000d 91%,#0003 97%,transparent);
-}
+/* Aerial and portrait zoom inside their own boxes. The source-sized image
+   is reduced to the camera scale, never a flattened viewport screenshot. */
+.aerial{inset:0;overflow:hidden;background:#07162c}
+.photo .cover,.aerial .cover,.planet .cover{transform-origin:0 0}
+.dusk{position:absolute;inset:0;background:linear-gradient(#05102b,#203958 57%,#19304e 75%,#091934)}
+.beacon,.bloom{position:absolute;top:0;left:0;pointer-events:none;opacity:0;translate:-50% -50%;border-radius:50%}
+.beacon{width:14%;aspect-ratio:1;background:radial-gradient(closest-side,#fff1ac 2%,#ffac47b0 8%,#ff863226 39%,transparent)}
+.bloom{width:384px;aspect-ratio:1;
+ background:radial-gradient(closest-side,#fff1ca 0%,#ffdfae 26%,#ffb676 54%,#ff995861 72%,transparent 96%)}
+.orbit{width:123%;left:-22cqw;opacity:0}
 .sky{background:#040719}
 .planet{
  --side:max(100cqh,77cqw);
- width:var(--side);aspect-ratio:1;left:min(0px,calc(81cqw - var(--side)));
+ width:var(--side);aspect-ratio:1;left:min(0px,calc(81cqw - var(--side)));overflow:hidden;
  mask-image:linear-gradient(90deg,#000 96%,transparent);
 }
 .view{display:flex;align-items:center;pointer-events:none;color:#381b26;transform-origin:50% 50%}
@@ -152,7 +159,7 @@ noscript{display:block;padding:6vw}
  .cta{padding:0 1em;min-height:clamp(44px,5.8cqh,64px);gap:.7em}
  .directions{bottom:max(1.5cqh,env(safe-area-inset-bottom));color:#3b1b24;text-shadow:none}
  .foot{font-size:clamp(13px,1.7cqh,18px);gap:.5em}
- .orbit{width:111%}
+ .orbit{width:111%;left:-10cqw}
  .planet{--side:min(115cqw,50cqh);left:0;transform:rotate(90deg)}
 }
 @container (max-width:540px){
@@ -189,13 +196,14 @@ noscript{display:block;padding:6vw}
  .view h1{font-size:13.5cqh}
  .O h1{font-size:12.9cqh}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reflection{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sunlight{display:none}}
 
-/* Restrict promotion to the active shot. Avoid resampling type on each tick. */
-.world.travelling .view:not(.parked),.world.travelling .pan{will-change:transform}
-.world.rising .orbit,.world.ascent .coast{will-change:transform}
-.world.split .directions .left{color:#3b1b24}
-.world.split .directions .right{color:#ffe2ac}
+.travelling .content>*,.travelling .directions{will-change:transform,opacity}
+.coastal .photo,.travelling .sea,.coastal .evening,.ascent .aerial .cover,
+.ascent .planet .cover,.dawn .planet .cover,.dawn .photo .cover{will-change:transform}
+.ascent .dusk,.ascent .beacon,.dawn .bloom{will-change:transform,opacity}
+.travelling .directions{pointer-events:none}
+.nav .bar{will-change:transform}
 .dialog{border:0;color:#321e2a;background:#fff7f1;margin:auto;padding:clamp(25px,4vmin,52px);width:min(90vw,580px);max-height:83dvh;border-radius:16px;box-shadow:0 14px 76px #18020d36}
 .dialog::backdrop{background:#16081882}
 .dialog h2{font:400 clamp(38px,5vw,58px)/1 Display;letter-spacing:-.03em;margin:20px 0 24px}
@@ -212,31 +220,20 @@ noscript{display:block;padding:6vw}
 .dialog a:focus-visible{outline-offset:-2px}
 .dialog a svg{width:22px;height:22px;flex:none}
 .dialog h2{max-width:85%}
-.ray,.gleam{position:absolute;pointer-events:none;opacity:0}
-.ray{top:84.8%;left:0;width:44cqw;height:26%;translate:-50% -50%;
- background:radial-gradient(ellipse 12% 17%,#fffddd 0%,#ffd78580 25%,transparent 84%),
- radial-gradient(ellipse 50% 3%,#ffe7ac 4%,#ffdf8b80 47%,transparent),
- radial-gradient(ellipse 60% 52%,#ffb14e9e 0%,#ff98563a 55%,transparent 80%)}
-.ray:after{content:"";position:absolute;inset:49% 29% -20%;
- background:repeating-linear-gradient(178deg,#ffe3b499 0 1px,#ffb56930 2px 3px,transparent 4px 6px);
- mask-image:radial-gradient(ellipse 48% 80% at 50% 0,#000,transparent)}
-.gleam{width:14%;height:20%;left:23%;top:24%;background:radial-gradient(ellipse closest-side,#ffedbcb0,#ffb45d63 40%,transparent)}
-
-.world.dawn .ray,.world.dawn .gleam{will-change:opacity,transform}
-.nav .bar{will-change:transform}
-.world.rising .O .content{text-shadow:0 1px 5px #010619ac}
-.world.rising .cta{text-shadow:none}
 @container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
- .view:before{content:"";position:absolute;inset:43% -.5px 0;z-index:-1;
- background:linear-gradient(transparent,#ffe2db 15%)}
- .O:before{background:linear-gradient(transparent,#040719 15%)}
- .view{isolation:isolate}
- .orbit{mask-image:radial-gradient(ellipse 122cqw 145cqh at 122cqw 32%,#000 95%,transparent)}
+ .type:before,.type:after{content:"";position:absolute;inset:43% -.5px 0;z-index:-1;
+ background:linear-gradient(transparent,#ffe2db 15%);opacity:calc(1 - var(--night,0))}
+ .type:after{background:linear-gradient(transparent,#040719 15%);opacity:var(--night,0)}
+ .type{isolation:isolate}
  .head{z-index:5}
 }
 @container (max-height:680px) and (aspect-ratio < 1/1){
- .view:before{top:36%}
+ .type:before,.type:after{top:36%}
 }
+.air{position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse 120% 115% at -10% 103%,#101e38 41%,#123363 52%,#1e5592 61%,#133663 68%,#07132d 81%,#040719)}
+.ascent .air{will-change:opacity}
+.ascent .planet{will-change:translate}
 
 
 </style></head>
@@ -258,7 +255,9 @@ const all = (sel) => Array.from(document.querySelectorAll(sel));
 const frame = $('.frame'),
   modal = $('.dialog');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const timing = { pan: 860, ascent: 590, dawn: 905 };
+// Rows are departures, columns arrivals. Durations in milliseconds.
+const timing = [[0, 1100, 1300], [1250, 0, 2200], [1500, 1750, 0]];
+const peaks = { portrait: 1.52, ocean: 1, tower: 1, aerial: 1.56, sphere: 1.24 };
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const { routes, programmes } = {"routes":{"start":"start/","opportunities":"opportunities/","volunteer":"volunteer/","help":"help/","team":"team/","contact":"contact/","about":"about/","accessibility":"accessibility/","privacy":"privacy/","corrections":"corrections/","accounts":"account/"},"programmes":{"health":[{"title":"Global Health Literacy & Engagement","url":"programmes/global-health-literacy/"},{"title":"Mental Health & Psychological Wellbeing","url":"programmes/mental-health-wellbeing/"}],"knowledge":[{"title":"Financial & Digital Literacy","url":"programmes/financial-digital-literacy/"}],"opportunity":[{"title":"Youth Innovation & Entrepreneurship","url":"programmes/youth-innovation-entrepreneurship/"}]}};
 const text = (value) =>
@@ -308,6 +307,7 @@ const arrow = icon('<path d="M2 12h19m-7-7 7 7-7 7"/>'),
   returnIcon = icon('<path d="M20 18v-5a4 4 0 0 0-4-4H3m6-6L3 9l6 6"/>');
 // prettier-ignore
 const pics={"portrait":"assets/portrait.423fcb98a8.webp","ocean":"assets/ocean.cd7e159857.webp","tower":"assets/tower.11316c71f6.webp","aerial":"assets/aerial.6bc732aefa.webp","start":"assets/start.efe5ca119c.webp","sphere":"assets/sphere.ad8f2aebcc.webp","sphere1":"assets/sphere1.8c004a4980.webp","sphere2":"assets/sphere2.b37cafbc95.webp","sphere3":"assets/sphere3.165884a727.webp","sphere4":"assets/sphere4.a98550d0f9.webp","sphere5":"assets/sphere5.3e978beb5b.webp","sphere6":"assets/sphere6.0506de48e9.webp","sphere7":"assets/sphere7.8481ac9938.webp","sphere8":"assets/sphere8.23ff2e67e0.webp","sphere9":"assets/sphere9.1a500fb3c0.webp"};
+const tiers={};
 // The browser's zone chooses an approximate view. No coordinates are sent or stored.
 function localRegion(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '') {
   if (
@@ -426,11 +426,15 @@ function mount() {
     <div class="world">
       <div class="coast" aria-hidden="true"><div class="pan">
         <div class="evening">${art('tower')}<div class="sun"></div></div>
-        <div class="sea">${art('ocean')}</div><div class="ray"></div>
-        <div class="photo">${art('portrait')}<div class="reflection"></div><div class="gleam"></div></div>
+        <div class="sea">${art('ocean')}</div>
+        <div class="photo">${art('portrait')}<div class="sunlight"></div></div>
+        <div class="aerial">${art('aerial')}</div>
+        <div class="dusk"></div><div class="beacon"></div>
       </div></div>
       <div class="orbit" aria-hidden="true"><div class="sky"><div class="planet">${art('sphere' + (region || ''))}</div></div></div>
+      <div class="air" aria-hidden="true"></div>
       <div class="type">${data.map(headline).join('')}</div>
+      <div class="bloom" aria-hidden="true"></div>
       <nav class="directions" aria-label="Journey">
         <div>${promptLink(1, 'Scroll to ', arrow, 'right')}</div>
         <div>${promptLink(0, 'Back to ', back, 'left')}${promptLink(2, 'Scroll to ', arrow, 'right')}</div>
@@ -441,26 +445,49 @@ function mount() {
 mount();
 const images = new Map(all('[data-art]').map((img) => [img.dataset.art.replace(/\d+$/, ''), img]));
 const decoding = new Map();
-function ready(id) {
-  if (!decoding.has(id)) {
-    const img = images.get(id);
-    img.src = pics[img.dataset.art];
-    decoding.set(
-      id,
-      img.decode().catch(() => {
-        if (!img.naturalWidth) img.classList.add('unavailable');
-      }),
-    );
-  }
-  return decoding.get(id);
+// Object-fit covers a box, which can be considerably wider than the viewport.
+// Numeric keys enumerate in ascending order. A null URL denotes the base export.
+function sourceFor(id, img) {
+  const key = img.dataset.art;
+  const choices = tiers[key];
+  if (!choices) return pics[key];
+  const box = img.parentElement;
+  const aspect = id === 'sphere' ? 1 : 1672 / 941;
+  const needed = Math.ceil(Math.max(box.offsetWidth, box.offsetHeight * aspect) * devicePixelRatio * peaks[id]);
+  const phone = Math.min(innerWidth, innerHeight) < 620;
+  const widths = Object.keys(choices).map(Number).filter(w => !phone || w < 3840);
+  const width = widths.find(w => w >= needed) || widths[widths.length - 1];
+  return choices[width] || pics[key];
+}
+function ready(id, priority = 'auto') {
+  const img = images.get(id);
+  const src = sourceFor(id, img);
+  const current = decoding.get(id);
+  if (current?.src === src) return current.done;
+  img.fetchPriority = priority;
+  img.src = src;
+  const done = img.decode().catch(() => {
+    if (!img.naturalWidth && img.getAttribute('src') === src) {
+      if (src !== pics[img.dataset.art]) {
+        img.src = pics[img.dataset.art];
+        return img.decode().catch(() => img.classList.add('unavailable'));
+      }
+      img.classList.add('unavailable');
+    }
+  });
+  decoding.set(id, { src, done });
+  return done;
 }
 const required = [['portrait', 'ocean'], ['tower', 'ocean'], ['sphere']];
-const prepare = (...indices) => Promise.all([...new Set(indices.flatMap((i) => required[i]))].map(ready));
+function prepare(i) {
+  return Promise.all(required[i].map(id => ready(id, 'high')));
+}
 function neighbours(i) {
-  // Decode one adjacent shot ahead. Direct returns never need the tower.
-  if (i === 1) prepare(0, 2);
-  else if (i === 0) prepare(1);
-  else prepare(0);
+  // Get the first composition on screen before loading the other angles.
+  prepare(i).then(() => requestAnimationFrame(() => {
+    if (motion.matches || trip.target !== i) return;
+    for (const id of ['tower', 'sphere', 'portrait', 'ocean', 'aerial']) ready(id, 'low');
+  }));
 }
 function showBox(title, html) {
   modal.innerHTML =
@@ -477,126 +504,269 @@ modal.addEventListener('click', (e) => {
   if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close();
 });
 
-// A pair is an edge, never a waypoint on the other two edges.
-// Every edge has the exact same resting pose at each shared endpoint.
-const world = $('.world'),
-  pan = $('.pan'),
-  coast = $('.coast'),
-  orbit = $('.orbit');
-const head = $('.head'),
-  tabs = all('.nav [data-to]'),
-  bars = all('.nav .bar'),
-  views = all('.view');
-const prompts = all('.directions>div'),
-  directions = $('.directions'),
-  light = $('.reflection');
-const titles = views.map((v) => v.querySelector('h1'));
-const ray = $('.ray'),
-  gleam = $('.gleam');
+// Progress is always elapsed time in the directed shot. Reversing an interrupted
+// shot retraces its current pose. A fresh departure gets its own choreography.
+const world = $('.world'), pan = $('.pan'), type = $('.type'), head = $('.head');
+const photo = $('.photo'), sea = $('.sea'), evening = $('.evening'), sun = $('.sun');
+const aerial = $('.aerial'), dusk = $('.dusk'), beacon = $('.beacon');
+const air = $('.air'), orbit = $('.orbit'), planet = $('.planet'), bloom = $('.bloom'), light = $('.sunlight');
+const tabs = all('.nav [data-to]'), bars = all('.nav .bar'), views = all('.view');
+const prompts = all('.directions>div'), directions = $('.directions');
+const titles = views.map(v => v.querySelector('h1'));
+const lines = views.map(v => Array.from(v.querySelector('.content').children));
 const portraitMode = matchMedia('(aspect-ratio < 1/1), (max-width:619px) and (min-height:561px)');
-const move = (element, x, y = 0, z = 1) => {
-  element.style.transform = 'translate3d(' + x + '%,' + y + '%,0)' + (z === 1 ? '' : ' scale(' + z + ')');
-};
-const pathFor = (a, b) => {
-  const low = Math.min(a, b),
-    high = Math.max(a, b);
-  const name = high === 1 ? 'pan' : low === 1 ? 'ascent' : 'dawn';
-  return { low, high, name, ms: timing[name] };
-};
+const mix = (a, b, t) => a + (b - a) * t;
+function ramp(t, a = 0, b = 1) {
+  const u = clamp((t - a) / (b - a));
+  return u * u * (3 - 2 * u);
+}
+const pixel = x => Math.round(x * devicePixelRatio) / devicePixelRatio;
+function move(el, x, y = 0, z = 1) {
+  el.style.transform = 'translate3d(' + pixel(x) + 'px,' + pixel(y) + 'px,0) scale(' + z + ')';
+}
+function pathFor(from, to) {
+  const name = from + to === 1 ? 'coastal' : from + to === 3 ? 'ascent' : 'dawn';
+  return { from, to, name, ms: timing[from][to] };
+}
+
+// Measure only on viewport changes. Keep optical centres in image coordinates,
+// including the quarter-turn of the globe in portrait layout.
+let w, h, artHeight, faceWidth, eye, limb, lamp, side;
+const density = {};
+function measure() {
+  w = world.clientWidth;
+  h = world.clientHeight;
+  artHeight = pan.offsetHeight;
+  const topOfArt = pan.offsetTop;
+  faceWidth = photo.offsetWidth;
+  side = planet.offsetWidth;
+  eye = [photo.offsetLeft + faceWidth * .255, topOfArt + artHeight * .35];
+  const [x, y] = portraitMode.matches ? [.69, .61] : [.61, .31];
+  limb = [orbit.offsetLeft + planet.offsetLeft + side * x, side * y];
+  lamp = [w - evening.offsetWidth * (1 - .7576), artHeight * .209];
+  for (const id of ['portrait', 'aerial', 'sphere']) {
+    const img = images.get(id);
+    const need = Math.max(img.parentElement.offsetWidth, img.parentElement.offsetHeight * (id === 'sphere' ? 1 : 1672 / 941));
+    // Allocate zoom detail only when there are actual source pixels for it.
+    const nativeScale = img.naturalWidth / (need * devicePixelRatio);
+    density[id] = clamp(nativeScale, 1, peaks[id]);
+  }
+  for (const [id, scale] of Object.entries(density)) {
+    const img = images.get(id);
+    img.style.width = img.style.height = 100 * scale + '%';
+  }
+}
+function lens(id, z, x, y) {
+  const img = images.get(id);
+  if (z === 1 && density[id] === 1) img.style.transform = '';
+  else move(img, x * (1 - z), y * (1 - z), z / density[id]);
+}
 let visible = -1;
 function indicate(i) {
   if (visible === i) return;
   visible = i;
+  head.dataset.page = i;
   tabs.forEach((a, k) => {
     if (k === i) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
-  });
-  prompts.forEach((p, k) => {
-    p.hidden = i !== k;
+    prompts[k].hidden = i !== k;
   });
 }
 function stagePath(path) {
-  const { low, high, name } = path;
-  world.className = 'world travelling ' + (name === 'pan' ? 'coastal' : name) + (high === 2 ? ' rising' : '');
-  directions.hidden = name === 'dawn';
-  views.forEach((el, i) => {
-    el.classList.toggle('parked', i !== low && i !== high);
+  cancelAnimationFrame(lightFrame);
+  lightFrame = 0;
+  world.className = 'world travelling ' + path.name;
+  directions.inert = true;
+  views.forEach(el => {
+    el.classList.remove('parked');
     el.inert = true;
   });
 }
-function paint(path, t) {
-  const { low, high, name } = path,
-    small = portraitMode.matches;
-  const direct = name === 'dawn',
-    night = high === 2 ? t : 0;
-  const offset = direct ? 93 * t : name === 'pan' ? 124 * t : 124;
-  const edge = 100 - (small ? 110 : 122) * night;
-  // Keep the ocean level. In dawn the coast never reaches the aperture.
-  move(pan, -offset);
-  move(coast, 0, 0, name === 'ascent' ? 1 + 0.22 * t * t : 1);
-  orbit.style.transform = 'translate3d(' + edge + 'vw,0,0)';
-  const flare = direct ? Math.sin(Math.PI * clamp((t - 0.06) / 0.66)) ** 2 : 0;
-  ray.style.opacity = flare;
-  if (direct) move(ray, (offset + 72 - 58 * t) / 0.44);
-  gleam.style.opacity = direct && t < 0.32 ? 0.44 * Math.sin((Math.PI * t) / 0.32) ** 2 : 0;
-  // Type lags the artwork slightly, with an unscaled, separate mobile rail.
-  const u = t - 0.033 * Math.sin(2 * Math.PI * t);
-  const arch = Math.sin(Math.PI * u);
-  let x, y;
-  titles[high].style.transform = '';
-  if (!small) titles[low].style.transform = '';
-  if (small) {
-    // Two full-width reading surfaces. Neither the text nor its targets shrink.
-    const rail = u - 0.068 * Math.sin(2 * Math.PI * u);
-    x = -100 * rail;
-    y = 100 + x;
-    // Use spare line width to lead with the incoming title. Never resize the type.
-    const lead = 1 - (1 - rail) ** 4;
-    titles[low].style.transform = 'translate3d(calc((90cqw - 100%) * ' + lead + '),0,0)';
-  } else if (name === 'pan') {
-    x = -124 * u + 18 * arch;
-    y = 124 * (1 - u) - 12 * arch;
-  } else if (direct) {
-    x = -107 * u + 10 * arch;
-    y = 62 * (1 - u) ** 2.1;
-  } else {
-    x = -62 * u ** 2.55;
-    y = 62 * (1 - u) ** 2.55;
-  }
-  move(views[low], x);
-  move(views[high], y);
-  const emphasis = clamp((u - 0.2) / 0.6);
-  bars[low].style.transform = 'scaleX(' + (1 - emphasis) + ')';
-  bars[high].style.transform = 'scaleX(' + emphasis + ')';
-  const primary = u < 0.5 ? low : high;
-  if (head.dataset.page !== String(primary)) head.dataset.page = primary;
-  world.classList.toggle('split', small && night > 0.22 && night < 0.78);
-  indicate(primary);
+
+// Honour the original 124% alignment at the join, including its fractional
+// pixel. Snap the moving water to device pixels everywhere else.
+function water(progress, drop = 0) {
+  if (progress === 1) sea.style.transform = 'translate3d(' + (-1.24 * w) + 'px,' + pixel(drop) + 'px,0)';
+  else move(sea, -1.24 * w * progress, drop);
 }
+// The near silhouette pulls away first. The longer water plate covers the
+// incoming edge of the tower until the two waterlines meet at the wide.
+function shore(t, returning) {
+  const u = returning ? 1 - t : t;
+  const brake = returning ? 0 : .008 * Math.sin(Math.PI * clamp((u - .79) / .21)) ** 2;
+  const truck = returning ? ramp(u, .14, 1) : ramp(u, .12, .84) + brake;
+  const near = returning ? ramp(u, 0, .80) : ramp(u, .13, .65);
+  const far = returning ? ramp(u, .2, .99) : ramp(u, .14, .86) + brake;
+  const step = ramp(u, 0, returning ? .5 : .18);
+  const distance = Math.max(w, faceWidth * .56);
+  move(photo, -distance * near, 0, 1 - (returning ? .046 : .028) * step);
+  water(truck);
+  // Brake on the water, leaving the right edge of the far plate covered.
+  move(evening, .78 * w * (1 - clamp(far)), 0, 1 - .05 * (1 - clamp(far)));
+}
+
+// Grade through blue hour. At the change of angle a single lamp is visible
+// through the haze. The overhead plate recedes about that same light.
+function climb(t, falling) {
+  const u = falling ? 1 - t : t;
+  const cut = falling ? .4 : .32;
+  const lift = ramp(u, 0, cut);
+  const over = ramp(u, cut, falling ? .75 : .65);
+  const burst = falling ? .725 : .613;
+  const punch = ramp(u, burst - .1, burst + .1);
+  const float = ramp(u, burst, 1);
+  const drop = .049 * artHeight * lift;
+  const height = 1 - .046 * lift;
+  move(evening, 0, drop * .45, height);
+  water(1, drop * .62);
+  move(sun, 0, .105 * artHeight * ramp(lift, 0, .86));
+  sun.style.opacity = 1 - ramp(lift, .23, .8);
+  const high = u >= cut;
+  aerial.style.visibility = high ? 'visible' : 'hidden';
+  const z = mix(peaks.aerial, 1, over);
+  // Object-fit centres the photograph. The lamp in aerial.webp is just
+  // right of centre and 43% down. Follow it into the turn over the city.
+  const ax = w / 2 + .004 * Math.max(w, faceWidth);
+  const ay = artHeight / 2 - .07 * Math.max(artHeight, w * 941 / 1672);
+  const bx = w - (w - lamp[0]) * height;
+  const by = artHeight - (artHeight - lamp[1]) * height + drop * .45;
+  const dx = (bx - ax) * (1 - over);
+  const dy = (by - ay) * (1 - over) + artHeight * .54 * punch;
+  move(images.get('aerial'), ax * (1 - z) + dx, ay * (1 - z) + dy, z / density.aerial);
+  const haze = high ? 1 - ramp(u, cut, cut + .14) : ramp(u, .035, cut);
+  dusk.style.opacity = haze;
+  move(beacon, high ? ax + dx : bx, high ? ay + dy : by, 1 - .68 * over);
+  beacon.style.opacity = ramp(lift, .12, .84) * (1 - ramp(over, .04, .7));
+  // At the speed peak the blue band covers the join. The horizon falls
+  // with the city before the tilt brings the limb back up to its mark.
+  const space = u >= burst;
+  air.style.opacity = ramp(u, burst - .085, burst - .008) * (1 - ramp(u, burst + .008, burst + .09));
+  orbit.style.opacity = Number(space);
+  const tilt = falling ? (1 - float) ** 2 : (1 - float) * (.4 + .6 * (1 - punch));
+  planet.style.translate = '0 ' + pixel((falling ? .21 : .26) * artHeight * tilt) + 'px';
+  lens('sphere', mix(peaks.sphere, 1, float), side * .43, side * .19);
+  return ramp(u, .23, burst);
+}
+
+// The match happens entirely inside the opaque warm core, never in a
+// crossfade between two photographs. Both light positions track the crop.
+function sunrise(t, fromSpace) {
+  const u = fromSpace ? 1 - t : t;
+  const cut = fromSpace ? .52 : .43;
+  const push = ramp(u, fromSpace ? .025 : .17, cut - .05);
+  const rise = 1 - ramp(u, cut, fromSpace ? .94 : .89);
+  const glow = ramp(u, .13, cut - .03) * (1 - ramp(u, cut + .03, .93));
+  const cover = ramp(u, cut - .17, cut - .008) * (1 - ramp(u, cut + .008, cut + .21));
+  const night = u >= cut;
+  orbit.style.opacity = night ? 1 : 0;
+  lens('portrait', mix(1, peaks.portrait, push), 0, artHeight * .27);
+  // Truck the sea behind the eye. A second scale on the water costs
+  // detail in the sailboat even on a phone with pixels to spare.
+  move(sea, -w * .017 * push);
+  lens('sphere', mix(1, peaks.sphere, rise), side * .61, side * .31);
+  const join = ramp(u, cut - .11, cut + .11);
+  const x = mix(eye[0] + faceWidth * .255 * (peaks.portrait - 1) * push, limb[0], join);
+  const y = mix(eye[1] + artHeight * .08 * (peaks.portrait - 1) * push, limb[1], join);
+  const diameter = 1.3 * Math.max(w, h) * (.016 + .26 * glow + 3 * cover ** 2);
+  move(bloom, x, y, diameter / 384);
+  bloom.style.opacity = Math.min(1, 1.45 * glow);
+  return Number(night);
+}
+
+function paint(path, t) {
+  const { from, to, name } = path;
+  const reverse = from > to;
+  if (from === 0) light.style.opacity = trip.run.warmth * (1 - ramp(t, 0, .12));
+  let night = 0;
+  if (name === 'coastal') shore(t, reverse);
+  if (name === 'ascent') night = climb(t, reverse);
+  if (name === 'dawn') night = sunrise(t, reverse);
+  if (portraitMode.matches) type.style.setProperty('--night', night);
+  const progress = ramp(t, .2, .8);
+  bars.forEach((bar, i) => {
+    bar.style.transform = 'scaleX(' + (i === from ? 1 - progress : i === to ? progress : 0) + ')';
+  });
+  indicate(t < .5 ? from : to);
+}
+
+// Initialise every channel a previous shot could have left displaced.
+// The canonical pose at a junction is identical from either approach.
+function pose(i) {
+  move(photo, i === 0 ? 0 : -Math.max(w, faceWidth * .56));
+  water(i === 0 ? 0 : 1);
+  move(evening, i === 0 ? .78 * w : 0);
+  sun.style.transform = '';
+  sun.style.opacity = 1;
+  aerial.style.visibility = 'hidden';
+  dusk.style.opacity = beacon.style.opacity = bloom.style.opacity = air.style.opacity = 0;
+  planet.style.translate = 'none';
+  lens('portrait', 1, 0, 0);
+  lens('sphere', 1, 0, 0);
+  orbit.style.opacity = Number(i === 2);
+  type.style.setProperty('--night', Number(i === 2));
+}
+
 function settle(i) {
   world.className = 'world';
-  directions.hidden = false;
+  pose(i);
+  stopLight();
+  directions.inert = false;
+  directions.style.opacity = 1;
   indicate(i);
-  head.dataset.page = i;
   views.forEach((v, k) => {
     v.classList.toggle('parked', k !== i);
     v.inert = k !== i;
-    bars[k].style.transform = 'scaleX(' + (k === i ? 1 : 0) + ')';
+    bars[k].style.transform = 'scaleX(' + Number(k === i) + ')';
+    lines[k].forEach(el => {
+      el._x = el._y = 0;
+      el.style.transform = '';
+      el.style.opacity = Number(i === k);
+    });
   });
+  if (i === 0 && !motion.matches) arrive();
 }
-frame.addEventListener(
-  'pointermove',
-  (e) => {
-    if (e.pointerType === 'mouse' && !motion.matches && trip.at === 0 && !trip.run)
-      move(light, 12 * (e.clientX / innerWidth - 0.5), 8 * (e.clientY / innerHeight - 0.5));
-  },
-  { passive: true },
-);
-frame.addEventListener('pointerleave', () => move(light, 0), { passive: true });
+
+// A finite sunrise and a damped shift in the broad wash on the cheek.
+// The frame loop sleeps when both channels have reached their targets.
+let lightFrame = 0, dawnAt = 0, lastLight = 0, lx = 0, ly = 0, tx = 0, ty = 0;
+function illuminate(now) {
+  const gain = 1 - Math.exp(-Math.max(0, now - lastLight) / 115);
+  lastLight = now;
+  lx = mix(lx, tx, gain);
+  ly = mix(ly, ty, gain);
+  const warm = ramp(now - dawnAt, 0, 1600);
+  light.style.opacity = .17 * warm;
+  move(light, lx, ly);
+  lightFrame = warm < 1 || Math.hypot(tx - lx, ty - ly) > .1 ? requestAnimationFrame(illuminate) : 0;
+}
+function stopLight() {
+  cancelAnimationFrame(lightFrame);
+  lightFrame = lx = ly = tx = ty = 0;
+  light.style.opacity = 0;
+}
+function arrive() {
+  stopLight();
+  dawnAt = lastLight = performance.now();
+  lightFrame = requestAnimationFrame(illuminate);
+}
+function aim(x, y) {
+  if (motion.matches || trip.at !== 0 || trip.run) return;
+  tx = x * faceWidth * .018;
+  ty = y * artHeight * .033;
+  if (!lightFrame) {
+    lastLight = performance.now();
+    lightFrame = requestAnimationFrame(illuminate);
+  }
+}
+frame.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') aim(e.clientX / w - .5, e.clientY / h - .5);
+}, { passive: true });
+frame.addEventListener('pointerleave', e => {
+  if (e.pointerType === 'mouse') aim(0, 0);
+}, { passive: true });
 
 // The controller owns the displayed pose, destination and history commit.
-// Units of distance are milliseconds of full-edge travel.
-const trip = { at: -1, target: -1, run: null, frame: 0, ticket: 0 };
+const trip = { at: -1, target: -1, run: null, frame: 0 };
 function route() {
   const [key, fragment] = location.hash.replace(/^#\/?/, '').split('#');
   const alias = { explore: 'programmes/', team: routes.team, scholars: routes.team, start: routes.start };
@@ -627,78 +797,80 @@ function finish(i, push, focus) {
   } else $('.spoken').textContent = data[i].title;
   neighbours(i);
 }
-function snap(i, push = false, focus = false) {
-  const path = pathFor(i === 0 ? 1 : i - 1, i);
-  paint(path, i === path.high ? 1 : 0);
-  finish(i, push, focus);
-}
-// A continuous speed envelope with a short launch and a longer braking arc.
-// Integrate the two smoothstep ramps analytically, independent of frame rate.
-function distanceAt(t, startSpeed) {
-  const a = 0.29,
-    b = 0.39,
-    v = (1 - (a * startSpeed) / 2) / (1 - (a + b) / 2);
-  const area = (x) => x * x * x * (1 - x / 2);
-  if (t < a) return startSpeed * t + (v - startSpeed) * a * area(t / a);
-  if (t > 1 - b) return 1 - b * v * area((1 - t) / b);
-  return (a * (v + startSpeed)) / 2 + (t - a) * v;
-}
-function leg(path, from, i) {
-  const to = path.high === i ? 1 : 0;
-  return { path, from, to, length: Math.abs(to - from) * path.ms };
+// Capture the displayed line poses on interruption. There is only one
+// departure and one arrival even when a route passes a third scene.
+function lettering(run) {
+  const { path, end, goal } = run;
+  const dir = Math.sign((path.to - path.from) * (end - run.start));
+  const vertical = path.name === 'ascent';
+  const exitX = vertical ? 0 : -dir * 24, exitY = vertical ? dir * 22 : 0;
+  const last = run.next || path;
+  const sign = Math.sign(goal - (goal === last.to ? last.from : last.to));
+  const enterX = last.name === 'ascent' ? 0 : sign * 22;
+  const enterY = last.name === 'ascent' ? -sign * 19 : 0;
+  const originals = lines.flatMap((group, i) => group.map((el, j) => ({
+    el, i, j, alpha: Number(el.style.opacity), x: el._x || 0, y: el._y || 0,
+  })));
+  const promptsAtStart = Number(directions.style.opacity);
+  return elapsed => {
+    const leave = ramp(elapsed, 0, Math.min(205, run.duration * .23));
+    const remaining = run.duration - elapsed;
+    const arrival = Math.min(run.duration * .36, 510);
+    const enter = ramp(remaining, arrival, 0);
+    directions.style.opacity = mix(promptsAtStart, 0, leave) + enter;
+    for (const {el, i, j, alpha, x, y} of originals) {
+      if (i !== goal && !alpha) continue;
+      const arriving = i === goal;
+      const amount = arriving ? ramp(remaining, arrival * (1 - .127 * j), arrival * (.16 - .05 * j)) : leave;
+      const opacity = mix(alpha, Number(arriving), amount);
+      if (el.style.opacity === '0' && !opacity) continue;
+      el.style.opacity = opacity;
+      el._x = mix(arriving && !alpha ? enterX : x, arriving ? 0 : exitX, amount);
+      el._y = mix(arriving && !alpha ? enterY : y, arriving ? 0 : exitY, amount);
+      move(el, el._x, el._y);
+    }
+  };
 }
 function ride(i, push, focus) {
   const old = trip.run;
   cancelAnimationFrame(trip.frame);
   if (motion.matches || (!old && i === trip.at)) {
-    snap(i, push, focus);
+    finish(i, push, focus);
     return;
   }
-  let segments = [],
-    speed = 0;
-  if (old) {
-    const { path, value, velocity } = old;
-    const same = i === path.low || i === path.high;
-    // When retargeting a third scene keep the current pose, pass through
-    // the nearest shared endpoint and brake only at the new destination.
-    const via = same ? i : value < 0.5 ? path.low : path.high;
-    segments.push(leg(path, value, via));
-    if (!same) segments.push(leg(pathFor(via, i), Number(via > i), i));
-    speed = Math.abs(velocity) * (Math.sign(velocity) === Math.sign(segments[0].to - value) ? 1 : 0.55);
-  } else segments.push(leg(pathFor(trip.at, i), Number(trip.at > i), i));
-  const length = segments.reduce((sum, l) => sum + l.length, 0);
-  if (length < 12) {
-    snap(i, push, focus);
+  const path = old ? old.path : pathFor(trip.at, i);
+  const start = old ? old.value : 0;
+  const same = i === path.from || i === path.to;
+  const end = same ? Number(i === path.to) : Number(start >= .5);
+  const next = same ? null : pathFor(end ? path.to : path.from, i);
+  const first = Math.abs(end - start) * path.ms;
+  const duration = first + (next ? next.ms : 0);
+  if (duration < 1) {
+    finish(i, push, focus);
     return;
   }
-  const duration = Math.min(1110, Math.max(125, length));
-  const initial = clamp((speed * duration) / length, 0, 1.3);
-  const start = performance.now();
-  const run = (trip.run = { path: segments[0].path, value: segments[0].from, velocity: 0, push, focus });
-  stagePath(run.path);
-  paint(run.path, run.value);
-  let last = start,
-    prior = 0;
+  const warmth = old ? old.warmth : Number(light.style.opacity);
+  const run = trip.run = { path, start, end, next, duration, value: start, goal: i, push, focus, warmth };
+  const copy = lettering(run);
+  if (!old) pose(Math.min(path.from, path.to));
+  stagePath(path);
+  paint(path, start);
+  const begin = performance.now();
   function frameAt(now) {
-    const u = clamp((now - start) / duration);
-    const d = length * distanceAt(u, initial);
-    let segment = segments[0],
-      offset = d;
-    if (segments.length === 2 && d >= segment.length) {
-      offset -= segment.length;
-      segment = segments[1];
+    const elapsed = clamp(now - begin, 0, duration);
+    if (next && elapsed >= first) {
+      if (run.path !== next) {
+        run.path = next;
+        pose(Math.min(next.from, next.to));
+        stagePath(next);
+      }
+      run.value = (elapsed - first) / next.ms;
+    } else {
+      run.value = mix(start, end, elapsed / first);
     }
-    if (segment.path !== run.path) {
-      run.path = segment.path;
-      stagePath(run.path);
-    }
-    const sign = Math.sign(segment.to - segment.from);
-    run.value = u === 1 ? segment.to : clamp(segment.from + (sign * offset) / run.path.ms);
-    run.velocity = (sign * (d - prior)) / Math.max(1, now - last);
-    last = now;
-    prior = d;
     paint(run.path, run.value);
-    if (u === 1) finish(i, run.push, run.focus);
+    copy(elapsed);
+    if (elapsed >= duration) finish(i, run.push, run.focus);
     else trip.frame = requestAnimationFrame(frameAt);
   }
   trip.frame = requestAnimationFrame(frameAt);
@@ -707,51 +879,62 @@ function jump(i, push = true, focus = false) {
   if (i < 0 || !data[i]) return;
   if (modal.open) modal.close();
   if (i === trip.target) {
-    if (!push && trip.run) trip.run.push = false;
+    if (trip.run) {
+      trip.run.push = push;
+      trip.run.focus ||= focus;
+    }
     return;
   }
-  const ticket = ++trip.ticket;
   trip.target = i;
-  const old = trip.run;
-  if (old) cancelAnimationFrame(trip.frame);
-  const needs = old ? [old.path.low, old.path.high] : [trip.at];
-  prepare(...needs, i).then(() => {
-    if (ticket !== trip.ticket) return;
-    ride(i, push, focus);
-  });
+  prepare(i);
+  if (!motion.matches && (i === 1 || trip.at === 1 || trip.run)) ready('aerial');
+  // Decode must never cancel a frame. Re-route from the last painted pose
+  // synchronously, including history traversal during a running shot.
+  ride(i, push, focus);
 }
 const blocked = () => modal.open;
-function step(delta) {
-  const run = trip.run;
-  if (run?.path.name === 'dawn' && trip.target !== 1) {
-    jump(delta === 1 ? 2 : 0);
-    return;
-  }
-  jump(clamp(trip.target + delta, 0, 2));
+function step(delta, focus = false) {
+  jump(clamp(trip.target + delta, 0, 2), true, focus);
 }
 function restore() {
   const i = route();
   if (i < 0) return;
-  if (modal.open) modal.close();
-  if (trip.at === i && !trip.run && trip.target === i) return;
-  ++trip.ticket;
+  if (trip.at !== -1) return jump(i, false);
   trip.target = i;
-  cancelAnimationFrame(trip.frame);
   prepare(i);
-  snap(i);
+  measure();
+  finish(i, false, false);
 }
 addEventListener('popstate', restore);
 addEventListener('hashchange', restore);
-addEventListener('pageshow', (e) => {
+addEventListener('pageshow', e => {
   if (e.persisted) restore();
 });
 motion.addEventListener('change', () => {
-  if (motion.matches && trip.run) restore();
+  if (motion.matches) {
+    stopLight();
+    const run = trip.run;
+    if (run) {
+      cancelAnimationFrame(trip.frame);
+      finish(run.goal, run.push, run.focus);
+    }
+  } else neighbours(trip.at);
 });
-portraitMode.addEventListener('change', () => {
-  if (trip.run) paint(trip.run.path, trip.run.value);
-  else if (trip.at >= 0) paint(pathFor(trip.at === 0 ? 1 : trip.at - 1, trip.at), Number(trip.at !== 0));
+function reframe() {
+  if (trip.at < 0) return;
+  measure();
+  const run = trip.run;
+  if (run) {
+    pose(Math.min(run.path.from, run.path.to));
+    paint(run.path, run.value);
+  }
+  else pose(trip.at);
+}
+addEventListener('resize', () => {
+  reframe();
+  for (const id of decoding.keys()) ready(id);
 });
+for (const img of images.values()) img.addEventListener('load', reframe);
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a,button');
   if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -784,8 +967,8 @@ addEventListener('keydown', (e) => {
   if (delta || e.key === 'Home' || e.key === 'End') {
     e.preventDefault();
     if (e.repeat) return;
-    if (delta) step(delta);
-    else jump(e.key === 'Home' ? 0 : 2);
+    if (delta) step(delta, true);
+    else jump(e.key === 'Home' ? 0 : 2, true, true);
   }
 });
 
