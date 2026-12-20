@@ -4,8 +4,8 @@ const frame = $('.frame'),
   modal = $('.dialog');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 // Rows are departures, columns arrivals. Durations in milliseconds.
-const timing = [[0, 1100, 1300], [1250, 0, 2200], [1500, 1750, 0]];
-const peaks = { portrait: 1.52, ocean: 1, tower: 1, aerial: 1.56, sphere: 1.24 };
+const timing = [[0, 1060, 1300], [1120, 0, 1280], [1500, 1140, 0]];
+const peaks = { portrait: 1.52, ocean: 1, tower: 1, aerial: 1, sphere: 1.24 };
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const { routes, programmes } = /*LINKS*/ {};
 const text = (value) =>
@@ -57,7 +57,9 @@ const arrow = icon('<path d="M2 12h19m-7-7 7 7-7 7"/>'),
 const pics=/*PICS*/{};
 const tiers=/*TIERS*/{};
 // The browser's zone chooses an approximate view. No coordinates are sent or stored.
-function localRegion(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '') {
+// Read the identifier directly when possible. Creating a date formatter just
+// to read its zone can delay the first paint on a phone.
+function localRegion(zone = globalThis.Temporal?.Now?.timeZoneId?.() || Intl.DateTimeFormat().resolvedOptions().timeZone || '') {
   if (
     /Cairo|Alexandria|Beirut|Amman|Nicosia|Damascus|Gaza|Jerusalem|Hebron|Athens|Istanbul|Tripoli/.test(zone)
   )

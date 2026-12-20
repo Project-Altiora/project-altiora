@@ -1,7 +1,8 @@
 // Progress is always elapsed time in the directed shot. Reversing an interrupted
 // shot retraces its current pose. A fresh departure gets its own choreography.
 const world = $('.world'), pan = $('.pan'), type = $('.type'), head = $('.head');
-const photo = $('.photo'), sea = $('.sea'), evening = $('.evening'), sun = $('.sun');
+const coastline = $('.shore'), photo = $('.photo'), evening = $('.evening'), sun = $('.sun');
+const pass = $('.pass'), wash = $('.wash');
 const aerial = $('.aerial'), dusk = $('.dusk'), beacon = $('.beacon');
 const air = $('.air'), orbit = $('.orbit'), planet = $('.planet'), bloom = $('.bloom'), light = $('.sunlight');
 const tabs = all('.nav [data-to]'), bars = all('.nav .bar'), views = all('.view');
@@ -26,25 +27,29 @@ function pathFor(from, to) {
 // Measure only on viewport changes. Keep optical centres in image coordinates,
 // including the quarter-turn of the globe in portrait layout.
 let w, h, artHeight, faceWidth, eye, limb, lamp, side;
-const density = {};
+let travel, passWidth, passHeight, liftHeight;
+const density = { portrait: 1, sphere: 1 };
 function measure() {
   w = world.clientWidth;
   h = world.clientHeight;
-  artHeight = pan.offsetHeight;
+  artHeight = pan.getBoundingClientRect().height;
   const topOfArt = pan.offsetTop;
-  faceWidth = photo.offsetWidth;
+  faceWidth = photo.getBoundingClientRect().width;
   side = planet.offsetWidth;
   eye = [photo.offsetLeft + faceWidth * .255, topOfArt + artHeight * .35];
   const [x, y] = portraitMode.matches ? [.69, .61] : [.61, .31];
   limb = [orbit.offsetLeft + planet.offsetLeft + side * x, side * y];
   lamp = [w - evening.offsetWidth * (1 - .7576), artHeight * .209];
-  for (const id of ['portrait', 'aerial', 'sphere']) {
+  travel = pixel(1.24 * w);
+  const overhead = pass.getBoundingClientRect();
+  passWidth = overhead.width;
+  passHeight = overhead.height;
+  liftHeight = Math.min(.065 * artHeight, Math.max(0, head.offsetHeight - topOfArt - 1));
+  for (const id of ['portrait', 'sphere']) {
     const img = images.get(id);
-    const need = Math.max(img.parentElement.offsetWidth, img.parentElement.offsetHeight * (id === 'sphere' ? 1 : 1672 / 941));
-    // Allocate zoom detail only when there are actual source pixels for it.
-    const nativeScale = img.naturalWidth / (need * devicePixelRatio);
-    density[id] = clamp(nativeScale, 1, peaks[id]);
+    density[id] = clamp(img.naturalWidth / coverPixels(id, img), 1, peaks[id]);
   }
+  pan.style.setProperty('--travel', travel + 'px');
   for (const [id, scale] of Object.entries(density)) {
     const img = images.get(id);
     img.style.width = img.style.height = 100 * scale + '%';
@@ -77,69 +82,70 @@ function stagePath(path) {
   });
 }
 
-// Honour the original 124% alignment at the join, including its fractional
-// pixel. Snap the moving water to device pixels everywhere else.
-function water(progress, drop = 0) {
-  if (progress === 1) sea.style.transform = 'translate3d(' + (-1.24 * w) + 'px,' + pixel(drop) + 'px,0)';
-  else move(sea, -1.24 * w * progress, drop);
+// A single pan. Accelerate, travel at constant speed, then brake into the
+// eyeline. Integrating the velocity keeps both joins continuous and limits
+// peak movement between frames. The return brakes earlier on the face.
+function sweep(t, launch, brake) {
+  const distance = (1 + brake - launch) / 2;
+  if (t < launch) return t * t / (2 * launch * distance);
+  if (t > brake) return 1 - (1 - t) ** 2 / (2 * (1 - brake) * distance);
+  return (t - launch / 2) / distance;
 }
-// The near silhouette pulls away first. The longer water plate covers the
-// incoming edge of the tower until the two waterlines meet at the wide.
 function shore(t, returning) {
-  const u = returning ? 1 - t : t;
-  const brake = returning ? 0 : .008 * Math.sin(Math.PI * clamp((u - .79) / .21)) ** 2;
-  const truck = returning ? ramp(u, .14, 1) : ramp(u, .12, .84) + brake;
-  const near = returning ? ramp(u, 0, .80) : ramp(u, .13, .65);
-  const far = returning ? ramp(u, .2, .99) : ramp(u, .14, .86) + brake;
-  const step = ramp(u, 0, returning ? .5 : .18);
-  const distance = Math.max(w, faceWidth * .56);
-  move(photo, -distance * near, 0, 1 - (returning ? .046 : .028) * step);
-  water(truck);
-  // Brake on the water, leaving the right edge of the far plate covered.
-  move(evening, .78 * w * (1 - clamp(far)), 0, 1 - .05 * (1 - clamp(far)));
+  const u = returning ? 1 - sweep(t, .24, .59) : sweep(t, .19, .65);
+  move(coastline, -travel * u);
 }
 
-// Grade through blue hour. At the change of angle a single lamp is visible
-// through the haze. The overhead plate recedes about that same light.
-function climb(t, falling) {
+// Match both the position and the velocity of the lamp. This is one rise
+// through three angles. The overhead view is a translation at its fitted
+// size. The limb inherits the city's speed and brakes to zero.
+function climb(path, t, falling) {
   const u = falling ? 1 - t : t;
-  const cut = falling ? .4 : .32;
-  const lift = ramp(u, 0, cut);
-  const over = ramp(u, cut, falling ? .75 : .65);
-  const burst = falling ? .725 : .613;
-  const punch = ramp(u, burst - .1, burst + .1);
-  const float = ramp(u, burst, 1);
-  const drop = .049 * artHeight * lift;
-  const height = 1 - .046 * lift;
-  move(evening, 0, drop * .45, height);
-  water(1, drop * .62);
-  move(sun, 0, .105 * artHeight * ramp(lift, 0, .86));
-  sun.style.opacity = 1 - ramp(lift, .23, .8);
-  const high = u >= cut;
-  aerial.style.visibility = high ? 'visible' : 'hidden';
-  const z = mix(peaks.aerial, 1, over);
-  // Object-fit centres the photograph. The lamp in aerial.webp is just
-  // right of centre and 43% down. Follow it into the turn over the city.
-  const ax = w / 2 + .004 * Math.max(w, faceWidth);
-  const ay = artHeight / 2 - .07 * Math.max(artHeight, w * 941 / 1672);
-  const bx = w - (w - lamp[0]) * height;
-  const by = artHeight - (artHeight - lamp[1]) * height + drop * .45;
-  const dx = (bx - ax) * (1 - over);
-  const dy = (by - ay) * (1 - over) + artHeight * .54 * punch;
-  move(images.get('aerial'), ax * (1 - z) + dx, ay * (1 - z) + dy, z / density.aerial);
-  const haze = high ? 1 - ramp(u, cut, cut + .14) : ramp(u, .035, cut);
-  dusk.style.opacity = haze;
-  move(beacon, high ? ax + dx : bx, high ? ay + dy : by, 1 - .68 * over);
-  beacon.style.opacity = ramp(lift, .12, .84) * (1 - ramp(over, .04, .7));
-  // At the speed peak the blue band covers the join. The horizon falls
-  // with the city before the tilt brings the limb back up to its mark.
+  const burst = falling ? .69 : .605;
+  // Decide once, before the first join. A delayed image must not suddenly
+  // appear halfway over the city. Keep the beacon in view if it is missing.
+  if (path.city == null && t >= .12) {
+    const image = images.get('aerial');
+    path.city = image.complete && image.naturalWidth > 0;
+  }
+  const cut = falling ? .315 : .26;
+  const span = burst - cut;
+  const lift = clamp(u / cut) ** 2;
+  const city = clamp((u - cut) / span);
   const space = u >= burst;
-  air.style.opacity = ramp(u, burst - .085, burst - .008) * (1 - ramp(u, burst + .008, burst + .09));
+  const overhead = u >= cut && !space && path.city;
+  const startY = lamp[1] + liftHeight;
+  const rise = artHeight * .62 - startY;
+  const tangent = 2 * liftHeight * span / cut;
+  const exitSpeed = (2 * rise - tangent) / span;
+  const x = mix(lamp[0], w / 2 + passWidth * .004, ramp(city));
+  const y = startY + tangent * city + (rise - tangent) * city ** 2;
+
+  const drop = liftHeight * lift;
+  move(coastline, -travel, drop);
+  move(sun, 0, .105 * artHeight * ramp(u, 0, cut * .9));
+  sun.style.opacity = 1 - ramp(u, cut * .22, cut * .86);
+  aerial.style.visibility = overhead ? 'visible' : 'hidden';
+  if (overhead) move(pass, x - passWidth * .504, y - passHeight * .43);
+
+  // One moment of complete coverage per join. No hold on an empty sky.
+  const duskIn = ramp(u, 0, cut);
+  const duskOut = 1 - ramp(u, cut, cut + .105);
+  dusk.style.opacity = path.city === false ? Math.min(.78, duskIn) : duskIn * duskOut;
+  const glow = ramp(u, .025, cut * .86) * (1 - ramp(city, 0, .52));
+  if (glow) move(beacon, overhead ? x : lamp[0], overhead ? y : lamp[1] + drop, 1 - .68 * ramp(city));
+  beacon.style.opacity = glow;
+
+  const remaining = (1 - u) / (1 - burst);
+  const distance = exitSpeed * (1 - burst) / 3;
+  const tilt = distance * remaining ** 3;
+  const band = u < burst ? ramp(u, burst - .087, burst) : 1 - ramp(u, burst, burst + .09);
+  air.style.opacity = band;
+  // Both expressions reach zero at the cut, with the same first derivative.
+  if (band) move(air, 0, space ? distance - tilt : y - artHeight * .62);
   orbit.style.opacity = Number(space);
-  const tilt = falling ? (1 - float) ** 2 : (1 - float) * (.4 + .6 * (1 - punch));
-  planet.style.translate = '0 ' + pixel((falling ? .21 : .26) * artHeight * tilt) + 'px';
-  lens('sphere', mix(peaks.sphere, 1, float), side * .43, side * .19);
-  return ramp(u, .23, burst);
+  if (space) planet.style.translate = '0 ' + pixel(-tilt) + 'px';
+  return ramp(u, cut * .62, burst);
 }
 
 // The match happens entirely inside the opaque warm core, never in a
@@ -149,19 +155,23 @@ function sunrise(t, fromSpace) {
   const cut = fromSpace ? .52 : .43;
   const push = ramp(u, fromSpace ? .025 : .17, cut - .05);
   const rise = 1 - ramp(u, cut, fromSpace ? .94 : .89);
-  const glow = ramp(u, .13, cut - .03) * (1 - ramp(u, cut + .03, .93));
+  // Keep a light cue throughout the move. With no lens headroom, a
+  // delayed glow leaves the camera still when the visitor turns back.
+  const glow = ramp(u, 0, cut - .03) * (1 - ramp(u, cut + .03, 1));
   const cover = ramp(u, cut - .17, cut - .008) * (1 - ramp(u, cut + .008, cut + .21));
   const night = u >= cut;
   orbit.style.opacity = night ? 1 : 0;
-  lens('portrait', mix(1, peaks.portrait, push), 0, artHeight * .27);
-  // Truck the sea behind the eye. A second scale on the water costs
-  // detail in the sailboat even on a phone with pixels to spare.
-  move(sea, -w * .017 * push);
-  lens('sphere', mix(1, peaks.sphere, rise), side * .61, side * .31);
+  // Larger exports allow more zoom. With no spare pixels the growing
+  // light carries the match without magnifying the eye or planet.
+  lens('portrait', mix(1, density.portrait, push), 0, artHeight * .27);
+  lens('sphere', mix(1, density.sphere, rise), side * .61, side * .31);
   const join = ramp(u, cut - .11, cut + .11);
-  const x = mix(eye[0] + faceWidth * .255 * (peaks.portrait - 1) * push, limb[0], join);
-  const y = mix(eye[1] + artHeight * .08 * (peaks.portrait - 1) * push, limb[1], join);
-  const diameter = 1.3 * Math.max(w, h) * (.016 + .26 * glow + 3 * cover ** 2);
+  const x = mix(eye[0] + faceWidth * .255 * (density.portrait - 1) * push, limb[0], join);
+  const y = mix(eye[1] + artHeight * .08 * (density.portrait - 1) * push, limb[1], join);
+  // Keep the travelling light small. A fixed, opaque warm field covers
+  // the change of angle without stretching a texture across four screens.
+  const diameter = Math.max(w, h) * (.02 + .31 * glow + .45 * cover);
+  wash.style.opacity = cover;
   move(bloom, x, y, diameter / 384);
   bloom.style.opacity = Math.min(1, 1.45 * glow);
   return Number(night);
@@ -170,10 +180,9 @@ function sunrise(t, fromSpace) {
 function paint(path, t) {
   const { from, to, name } = path;
   const reverse = from > to;
-  if (from === 0) light.style.opacity = trip.run.warmth * (1 - ramp(t, 0, .12));
   let night = 0;
   if (name === 'coastal') shore(t, reverse);
-  if (name === 'ascent') night = climb(t, reverse);
+  if (name === 'ascent') night = climb(path, t, reverse);
   if (name === 'dawn') night = sunrise(t, reverse);
   if (portraitMode.matches) type.style.setProperty('--night', night);
   const progress = ramp(t, .2, .8);
@@ -186,13 +195,11 @@ function paint(path, t) {
 // Initialise every channel a previous shot could have left displaced.
 // The canonical pose at a junction is identical from either approach.
 function pose(i) {
-  move(photo, i === 0 ? 0 : -Math.max(w, faceWidth * .56));
-  water(i === 0 ? 0 : 1);
-  move(evening, i === 0 ? .78 * w : 0);
+  move(coastline, i === 0 ? 0 : -travel);
   sun.style.transform = '';
   sun.style.opacity = 1;
   aerial.style.visibility = 'hidden';
-  dusk.style.opacity = beacon.style.opacity = bloom.style.opacity = air.style.opacity = 0;
+  dusk.style.opacity = beacon.style.opacity = bloom.style.opacity = wash.style.opacity = air.style.opacity = 0;
   planet.style.translate = 'none';
   lens('portrait', 1, 0, 0);
   lens('sphere', 1, 0, 0);
@@ -203,7 +210,6 @@ function pose(i) {
 function settle(i) {
   world.className = 'world';
   pose(i);
-  stopLight();
   directions.inert = false;
   directions.style.opacity = 1;
   indicate(i);
@@ -218,18 +224,19 @@ function settle(i) {
     });
   });
   if (i === 0 && !motion.matches) arrive();
+  else stopLight();
 }
 
 // A finite sunrise and a damped shift in the broad wash on the cheek.
 // The frame loop sleeps when both channels have reached their targets.
-let lightFrame = 0, dawnAt = 0, lastLight = 0, lx = 0, ly = 0, tx = 0, ty = 0;
+let lightFrame = 0, dawnAt = 0, startLight = 0, lastLight = 0, lx = 0, ly = 0, tx = 0, ty = 0;
 function illuminate(now) {
   const gain = 1 - Math.exp(-Math.max(0, now - lastLight) / 115);
   lastLight = now;
   lx = mix(lx, tx, gain);
   ly = mix(ly, ty, gain);
   const warm = ramp(now - dawnAt, 0, 1600);
-  light.style.opacity = .17 * warm;
+  light.style.opacity = mix(startLight, .17, warm);
   move(light, lx, ly);
   lightFrame = warm < 1 || Math.hypot(tx - lx, ty - ly) > .1 ? requestAnimationFrame(illuminate) : 0;
 }
@@ -239,12 +246,15 @@ function stopLight() {
   light.style.opacity = 0;
 }
 function arrive() {
-  stopLight();
+  // Turning back halfway through the pan must not restart a lit face at zero.
+  cancelAnimationFrame(lightFrame);
+  startLight = Number(light.style.opacity);
+  if (startLight === .17 && Math.hypot(tx - lx, ty - ly) <= .1) return;
   dawnAt = lastLight = performance.now();
   lightFrame = requestAnimationFrame(illuminate);
 }
 function aim(x, y) {
-  if (motion.matches || trip.at !== 0 || trip.run) return;
+  if (!w || motion.matches || trip.at !== 0 || trip.run) return;
   tx = x * faceWidth * .018;
   ty = y * artHeight * .033;
   if (!lightFrame) {

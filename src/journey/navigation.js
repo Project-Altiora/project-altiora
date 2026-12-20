@@ -46,7 +46,7 @@ function lettering(run) {
   })));
   const promptsAtStart = Number(directions.style.opacity);
   return elapsed => {
-    const leave = ramp(elapsed, 0, Math.min(205, run.duration * .23));
+    const leave = ramp(elapsed, 0, Math.min(175, run.duration * .16));
     const remaining = run.duration - elapsed;
     const arrival = Math.min(run.duration * .36, 510);
     const enter = ramp(remaining, arrival, 0);
@@ -65,6 +65,7 @@ function lettering(run) {
   };
 }
 function ride(i, push, focus) {
+  if (!w) measure(); // Input can precede the first image decode.
   const old = trip.run;
   cancelAnimationFrame(trip.frame);
   if (motion.matches || (!old && i === trip.at)) {
@@ -82,8 +83,7 @@ function ride(i, push, focus) {
     finish(i, push, focus);
     return;
   }
-  const warmth = old ? old.warmth : Number(light.style.opacity);
-  const run = trip.run = { path, start, end, next, duration, value: start, goal: i, push, focus, warmth };
+  const run = trip.run = { path, start, end, next, duration, value: start, goal: i, push, focus };
   const copy = lettering(run);
   if (!old) pose(Math.min(path.from, path.to));
   stagePath(path);
@@ -135,7 +135,9 @@ function restore() {
   if (trip.at !== -1) return jump(i, false);
   trip.target = i;
   prepare(i);
-  measure();
+  // Health starts at the CSS origin. Let the browser lay it out once
+  // before reading geometry. Deep links need their offset immediately.
+  if (i !== 0) measure();
   finish(i, false, false);
 }
 addEventListener('popstate', restore);
@@ -164,10 +166,13 @@ function reframe() {
   else pose(trip.at);
 }
 addEventListener('resize', () => {
-  reframe();
+  if (w) reframe();
   for (const id of decoding.keys()) ready(id);
 });
-for (const img of images.values()) img.addEventListener('load', reframe);
+// Only these two images use the source dimensions to set their lens limits.
+for (const id of ['portrait', 'sphere']) images.get(id).addEventListener('load', () => {
+  if (w) reframe();
+});
 document.addEventListener('click', (e) => {
   const link = e.target.closest('a,button');
   if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
