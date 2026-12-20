@@ -111,3 +111,19 @@ def public_account(a):
     """What may be shown about an account: never the password hash or the two-step secret."""
     return {k: a[k] for k in ('id', 'member_id', 'role', 'status', 'totp_on', 'has_password', 'created',
                               'suspended_on', 'suspended_reason')} if a else None
+
+
+def new_token():
+    return secrets.token_urlsafe(32)
+
+
+LOCKED_OUT = ('Nobody can use the admin area. From your own computer, against the database, run '
+              'python3 tools/members.py create <id> --role admin --name "Your name" (or, for an existing account: '
+              'role <id> admin, restore <id>, link <id> or two-step-off <id>). No code change is needed. '
+              'EDITING.md, "If nobody can get into the admin area".')
+
+
+def usable_admins(accounts):
+    """Admin accounts that can open the admin area now: active, a password chosen, two-step sign-in on."""
+    return [a['id'] for a in accounts
+            if a['role'] == 'admin' and a['status'] == 'active' and a.get('has_password') and a.get('totp_on')]

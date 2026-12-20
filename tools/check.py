@@ -123,6 +123,7 @@ def setup_list(content):
     if not [c for c in media.get('clips') or [] if c.get('status') == 'published']:
         out.append('Team video: none. The video block stays hidden until a clip with recorded consent, captions and a transcript is added to content/team-media.json.')
     mods = {m['id']: m for m in load_json(os.path.join(content, 'modules.json'))['modules']}
+    admin_area = bool(mods.get('admin-area', {}).get('enabled') and mods['admin-area'].get('status') == 'published')
     for mid in ('learn', 'planner', 'apps'):
         m = mods.get(mid) or {}
         if not (m.get('enabled') and m.get('status') == 'published'):
@@ -147,8 +148,12 @@ def setup_list(content):
                     if m.get('status') == 'published' and m.get('name'):
                         done.add(m['name'])
         missing = [n for n in missing if n not in done]
-        if missing:
+        if missing and admin_area:
+            out.append('Scholar profiles without a statement: %s. In the admin area (/account/admin/, Members, Roster), make each one an account and send them their setup link privately; they write their profile themselves.' % ', '.join(missing))
+        elif missing:
             out.append('Scholar profiles without a statement: %s. Post the shared profile link in the group chat (make it at /admin/, Links, or with python3 tools/forms.py invite).' % ', '.join(missing))
+    if admin_area:
+        out.append('Listings: this check reads the files in content/opportunities/ only. Once they are brought into the database, the database copy of each listing is the one the site shows; Needs you (/account/listings/) and the server\'s daily check cover those.')
     gaps = os.path.join(content, 'help', '_gaps.json')
     if os.path.isfile(gaps):
         n = len(load_json(gaps).get('gaps') or [])

@@ -465,6 +465,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 if problems or rec.get('id') != lid:
                     # a record that would stop the build is left out, so one bad listing never takes the site down
                     self.log('listing-skipped-at-build', listing=lid, problems=len(problems))
+                    stale = os.path.join(odir, lid + '.json')
+                    if os.path.exists(stale):
+                        os.remove(stale)
                     continue
                 dump_json(os.path.join(odir, lid + '.json'), rec)
         return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)

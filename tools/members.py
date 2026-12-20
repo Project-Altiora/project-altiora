@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Member accounts and database listings from the command line, until the pages for them exist.
 
-  python3 tools/members.py accounts                          list accounts (never passwords)
+  python3 tools/members.py accounts                          list accounts (never passwords), and say whether any
+                                                             admin can use the admin area
   python3 tools/members.py create ney                        make an account for a card, and its setup link
   python3 tools/members.py create neer --role editor         an editor (must turn on two-step sign-in)
-  python3 tools/members.py create simon --role admin         the first admin, before the admin area is switched on
+  python3 tools/members.py create pat --role admin --name "Pat Example"
+                                                             an account for someone not on the team list (the first
+                                                             admin, for example): a card that stays off the team page
+                                                             until they write their profile and tick the consent box
   python3 tools/members.py link ney                          a new setup link (first sign-in or a forgotten password)
   python3 tools/members.py suspend ney --reason "..."        suspend now: every session ends
   python3 tools/members.py restore ney                       undo a suspension
@@ -13,6 +17,10 @@
   python3 tools/members.py import-files                      copy content/opportunities into the database once
   python3 tools/members.py import-ai drafts.json             load AI drafts from the shared doc (they wait for a member)
   python3 tools/members.py sweep                             hide listings past their deadline or overdue for a check
+
+If nobody can get into the admin area (no active admin with a password and two-step sign-in), these commands are
+the way back in; no code change is needed: create (a new admin), role <id> admin, restore, link (a forgotten password)
+and two-step-off (a lost phone). EDITING.md, "If nobody can get into the admin area".
 
 These need the database: set DATABASE_URL (from your own computer, Railway's DATABASE_PUBLIC_URL; treat it like a
 password). A setup link is shown once and never stored: send it to the member privately, never in the group chat.
@@ -28,6 +36,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 from altiora import accounts as A  # noqa: E402
 from altiora import api  # noqa: E402
+from altiora.store import Taken  # noqa: E402
 from altiora.util import load_json  # noqa: E402
 
 
@@ -53,6 +62,7 @@ def main(argv=None):
     ap.add_argument('--database-url', default=os.environ.get('DATABASE_URL'))
     ap.add_argument('--content', default=os.path.join(HERE, 'content'))
     ap.add_argument('--base', default=None)
+    ap.add_argument('--name', default='', help='with create: the name to show, for someone who is not on the team list')
     a = ap.parse_args(argv)
     if not a.database_url:
         raise SystemExit('Set DATABASE_URL (or --database-url): accounts and database listings live only in the database.')
@@ -71,17 +81,41 @@ def main(argv=None):
         print('Setup link for %s (works once, until %s). Send it privately:\n  %s%s' % (aid, r['expires'], base, r['path']))
 
     if a.command == 'accounts':
-        for acc in st.accounts():
+        accs = st.accounts()
+        for acc in accs:
             print('%-20s %-7s %-10s two-step %-3s password %s' % (acc['id'], acc['role'], acc['status'],
                                                                   'on' if acc['totp_on'] else 'off',
                                                                   'set' if acc['has_password'] else 'not set yet'))
+        ready = A.usable_admins(accs)
+        print('Admins who can use the admin area now: %s' % (', '.join(ready) if ready else
+                                                             'none. ' + A.LOCKED_OUT))
     elif a.command == 'create':
         aid = one()
+        if not api.ID_RE.match(aid):
+            raise SystemExit('An account id is lower-case letters, numbers and hyphens, for example: pat')
         scholars = {s['id'] for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))}
-        if aid not in scholars and not st.get_member(aid):
-            raise SystemExit('%s is not a card on the team list.' % aid)
-        st.create_account(aid, a.role, by=who)
-        show_link(aid)
+        if aid in scholars or st.get_member(aid):
+            if a.name:
+                raise SystemExit('%s already has a card, so leave out --name.' % aid)
+            st.create_account(aid, a.role, by=who)
+            show_link(aid)
+        elif a.name:
+            name = ' '.join(a.name.split())
+            if len(name) > 60:
+                raise SystemExit('Keep the name to 60 characters or fewer.')
+            token = A.new_token()
+            record = {'id': aid, 'name': name, 'status': 'card', 'focus': [], 'added_on': api.today().isoformat(),
+                      'added_by': who}
+            try:
+                expires = st.create_card_account(aid, record, a.role, token, A.SETUP_LINK_DAYS, who)
+            except Taken:
+                raise SystemExit('There is already a card or an account called %s.' % aid)
+            print('Made a card for %s that stays off the team page until they write their profile and tick the consent box.' % name)
+            print('Setup link for %s (works once, until %s). Send it privately:\n  %s/account/setup/#t=%s' % (aid, expires, base, token))
+        else:
+            raise SystemExit('%s is not a card on the team list. For someone who is not on it (the first admin, for '
+                             'example), add --name "Name to show": the card stays off the team page until they write '
+                             'their profile and tick the consent box.' % aid)
     elif a.command == 'link':
         show_link(one())
     elif a.command == 'suspend':

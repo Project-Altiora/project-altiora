@@ -1,12 +1,16 @@
 """The Altiora forms server: serves the built site and takes form answers.
 
 Run it locally, keeping answers in a folder:
-    ADMIN_TOKEN=<long random text> python3 -m altiora.server --site . --data ~/altiora-data
+    python3 -m altiora.server --site . --data ~/altiora-data
 
 Run it on Railway, keeping everything in Railway's PostgreSQL (see EDITING.md, "Running it on Railway"):
     python3 -m altiora.server --railway
-which reads PORT, DATABASE_URL and ADMIN_TOKEN from the environment, builds the site from the
-repository plus the approved profiles in the database, and serves only the built files.
+which reads PORT and DATABASE_URL from the environment, builds the site from the repository plus the approved
+profiles and listings in the database, and serves only the built files.
+
+With the admin area on (content/modules.json, admin-area) editors and admins work signed in at /account/admin/,
+and ADMIN_TOKEN is not used. Only a server without the admin area (a laptop with a data folder, for example)
+reads ADMIN_TOKEN, as the password of the old review page at /admin/.
 
 Locally it needs only Python's standard library; the database store needs the psycopg package
 (requirements.txt).
@@ -16,8 +20,9 @@ What it does
   GET  /api/forms/<id>            the form's questions; with a link for one member (mode invite), their current profile
   POST /api/forms/<id>            send answers (and, for profiles, the edited photo)
   GET  /healthz                   "ok" once the site is built (for the host's health check)
-  GET  /admin/                    the review page (needs ADMIN_TOKEN)
-  /api/admin/...                  list, approve, reject, delete answers; create, list, revoke links
+  /api/account/, /api/manage/...  member accounts and the admin area (altiora/api.py, altiora/manage.py)
+  GET  /admin/, /api/admin/...    the old review page: with the admin area on, /admin/ leads to /account/admin/
+                                  and /api/admin/ answers 410
 """
 import argparse
 import base64
@@ -39,6 +44,7 @@ import time
 import unicodedata
 import urllib.parse
 
+from . import accounts as A
 from . import api
 from . import stats
 from . import inbox
@@ -775,6 +781,22 @@ def purge_daily(app):
             sys.stderr.write('listing check failed: %r\n' % e)
 
 
+def review_state(app):
+    if app.admin_area_on():
+        return 'admin area at /account/admin/'
+    return 'review on at /admin/' if app.admin_token and app.store else 'review off'
+
+
+def admin_warnings(app):
+    """With the admin area on, say so plainly when no admin can open it, and how to get back in."""
+    try:
+        if app.admin_area_on() and not A.usable_admins(app.store.accounts()):
+            return [A.LOCKED_OUT]
+    except Exception as e:
+        return ['Could not check the admin accounts (%s).' % type(e).__name__]
+    return []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Serve the built Altiora site and its forms.')
     ap.add_argument('--site', default=HERE, help='the built site folder')
@@ -837,8 +859,9 @@ def main(argv=None):
     srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))
     srv.daemon_threads = True
     where = 'answers kept in the database' if a.database_url else ('answers kept in ' + data if data else 'no database, so forms are closed')
-    print('Serving %s on http://%s:%d, %s (review %s)' % (
-        app.site, a.host, a.port, where, 'on at /admin/' if app.admin_token and app.store else 'off'))
+    print('Serving %s on http://%s:%d, %s (%s)' % (app.site, a.host, a.port, where, review_state(app)))
+    for line in admin_warnings(app):
+        print(line)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

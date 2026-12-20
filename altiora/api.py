@@ -730,7 +730,8 @@ def editor(app, h, method, path, body):
         except KeyError:
             return 404, {'error': 'No such answer.'}
         if not rec.get('member_id'):
-            return 409, {'error': 'Answers from the shared link are reviewed on the review page, where a card is chosen.'}
+            return 409, {'error': 'Answers from the shared link are decided in the admin area (Waiting answers), where a card is chosen.'
+                         if _admin_area(app) else 'Answers from the shared link are reviewed on the review page, where a card is chosen.'}
         if act == 'reject':
             try:
                 st.set_status(sid, 'rejected', by=by(acc), expect='waiting')
@@ -752,6 +753,11 @@ def editor(app, h, method, path, body):
 
 
 # ---------------------------------------------------------------------------------------------- review password
+def _admin_area(app):
+    from .manage import admin_area_on
+    return admin_area_on(app)
+
+
 def admin(app, h, method, path, body):
     body = body if isinstance(body, dict) else {}
     who = 'review password'
