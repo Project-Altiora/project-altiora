@@ -164,4 +164,34 @@ alter table altiora_reports drop constraint altiora_reports_kind_check;
 alter table altiora_reports add constraint altiora_reports_kind_check check (kind in ('profile', 'listing', 'contact'));
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT)]
+V5_ADMIN_AREA = """
+create table altiora_listing_drafts (
+  id bigserial primary key,
+  account_id text not null references altiora_accounts (id) on delete cascade,
+  record jsonb not null default '{}'::jsonb check (length(record::text) <= 60000),
+  sections jsonb not null default '[]'::jsonb,
+  created timestamptz not null default now(),
+  updated timestamptz not null default now()
+);
+create index altiora_listing_drafts_account on altiora_listing_drafts (account_id, updated);
+
+create table altiora_pending_members (
+  id bigserial primary key,
+  name text not null check (length(name) between 1 and 60),
+  focus jsonb not null default '[]'::jsonb,
+  source text not null default '' check (length(source) <= 120),
+  status text not null default 'waiting' check (status in ('waiting', 'approved', 'rejected')),
+  member_id text,
+  added_by text not null default '',
+  created timestamptz not null default now(),
+  decided_by text,
+  decided_on timestamptz
+);
+create index altiora_pending_members_status on altiora_pending_members (status, id);
+
+alter table altiora_listings drop constraint altiora_listings_origin_check;
+alter table altiora_listings add constraint altiora_listings_origin_check
+  check (origin in ('file', 'member', 'ai-import', 'input'));
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA)]

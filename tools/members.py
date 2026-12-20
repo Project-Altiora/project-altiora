@@ -4,6 +4,7 @@
   python3 tools/members.py accounts                          list accounts (never passwords)
   python3 tools/members.py create ney                        make an account for a card, and its setup link
   python3 tools/members.py create neer --role editor         an editor (must turn on two-step sign-in)
+  python3 tools/members.py create simon --role admin         the first admin, before the admin area is switched on
   python3 tools/members.py link ney                          a new setup link (first sign-in or a forgotten password)
   python3 tools/members.py suspend ney --reason "..."        suspend now: every session ends
   python3 tools/members.py restore ney                       undo a suspension

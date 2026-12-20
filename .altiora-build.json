@@ -30,5 +30,8 @@
 "preview": false,
 "analytics": false,
 "inbox": false,
-"contact_requests": false
+"contact_requests": false,
+"admin_area": false,
+"listing_drafts": false,
+"input": false
 }

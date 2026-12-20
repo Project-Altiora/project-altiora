@@ -60,7 +60,10 @@ REASON = {
     'revoked': 'This link has been switched off. Ask the team for a new one.',
     'expired': 'This link has expired. Ask the team for a new one.',
     'used': 'This link has been used the most times allowed. Ask the team for a new one if you need to change something.',
+    'retired': 'The shared profile link has been retired. Ask the team for your own setup link: with it you make your account and write your profile yourself.',
 }
+RETIRED = 'The review page and its password have been retired. Sign in on Your account and open the admin area (/account/admin/).'
+MAX_INPUT_BODY = 3_000_000
 BUSY = 'This website is experiencing a lot of connections right now. Your answers were not sent. Please try again in a little while.'
 MEMBER_ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
 
@@ -215,7 +218,13 @@ class App:
         return p
 
     # ------------------------------------------------------------ the form API
+    def admin_area_on(self):
+        from .manage import admin_area_on
+        return admin_area_on(self)
+
     def check_link(self, form, token):
+        if form['mode'] == 'link' and form['target'] == 'member' and self.admin_area_on():
+            return None, 'retired'
         inv, why = self.store.check_invite(token, form['id'])
         if inv and form['mode'] == 'link' and inv.get('member_id'):
             return None, 'revoked'
@@ -417,6 +426,29 @@ class App:
             return mid
         raise Refused(409, 'A new card could not be made for these answers. Try again.')
 
+    def decide(self, sid, act, body, by):
+        """Approve, do not publish, or delete one answer, as the review page always has. Returns (code, reply)."""
+        try:
+            rec = self.store.get(sid)
+        except (KeyError, OSError):
+            return 404, {'error': 'No such answer.'}
+        if act == 'approve' and rec.get('status') == 'replaced':
+            return 409, {'ok': False, 'message': 'Newer answers from the same member replaced these. Review the newest ones instead.'}
+        if act == 'approve':
+            try:
+                ok, msg = self.approve(sid, by=by, member_id=body.get('member_id') or None,
+                                       replace_live=body.get('replace_live') is True, images=body.get('images'))
+            except Refused as e:
+                return e.code, {'ok': False, 'message': e.message}
+            return (200 if ok else 500), {'ok': ok, 'message': msg}
+        if act == 'reject':
+            self.store.set_status(sid, 'rejected', by=by)
+            stats.form_step(self, None, self.funnel_of(rec), 'not-approved', visitor=False)
+            inbox.decided(self, rec, False)
+            return 200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'}
+        self.store.delete(sid)
+        return 200, {'ok': True, 'message': 'Deleted.'}
+
     def review_list(self):
         subs = self.store.submissions()
         cards = self.cards()
@@ -517,6 +549,9 @@ def make_handler(app):
             return a[7:].strip() if a.startswith('Bearer ') else ''
 
         def admin_ok(self):
+            if app.admin_area_on():
+                self.json(410, {'error': RETIRED})
+                return False
             if not app.store:
                 self.json(503, {'error': 'Review is switched off: the server has no database (DATABASE_URL) or data folder.'})
                 return False
@@ -532,7 +567,8 @@ def make_handler(app):
 
         def body(self):
             n = int(self.headers.get('Content-Length') or 0)
-            if n > MAX_BODY:
+            big = urllib.parse.urlsplit(self.path).path == '/api/manage/input/preview'
+            if n > (MAX_INPUT_BODY if big else MAX_BODY):
                 raise ValueError('too large')
             if 'application/json' not in self.headers.get('Content-Type', ''):
                 raise ValueError('not json')
@@ -559,6 +595,15 @@ def make_handler(app):
                 if not self.admin_ok():
                     return
                 return self.admin_get(path)
+            if path in ('/admin', '/admin/', '/admin.js') or path.startswith('/admin/'):
+                if app.admin_area_on():
+                    if path not in ('/admin', '/admin/'):
+                        return self.site_file(path)
+                    self.send_response(301)
+                    self.send_header('Location', '/account/admin/')
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                    return
             if path in ('/admin', '/admin/'):
                 if self.command == 'GET':
                     stats.server_event(app, self, 'view', page='/admin/')
@@ -696,27 +741,7 @@ def make_handler(app):
                 return self.json(200, {'revoked': app.store.revoke(ref=m.group(1))})
             m = re.match(r'^/api/admin/submissions/([0-9a-f-]+)/(approve|reject|delete)$', path)
             if m:
-                sid, act = m.groups()
-                try:
-                    rec = app.store.get(sid)
-                except (KeyError, OSError):
-                    return self.json(404, {'error': 'No such answer.'})
-                if act == 'approve' and rec.get('status') == 'replaced':
-                    return self.json(409, {'ok': False, 'message': 'Newer answers from the same member replaced these. Review the newest ones instead.'})
-                if act == 'approve':
-                    try:
-                        ok, msg = app.approve(sid, by=str(body.get('by', 'admin'))[:40], member_id=body.get('member_id') or None,
-                                              replace_live=body.get('replace_live') is True, images=body.get('images'))
-                    except Refused as e:
-                        return self.json(e.code, {'ok': False, 'message': e.message})
-                    return self.json(200 if ok else 500, {'ok': ok, 'message': msg})
-                if act == 'reject':
-                    app.store.set_status(sid, 'rejected', by=str(body.get('by', 'admin'))[:40])
-                    stats.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
-                    inbox.decided(app, rec, False)
-                    return self.json(200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'})
-                app.store.delete(sid)
-                return self.json(200, {'ok': True, 'message': 'Deleted.'})
+                return self.json(*app.decide(m.group(1), m.group(2), body, str(body.get('by', 'admin'))[:40]))
             return self.json(404, {'error': 'Not found.'})
 
     return H

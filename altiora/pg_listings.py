@@ -8,7 +8,7 @@ import datetime
 
 from psycopg.types.json import Jsonb
 
-from .store import iso
+from .store import Taken as _Taken, iso
 from .util import parse_date
 
 LISTING_COLS = 'id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note, version, created, updated'
@@ -42,29 +42,50 @@ class ListingsMixin:
         """Save a listing. The status comes from the record. The version it replaces goes to the history.
         create_only refuses an id that exists; expect_version refuses a listing someone else changed meanwhile.
         Returns the saved listing, or None when one of those refusals applies."""
+        with self._conn() as c:
+            with c.transaction():
+                row = self._put_listing(c, listing_id, record, origin, by, action, note, create_only, expect_version)
+        if row is None:
+            return None
+        self.log('listing-' + action, listing=listing_id, by=by, status=row['status'])
+        return row
+
+    def put_listings_together(self, items, origin, by, action):
+        """Save several new listings in one transaction: every one, or none (None when an id is already taken)."""
+        with self._conn() as c:
+            with c.transaction():
+                saved = []
+                for lid, rec, note in items:
+                    row = self._put_listing(c, lid, rec, origin, by, action, note, True, None)
+                    if row is None:
+                        raise _Taken(lid)
+                    saved.append(row)
+        for row in saved:
+            self.log('listing-' + action, listing=row['id'], by=by, status=row['status'])
+        return saved
+
+    @staticmethod
+    def _put_listing(c, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None):
         record = dict(record, id=listing_id)
         record.pop('_file', None)
         checks = record.get('checks') or {}
-        with self._conn() as c:
-            with c.transaction():
-                old = c.execute('select %s from altiora_listings where id = %%s for update' % LISTING_COLS,
-                                (listing_id,)).fetchone()
-                old = _listing(old)
-                if old and (create_only or (expect_version is not None and old['version'] != expect_version)):
-                    return None
-                if old:
-                    c.execute('insert into altiora_listing_history (listing_id, version, record, status, action, by) '
-                              'values (%s, %s, %s, %s, %s, %s)',
-                              (listing_id, old['version'], Jsonb(old['record']), old['status'], action, by))
-                row = c.execute(
-                    'insert into altiora_listings (id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note) '
-                    'values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update set record = excluded.record, '
-                    'status = excluded.status, verified_by = excluded.verified_by, verified_on = excluded.verified_on, '
-                    'next_check_by = excluded.next_check_by, note = excluded.note, version = altiora_listings.version + 1, '
-                    'updated = now() returning ' + LISTING_COLS,
-                    (listing_id, Jsonb(record), record['status'], origin, by, checks.get('human_checked_by'),
-                     parse_date(checks.get('human_checked_on')), parse_date(checks.get('next_check_by')), note)).fetchone()
-        self.log('listing-' + action, listing=listing_id, by=by, status=record['status'])
+        old = c.execute('select %s from altiora_listings where id = %%s for update' % LISTING_COLS,
+                        (listing_id,)).fetchone()
+        old = _listing(old)
+        if old and (create_only or (expect_version is not None and old['version'] != expect_version)):
+            return None
+        if old:
+            c.execute('insert into altiora_listing_history (listing_id, version, record, status, action, by) '
+                      'values (%s, %s, %s, %s, %s, %s)',
+                      (listing_id, old['version'], Jsonb(old['record']), old['status'], action, by))
+        row = c.execute(
+            'insert into altiora_listings (id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note) '
+            'values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update set record = excluded.record, '
+            'status = excluded.status, verified_by = excluded.verified_by, verified_on = excluded.verified_on, '
+            'next_check_by = excluded.next_check_by, note = excluded.note, version = altiora_listings.version + 1, '
+            'updated = now() returning ' + LISTING_COLS,
+            (listing_id, Jsonb(record), record['status'], origin, by, checks.get('human_checked_by'),
+             parse_date(checks.get('human_checked_on')), parse_date(checks.get('next_check_by')), note)).fetchone()
         return _listing(row)
 
     def listing_history(self, listing_id):

@@ -69,6 +69,6 @@ save is dropped and logged once a minute. `/api/stats` always answers 204.
 
 ## Where to look
 
-- Editors: the review page (`/admin/`), section Site statistics, with a CSV of daily totals.
+- Editors: the review page (`/admin/`), section Site statistics, with a CSV of daily totals; with the admin area on, the same section in `/account/admin/`.
 - Members: their account page, section Your numbers.
 - Tests: `tests/test_stats.py` (each rule above, and a real Chromium run).

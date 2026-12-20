@@ -14,7 +14,9 @@
   function el(tag, text, cls){ var e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; return e; }
   var LABEL = {published: 'Live', review: 'Waiting for a member to verify', archived: 'Archived by an editor'};
 
+  var draft = null, saveTimer = null, touched = {};
   function load(){
+    if(D.drafts) return loadDrafts();
     Promise.all([call('GET', 'listings/mine'), call('GET', 'listings/queue')]).then(function(x){
       if(x[0].code === 401){ state.innerHTML = 'Please <a href="../">sign in</a> first.'; state.className = 'notice warn'; return; }
       rows($('mine'), x[0].j.listings || [], true);
@@ -52,13 +54,101 @@
     });
   }
 
+  function loadDrafts(){
+    Promise.all([call('GET', 'listings/mine'), call('GET', 'drafts')]).then(function(x){
+      if(x[0].code === 401){ state.innerHTML = 'Please <a href="../">sign in</a> first.'; state.className = 'notice warn'; return; }
+      var n = x[1].j;
+      rows($('mine'), x[0].j.listings || [], true);
+      rows($('queue'), n.waiting || [], false);
+      draftRows(n.drafts || []);
+      dueRows($('checks'), n.checks_due || [], 'due', 'No 90-day check is due in the next ' + n.soon_days + ' days.', 'Check due by ');
+      dueRows($('deadlines'), n.deadlines_soon || [], 'deadline', 'No deadline falls in the next ' + n.soon_days + ' days.', 'Deadline ');
+      state.hidden = true; $('lists').hidden = false;
+    }).catch(function(){ note(state, 'This page is not available on this copy of the site.', 'warn'); });
+  }
+  function draftRows(list){
+    var box = $('drafts'); box.innerHTML = '';
+    if(!list.length){ box.appendChild(el('p', 'No drafts. Start one above.', 'muted')); return; }
+    list.forEach(function(d){
+      var row = el('div', '', 'listing-row');
+      var b = el('b', d.record.title || d.record.source_url || 'A new listing'); b.dir = 'auto'; row.appendChild(b);
+      var left = Object.keys(d.problems).filter(function(k){ return d.problems[k].length; });
+      row.appendChild(el('p', d.complete ? 'Every section is complete. Send it when you are ready.' : 'Still to do: ' + left.map(function(k){ return SECTION[k]; }).join(', ') + '.', 'small'));
+      row.appendChild(el('p', 'Last saved ' + d.updated.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
+      var btns = el('div', '', 'btns');
+      var c = el('button', 'Continue', 'btn small solid'); c.type = 'button'; c.onclick = function(){ openDraft(d); }; btns.appendChild(c);
+      var del = el('button', 'Delete the draft', 'btn small'); del.type = 'button';
+      del.onclick = function(){ if(confirm('Delete this draft for good?')) call('POST', 'drafts/' + d.id + '/delete', {}).then(load); };
+      btns.appendChild(del); row.appendChild(btns); box.appendChild(row);
+    });
+  }
+  function dueRows(box, list, key, empty, prefix){
+    box.innerHTML = '';
+    if(!list.length){ box.appendChild(el('p', empty, 'muted')); return; }
+    list.forEach(function(l){
+      var row = el('div', '', 'listing-row'), b = el('b', l.title); b.dir = 'auto'; row.appendChild(b);
+      row.appendChild(el('p', prefix + l[key] + '.', 'small'));
+      var src = el('a', 'Open the provider\u2019s page'); src.href = l.source_url; src.rel = 'noopener noreferrer'; src.target = '_blank'; row.appendChild(src);
+      box.appendChild(row);
+    });
+  }
+  var SECTION = {what: 'What it is', who: 'Who can apply', dates: 'Dates', costs: 'Costs and money', evidence: 'Evidence'};
+  function sectionStatus(d){
+    Object.keys(SECTION).forEach(function(k){
+      var probs = d.problems[k] || [], p = form.querySelector('[data-section-status="' + k + '"]'), nav = form.querySelector('[data-status-for="' + k + '"]');
+      var text = probs.length ? 'To do: ' + probs.join(' ') : 'Complete.';
+      if(p){ p.textContent = text; p.className = 'small' + (probs.length ? '' : ' ok-text'); }
+      if(nav) nav.textContent = probs.length ? '(' + probs.length + ' to do)' : '(complete)';
+    });
+  }
+  function openDraft(d){
+    draft = d; touched = {};
+    open({record: d.record, draft: true});
+    $('listing-title').textContent = d.record.title ? 'Draft: ' + d.record.title : 'A new listing';
+    sectionStatus(d);
+    $('autosave').textContent = 'Saved as a draft. Changes are saved as you go.';
+    $('listing-title').focus();
+  }
+  function saveDraft(){
+    clearTimeout(saveTimer); saveTimer = null;
+    if(!draft) return Promise.resolve(null);
+    var rec = record(); delete rec.id;
+    if(!rec.title) delete rec.title;
+    $('autosave').textContent = 'Saving\u2026';
+    return call('POST', 'drafts/' + draft.id, {record: rec, sections: Object.keys(touched)}).then(function(r){
+      if(r.code !== 200){ $('autosave').textContent = r.j.error || 'Not saved.'; return null; }
+      draft = r.j.draft; sectionStatus(draft);
+      $('autosave').textContent = 'Saved at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + '.';
+      return draft;
+    }).catch(function(){ $('autosave').textContent = 'Not saved: the connection failed. Your changes are still here.'; return null; });
+  }
+  if(D.drafts){
+    form.addEventListener('input', function(e){
+      if(!draft) return;
+      var sec = e.target.closest('[data-section]'); if(sec) touched[sec.dataset.section] = true;
+      clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 1200);
+    });
+    form.addEventListener('change', function(e){ if(draft && e.target.name !== 'verify'){ clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 300); } });
+    $('save-draft').onclick = function(){ saveDraft(); };
+    $('start').addEventListener('submit', function(e){
+      e.preventDefault();
+      var s = $('start-summary'), err = $('s-address-err'), a = this.elements.address.value.trim(); s.hidden = true; err.hidden = true;
+      call('POST', 'drafts', {address: a}).then(function(r){
+        if(r.code !== 200){ s.textContent = r.j.error; s.hidden = false; err.textContent = (r.j.fields || {}).address || ''; err.hidden = !err.textContent; $('s-address').focus(); return; }
+        $('start').reset(); openDraft(r.j.draft); loadDrafts();
+      });
+    });
+  }
+
   function f(n){ return form.elements[n]; }
   function codes(s){ return (s || '').toUpperCase().split(/[\s,;]+/).filter(Boolean); }
   function slug(s){ return (s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70); }
   function open(l){
-    editing = l; form.reset(); summary.hidden = true; done.hidden = true;
+    if(D.drafts && !(l && l.draft)){ draft = null; $('autosave').textContent = ''; [].forEach.call(form.querySelectorAll('[data-section-status],[data-status-for]'), function(x){ x.textContent = ''; }); }
+    editing = l && l.draft ? null : l; form.reset(); summary.hidden = true; done.hidden = true;
     $('listing-title').textContent = l ? 'Edit ' + l.record.title : 'Add a listing';
-    if(l){
+    if(l && l.draft) setDraftFields(l.record);
+    else if(l){
       var r = l.record, d = (r.dates || {}).deadline;
       ['title', 'summary', 'type', 'apply_url', 'source_url', 'format'].forEach(function(k){ f(k).value = r[k] || ''; });
       f('provider.name').value = (r.provider || {}).name || ''; f('provider.url').value = (r.provider || {}).url || '';
@@ -72,6 +162,19 @@
       (r.evidence || []).slice(0, 4).forEach(function(e, i){ f('ev' + i + '.fact').value = e.fact || ''; f('ev' + i + '.quote').value = e.quote || ''; f('ev' + i + '.url').value = e.url || ''; });
     }
     form.hidden = false; f('title').focus();
+  }
+  function setDraftFields(r){
+    var d = (r.dates || {}).deadline;
+    ['title', 'summary', 'type', 'apply_url', 'source_url', 'format'].forEach(function(k){ if(r[k] != null) f(k).value = r[k]; });
+    if(r.provider){ f('provider.name').value = r.provider.name || ''; f('provider.url').value = r.provider.url || ''; }
+    if(r.location) f('location.countries').value = (r.location.countries || []).join(', ');
+    if(r.audience){ f('audience.age_min').value = r.audience.age_min || ''; f('audience.age_max').value = r.audience.age_max || ''; }
+    ['residence', 'nationality'].forEach(function(k){ if(r[k]){ f(k + '.mode').value = r[k].mode || 'unknown'; f(k + '.countries').value = (r[k].countries || []).join(', '); } });
+    if(r.dates){ f('deadline_kind').value = d ? 'date' : (r.dates.rolling ? 'rolling' : 'none'); if(d){ f('deadline.date').value = d.date || ''; f('deadline.time').value = d.time || ''; f('deadline.tz').value = d.tz || ''; } }
+    Object.keys(r.costs || {}).forEach(function(k){ if(f('costs.' + k)) f('costs.' + k).value = r.costs[k].status; });
+    if(r.funding) f('funding.type').value = r.funding.type || 'unknown';
+    if(r.fee_waiver) f('fee_waiver.available').value = r.fee_waiver.available || 'unknown';
+    (r.evidence || []).slice(0, 4).forEach(function(e, i){ f('ev' + i + '.fact').value = e.fact || ''; f('ev' + i + '.quote').value = e.quote || ''; f('ev' + i + '.url').value = e.url || ''; });
   }
   function record(){
     var base = editing ? JSON.parse(JSON.stringify(editing.record)) : {interests: [], languages: ['en'], accessibility: null, commitment: '', editor_notes: ''};
@@ -96,10 +199,27 @@
       .filter(function(e){ return e.quote; });
     return r;
   }
-  $('add').onclick = function(){ open(null); };
-  $('cancel').onclick = function(){ form.hidden = true; editing = null; };
+  function sendDraft(){
+    var verify = f('verify').checked;
+    [].forEach.call(form.querySelectorAll('button'), function(b){ b.disabled = true; });
+    saveDraft().then(function(d){
+      if(!d) throw new Error('save');
+      return call('POST', 'drafts/' + d.id + '/submit', {verify: verify, confirm: verify});
+    }).then(function(r){
+      if(r.code === 200){ form.hidden = true; draft = null; note(done, r.j.message, r.j.listing.status === 'published' ? 'ok' : 'warn'); done.focus(); load(); return; }
+      summary.textContent = r.j.error + (r.j.problems ? ' ' + r.j.problems.join(' ') : '');
+      summary.className = 'notice bad'; summary.hidden = false; summary.focus();
+    }).catch(function(){ note(summary, 'The connection failed. Your draft is kept; try again.', 'bad'); summary.focus(); })
+      .then(function(){ [].forEach.call(form.querySelectorAll('button'), function(b){ b.disabled = false; }); });
+  }
+  if($('add')) $('add').onclick = function(){ open(null); };
+  $('cancel').onclick = function(){
+    if(draft && saveTimer) saveDraft();
+    form.hidden = true; editing = null; draft = null; if(D.drafts) loadDrafts();
+  };
   form.addEventListener('submit', function(e){
     e.preventDefault(); summary.hidden = true;
+    if(D.drafts && draft) return sendDraft();
     var verify = f('verify').checked, rec = record();
     if(!rec.id){ note(summary, 'Give the listing a title.', 'bad'); summary.focus(); return; }
     var req = editing ? call('POST', 'listings/' + editing.id, {record: rec, version: editing.version, verify: verify, confirm: verify})

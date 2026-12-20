@@ -66,6 +66,8 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         m = members.get(s['id'])
         person = dict(s)
         person['statement'] = ''
+        if m and isinstance(m.get('focus'), list):
+            person['focus'] = m['focus']
         if m and _visible(m.get('status'), preview):
             for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
@@ -76,7 +78,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     known = {s['id'] for s in scholars}
     for mid, m in members.items():
         if mid not in known and m.get('name') and _visible(m.get('status'), preview):
-            person = {'id': mid, 'focus': [], 'statement': '', 'profile': True}
+            person = {'id': mid, 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
             for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
                     person[k] = m[k]
@@ -99,6 +101,10 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         for f in person.get('focus', []):
             if f.get('programme') and f['programme'] not in areas:
                 problems.append('src/data/scholars.json: %s points to %s, which is not a programme' % (person['id'], f['programme']))
+    for mid, m in members.items():
+        for f in m.get('focus') or [] if isinstance(m.get('focus'), list) else []:
+            if not isinstance(f, dict) or (f.get('programme') and f['programme'] not in areas):
+                problems.append('members/%s: a programme it lists is not a programme' % m.get('_file'))
 
     forms_dir = os.path.join(content_dir, 'forms')
     forms = []
@@ -276,7 +282,19 @@ def contact_requests_on(ctx):
     return on(ctx, 'contact-requests') and inbox_on(ctx)
 
 
-OPTIONAL_SCRIPTS = {'stats.js': lambda ctx: on(ctx, 'analytics'),
+def admin_area_on(ctx):
+    return on(ctx, 'admin-area') and on(ctx, 'accounts')
+
+
+def drafts_on(ctx):
+    return on(ctx, 'listing-drafts') and on(ctx, 'accounts')
+
+
+def input_on(ctx):
+    return on(ctx, 'input') and admin_area_on(ctx)
+
+
+OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on,'stats.js': lambda ctx: on(ctx, 'analytics'),
                     'contact.js': contact_requests_on,
                     'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}
 
@@ -304,6 +322,9 @@ def static_assets(ctx, asset):
             if n.endswith('.webp'):
                 a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
     a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
+    if admin_area_on(ctx) or drafts_on(ctx):
+        with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
+            a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
             with open(os.path.join(STATIC, n), 'rb') as f:
@@ -344,7 +365,8 @@ def build_pages(ctx, out, asset, extra=()):
                     d = os.path.dirname(d)
     with open(man, 'w') as f:
         json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
-                   'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx)}, f, indent=0)
+                   'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx),
+                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx)}, f, indent=0)
     return written
 
 

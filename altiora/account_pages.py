@@ -2,8 +2,8 @@
 
 Written only when the accounts module is on (content/modules.json, id "accounts"). They need the forms server
 with a database; the API they use is altiora/api.py."""
-from .extras import field_html
-from .site import contact_requests_on, head, inbox_on, layout, on, optional_script_on
+from .extras import field_html, picture_editor
+from .site import admin_area_on, contact_requests_on, drafts_on, head, inbox_on, input_on, layout, on, optional_script_on
 from .util import h
 
 WARNING = ('Anyone can see what you switch on here, and it stays visible until you switch it off. '
@@ -130,10 +130,11 @@ def account_page(ctx, assets):
  </div>
 
  %(more)s
- <div class="btns"><a class="btn" href="listings/">Listings</a>%(inbox)s<a class="btn" href="editor/" id="editor-link" hidden>Editors' queue</a><button type="button" class="btn" id="sign-out">Sign out</button></div>
+ <div class="btns"><a class="btn" href="listings/">Listings</a>%(inbox)s<a class="btn" href="editor/" id="editor-link" hidden>Editors' queue</a>%(admin)s<button type="button" class="btn" id="sign-out">Sign out</button></div>
 </div>
 </div>''' % {
         'more': numbers_card(ctx) + contact_card(ctx),
+        'admin': '<a class="btn" href="admin/" id="admin-link" hidden>Admin area</a>' if admin_area_on(ctx) else '',
         'inbox': '<a class="btn" href="inbox/" id="inbox-link">Inbox <span class="badge review" id="unread" hidden></span></a>' if inbox_on(ctx) else '',
         'user': text_field('username', 'Username', autocomplete='username'),
         'pw': text_field('password', 'Password', 'password', '', 200, autocomplete='current-password'),
@@ -241,8 +242,31 @@ def listings_page(ctx, assets):
             lfield('ev%d.quote' % i, 'Exact words from the page', rows=2, optional=i > 0, maxlength=500),
             lfield('ev%d.url' % i, 'Page address (https://)', 'url', optional=i > 0)) for i in range(4))
     who = [('any', 'Anyone'), ('list', 'Only some countries'), ('unknown', 'Not stated on the page')]
-    body = head('Listings', 'Add opportunities you found, check your own, and verify the ones waiting for a member.',
-                crumbs=(('Home', '../../'), ('Your account', '../'), ('Listings', '')), eyebrow='Members') + '''
+    parts = {
+        'fields': lfield('title', 'Title', maxlength=160) + lfield('summary', 'Summary', rows=3, maxlength=400,
+                                                                     hint='One or two sentences: what it is, who it is for, what it costs.') +
+                  select('type', 'Kind', [(t, R.TYPE_LABEL[t]) for t in R.OPP_TYPES]) +
+                  lfield('provider.name', 'Provider') + lfield('provider.url', 'Provider\'s website', 'url', optional=True) +
+                  lfield('apply_url', 'Where to apply (https://)', 'url') + lfield('source_url', 'The page you checked (https://)', 'url') +
+                  select('format', 'Format', [('online', 'Online'), ('in-person', 'In person'), ('hybrid', 'Both')]) +
+                  lfield('location.countries', 'Where it takes place', hint='Country codes, for example US, EG. Leave empty for online.', optional=True),
+        'who': lfield('audience.age_min', 'Youngest age', 'number', optional=True) + lfield('audience.age_max', 'Oldest age', 'number', optional=True) +
+               select('residence.mode', 'Where applicants may live', who) +
+               lfield('residence.countries', 'Those countries', hint='Country codes, for example EG, QA, MA.', optional=True) +
+               select('nationality.mode', 'Nationality', who) + lfield('nationality.countries', 'Those nationalities', optional=True),
+        'dates': select('deadline_kind', 'Deadline', [('date', 'A date'), ('rolling', 'Open all year'), ('none', 'Not announced yet')]) +
+                 lfield('deadline.date', 'Deadline date', 'date', optional=True) + lfield('deadline.time', 'Time', 'time', optional=True) +
+                 lfield('deadline.tz', 'Time zone the provider states', hint='For example Europe/London, America/New_York, Africa/Cairo.', optional=True),
+        'costs': costs,
+        'money': select('funding.type', 'Funding', [('unknown', 'Not stated'), ('none', 'None'), ('partial', 'Some'), ('full', 'Full')]) +
+                 select('fee_waiver.available', 'Application fee waiver', [('unknown', 'Not stated'), ('not-applicable', 'No fee to waive'),
+                                                                           ('yes', 'Yes'), ('conditional', 'Sometimes'), ('no', 'No')]),
+        'evidence': evidence}
+    if drafts_on(ctx):
+        body = drafts_listings_body(parts)
+    else:
+        body = head('Listings', 'Add opportunities you found, check your own, and verify the ones waiting for a member.',
+                    crumbs=(('Home', '../../'), ('Your account', '../'), ('Listings', '')), eyebrow='Members') + '''
 <div class="wrap narrow">
 <div id="state" class="notice" role="status">Loading&hellip;</div>
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
@@ -272,28 +296,65 @@ def listings_page(ctx, assets):
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save</button><button type="button" class="btn" id="cancel">Cancel</button></div>
 </form>
 <div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
-</div>''' % {
-        'fields': lfield('title', 'Title', maxlength=160) + lfield('summary', 'Summary', rows=3, maxlength=400,
-                                                                     hint='One or two sentences: what it is, who it is for, what it costs.') +
-                  select('type', 'Kind', [(t, R.TYPE_LABEL[t]) for t in R.OPP_TYPES]) +
-                  lfield('provider.name', 'Provider') + lfield('provider.url', 'Provider\'s website', 'url', optional=True) +
-                  lfield('apply_url', 'Where to apply (https://)', 'url') + lfield('source_url', 'The page you checked (https://)', 'url') +
-                  select('format', 'Format', [('online', 'Online'), ('in-person', 'In person'), ('hybrid', 'Both')]) +
-                  lfield('location.countries', 'Where it takes place', hint='Country codes, for example US, EG. Leave empty for online.', optional=True),
-        'who': lfield('audience.age_min', 'Youngest age', 'number', optional=True) + lfield('audience.age_max', 'Oldest age', 'number', optional=True) +
-               select('residence.mode', 'Where applicants may live', who) +
-               lfield('residence.countries', 'Those countries', hint='Country codes, for example EG, QA, MA.', optional=True) +
-               select('nationality.mode', 'Nationality', who) + lfield('nationality.countries', 'Those nationalities', optional=True),
-        'dates': select('deadline_kind', 'Deadline', [('date', 'A date'), ('rolling', 'Open all year'), ('none', 'Not announced yet')]) +
-                 lfield('deadline.date', 'Deadline date', 'date', optional=True) + lfield('deadline.time', 'Time', 'time', optional=True) +
-                 lfield('deadline.tz', 'Time zone the provider states', hint='For example Europe/London, America/New_York, Africa/Cairo.', optional=True),
-        'costs': costs,
-        'money': select('funding.type', 'Funding', [('unknown', 'Not stated'), ('none', 'None'), ('partial', 'Some'), ('full', 'Full')]) +
-                 select('fee_waiver.available', 'Application fee waiver', [('unknown', 'Not stated'), ('not-applicable', 'No fee to waive'),
-                                                                           ('yes', 'Yes'), ('conditional', 'Sometimes'), ('no', 'No')]),
-        'evidence': evidence}
+</div>''' % parts
     return route + 'index.html', layout(ctx, assets, route, 'Listings', body, scripts=['account-listings.js'],
-                                         data={'api': '../../api/', 'opp_types': R.TYPE_LABEL}, noindex=True)
+                                         head_extra=extra_css(assets, 2) if drafts_on(ctx) else '',
+                                         data={'api': '../../api/', 'opp_types': R.TYPE_LABEL, 'drafts': drafts_on(ctx)}, noindex=True)
+
+
+def extra_css(assets, depth):
+    return '<link rel="stylesheet" href="%s%s">\n' % ('../' * depth, assets['account-extra.css'])
+
+
+SECTION_TITLES = [('what', 'What it is'), ('who', 'Who can apply'), ('dates', 'Dates'), ('costs', 'Costs and money'), ('evidence', 'Evidence')]
+
+
+def drafts_listings_body(parts):
+    blocks = {'what': parts['fields'], 'who': parts['who'], 'dates': parts['dates'], 'costs': parts['costs'] + parts['money'],
+              'evidence': '<p class="small muted">Copy the exact words from the provider\'s page for the deadline, the costs and who can '
+                          'apply. At least one is needed.</p>' + parts['evidence']}
+    nav = ''.join('<li><a href="#sec-%s">%s</a> <span class="small muted" data-status-for="%s"></span></li>' % (k, h(t), k)
+                  for k, t in SECTION_TITLES)
+    sections = ''.join('<fieldset class="section-block" id="sec-%s" data-section="%s"><legend><span class="h3">%s</span></legend>'
+                       '<p class="small" data-section-status="%s" aria-live="polite"></p>%s</fieldset>' % (k, k, h(t), k, blocks[k])
+                       for k, t in SECTION_TITLES)
+    return head('Listings', 'Start a listing from the provider\'s page, finish it in any order, and see what needs you.',
+                crumbs=(('Home', '../../'), ('Your account', '../'), ('Listings', '')), eyebrow='Members') + '''
+<div class="wrap narrow">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="lists" hidden>
+ <form id="start" class="form-card" novalidate>
+  <h2>Start a listing</h2>
+  <div id="start-summary" class="notice bad" tabindex="-1" hidden></div>
+  <div class="field" data-field="address"><label for="s-address">The provider's page address</label>
+   <p class="small muted" id="s-address-help">Paste the address of the page that describes the opportunity. It becomes the page you checked and the place to apply; change either later. Nothing is fetched from it.</p>
+   <input type="url" id="s-address" name="address" placeholder="https://" autocomplete="off" aria-describedby="s-address-help s-address-err">
+   <p class="field-error" id="s-address-err" data-error-for="address" hidden></p></div>
+  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Start</button></div>
+ </form>
+ <h2 style="margin-top:28px">Needs you</h2>
+ <h3>Your drafts</h3><div id="drafts" class="listing-rows"></div>
+ <h3>Waiting for a member to verify</h3>
+ <p class="small muted">Open the provider's own page. If it says what the listing says, verify it and it goes live.</p>
+ <div id="queue" class="listing-rows"></div>
+ <h3>90-day checks due</h3><div id="checks" class="listing-rows"></div>
+ <h3>Deadlines in the next 14 days</h3><div id="deadlines" class="listing-rows"></div>
+ <h2 style="margin-top:28px">Your listings</h2><div id="mine" class="listing-rows"></div>
+</div>
+<form id="listing" class="form-card" novalidate hidden style="margin-top:28px">
+ <h2 id="listing-title" tabindex="-1">Add a listing</h2>
+ <div id="listing-summary" class="notice bad" tabindex="-1" hidden></div>
+ <p class="small muted">Write only what the provider's own page says. If the page does not say something, choose "Not stated on the page"; never guess that something is free. Do the sections in any order: each change is saved as a draft, and you can come back to it later.</p>
+ <nav aria-label="Sections"><ol class="section-nav">%(nav)s</ol></nav>
+ %(sections)s
+ <p id="autosave" class="small muted" role="status"></p>
+ <label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label>
+ <p class="small muted">Without the tick it waits until any member verifies it.</p>
+ <div class="btns" style="margin-top:0"><button type="submit" class="btn solid" id="send">Send the listing</button><button type="button" class="btn" id="save-draft">Save the draft</button><button type="button" class="btn" id="cancel">Close</button></div>
+</form>
+<div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
+</div>''' % {'nav': nav, 'sections': sections}
 
 
 def editor_page(ctx, assets):
@@ -318,7 +379,7 @@ def editor_page(ctx, assets):
  </form>
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
-</div>''' % {'contacts': '''
+%(admin)s</div>''' % {'admin': '<div class="btns"><a class="btn" href="../admin/">Admin area</a></div>' if admin_area_on(ctx) else '', 'contacts': '''
  <h2 style="margin-top:28px">Contact requests waiting</h2>
  <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
  <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else '',
@@ -327,8 +388,117 @@ def editor_page(ctx, assets):
                                          data={'api': '../../api/'}, noindex=True)
 
 
+def admin_page(ctx, assets):
+    from . import tables as X
+    route = 'account/admin/'
+    progs = ''.join('<label class="check"><input type="checkbox" name="programme" value="%s"> %s</label>' % (
+        h(k), h(a.get('title') or k)) for k, a in sorted(ctx['areas'].items()))
+    editor = picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
+    sections = [('members', 'Members'), ('answers', 'Waiting answers')]
+    if input_on(ctx):
+        sections.append(('input', 'Input'))
+    if on(ctx, 'analytics'):
+        sections.append(('stats', 'Site statistics'))
+    sections.append(('files', 'Listing files'))
+    tabs = ''.join('<a class="btn small" href="#%s">%s</a>' % (k, h(t)) for k, t in sections)
+    input_html = '''
+ <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
+  <h2 id="input-h">Input</h2>
+  <p>Bring opportunities or members in from a table. You see every row and its problems before anything is saved. Opportunities are saved waiting for a member to verify them, never published. Members wait for an admin to approve them; no account or link is made until then.</p>
+  <p class="small muted">Limits: one file of at most %(mb)d MB and %(rows)d rows, in .xlsx, .csv, .ods or .docx (the first sheet, or the first table in a document). Only the values typed into cells are read: formulas, macros, pictures and links in the file are never run or opened. The file is not kept after the import.</p>
+  <form id="input-form" class="form-card" novalidate>
+   <div id="input-summary" class="notice bad" tabindex="-1" hidden></div>
+   <fieldset class="field"><legend>What the file holds</legend>
+    <label class="check"><input type="radio" name="kind" value="opportunities" checked> Opportunities</label>
+    <label class="check"><input type="radio" name="kind" value="members"> Members</label>
+   </fieldset>
+   <p class="small">Templates: <a href="opportunities-template.csv" download>opportunities (CSV)</a> and <a href="members-template.csv" download>members (CSV)</a>. Open them in any spreadsheet app, fill one row per item and keep the first row.</p>
+   <div class="field"><label for="i-file">File</label><input type="file" id="i-file" name="file" accept=".xlsx,.csv,.ods,.docx"></div>
+   <div class="field" id="google-field" hidden><label for="i-google">Or a Google Sheets or Google Docs link <small>Admins only</small></label>
+    <p class="small muted" id="i-google-help">The file must be shared as "anyone with the link". The server fetches it from Google once and keeps nothing.</p>
+    <input type="url" id="i-google" name="google" aria-describedby="i-google-help" placeholder="https://docs.google.com/" autocomplete="off"></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Read the file</button></div>
+  </form>
+  <div id="input-preview" hidden></div>
+ </section>''' % {'mb': X.MAX_BYTES // 1_000_000, 'rows': X.MAX_ROWS} if input_on(ctx) else ''
+    stats_html = '''
+ <section id="stats" class="admin-section" aria-labelledby="stats-h" hidden>
+  <h2 id="stats-h">Site statistics</h2>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="stats-csv">Download daily totals (CSV)</button></div>
+  <div id="stats-box"></div>
+ </section>''' if on(ctx, 'analytics') else ''
+    body = head('Admin area', 'Members, accounts, waiting answers and imports, for editors and admins with two-step sign-in.',
+                crumbs=(('Home', '../../'), ('Your account', '../'), ('Admin area', '')), eyebrow='Editors and admins') + '''
+<div class="wrap">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="area" hidden>
+ <nav class="admin-tabs btns" aria-label="Admin area">%(tabs)s<a class="btn small" href="../editor/">Editors' queue</a></nav>
+ <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
+
+ <section id="members" class="admin-section" aria-labelledby="members-h">
+  <h2 id="members-h">Members</h2>
+  <form id="add-member" class="form-card" novalidate hidden>
+   <h3>Add a member</h3>
+   <p class="small muted">Makes their card, their account and a setup link in one step. The card stays off the team page until they write their profile. The link is shown once and never stored: send it to them privately, never in the group chat.</p>
+   <div id="add-summary" class="notice bad" tabindex="-1" hidden></div>
+   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="60" dir="auto" autocomplete="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <fieldset class="field" data-field="programmes"><legend>Programmes <small>Optional</small></legend>%(progs)s<p class="field-error" data-error-for="programmes" hidden></p></fieldset>
+   <div class="field"><label for="m-role">Role</label><select id="m-role" name="role"><option value="member">Member</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
+  </form>
+  <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <h3>Roster</h3>
+  <p class="small muted">Every card on the team list, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
+  <form id="prog-form" class="form-card" novalidate hidden>
+   <h3 id="prog-title">Programmes</h3>
+   <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
+   <div id="prog-rows" class="listing-rows"></div>
+   <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="prog-add">Add a programme</button></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save programmes</button><button type="button" class="btn" id="prog-cancel">Cancel</button></div>
+  </form>
+ </section>
+
+ <section id="answers" class="admin-section" aria-labelledby="answers-h">
+  <h2 id="answers-h">Waiting answers</h2>
+  <p class="small muted">Answers sent through the shared profile link. Choose the card each one updates, check the picture, then approve. Nothing is public until you approve.</p>
+  <div id="waiting" class="listing-rows"></div>
+  <h3>Decided</h3>
+  <div id="decided" class="listing-rows"></div>
+ </section>
+%(input)s%(stats)s
+ <section id="files" class="admin-section" aria-labelledby="files-h">
+  <h2 id="files-h">Listing files</h2>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone.</p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
+  <div id="files-msg" class="notice" role="status" hidden></div>
+ </section>
+</div>
+</div>
+<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
+%(editor)s <p class="small" data-status aria-live="polite"></p>
+</div></template>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html, 'editor': editor}
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body, scripts=['avatar.js', 'account-admin.js'], head_extra=extra_css(assets, 2),
+                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics')}, noindex=True)
+
+
 def pages(ctx, assets):
     if not on(ctx, 'accounts'):
         return []
     return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), editor_page(ctx, assets)] + (
-        [inbox_page(ctx, assets)] if inbox_on(ctx) else [])
+        [inbox_page(ctx, assets)] if inbox_on(ctx) else []) + ([admin_page(ctx, assets)] if admin_area_on(ctx) else []) + (
+        templates() if input_on(ctx) else [])
+
+
+def templates():
+    import csv
+    import io
+    from . import importer as M
+    out = []
+    for kind, fields in M.FIELDS.items():
+        buf = io.StringIO()
+        csv.writer(buf).writerow([label for _, label, _ in fields])
+        out.append(('account/admin/%s-template.csv' % kind, '\ufeff' + buf.getvalue()))
+    return out

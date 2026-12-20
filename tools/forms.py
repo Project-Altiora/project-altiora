@@ -71,6 +71,11 @@ def main(argv=None):
         if form['mode'] == 'link' and a.member:
             sys.exit('%s has one shared link for everyone, not a link for one member. Leave out --member.' % form['id'])
         if form['mode'] == 'link' and form['target'] == 'member':
+            mods = load_json(os.path.join(a.content, 'modules.json'))['modules']
+            area = next((m for m in mods if m['id'] == 'admin-area'), {})
+            if area.get('enabled') and area.get('status') == 'published':
+                sys.exit('The shared profile link is retired while the admin area is on. Add members in the admin area '
+                         '(/account/admin/): each gets their own setup link.')
             old = store.revoke(form_id=form['id'])
         elif form['target'] == 'member':
             ids = [s['id'] for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))]
