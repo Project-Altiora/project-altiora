@@ -45,6 +45,7 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
   (`python3 tools/approve.py --waiting`). Until one is approved, those pages say that no listings are
   published yet.
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
+- One admin area under Your account (replacing the review page and the shared profile link), listing drafts with a Needs you list, and an Input button for importing opportunities and members from a table are built and switched off: `docs/BACKEND.md`, "The admin area".
 - Site statistics (first-party, in the site's own database) are built and switched off until the privacy page
   wording is approved: `docs/ANALYTICS.md`.
 - The home page is the V6 design (19 December 2026): the morning-to-night journey across Health, Knowledge and Opportunity. What we do, Team and Start here are their own pages, and `static/site.css` carries the design to every page.

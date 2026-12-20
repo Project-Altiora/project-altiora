@@ -100,6 +100,9 @@ Switched off on 17 December 2026, at the project lead's request:
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
 | Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
+| Admin area (`admin-area`) | Built on 20 December 2026. Switching it on retires the review page, its password and the shared profile link. Make an admin first: `tools/members.py create <id> --role admin`. | `docs/BACKEND.md`, The admin area |
+| Listing drafts (`listing-drafts`) | Built on 20 December 2026: start a listing from the provider's address, five sections saved as you go, Needs you. | `docs/BACKEND.md`, The admin area |
+| Input button (`input`) | Built on 20 December 2026: import opportunities or members from a table, with a preview. Needs the admin area. | `docs/BACKEND.md`, The admin area |
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.
@@ -159,7 +162,14 @@ their card.
 
 A member added with **Add as a new member** gets their own card on the team page with their name,
 statement, bio and picture, and no programmes. The review page shows the card's id (for example
-`sam`); to list their programmes, add them to `src/data/scholars.json` with that id.
+`sam`); to list their programmes, add them to `src/data/scholars.json` with that id. With the admin area
+on, edit any card's programmes there instead (Members, Roster, Programmes); `scholars.json` then never needs
+editing by hand.
+
+**With the admin area switched on** (`admin-area` in `content/modules.json`), everything above moves to
+`/account/admin/`, signed in with two-step sign-in, and the shared link is retired: add each new member with
+Add a member (name and programmes; it makes their card, account and a setup link shown once), or import a list
+with the Input button and approve each one. Answers that were already waiting are decided in the admin area.
 
 Limits: at most 20 answers an hour from one connection, and 200 an hour through the shared link in all.
 Past either, the form says so and keeps what the person typed, so they can send it again later.

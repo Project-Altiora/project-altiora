@@ -1,0 +1,546 @@
+"""The admin area under Your account, listing drafts with the "needs you" list, and the Input button: the JSON API.
+
+Every address needs a signed-in account. Editors' and admins' addresses also need two-step sign-in, and each one
+names the lowest role that may use it in ROUTES, so the role limits can be listed and tested one by one. Each part
+answers only while its module is on (content/modules.json): admin-area, listing-drafts and input.
+
+  Editors and admins                     Admins only
+    GET  /api/manage/answers               POST /api/manage/members                     (one-step add)
+    POST /api/manage/answers/<id>/...      POST /api/manage/accounts                    POST /api/manage/accounts/<id>/...
+    GET  /api/manage/roster                GET  /api/manage/pending                     POST /api/manage/pending/<id>/...
+    POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
+    GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
+    POST /api/manage/input/preview | check | import
+  Anyone signed in (listing drafts)
+    GET  /api/drafts                       POST /api/drafts      GET|POST /api/drafts/<id>   POST /api/drafts/<id>/submit | delete
+"""
+import base64
+import binascii
+import datetime
+import os
+import re
+import secrets
+
+from . import accounts as A
+from . import api
+from . import importer as M
+from . import records as R
+from . import stats as T
+from . import tables as X
+from .store import Taken
+from .util import load_json
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PREFIXES = ('/api/manage/', '/api/drafts')
+SECTIONS = ('what', 'who', 'dates', 'costs', 'evidence')
+SECTION_OF = [('title', 'what'), ('summary', 'what'), ('type', 'what'), ('provider', 'what'), ('apply_url', 'what'),
+              ('source_url', 'what'), ('format', 'what'), ('location', 'what'), ('id', 'what'), ('audience', 'who'),
+              ('residence', 'who'), ('nationality', 'who'), ('dates', 'dates'), ('costs', 'costs'), ('funding', 'costs'),
+              ('fee_waiver', 'costs'), ('evidence', 'evidence')]
+SOON_DAYS = 14
+MAX_FOCUS = 12
+RANK = {'member': 0, 'editor': 1, 'admin': 2}
+
+
+def handles(path):
+    return path.startswith(PREFIXES)
+
+
+def flag(app, key):
+    return bool(app.store and getattr(app.store, 'kind', '') == 'database' and T.manifest_get(app.site, key))
+
+
+def admin_area_on(app):
+    return flag(app, 'admin_area')
+
+
+def drafts_on(app):
+    return flag(app, 'listing_drafts')
+
+
+def input_on(app):
+    return admin_area_on(app) and flag(app, 'input')
+
+
+def by(acc):
+    return 'account:%s' % acc['id']
+
+
+def need(app, h, role):
+    acc = api.signed_in(app, h, editor=role != 'member')
+    if RANK[acc['role']] < RANK[role]:
+        raise api.Stop(403, {'error': 'Only admins can do this.' if role == 'admin' else 'Only editors can do this.'})
+    return acc
+
+
+def areas():
+    out = {}
+    for a in load_json(os.path.join(HERE, 'src', 'data', 'programmes.json'))['programmes']:
+        out[a['sector'] + '/' + a['slug']] = a
+    return out
+
+
+def scholars():
+    return {s['id']: s for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))}
+
+
+def today():
+    return datetime.date.today()
+
+
+def answers(app, acc, body, sid=None, act=None, name=None):
+    if sid is None:
+        return 200, app.review_list()
+    if name:
+        try:
+            ext, data = app.store.file(sid, name)
+        except (KeyError, OSError):
+            return 404, {'error': 'No such picture.'}
+        raise api.Picture(ext, data)
+    return app.decide(sid, act, body, by(acc))
+
+
+def focus_of(mid, rec, sch):
+    if isinstance((rec or {}).get('focus'), list):
+        return rec['focus']
+    return (sch.get(mid) or {}).get('focus') or []
+
+
+def next_step(card, acc, waiting_picture):
+    if not acc:
+        return 'account', 'Make their account and send them the setup link.'
+    if acc['status'] != 'active':
+        return 'suspended', 'Suspended. Restore the account when they may sign in again.'
+    if not acc['has_password']:
+        return 'password', 'Waiting for them to choose a password. Make a new setup link if theirs has expired.'
+    if acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']:
+        return 'two-step', 'They must turn on two-step sign-in before they can use the editors\' tools.'
+    if waiting_picture:
+        return 'picture-waiting', 'A picture waits for an editor.'
+    if not card['profile']:
+        return 'profile', 'Waiting for them to sign in and write their profile.'
+    if not card['picture']:
+        return 'picture', 'Waiting for their picture.'
+    return 'done', 'Nothing to do.'
+
+
+def roster(app):
+    st = app.store
+    sch = scholars()
+    members = st.members()
+    accs = {a['member_id']: a for a in st.accounts()}
+    waiting = {s.get('member_id') for s in st.submissions('member-profile', 'waiting')
+               if s.get('member_id') and 'photo_full' in (s.get('files') or {})}
+    out = []
+    for c in app.cards():
+        rec = members.get(c['id']) or {}
+        card = {'id': c['id'], 'name': c['name'], 'focus': focus_of(c['id'], rec, sch),
+                'in_file': c['id'] in sch, 'profile': rec.get('status') == 'published' and not rec.get('hidden'),
+                'picture': bool(rec.get('photo')) and rec.get('status') == 'published'}
+        acc = accs.get(c['id'])
+        card['account'] = A.public_account(acc) if acc else None
+        card['two_step'] = bool(acc and acc['totp_on'])
+        card['next'], card['next_text'] = next_step(card, acc, c['id'] in waiting)
+        out.append(card)
+    prog = [{'key': k, 'title': a.get('title') or a.get('name') or k, 'sector': a['sector']} for k, a in areas().items()]
+    return {'cards': out, 'programmes': prog}
+
+
+def clean_focus(items):
+    ar = areas()
+    if not isinstance(items, list) or len(items) > MAX_FOCUS:
+        return None, 'Send at most %d programmes.' % MAX_FOCUS
+    out = []
+    for it in items:
+        it = it if isinstance(it, dict) else {'programme': it}
+        key = it.get('programme')
+        if key not in ar:
+            return None, 'Choose programmes from the list.'
+        sector = it.get('foundation') or ar[key]['sector']
+        if sector not in ('health', 'knowledge', 'opportunity'):
+            return None, 'Choose Health, Knowledge or Opportunity.'
+        interest = ' '.join(str(it.get('interest') or '').split())
+        if len(interest) > 120:
+            return None, 'Keep each interest under 120 characters.'
+        out.append({'foundation': sector, 'interest': interest, 'programme': key})
+    return out, None
+
+
+def programmes(app, acc, mid, body):
+    if not any(c['id'] == mid for c in app.cards()):
+        return 404, {'error': 'No such card.'}
+    focus, problem = clean_focus(body.get('focus'))
+    if problem:
+        return 422, {'error': problem}
+    old = app.store.get_member(mid) or {'id': mid}
+    app.store.put_member(mid, dict(old, focus=focus), {}, by=by(acc), action='programmes')
+    ok, msg = app.rebuild()
+    return 200, {'ok': True, 'focus': focus, 'message': 'Programmes saved. The site was updated.' if ok else msg}
+
+
+def add_card(app, acc, name, focus, role='member', pending_id=None):
+    for _ in range(20):
+        mid = app.new_member_id(name)
+        record = {'id': mid, 'name': name, 'status': 'card', 'focus': focus, 'added_on': today().isoformat(), 'added_by': by(acc)}
+        token = secrets.token_urlsafe(32)
+        try:
+            expires = app.store.create_card_account(mid, record, role, token, A.SETUP_LINK_DAYS, by(acc), pending_id=pending_id)
+        except Taken:
+            continue
+        except ValueError:
+            return 409, {'error': 'This member was already decided. Reload the page.'}
+        return 200, {'ok': True, 'member_id': mid, 'name': name, 'path': '/account/setup/#t=%s' % token, 'expires': expires,
+                     'message': 'Card and account made for %s. Copy the setup link now: it is shown once.' % name}
+    return 409, {'error': 'A new card could not be made. Try again.'}
+
+
+def new_member(app, acc, body):
+    name = ' '.join(str(body.get('name') or '').split())
+    if not name or len(name) > M.MAX_NAME:
+        return 422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}}
+    focus, problem = clean_focus(body.get('programmes') or [])
+    if problem:
+        return 422, {'error': problem, 'fields': {'programmes': problem}}
+    role = body.get('role') or 'member'
+    if role not in A.ROLES:
+        return 422, {'error': 'Role must be member, editor or admin.'}
+    return add_card(app, acc, name, focus, role)
+
+
+def pending(app, acc, pid=None, act=None):
+    st = app.store
+    if pid is None:
+        cards = app.cards()
+        rows = st.pending_members('waiting')
+        for r in rows:
+            key = M.norm(r['name'])
+            r['same_name'] = [c['id'] for c in cards if key and key in (M.norm(c['name']), M.norm(c.get('scholar_name')))]
+        return 200, {'pending': rows}
+    row = st.get_pending_member(pid)
+    if not row or row['status'] != 'waiting':
+        return 409, {'error': 'This member was already decided. Reload the page.'}
+    if act == 'reject':
+        st.reject_pending_member(pid, by(acc))
+        return 200, {'ok': True, 'message': 'Not added. Nothing was made.'}
+    return add_card(app, acc, row['name'], row['focus'] or [], 'member', pending_id=pid)
+
+
+def can_google(acc):
+    return acc['role'] == 'admin'
+
+
+def table_from(body):
+    headers = body.get('headers')
+    rows = body.get('rows')
+    if not isinstance(headers, list) or not isinstance(rows, list) or not all(isinstance(r, list) for r in rows):
+        raise api.Stop(422, {'error': 'Upload the file again.'})
+    if len(rows) > X.MAX_ROWS or len(headers) > X.MAX_COLS or any(len(r) > X.MAX_COLS for r in rows):
+        raise api.Stop(422, {'error': 'At most %d rows and %d columns.' % (X.MAX_ROWS, X.MAX_COLS)})
+    cell = lambda v: str(v if v is not None else '')[:X.MAX_CELL]
+    notes = {}
+    for k, v in (body.get('notes') or {}).items() if isinstance(body.get('notes'), dict) else []:
+        if str(k).isdigit() and isinstance(v, list):
+            notes[int(k)] = [(int(c), str(w)[:200]) for c, w in v if isinstance(c, int)]
+    return {'kind': str(body.get('file_kind') or ''), 'headers': [cell(x) for x in headers],
+            'rows': [[cell(x) for x in r] for r in rows], 'notes': notes, 'header_notes': []}
+
+
+def check_rows(app, acc, kind, table, mapping, source):
+    ncols = max([len(table['headers'])] + [len(r) for r in table['rows']])
+    rows = []
+    out_ids, existing = {}, None
+    if kind == 'opportunities':
+        existing = {x['id'] for x in app.store.listings()}
+        pages = api.known_pages(app)
+        cmap = api.countries(app)
+    else:
+        cards = app.cards()
+        waiting = [M.norm(p['name']) for p in app.store.pending_members('waiting')]
+        names = {}
+    for i, row in enumerate(table['rows']):
+        values = {f: row[c] if c < len(row) else '' for c, f in mapping.items()}
+        problems, warnings = [], []
+        for c, why in table['notes'].get(i, []):
+            problems.append('Cell %s%d %s' % (X.col_name(c), i + 2, why))
+        for c, v in enumerate(row):
+            if c in mapping and str(v).lstrip().startswith('='):
+                problems.append('Cell %s%d looks like a formula, so it was not read. Type the value itself.' % (X.col_name(c), i + 2))
+                values[mapping[c]] = ''
+        item = {'row': i + 2, 'values': values}
+        if kind == 'opportunities':
+            rec, own = M.opportunity(values, table['kind'], today())
+            if not rec['checks']['research_method']:
+                rec['checks']['research_method'] = 'Imported with the Input button from %s by %s.' % (source, by(acc))
+            problems += own
+            skip = M.covered(own)
+            problems += [M.plain(p) for p in R.validate_opportunity(rec, cmap) if not p.startswith(skip)]
+            if rec['id'] in existing:
+                problems.append('Id: %s is already used by a listing. Give this row another id.' % rec['id'])
+            if rec['id'] and rec['id'] in out_ids:
+                problems.append('Id: row %d already uses %s. Give this row another id.' % (out_ids[rec['id']], rec['id']))
+            out_ids.setdefault(rec['id'], i + 2)
+            urls = [str(rec.get(k) or '').rstrip('/').lower() for k in ('apply_url', 'source_url')]
+            dup = next((pages[u] for u in urls if u in pages), None)
+            if dup:
+                warnings.append('Possible copy of %s: it has the same apply or source address. It is marked for the member who verifies it.' % dup)
+            for u in urls:
+                if u:
+                    pages.setdefault(u, rec['id'])
+            item.update(id=rec['id'], title=rec['title'], record=rec)
+        else:
+            rec, own = M.member(values, areas())
+            problems += own
+            key = M.norm(rec['name'])
+            same = [c['name'] for c in cards if key and key in (M.norm(c['name']), M.norm(c.get('scholar_name')))]
+            if same:
+                warnings.append('A card with the same name exists (%s). Check it is not the same person before you approve.' % ', '.join(same))
+            if key and key in waiting:
+                warnings.append('A member with the same name is already waiting.')
+            if key and key in names:
+                warnings.append('Row %d has the same name.' % names[key])
+            names.setdefault(key, i + 2)
+            item.update(name=rec['name'], focus=rec['focus'], record=rec)
+        item.update(problems=problems, warnings=warnings, ok=not problems)
+        rows.append(item)
+    return rows, ncols
+
+
+def preview_reply(app, acc, kind, table, mapping, source):
+    rows, ncols = check_rows(app, acc, kind, table, mapping, source)
+    for r in rows:
+        r.pop('record', None)
+    return {'kind': kind, 'source': source, 'file_kind': table['kind'], 'headers': table['headers'], 'rows': table['rows'],
+            'notes': {str(k): v for k, v in table['notes'].items()},
+            'header_notes': ['Cell %s1 %s' % (X.col_name(c), w) for c, w in table.get('header_notes', [])],
+            'mapping': {str(k): v for k, v in mapping.items()},
+            'fields': [{'key': k, 'label': l, 'hint': hint} for k, l, hint in M.FIELDS[kind]],
+            'preview': rows, 'limits': limits()}
+
+
+def limits():
+    return {'bytes': X.MAX_BYTES, 'rows': X.MAX_ROWS, 'columns': X.MAX_COLS}
+
+
+def input_kind(body):
+    kind = body.get('kind')
+    if kind not in M.FIELDS:
+        raise api.Stop(422, {'error': 'Choose what the file holds: opportunities or members.'})
+    return kind
+
+
+def input_preview(app, acc, body):
+    kind = input_kind(body)
+    try:
+        if body.get('google'):
+            if not can_google(acc):
+                return 403, {'error': 'Only admins can import from a Google link. Download the file and upload it instead.'}
+            name, data = X.fetch_google(str(body['google']))
+            source = 'a Google Docs file' if name.endswith('.docx') else 'a Google Sheets file'
+        else:
+            name = str(body.get('filename') or '')[:120]
+            if not X.kind_of(name):
+                return 422, {'error': 'Upload a .xlsx, .csv, .ods or .docx file.'}
+            try:
+                data = base64.b64decode(str(body.get('data') or ''), validate=True)
+            except (binascii.Error, ValueError):
+                return 422, {'error': 'The file arrived damaged. Try again.'}
+            source = os.path.basename(name)
+        table = X.read(name, data)
+        del data
+    except X.TableError as e:
+        return 422, {'error': str(e)}
+    mapping = M.auto_map(kind, table['headers'])
+    return 200, preview_reply(app, acc, kind, table, mapping, source)
+
+
+def input_check(app, acc, body):
+    kind = input_kind(body)
+    table = table_from(body)
+    mapping = M.clean_mapping(kind, body.get('mapping'), max([len(table['headers'])] + [len(r) for r in table['rows']]))
+    return 200, preview_reply(app, acc, kind, table, mapping, str(body.get('source') or 'a file')[:120])
+
+
+def input_import(app, acc, body):
+    kind = input_kind(body)
+    table = table_from(body)
+    source = str(body.get('source') or 'a file')[:120]
+    mapping = M.clean_mapping(kind, body.get('mapping'), max([len(table['headers'])] + [len(r) for r in table['rows']]))
+    include = body.get('include')
+    if not isinstance(include, list) or not include or not all(isinstance(i, int) for i in include):
+        return 422, {'error': 'Choose at least one row to import.'}
+    rows, _ = check_rows(app, acc, kind, table, mapping, source)
+    chosen = [r for r in rows if r['row'] in set(include)]
+    if len(chosen) != len(set(include)):
+        return 422, {'error': 'Some chosen rows are not in the file. Nothing was imported.'}
+    bad = [r['row'] for r in chosen if not r['ok']]
+    if bad:
+        return 422, {'error': 'Rows %s still have problems. Nothing was imported.' % ', '.join(map(str, bad))}
+    if kind == 'members':
+        app.store.add_pending_members([(r['record']['name'], r['record']['focus']) for r in chosen], source, by(acc))
+        return 200, {'ok': True, 'count': len(chosen),
+                     'message': '%d members wait for an admin to approve them. No account or link was made.' % len(chosen)}
+    plan, refused = api.plan_import(app, [r['record'] for r in chosen],
+                                    'Imported with the Input button from %s. A member must open the source page and verify it.' % source,
+                                    method_needed='say how the row was checked')
+    if refused:
+        return 422, {'error': 'Some rows have problems. Nothing was imported.', 'refused': refused}
+    try:
+        app.store.put_listings_together(plan, 'input', by(acc), 'imported')
+    except Taken as e:
+        return 409, {'error': 'A listing with the id %s was added meanwhile. Nothing was imported.' % e}
+    return 200, {'ok': True, 'count': len(plan), 'ids': [p[0] for p in plan],
+                 'message': '%d listings saved. Each waits for a member to verify it; none is on the site.' % len(plan)}
+
+
+def section_of(problem):
+    for key, sec in SECTION_OF:
+        if problem.startswith(key):
+            return sec
+    return 'what'
+
+
+def draft_view(app, d):
+    rec = draft_record(d['record'], d['account_id'])
+    problems = R.validate_opportunity(rec, api.countries(app))
+    by_section = {s: [] for s in SECTIONS}
+    for p in problems:
+        by_section[section_of(p)].append(M.plain(p))
+    return dict(d, problems=by_section, complete=not problems)
+
+
+def draft_record(record, account_id):
+    rec = {k: v for k, v in (record or {}).items() if not str(k).startswith('_')}
+    if not rec.get('id') and rec.get('title'):
+        rec['id'] = M.slug(rec['title'])
+    rec = api.prepare(rec, {'id': account_id}, False)
+    return rec
+
+
+def soon(app):
+    t = today()
+    edge = t + datetime.timedelta(days=SOON_DAYS)
+    checks, deadlines = [], []
+    for row in app.store.listings(status='published'):
+        nxt = R.parse_date(row.get('next_check_by'))
+        brief = {'id': row['id'], 'title': row['record'].get('title'), 'version': row['version'],
+                 'source_url': row['record'].get('source_url')}
+        if nxt and nxt <= edge:
+            checks.append(dict(brief, due=nxt.isoformat()))
+        d = R.derive(row['record'], t)
+        if d['deadline_utc'] and d['status'] == 'open' and d['deadline_utc'][:10] <= edge.isoformat():
+            deadlines.append(dict(brief, deadline=d['deadline_utc'][:10]))
+    return checks, deadlines
+
+
+def drafts(app, h, method, path, body):
+    acc = need(app, h, 'member')
+    st = app.store
+    if path == '/api/drafts':
+        if method == 'GET':
+            checks, deadlines = soon(app)
+            return 200, {'drafts': [draft_view(app, d) for d in st.drafts(acc['id'])],
+                         'waiting': st.listings(status='review'), 'checks_due': checks, 'deadlines_soon': deadlines,
+                         'soon_days': SOON_DAYS}
+        address = str(body.get('address') or '').strip()
+        if not R._url(address) or len(address) > 500:
+            return 422, {'error': 'Paste the full address of the provider\'s page. It starts with https://.',
+                         'fields': {'address': 'Paste an address that starts with https://.'}}
+        d = st.create_draft(acc['id'], {'source_url': address, 'apply_url': address})
+        return 200, {'ok': True, 'draft': draft_view(app, d)}
+    m = re.match(r'^/api/drafts/([0-9]{1,12})(/submit|/delete)?$', path)
+    if not m:
+        return 404, {'error': 'Not found.'}
+    did, act = int(m.group(1)), m.group(2)
+    d = st.get_draft(did, acc['id'])
+    if not d:
+        return 404, {'error': 'No such draft.'}
+    if method == 'GET' and not act:
+        return 200, {'draft': draft_view(app, d)}
+    if method != 'POST':
+        return 404, {'error': 'Not found.'}
+    if act == '/delete':
+        st.delete_draft(did, acc['id'])
+        return 200, {'ok': True, 'message': 'Draft deleted.'}
+    if act == '/submit':
+        view = draft_view(app, d)
+        if not view['complete']:
+            left = [p for sec in SECTIONS for p in view['problems'][sec]]
+            return 422, {'error': 'The listing needs a change before it can be sent.', 'problems': left,
+                         'sections': view['problems']}
+        rec = draft_record(d['record'], acc['id'])
+        try:
+            code, data = api.listings(app, h, 'POST', '/api/listings',
+                                      {'record': rec, 'verify': body.get('verify') is True, 'confirm': body.get('confirm') is True})
+        except api.Stop as e:
+            code, data = e.code, e.data
+        if code == 200:
+            st.delete_draft(did, acc['id'])
+        elif data.get('problems'):
+            data['problems'] = [M.plain(p) for p in data['problems']]
+        return code, data
+    record = body.get('record')
+    if not isinstance(record, dict):
+        return 422, {'error': 'Send the draft as a record.'}
+    sections = [s for s in (body.get('sections') or []) if s in SECTIONS] if isinstance(body.get('sections'), list) else []
+    record = {k: v for k, v in record.items() if not str(k).startswith('_') and k not in ('status', 'checks')}
+    if len(str(record)) > 50000:
+        return 422, {'error': 'The draft is too long to save.'}
+    saved = st.save_draft(did, acc['id'], record, sorted(set(sections) | set(d['sections'] or [])))
+    return 200, {'ok': True, 'draft': draft_view(app, saved), 'message': 'Saved.'}
+
+
+ROUTES = [
+    ('GET', r'^/api/manage/answers$', 'editor', 'admin_area', lambda app, acc, h, m, b: answers(app, acc, b)),
+    ('GET', r'^/api/manage/answers/([0-9a-f-]+)/file/(photo_full|photo_small)$', 'editor', 'admin_area',
+     lambda app, acc, h, m, b: answers(app, acc, b, m.group(1), name=m.group(2))),
+    ('POST', r'^/api/manage/answers/([0-9a-f-]+)/(approve|reject|delete)$', 'editor', 'admin_area',
+     lambda app, acc, h, m, b: answers(app, acc, b, m.group(1), m.group(2))),
+    ('GET', r'^/api/manage/roster$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, roster(app))),
+    ('POST', r'^/api/manage/cards/([a-z0-9][a-z0-9-]{0,60})/programmes$', 'editor', 'admin_area',
+     lambda app, acc, h, m, b: programmes(app, acc, m.group(1), b)),
+    ('GET', r'^/api/manage/stats$', 'editor', 'admin_area',
+     lambda app, acc, h, m, b: (200, dict(T.dashboard(app.store), on=True) if T.is_on(app) else {'on': False})),
+    ('GET', r'^/api/manage/stats/csv$', 'editor', 'admin_area', lambda app, acc, h, m, b: stats_csv(app)),
+    ('POST', r'^/api/manage/members$', 'admin', 'admin_area', lambda app, acc, h, m, b: new_member(app, acc, b)),
+    ('POST', r'^/api/manage/accounts$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.account_create(app, b, by(acc))),
+    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', 'admin', 'admin_area',
+     lambda app, acc, h, m, b: own_account_guard(acc, m.group(1), m.group(2)) or api.account_action(app, m.group(1), m.group(2), b, by(acc))),
+    ('GET', r'^/api/manage/pending$', 'admin', 'admin_area', lambda app, acc, h, m, b: pending(app, acc)),
+    ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject)$', 'admin', 'admin_area',
+     lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2))),
+    ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: (200, api.import_files(app))),
+    ('POST', r'^/api/manage/input/preview$', 'editor', 'input', lambda app, acc, h, m, b: input_preview(app, acc, b)),
+    ('POST', r'^/api/manage/input/check$', 'editor', 'input', lambda app, acc, h, m, b: input_check(app, acc, b)),
+    ('POST', r'^/api/manage/input/import$', 'editor', 'input', lambda app, acc, h, m, b: input_import(app, acc, b)),
+]
+
+
+def own_account_guard(acc, aid, act):
+    if aid == acc['id'] and act in ('suspend', 'role', 'two-step-off'):
+        return 409, {'error': 'Ask another admin to change your own account.'}
+    return None
+
+
+def stats_csv(app):
+    if not T.is_on(app):
+        return 404, {'error': 'Statistics are switched off.'}
+    data = T.csv_export(app.store, T.now_utc().date() - datetime.timedelta(days=365)).encode('utf-8')
+    raise api.Raw('text/csv; charset=utf-8', data, 'altiora-statistics.csv')
+
+
+ON = {'admin_area': admin_area_on, 'input': input_on}
+
+
+def route(app, h, method, path, body):
+    if path.startswith('/api/drafts'):
+        if not drafts_on(app):
+            return 404, {'error': 'Not found.'}
+        return drafts(app, h, method, path, body)
+    for meth, pattern, role, module, fn in ROUTES:
+        m = re.match(pattern, path)
+        if m and meth == method:
+            if not ON[module](app):
+                return 404, {'error': 'Not found.'}
+            acc = need(app, h, role)
+            return fn(app, acc, h, m, body)
+    return 404, {'error': 'Not found.'}

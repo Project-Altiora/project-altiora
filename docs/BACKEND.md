@@ -96,6 +96,11 @@ Change 4 adds `altiora_notifications` and `altiora_contact_requests`, a date col
 `altiora_accounts`, and lets a report be about a contact request. They stay empty while the inbox and contact requests
 are off.
 
+Change 5 adds `altiora_listing_drafts` (a member's unfinished listings) and `altiora_pending_members` (members waiting
+from an import), and lets a listing's origin be `input` (the Input button). Both tables stay empty while the
+listing-drafts and input modules are off. Tested: a database made by the code before it upgrades and keeps its data
+(`tests/test_admin_area.py`, `Schema`), and the shipped changes 1 to 4 are fingerprinted so an edit to one fails the tests.
+
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
 ## Fixes from the 18 December audit
@@ -177,3 +182,62 @@ member sees the name and message in their inbox, and the reply address only when
 address"; the member's own address is never shown to the visitor. A member can report a request (it goes to the
 editors' queue) or delete it. The build only ever sees `contact_open: true`, never an address. Tests:
 `tests/test_inbox.py` and, in a browser with axe in English and Arabic, `tests/test_inbox_browser.py`.
+
+## The admin area, listing drafts and the Input button
+
+Built on 20 December 2026 for the project lead's brief. Three modules, all off (`content/modules.json`): `admin-area`,
+`listing-drafts` and `input` (which needs the admin area). The build writes `admin_area`, `listing_drafts` and `input`
+into `.altiora-build.json`; with a module off its addresses answer 404 (tested). Code: `altiora/manage.py` (the API and
+its role table), `altiora/pg_manage.py` (the two new tables), `altiora/tables.py` (reading files, the Google fetch),
+`altiora/importer.py` (columns to fields, plain-word problems), `static/account-admin.js`, `static/account-listings.js`.
+
+**One admin area** (`/account/admin/`). Editors and admins do all their work signed in, with two-step sign-in on. Every
+address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
+without two-step sign-in, an editor and an admin. Editors: waiting answers from the shared link (with the picture
+editor), decided answers, the roster, programmes, site statistics, the Input button with a file. Admins also: add a
+member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members waiting from an
+import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend themselves, change
+their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays where it is and
+links to the admin area.
+
+**Switching the admin area on retires** the review page (`/admin/` sends visitors to `/account/admin/`), its password
+(every `/api/admin/` address answers 410) and the shared profile link: no new link can be made (`tools/forms.py
+invite` refuses too) and existing ones answer "retired". Answers already waiting are decided in the admin area.
+Published profiles are not touched. Before switching it on, make the first admin from the command line:
+`tools/members.py create <id> --role admin`, then open the setup link and turn on two-step sign-in. `ADMIN_TOKEN`
+can then be removed from Railway's variables.
+
+**Members.** Add a member: name and programmes in; a card, an account and a setup link out, in one transaction (all
+three or nothing). The link is shown once and only its fingerprint is stored. The new card (`status: card` in
+`altiora_members`) is not on the team page until the member writes their profile and ticks the consent box.
+Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`); a card
+whose programmes were never edited keeps those in `src/data/scholars.json`, which is never changed. The roster shows
+every card with its profile, picture, account and two-step state and its next step.
+
+**Listing drafts.** Anyone signed in starts a listing by pasting the provider's page address: the draft starts with it
+as the page checked and the place to apply. Nothing is fetched from it. The form has five sections (what it is, who can
+apply, dates, costs, evidence), done in any order; every change is saved to the draft, and the draft can be resumed
+later. Each section says what is still missing, from `records.validate_opportunity` itself. Sending it uses the same
+code as before: with "I opened the provider's page today" ticked it goes live, without it it waits for any member.
+Needs you: your drafts, listings waiting to be verified, 90-day checks due and deadlines in the next 14 days.
+
+**The Input button.** Editors and admins upload a .xlsx, .csv, .ods or .docx file (at most 2 MB, 200 rows, 60
+columns) of opportunities or members; admins may instead paste a Google Sheets or Docs link shared as "anyone with
+the link". The preview shows every row, the field each column fills (changeable by hand) and each row's problems in
+plain words; nothing is saved until Import, and only rows without problems can be imported. Opportunities go through
+the same checks as the AI import (`api.plan_import`): saved as waiting, never published, any human check removed,
+possible copies of a listing already there (or earlier in the file) marked. All chosen rows are saved together or
+none. Members become waiting cards; an admin approves each one, which makes the card, the account and the link, as
+Add a member does. Templates: `/account/admin/opportunities-template.csv` and `members-template.csv`.
+
+Only typed cell values are read: a formula cell is reported and its saved result is never used, CSV cells that start
+with `=` are refused, and macros, pictures, embedded objects, comments and links to other files are never opened.
+Files with XML entity declarations, or that unpack to more than 30 MB, are refused. The uploaded file lives only in
+memory during the preview request; the preview, re-checks and the import send the cell values back, and the server
+checks them again.
+
+**The Google import** is the only outside request the site makes (AGENTS.md). The address must be a
+`https://docs.google.com/spreadsheets/d/<id>` or `/document/d/<id>` link; the server builds Google's export address
+for it (CSV for a sheet, .docx for a document), follows redirects only within `docs.google.com` and
+`*.googleusercontent.com`, gives up after 15 seconds or 2 MB, and says plainly when the file is private. The fetch is
+tested against a stand-in for Google, not against Google itself (the test machine cannot reach Google).

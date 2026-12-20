@@ -86,6 +86,7 @@
     $('consent-field').hidden = !!p.consent_recorded_on;
     $('two-step-needed').hidden = !x.needs_two_step;
     $('editor-link').hidden = ['editor', 'admin'].indexOf(x.account.role) < 0;
+    if($('admin-link')) $('admin-link').hidden = ['editor', 'admin'].indexOf(x.account.role) < 0;
     var on = x.account.totp_on;
     $('two-step-state').textContent = on ? 'Two-step sign-in is on. You type a code from your authenticator app each time you sign in.'
       : 'Two-step sign-in is off. Turning it on means a stolen password alone cannot open your account.';

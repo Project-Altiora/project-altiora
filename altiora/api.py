@@ -52,7 +52,7 @@ LINK_REASON = {
     'expired': 'This setup link has expired. Ask the team for a new one.',
 }
 PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '/api/report', '/api/contact/',
-            '/api/admin/accounts', '/api/admin/listings/')
+            '/api/admin/accounts', '/api/admin/listings/', '/api/manage/', '/api/drafts')
 PROFILE_FIELDS = ('name', 'statement', 'bio', 'activities', 'contact')
 HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo', 'contact')
 
@@ -72,6 +72,13 @@ class Stop(Exception):
 
 def handles(path):
     return path.startswith(PREFIXES)
+
+
+class Raw(Exception):
+    """A file to send instead of JSON (a CSV download)."""
+    def __init__(self, ctype, data, filename):
+        super().__init__(filename)
+        self.ctype, self.data, self.filename = ctype, data, filename
 
 
 def today():
@@ -94,6 +101,9 @@ def dispatch(app, h, method, path, body):
         return send(h, code, data, cookie)
     except Stop as e:
         return send(h, e.code, e.data, e.cookie)
+    except Raw as r:
+        h.head(200, r.ctype, len(r.data), {'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="%s"' % r.filename})
+        h.wfile.write(r.data)
     except Picture as p:
         h.head(200, {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}[p.ext], len(p.data),
                {'Cache-Control': 'no-store'})
@@ -175,6 +185,9 @@ def route(app, h, method, path, body):
         if method == 'GET':
             return I.contact_form(app, h, m.group(1)) + (None,)
         return I.contact_send(app, h, m.group(1), body) + (None,)
+    if path.startswith(('/api/manage/', '/api/drafts')):
+        from . import manage
+        return manage.route(app, h, method, path, body) + (None,)
     if path.startswith('/api/account/'):
         return account(app, h, method, path, body)
     if path.startswith('/api/listings'):
@@ -740,49 +753,56 @@ def editor(app, h, method, path, body):
 
 # ---------------------------------------------------------------------------------------------- review password
 def admin(app, h, method, path, body):
-    st = app.store
     body = body if isinstance(body, dict) else {}
     who = 'review password'
     if path == '/api/admin/accounts':
         if method == 'GET':
-            return 200, {'accounts': [A.public_account(a) for a in st.accounts()], 'cards': app.cards()}
-        mid = str(body.get('member_id') or '')
-        role = body.get('role') or 'member'
-        if role not in A.ROLES:
-            return 422, {'error': 'Role must be member, editor or admin.'}
-        if not ID_RE.match(mid) or not any(c['id'] == mid for c in app.cards()):
-            return 422, {'error': 'Choose a member card from the team list.'}
-        try:
-            st.create_account(mid, role, by=who)
-        except ValueError as e:
-            return 409, {'error': str(e)}
-        return 200, setup_link(st, mid, who)
+            return 200, {'accounts': [A.public_account(a) for a in app.store.accounts()], 'cards': app.cards()}
+        return account_create(app, body, who)
     m = re.match(r'^/api/admin/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', path)
     if m and method == 'POST':
-        aid, act = m.groups()
-        if not st.get_account(aid):
-            return 404, {'error': 'No such account.'}
-        if act == 'setup-link':
-            return 200, setup_link(st, aid, who)
-        if act == 'suspend':
-            st.suspend(aid, str(body.get('reason') or '')[:200], by=who)
-            return 200, {'ok': True, 'message': 'Suspended. They were signed out everywhere.'}
-        if act == 'restore':
-            st.unsuspend(aid, by=who)
-            return 200, {'ok': True, 'message': 'Restored. Make them a new setup link if they need one.'}
-        if act == 'role':
-            if body.get('role') not in A.ROLES:
-                return 422, {'error': 'Role must be member, editor or admin.'}
-            st.set_role(aid, body['role'], by=who)
-            return 200, {'ok': True}
-        st.set_totp(aid, None, False)
-        st.end_sessions(aid)
-        return 200, {'ok': True, 'message': 'Two-step sign-in is off for this account. They must turn it on again.'}
+        return account_action(app, m.group(1), m.group(2), body, who)
     if path == '/api/admin/listings/import-files' and method == 'POST':
         return 200, import_files(app)
     if path == '/api/admin/listings/import-ai' and method == 'POST':
         return 200, import_ai(app, body.get('records'), by=who)
     return 404, {'error': 'Not found.'}
+
+
+def account_create(app, body, who):
+    mid = str(body.get('member_id') or '')
+    role = body.get('role') or 'member'
+    if role not in A.ROLES:
+        return 422, {'error': 'Role must be member, editor or admin.'}
+    if not ID_RE.match(mid) or not any(c['id'] == mid for c in app.cards()):
+        return 422, {'error': 'Choose a member card from the team list.'}
+    try:
+        app.store.create_account(mid, role, by=who)
+    except ValueError as e:
+        return 409, {'error': str(e)}
+    return 200, setup_link(app.store, mid, who)
+
+
+def account_action(app, aid, act, body, who):
+    st = app.store
+    if not st.get_account(aid):
+        return 404, {'error': 'No such account.'}
+    if act == 'setup-link':
+        return 200, setup_link(st, aid, who)
+    if act == 'suspend':
+        st.suspend(aid, str(body.get('reason') or '')[:200], by=who)
+        return 200, {'ok': True, 'message': 'Suspended. They were signed out everywhere.'}
+    if act == 'restore':
+        st.unsuspend(aid, by=who)
+        return 200, {'ok': True, 'message': 'Restored. Make them a new setup link if they need one.'}
+    if act == 'role':
+        if body.get('role') not in A.ROLES:
+            return 422, {'error': 'Role must be member, editor or admin.'}
+        st.set_role(aid, body['role'], by=who)
+        return 200, {'ok': True, 'message': 'Role changed to %s.' % body['role']}
+    st.set_totp(aid, None, False)
+    st.end_sessions(aid)
+    return 200, {'ok': True, 'message': 'Two-step sign-in is off for this account. They must turn it on again.'}
 
 
 def setup_link(st, account_id, who):
@@ -806,42 +826,57 @@ def import_files(app, content=None):
     return {'imported': done, 'already_there': skipped}
 
 
-def import_ai(app, records, by='import'):
-    """Drafts an AI made from the shared doc. Each is checked like any listing and saved for review: an AI never
-    publishes. A draft whose apply or source page matches a listing already there is marked as a possible copy."""
-    if not isinstance(records, list) or not records:
-        return {'error': 'Send records: a list of listings.'}
-    existing = app.store.listings()
+def known_pages(app):
     pages = {}
-    for x in existing:
+    for x in app.store.listings():
         for k in ('apply_url', 'source_url'):
             if x['record'].get(k):
                 pages.setdefault(x['record'][k].rstrip('/').lower(), x['id'])
-    out = {'saved': [], 'refused': {}}
+    return pages
+
+
+def plan_import(app, records, note, method_needed='checks.research_method must say how the AI read the source'):
+    """Each record checked as the AI import checks it: waiting, never published, any human check removed, a possible
+    copy of a listing already there (or earlier in the same batch) marked. Returns ([(id, record, note)], {id: problems})."""
+    pages = known_pages(app)
+    plan, refused = [], {}
     cmap = countries(app)
-    for rec in records:
+    for n, rec in enumerate(records):
         if not isinstance(rec, dict) or not isinstance(rec.get('id'), str):
-            out['refused'][str(len(out['refused']))] = ['not a record with an id']
+            refused[str(n)] = ['not a record with an id']
             continue
         rec = {k: v for k, v in rec.items() if not k.startswith('_')}
         checks = dict(rec.get('checks') or {})
         if not str(checks.get('research_method') or '').strip():
-            out['refused'][rec['id']] = ['checks.research_method must say how the AI read the source']
+            refused[rec['id']] = [method_needed]
             continue
         checks.update(human_checked_on=None, human_checked_by=None)
         rec.update(status='review', checks=checks)
         rec.setdefault('editor_notes', '')
         problems = R.validate_opportunity(rec, cmap)
         if problems:
-            out['refused'][rec['id']] = problems
+            refused[rec['id']] = problems
             continue
-        dup = next((pages[u] for u in (str(rec.get(k) or '').rstrip('/').lower() for k in ('apply_url', 'source_url'))
-                    if u in pages), None)
-        note = 'Imported by AI from the shared doc. A member must open the source page and verify it.'
-        if dup:
-            note += ' Possible copy of %s.' % dup
-        if app.store.put_listing(rec['id'], rec, 'ai-import', by, 'imported', note=note, create_only=True):
-            out['saved'].append(rec['id'])
+        urls = [str(rec.get(k) or '').rstrip('/').lower() for k in ('apply_url', 'source_url')]
+        dup = next((pages[u] for u in urls if u in pages), None)
+        row_note = note + (' Possible copy of %s.' % dup if dup else '')
+        for u in urls:
+            if u:
+                pages.setdefault(u, rec['id'])
+        plan.append((rec['id'], rec, row_note))
+    return plan, refused
+
+
+def import_ai(app, records, by='import'):
+    """Drafts an AI made from the shared doc. Each is checked like any listing and saved for review: an AI never
+    publishes. A draft whose apply or source page matches a listing already there is marked as a possible copy."""
+    if not isinstance(records, list) or not records:
+        return {'error': 'Send records: a list of listings.'}
+    plan, refused = plan_import(app, records, 'Imported by AI from the shared doc. A member must open the source page and verify it.')
+    out = {'saved': [], 'refused': refused}
+    for lid, rec, note in plan:
+        if app.store.put_listing(lid, rec, 'ai-import', by, 'imported', note=note, create_only=True):
+            out['saved'].append(lid)
         else:
-            out['refused'][rec['id']] = ['a listing with this id already exists']
+            out['refused'][lid] = ['a listing with this id already exists']
     return out

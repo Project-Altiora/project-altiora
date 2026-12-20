@@ -22,6 +22,7 @@ from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
 from .pg_inbox import InboxMixin
+from .pg_manage import ManageMixin
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -95,6 +96,11 @@ def _t(v):
     return iso(v.astimezone(datetime.timezone.utc).replace(microsecond=0)) if isinstance(v, datetime.datetime) else v
 
 
+def programme_keys():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return {a['sector'] + '/' + a['slug'] for a in load_json(os.path.join(here, 'src', 'data', 'programmes.json'))['programmes']}
+
+
 def build_member(rec, media, pics):
     """The profile as the build may see it. The email address is never written for the build, so it can never
     appear in a page: visitors get it only from the server, one address at a time (Show email). A hidden profile
@@ -124,7 +130,7 @@ def build_member(rec, media, pics):
     return rec
 
 
-class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin):
+class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin):
     kind = 'database'
 
     def __init__(self, url, schema=None):
@@ -442,7 +448,13 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin):
             c.execute('set transaction isolation level repeatable read')
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
+            programmes = programme_keys()
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
+                if isinstance(rec.get('focus'), list):
+                    keep = [f for f in rec['focus'] if isinstance(f, dict) and f.get('programme') in programmes]
+                    if len(keep) != len(rec['focus']):
+                        self.log('programme-skipped-at-build', member=mid, count=len(rec['focus']) - len(keep))
+                    rec = dict(rec, focus=keep)
                 dump_json(os.path.join(mdir, mid + '.json'), build_member(rec, media, pics))
             listings = [r for r in c.execute('select id, record from altiora_listings').fetchall()]
         if listings:
