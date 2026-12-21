@@ -59,26 +59,10 @@ def load(content_dir, src, preview=False, today=None, enable=()):
             helps.append(r)
     apps = [a for a in R.load_dir(os.path.join(content_dir, 'apps')) if _visible(a.get('status'), preview)]
 
-    with open(os.path.join(src, 'data', 'scholars.json'), encoding='utf-8') as f:
-        scholars = json.load(f)
     members = {m['id']: m for m in R.load_dir(os.path.join(content_dir, 'members'))}
     team = []
-    for s in scholars:
-        m = members.get(s['id'])
-        person = dict(s)
-        person['statement'] = ''
-        if m and isinstance(m.get('focus'), list):
-            person['focus'] = m['focus']
-        if m and _visible(m.get('status'), preview):
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
-                if m.get(k):
-                    person[k] = m[k]
-            person['in_review'] = m.get('status') == 'review'
-            person['profile'] = True
-        team.append(person)
-    known = {s['id'] for s in scholars}
-    for mid, m in members.items():
-        if mid not in known and m.get('name') and _visible(m.get('status'), preview):
+    for mid, m in sorted(members.items()):
+        if m.get('name') and _visible(m.get('status'), preview):
             person = {'id': mid, 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
             for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
                 if m.get(k):
@@ -98,10 +82,6 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     for old, v in legacy.items():
         if v['to'] not in areas:
             problems.append('legacy-routes.json: %s points to %s, which is not a programme page' % (old, v['to']))
-    for person in scholars:
-        for f in person.get('focus', []):
-            if f.get('programme') and f['programme'] not in areas:
-                problems.append('src/data/scholars.json: %s points to %s, which is not a programme' % (person['id'], f['programme']))
     for mid, m in members.items():
         for f in m.get('focus') or [] if isinstance(m.get('focus'), list) else []:
             if not isinstance(f, dict) or (f.get('programme') and f['programme'] not in areas):

@@ -10,8 +10,8 @@ store uses `psycopg`.
 
 ## What it does
 
-**Accounts.** Each account belongs to one card on the team list (`src/data/scholars.json`, or a card added at
-review). The username is the card id, for example `ney`. Roles: member, editor, admin.
+**Accounts.** Each account belongs to one member card in the database (`altiora_members`); an account whose card is
+missing is shown in the roster under its id until its member writes a profile. The username is the card id, for example `ney`. Roles: member, editor, admin.
 
 - **First sign-in:** a one-time setup link per member, made with `tools/members.py create <id>` (or
   `POST /api/admin/accounts`). The member opens it and chooses their own password. The link works once, for 7
@@ -212,8 +212,8 @@ links to the admin area.
 (every `/api/admin/` address answers 410) and the shared profile link: no new link can be made (`tools/forms.py
 invite` refuses too) and existing ones answer "retired". Answers already waiting are decided in the admin area.
 Published profiles are not touched. The first admin is made from the command line:
-`tools/members.py create <id> --role admin` for someone on the team list, or with `--name "Name"` for someone who is
-not (a card that stays off the team page until they write a profile and tick the consent box); then open the setup
+`tools/members.py create <id> --role admin` for someone who already has a card, or with `--name "Name"` for someone who
+does not (a card that stays off the team page until they write a profile and tick the consent box); then open the setup
 link and turn on two-step sign-in. `ADMIN_TOKEN` is no longer read once the admin area is on.
 
 **Nobody can be locked out for good.** If there is no active admin with a password and two-step sign-in, the server
@@ -225,9 +225,8 @@ no code change and no deploy (EDITING.md, "If nobody can get into the admin area
 **Members.** Add a member: name and programmes in; a card, an account and a setup link out, in one transaction (all
 three or nothing). The link is shown once and only its fingerprint is stored. The new card (`status: card` in
 `altiora_members`) is not on the team page until the member writes their profile and ticks the consent box.
-Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`); a card
-whose programmes were never edited keeps those in `src/data/scholars.json`, which is never changed. The roster shows
-every card with its profile, picture, account and two-step state and its next step.
+Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`). The
+roster shows every card with its profile, picture, account and two-step state and its next step.
 
 **Listing drafts.** Anyone signed in starts a listing by pasting the provider's page address: the draft starts with it
 as the page checked and the place to apply. Nothing is fetched from it. The form has five sections (what it is, who can

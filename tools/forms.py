@@ -78,7 +78,7 @@ def main(argv=None):
                          '(/account/admin/): each gets their own setup link.')
             old = store.revoke(form_id=form['id'])
         elif form['target'] == 'member':
-            ids = [s['id'] for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))]
+            ids = sorted(mid for mid, m in store.members().items() if m.get('name'))
             if a.member not in ids:
                 sys.exit('--member must be one of: %s' % ', '.join(ids))
             store.revoke(member_id=a.member, form_id=form['id'])

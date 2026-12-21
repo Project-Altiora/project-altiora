@@ -3,7 +3,7 @@
 This guide is for anyone who keeps the site up to date. You need Python 3 (nothing to install) and a
 copy of this repository. Every change follows the same three steps:
 
-1. Edit a file in `content/` (or `src/` for the home page, the programmes and the scholars).
+1. Edit a file in `content/` (or `src/` for the home page and the programmes).
 2. Run `python3 build.py`. It stops and lists every problem if a record is incomplete.
 3. Open the pages in a browser and check them, then commit. Deploying is a separate decision.
 
@@ -18,7 +18,6 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 |---|---|
 | `src/home.html`, `src/journey/`, `src/media/home/` | The home page and its pictures: the journey across Health, Knowledge and Opportunity. `content.js` holds its words and timing, `coast.css` its layout, `navigation.js` and `camera.js` its movement. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). Every sentence comes from the official pillar proposals; change the words here, keep them faithful to the proposals, and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
-| `src/data/scholars.json` | The scholars: name, interests and the programme each belongs to. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
 | `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
@@ -182,12 +181,14 @@ password, sign in, and write their profile themselves: name, statement, introduc
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
 appears in the Editors' queue (`/account/editor/`), with the picture editor to fix the crop before approving.
 
-For someone already on the team list (`src/data/scholars.json`) who has no account yet, use the Roster: make their
-account and send them the setup link. **Members waiting from an import** (the Input button) are approved one by one,
+Every member card lives in the database; there is no hardcoded team list (the file `src/data/scholars.json` was removed
+on 21 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
+the setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
+and write their profile. **Members waiting from an import** (the Input button) are approved one by one,
 which makes the card, the account and the link as Add a member does.
 
-**Programmes** for any card are edited in the browser (Members, Roster, Programmes); `scholars.json` never needs
-editing by hand.
+**Programmes** for any card are edited in the browser (Members, Roster, Programmes) and kept on the card. A profile
+appears on a programme page only when its card lists that programme.
 
 **A forgotten password or a lost phone:** in the Roster, make a new setup link, or turn off two-step sign-in for that
 member (they turn it on again). An admin cannot suspend themselves, change their own role or turn off their own
@@ -218,7 +219,7 @@ shows every account and ends with "Admins who can use the admin area now". Then,
 
 | What happened | Command | Then |
 |---|---|---|
-| No admin at all, or you are not on the team list | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
+| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
 | An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
 | An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
 | The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. |

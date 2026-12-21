@@ -80,10 +80,6 @@ def areas():
     return out
 
 
-def scholars():
-    return {s['id']: s for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))}
-
-
 def today():
     return datetime.date.today()
 
@@ -104,10 +100,8 @@ def answers(app, acc, body, sid=None, act=None, name=None):
     return app.decide(sid, act, body, by(acc))
 
 
-def focus_of(mid, rec, sch):
-    if isinstance((rec or {}).get('focus'), list):
-        return rec['focus']
-    return (sch.get(mid) or {}).get('focus') or []
+def focus_of(rec):
+    return rec['focus'] if isinstance((rec or {}).get('focus'), list) else []
 
 
 def next_step(card, acc, waiting_picture):
@@ -130,7 +124,6 @@ def next_step(card, acc, waiting_picture):
 
 def roster(app):
     st = app.store
-    sch = scholars()
     members = st.members()
     accs = {a['member_id']: a for a in st.accounts()}
     waiting = {s.get('member_id') for s in st.submissions('member-profile', 'waiting')
@@ -138,8 +131,8 @@ def roster(app):
     out = []
     for c in app.cards():
         rec = members.get(c['id']) or {}
-        card = {'id': c['id'], 'name': c['name'], 'focus': focus_of(c['id'], rec, sch),
-                'in_file': c['id'] in sch, 'profile': rec.get('status') == 'published' and not rec.get('hidden'),
+        card = {'id': c['id'], 'name': c['name'], 'focus': focus_of(rec), 'no_card': bool(c.get('no_card')),
+                'profile': rec.get('status') == 'published' and not rec.get('hidden'),
                 'picture': bool(rec.get('photo')) and rec.get('status') == 'published'}
         acc = accs.get(c['id'])
         card['account'] = A.public_account(acc) if acc else None
@@ -218,7 +211,7 @@ def pending(app, acc, pid=None, act=None):
         rows = st.pending_members('waiting')
         for r in rows:
             key = M.norm(r['name'])
-            r['same_name'] = [c['id'] for c in cards if key and key in (M.norm(c['name']), M.norm(c.get('scholar_name')))]
+            r['same_name'] = [c['id'] for c in cards if key and key == M.norm(c['name'])]
         return 200, {'pending': rows}
     row = st.get_pending_member(pid)
     if not row or row['status'] != 'waiting':
@@ -303,7 +296,7 @@ def check_rows(app, acc, kind, table, mapping, source):
             rec, own = M.member(values, areas())
             problems += own
             key = M.norm(rec['name'])
-            same = [c['name'] for c in cards if key and key in (M.norm(c['name']), M.norm(c.get('scholar_name')))]
+            same = [c['name'] for c in cards if key and key == M.norm(c['name'])]
             if same:
                 warnings.append('A card with the same name exists (%s). Check it is not the same person before you approve.' % ', '.join(same))
             if key and key in waiting:

@@ -18,7 +18,7 @@ import urllib.request
 
 import tests.test_admin_area as TA
 import tests.test_server as T
-from tests.helpers import REPO, load, save
+from tests.helpers import REPO, load, save, seed_cards
 from tests.test_members import _skip_inherited
 from altiora import accounts as A
 from altiora import api
@@ -127,6 +127,7 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         with self.assertRaises(SystemExit) as e:
             self.cli('create', 'synthetic-chair', '--role', 'admin')
         self.assertIn('--name', str(e.exception))
+        seed_cards(self.app.store, ['amaroo'])
         with self.assertRaises(SystemExit):
             self.cli('create', 'amaroo', '--role', 'admin', '--name', 'Someone Else')
         with self.assertRaises(SystemExit):
@@ -139,8 +140,6 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         self.assertNotIn(token, dump)
         card = self.app.store.get_member('synthetic-chair')
         self.assertEqual((card['name'], card['status'], card['focus']), ('Synthetic Chair', 'card', []))
-        scholars = {s['id'] for s in load(os.path.join(REPO, 'src', 'data', 'scholars.json'))}
-        self.assertNotIn('synthetic-chair', scholars)
         self.assertEqual(self.app.store.get_account('synthetic-chair')['role'], 'admin')
         with self.assertRaises(SystemExit):
             self.cli('create', 'synthetic-chair', '--role', 'admin', '--name', 'Synthetic Chair')
@@ -158,7 +157,7 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         st, j, s, _ = self.sign_in('synthetic-chair')
         self.two_step(s)
         roster = {c['id']: c for c in self.call('GET', '/api/manage/roster', session=s)[1]['cards']}
-        self.assertEqual((roster['synthetic-chair']['in_file'], roster['synthetic-chair']['profile']), (False, False))
+        self.assertEqual((roster['synthetic-chair']['no_card'], roster['synthetic-chair']['profile']), (False, False))
         values = {'name': 'Synthetic Chair', 'statement': 'A synthetic statement for the test.', 'bio': ''}
         st, j, _ = self.call('POST', '/api/account/profile', {'values': values}, session=s)
         self.assertEqual(st, 422, j)

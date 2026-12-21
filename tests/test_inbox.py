@@ -13,7 +13,7 @@ import unittest
 
 import tests.test_server as T
 import tests.test_members as TM
-from tests.helpers import REPO, TempContent, fixture, load
+from tests.helpers import REPO, TempContent, fixture, load, seed_cards
 from tests.test_members import _listing, _skip_inherited, _values
 
 SENDER = {'name': 'Synthetic Visitor', 'email': 'synthetic.visitor@example.org',
@@ -86,6 +86,7 @@ class Inbox(TM.Accounts.__bases__[0]):
         for t in ('altiora_notifications', 'altiora_contact_requests', 'altiora_accounts', 'altiora_members', 'altiora_submissions',
                   'altiora_reports', 'altiora_listings', 'altiora_listing_history', 'altiora_member_history'):
             self.db('delete from %s' % t)
+        seed_cards(self.app.store)
 
     # ------------------------------------------------------------------ helpers
     def stamp(self, age=30):

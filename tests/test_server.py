@@ -22,7 +22,7 @@ import types
 import unittest
 import uuid
 
-from tests.helpers import REPO, TempContent, fixture, gradient, load, png, save
+from tests.helpers import REPO, TempContent, fixture, gradient, load, png, save, seed_cards
 from altiora.extras import picture_editor
 from altiora.server import PHOTO, REVIEW_MAX_ZOOM, App, clean_photo, make_handler
 
@@ -67,6 +67,7 @@ class Server(unittest.TestCase):
         cls.data = tempfile.mkdtemp(prefix='altiora-data-')
         cls.schema = new_schema() if cls.backend == 'database' else None
         cls.app = cls.make_app(admin_token=ADMIN, preview=True, build=False)
+        seed_cards(cls.app.store)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
         cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)

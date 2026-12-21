@@ -136,22 +136,6 @@ def setup_list(content):
                 if not (f.get('enabled') and f.get('status') == 'published'):
                     out.append('Form %s: not open to visitors (status %s, enabled %s). It also needs the forms server running.' % (
                         f.get('id', fn[:-5]), f.get('status'), str(bool(f.get('enabled'))).lower()))
-    scholars = os.path.join(HERE, 'src', 'data', 'scholars.json')
-    if os.path.isfile(scholars):
-        missing = [s['name'] for s in load_json(scholars) if not (s.get('bio') or '').strip()]
-        members = os.path.join(content, 'members')
-        done = set()
-        if os.path.isdir(members):
-            for fn in os.listdir(members):
-                if fn.endswith('.json'):
-                    m = load_json(os.path.join(members, fn))
-                    if m.get('status') == 'published' and m.get('name'):
-                        done.add(m['name'])
-        missing = [n for n in missing if n not in done]
-        if missing and admin_area:
-            out.append('Scholar profiles without a statement: %s. In the admin area (/account/admin/, Members, Roster), make each one an account and send them their setup link privately; they write their profile themselves.' % ', '.join(missing))
-        elif missing:
-            out.append('Scholar profiles without a statement: %s. Post the shared profile link in the group chat (make it at /admin/, Links, or with python3 tools/forms.py invite).' % ', '.join(missing))
     if admin_area:
         out.append('Listings: this check reads the files in content/opportunities/ only. Once they are brought into the database, the database copy of each listing is the one the site shows; Needs you (/account/listings/) and the server\'s daily check cover those.')
     gaps = os.path.join(content, 'help', '_gaps.json')
