@@ -105,3 +105,14 @@ class TempContent:
 
     def cleanup(self):
         shutil.rmtree(self.root, ignore_errors=True)
+
+
+TEST_CARDS = ('ney', 'sophia', 'simon', 'michalina', 'agastya', 'kole', 'maven', 'jerry', 'neer', 'amaroo', 'nidhi',
+              'victoria', 'vidushi', 'kimberly', 'sam')
+
+
+def seed_cards(store, ids=TEST_CARDS):
+    """Synthetic member cards in the store, for tests that need a card to exist. Not on the public team page."""
+    for mid in ids:
+        if not store.get_member(mid):
+            store.put_member(mid, {'id': mid, 'name': mid.title(), 'status': 'card', 'focus': []}, {})

@@ -13,7 +13,7 @@ import time
 import unittest
 
 import tests.test_server as T
-from tests.helpers import REPO, TODAY, TempContent, load, save
+from tests.helpers import REPO, TODAY, TempContent, load, save, seed_cards
 from altiora import accounts as A
 from altiora import api
 from altiora import stats as S
@@ -160,6 +160,7 @@ class Server(unittest.TestCase):
         assert p.returncode == 0, p.stdout + p.stderr
         cls.schema = T.new_schema()
         cls.app = App(cls.tc.out, None, cls.tc.content, database_url=T.TEST_DB, schema=cls.schema, admin_token=T.ADMIN, build=False)
+        seed_cards(cls.app.store)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
         cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)

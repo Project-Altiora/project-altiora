@@ -6,7 +6,7 @@
   python3 tools/members.py create ney                        make an account for a card, and its setup link
   python3 tools/members.py create neer --role editor         an editor (must turn on two-step sign-in)
   python3 tools/members.py create pat --role admin --name "Pat Example"
-                                                             an account for someone not on the team list (the first
+                                                             an account for someone with no card yet (the first
                                                              admin, for example): a card that stays off the team page
                                                              until they write their profile and tick the consent box
   python3 tools/members.py link ney                          a new setup link (first sign-in or a forgotten password)
@@ -62,7 +62,7 @@ def main(argv=None):
     ap.add_argument('--database-url', default=os.environ.get('DATABASE_URL'))
     ap.add_argument('--content', default=os.path.join(HERE, 'content'))
     ap.add_argument('--base', default=None)
-    ap.add_argument('--name', default='', help='with create: the name to show, for someone who is not on the team list')
+    ap.add_argument('--name', default='', help='with create: the name to show, for someone with no card yet')
     a = ap.parse_args(argv)
     if not a.database_url:
         raise SystemExit('Set DATABASE_URL (or --database-url): accounts and database listings live only in the database.')
@@ -93,8 +93,7 @@ def main(argv=None):
         aid = one()
         if not api.ID_RE.match(aid):
             raise SystemExit('An account id is lower-case letters, numbers and hyphens, for example: pat')
-        scholars = {s['id'] for s in load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))}
-        if aid in scholars or st.get_member(aid):
+        if st.get_member(aid):
             if a.name:
                 raise SystemExit('%s already has a card, so leave out --name.' % aid)
             st.create_account(aid, a.role, by=who)
@@ -113,7 +112,7 @@ def main(argv=None):
             print('Made a card for %s that stays off the team page until they write their profile and tick the consent box.' % name)
             print('Setup link for %s (works once, until %s). Send it privately:\n  %s/account/setup/#t=%s' % (aid, expires, base, token))
         else:
-            raise SystemExit('%s is not a card on the team list. For someone who is not on it (the first admin, for '
+            raise SystemExit('%s has no card yet. For someone new (the first admin, for '
                              'example), add --name "Name to show": the card stays off the team page until they write '
                              'their profile and tick the consent box.' % aid)
     elif a.command == 'link':

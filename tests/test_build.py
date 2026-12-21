@@ -225,7 +225,8 @@ class Refuses(unittest.TestCase):
             page = tc.read_all()['programmes/mental-health-wellbeing/index.html']
             self.assertNotIn('Kimberly', page)
             self.assertNotIn('The scholars', page)
-            save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
+            save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.',
+                                                       'focus': [{'foundation': 'health', 'interest': 'Synthetic interest', 'programme': 'health/mental-health-wellbeing'}]})
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             files = tc.read_all()

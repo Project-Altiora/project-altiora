@@ -456,7 +456,7 @@ def admin_page(ctx, assets):
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
   <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every card on the team list, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
   <form id="prog-form" class="form-card" novalidate hidden>
    <h3 id="prog-title">Programmes</h3>

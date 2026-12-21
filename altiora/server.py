@@ -190,32 +190,34 @@ class App:
         except (ValueError, TypeError):
             return None
 
-    def scholars(self):
-        return load_json(os.path.join(HERE, 'src', 'data', 'scholars.json'))
+    def accounts_without_card(self):
+        st = self.store
+        if not st or not hasattr(st, 'accounts'):
+            return []
+        named = {mid for mid, m in st.members().items() if m.get('name')}
+        return sorted(a['member_id'] for a in st.accounts() if a['member_id'] not in named)
 
     def cards(self):
-        """Every card on the team page: the scholars, then members added at review. live: an approved profile is on the site."""
-        approved = self.store.members() if self.store else {}
-        out = []
-        for s in self.scholars():
-            m = approved.get(s['id']) or {}
-            out.append({'id': s['id'], 'name': m.get('name') or s['name'], 'scholar_name': s['name'],
-                        'live': m.get('status') == 'published'})
+        """Every member card the team works with: each member in the store with a name, then each account whose card
+        is not in the store (shown by its id until they write their profile). live: an approved profile is on the site.
+        The public team page is stricter: only approved profiles."""
+        members = self.store.members() if self.store else {}
+        out = [{'id': mid, 'name': m['name'], 'live': m.get('status') == 'published'}
+               for mid, m in sorted(members.items()) if m.get('name')]
         known = {c['id'] for c in out}
-        for mid, m in sorted(approved.items()):
-            if mid not in known and m.get('name'):
-                out.append({'id': mid, 'name': m['name'], 'scholar_name': None, 'live': m.get('status') == 'published'})
+        out += [{'id': mid, 'name': mid, 'live': False, 'no_card': True}
+                for mid in self.accounts_without_card() if mid not in known]
         return out
 
     def member_profile(self, member_id):
         if not MEMBER_ID_RE.match(str(member_id or '')):
             return None
-        base = next((s for s in self.scholars() if s['id'] == member_id), None)
         m = self.store.get_member(member_id) if self.store else None
-        if not base and not m:
-            return None
-        base = base or m
-        p = {'name': base['name'], 'statement': '', 'bio': base.get('bio', ''), 'photo': None}
+        if not (m and m.get('name')):
+            if member_id not in self.accounts_without_card():
+                return None
+            m = m or {}
+        p = {'name': m.get('name') or '', 'statement': '', 'bio': m.get('bio', ''), 'photo': None}
         if m:
             for k in ('name', 'statement', 'bio'):
                 if m.get(k):
@@ -471,7 +473,7 @@ class App:
             if s['needs_card'] and s['status'] == 'waiting':
                 key = same_name(s['values'].get('name'))
                 s['same_name'] = [i for i in waiting[(s['form'], key)] if i != s['id']]
-                s['name_matches'] = [c['id'] for c in cards if key and key in (same_name(c['name']), same_name(c['scholar_name']))]
+                s['name_matches'] = [c['id'] for c in cards if key and key == same_name(c['name'])]
         return {'submissions': subs, 'cards': cards}
 
     def rebuild(self):

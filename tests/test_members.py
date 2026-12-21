@@ -268,13 +268,14 @@ class Profiles(Base):
     def test_phone_numbers_emails_in_text_and_unknown_links_are_refused(self):
         self.account('sam')
         s = self.sign_in('sam')[2]
+        card = self.app.store.get_member('sam')
         for bad in (_values(bio='Call me on +20 100 123 4567'), _values(statement='Write to me at hello@example.org please, any time'),
                     _values(contact={'links': [{'url': 'https://bit.ly/x', 'show': True}]}),
                     _values(contact={'links': [{'url': 'http://example.org', 'show': True}]}),
                     _values(contact={'email': {'value': 'synthetic.member@example.org', 'show': True}})):
             st, j, _ = self.call('POST', '/api/account/profile', {'consent': True, 'values': bad}, session=s)
             self.assertEqual(st, 422, (bad, j))
-        self.assertIsNone(self.app.store.get_member('sam'))
+        self.assertEqual(self.app.store.get_member('sam'), card)
 
     def test_flagged_words_and_personal_websites_wait_for_an_editor(self):
         self.account('ney')

@@ -8,8 +8,7 @@
     python3 build.py --out DIR    write the site into DIR instead of beside this file
 
 src/home.html       the home page (V6): styles, the cinematic journey and its navigation
-src/data/           the four programmes (programmes.json, from the official pillar proposals) and
-                    the scholars (scholars.json)
+src/data/           the four programmes (programmes.json, from the official pillar proposals)
 src/media/          fonts, the logo, the home page's pictures (home/) and smaller copies of them for
                     the other pages (pages/)
 altiora/, static/   every other page, in the same design: What we do and the programme pages

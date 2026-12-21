@@ -70,7 +70,7 @@
     lab.htmlFor = id; sel.id = id;
     var first = el('option', 'Choose a card'); first.value = ''; sel.appendChild(first);
     cards.forEach(function(c){
-      var o = el('option', c.name + (c.scholar_name && c.scholar_name !== c.name ? ' (' + c.scholar_name + ')' : '') + (c.live ? ' \u00b7 has a live profile' : '') + ((s.name_matches || []).indexOf(c.id) >= 0 ? ' \u00b7 same name' : ''));
+      var o = el('option', c.name + (c.live ? ' \u00b7 has a live profile' : '') + ((s.name_matches || []).indexOf(c.id) >= 0 ? ' \u00b7 same name' : ''));
       o.value = c.id; sel.appendChild(o);
     });
     var add = el('option', 'Add as a new member'); add.value = 'new'; sel.appendChild(add);

@@ -472,31 +472,19 @@ class Members(AreaBase):
         finally:
             cleanup()
 
-    def test_programmes_are_edited_in_the_browser_and_nothing_in_scholars_json_is_lost(self):
+    def test_programmes_are_edited_in_the_browser_and_kept_on_the_card(self):
         editor = self.make('sophia', 'editor')
-        before = open(os.path.join(REPO, 'src', 'data', 'scholars.json'), 'rb').read()
-        roster = {c['id']: c for c in self.call('GET', '/api/manage/roster', session=editor)[1]['cards']}
-        file_focus = {s['id']: s['focus'] for s in load(os.path.join(REPO, 'src', 'data', 'scholars.json'))}
-        for mid, f in file_focus.items():
-            self.assertEqual(roster[mid]['focus'], f, mid)
-        new = roster['ney']['focus'] + [{'programme': 'knowledge/financial-digital-literacy', 'interest': 'Synthetic interest'}]
+        before = self.app.store.get_member('sophia')
+        new = [{'programme': 'knowledge/financial-digital-literacy', 'interest': 'Synthetic interest'}]
         st, j, _ = self.call('POST', '/api/manage/cards/ney/programmes', {'focus': new}, session=editor)
         self.assertEqual(st, 200, j)
-        self.assertEqual(j['focus'][-1], {'foundation': 'knowledge', 'interest': 'Synthetic interest', 'programme': 'knowledge/financial-digital-literacy'})
-        self.assertEqual(j['focus'][:-1], file_focus['ney'])
+        self.assertEqual(j['focus'], [{'foundation': 'knowledge', 'interest': 'Synthetic interest', 'programme': 'knowledge/financial-digital-literacy'}])
         self.assertEqual(self.call('POST', '/api/manage/cards/ney/programmes', {'focus': [{'programme': 'x/y'}]}, session=editor)[0], 422)
         self.assertEqual(self.call('POST', '/api/manage/cards/nobody-here/programmes', {'focus': []}, session=editor)[0], 404)
-        self.assertEqual(open(os.path.join(REPO, 'src', 'data', 'scholars.json'), 'rb').read(), before)
-        content, cleanup = self.app.store.materialize(self.tc.content)
-        try:
-            from altiora import site
-            ctx = site.load(content, os.path.join(REPO, 'src'))
-            ney = next(p for p in ctx['team'] if p['id'] == 'ney')
-            self.assertEqual(ney['focus'], j['focus'])
-            sophia = next(p for p in ctx['team'] if p['id'] == 'sophia')
-            self.assertEqual(sophia['focus'], file_focus['sophia'])
-        finally:
-            cleanup()
+        roster = {c['id']: c for c in self.call('GET', '/api/manage/roster', session=editor)[1]['cards']}
+        self.assertEqual(roster['ney']['focus'], j['focus'])
+        self.assertEqual(self.app.store.get_member('ney')['focus'], j['focus'])
+        self.assertEqual(self.app.store.get_member('sophia'), before)
 
     def test_imported_members_wait_and_nothing_is_made_until_an_admin_approves(self):
         admin = self.make('simon', 'admin')
