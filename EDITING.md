@@ -47,12 +47,20 @@ falling back to the file.
 **To publish an opportunity**
 
 1. Sign in on Your account and open **Listings** (`/account/listings/`). **Needs you** lists the listings waiting to
-   be verified, closing soonest first, with a Closing soon or Closed mark beside each deadline.
+   be verified, closing soonest first, with a Closing soon or Closed mark beside each deadline. Editors and admins see
+   the same list, with the same tick, in the Editors' queue (`/account/editor/`), Listings waiting.
 2. Open the provider's page yourself. Check that it still says what the listing says: who can apply, the deadline and
    its time zone, and every cost. Fix the listing if anything changed.
 3. Tick "I opened this page today and it says what the listing says" and press **Verify and publish**. Today's date
    and your account are recorded (never shown on the site) and the next check is set at most 90 days ahead. The site
    is rebuilt at once.
+
+**Archiving and bringing a listing back.** In the Editors' queue, **Archive** takes a waiting listing off the list and
+the site; it asks first and names the listing, and nothing changes until you press the button with its name.
+**Archived listings**, further down the queue, shows every archived listing with **Bring back to waiting**, and
+**Earlier versions** shows every version kept, each with **Bring back version** and the number. Whatever you bring back
+waits: a member opens the provider's page and verifies it before it goes live again. Only editors and admins with
+two-step sign-in see archived listings and earlier versions.
 
 To add one, paste the provider's page address into **Start a listing** on the same page and fill the five sections,
 or import a table with the Input button in the admin area. The server checks every listing by the same rules as the

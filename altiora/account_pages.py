@@ -367,7 +367,13 @@ def editor_page(ctx, assets):
 <div id="queue" hidden>
  <h2>Reports</h2><div id="reports" class="listing-rows"></div>
  <h2 style="margin-top:28px">Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
- <h2 style="margin-top:28px">Listings waiting</h2><div id="listings" class="listing-rows"></div>%(contacts)s
+ <h2 style="margin-top:28px" id="listings-h">Listings waiting</h2>
+ <p class="small muted">Open the provider's own page. If it says what the listing says, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings.</p>
+ <div id="listings-msg" role="status"></div>
+ <div id="listings" class="listing-rows"></div>
+ <h2 style="margin-top:28px" id="archived-h">Archived listings</h2>
+ <p class="small muted">Off the site and off the waiting list. A listing you bring back, or an earlier version of it, waits for a member to verify it before it goes live.</p>
+ <div id="archived" class="listing-rows"></div>%(contacts)s
  <h2 style="margin-top:28px">Hide or restore a profile</h2>
  <form id="hide" class="form-card" novalidate>
   <div class="field"><label for="e-member">Member</label><select id="e-member" name="member"></select></div>
