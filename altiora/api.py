@@ -15,8 +15,9 @@ works as before. The pages that use this API come later (see docs/BACKEND.md, "P
     POST /api/account/profile               POST /api/account/photo
     GET  /api/listings/mine | queue | <id>  POST /api/listings  POST /api/listings/<id>  POST /api/listings/<id>/verify
   Editors and admins (signed in with two-step sign-in on)
-    GET  /api/editor/queue
+    GET  /api/editor/queue                  GET  /api/editor/listings/<id>/history
     POST /api/editor/profiles/<id>/hide | show | restore    POST /api/editor/listings/<id>/hide | archive | restore
+         (archive needs {"confirm": "<id>"}; restore brings any earlier version back waiting, never live)
     POST /api/editor/submissions/<id>/approve | reject      POST /api/editor/reports/<id>/close
   Review password (X-Admin-Token), as the rest of /api/admin/
     GET  /api/admin/accounts                POST /api/admin/accounts
@@ -160,6 +161,10 @@ def signed_in(app, h, editor=False):
 
 def by(acc):
     return 'account:%s' % acc['id']
+
+
+def is_editor(acc):
+    return acc['role'] in ('editor', 'admin') and bool(acc['totp_on'])
 
 
 # ---------------------------------------------------------------------------------------------- members' routes
@@ -569,6 +574,8 @@ def listings_inner(app, h, acc, method, path, body):
         m = re.match(r'^/api/listings/([a-z0-9-]+)$', path)
         if m:
             got = st.get_listing(m.group(1))
+            if got and got['status'] == 'archived' and got['added_by'] != by(acc) and not is_editor(acc):
+                got = None
             return (200, {'listing': got}) if got else (404, {'error': 'No such listing.'})
         return 404, {'error': 'Not found.'}
     if path == '/api/listings':
@@ -646,8 +653,10 @@ def editor(app, h, method, path, body):
         waiting = [s for s in st.submissions('member-profile', 'waiting') if s.get('member_id')]
         for s in waiting:
             s['current'] = st.get_member(s['member_id']) or {}
+        from .manage import waiting_by_urgency
+        archived = sorted(st.listings(status='archived'), key=lambda x: x['updated'], reverse=True)
         return 200, {'reports': st.reports('open'), 'profiles_waiting': waiting,
-                     'listings_waiting': st.listings(status='review'), 'cards': app.cards(),
+                     'listings_waiting': waiting_by_urgency(app), 'listings_archived': archived, 'cards': app.cards(),
                      'contacts': st.contacts(statuses=('screening', 'reported')) if I.contact_on(app) else None}
     m = re.match(r'^/api/editor/contacts/([0-9]{1,12})/(release|drop)$', path)
     if m and method == 'POST':
@@ -673,6 +682,12 @@ def editor(app, h, method, path, body):
     m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/history$', path)
     if m and method == 'GET':
         return 200, {'current': st.get_member(m.group(1)), 'history': st.member_history(m.group(1))[:20]}
+    m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/history$', path)
+    if m and method == 'GET':
+        cur = st.get_listing(m.group(1))
+        if not cur:
+            return 404, {'error': 'No such listing.'}
+        return 200, {'current': cur, 'history': st.listing_history(m.group(1))}
     if method != 'POST':
         return 404, {'error': 'Not found.'}
     m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/(hide|show|restore)$', path)
@@ -711,15 +726,28 @@ def editor(app, h, method, path, body):
         cur = st.get_listing(lid)
         if not cur:
             return 404, {'error': 'No such listing.'}
+        detail = None
         if act == 'restore':
-            rec = st.listing_version(lid, body.get('history_id') or 0)
-            if not rec:
+            hid = body.get('history_id')
+            if not isinstance(hid, int) or isinstance(hid, bool) or not 0 < hid < 2 ** 63:
+                return 422, {'error': 'Choose the earlier version to bring back.'}
+            old = st.listing_version(lid, hid)
+            if not old:
                 return 404, {'error': 'No such earlier version.'}
-            note = 'Restored by an editor.'
+            rec = prepare(old['record'], acc, False)
+            try:
+                check_listing(app, rec)
+            except Stop as e:
+                return 422, dict(e.data, error='This version does not pass the checks every listing must pass, so it was not '
+                                               'brought back. Choose another version.')
+            note = 'Version %d brought back by an editor. It goes live once a member verifies it.' % old['version']
+            detail = {'restored_version': old['version']}
         else:
+            if act == 'archive' and body.get('confirm') != lid:
+                return 422, {'error': 'Confirm the archive first. The confirmation must name this listing.'}
             rec = dict(cur['record'], status='review' if act == 'hide' else 'archived')
             note = str(body.get('reason') or ('Hidden by an editor.' if act == 'hide' else 'Archived by an editor.'))[:300]
-        st.put_listing(lid, rec, cur['origin'], by(acc), 'editor-' + act, note=note)
+        st.put_listing(lid, rec, cur['origin'], by(acc), 'editor-' + act, note=note, detail=detail)
         ok, msg = app.rebuild()
         return 200, {'ok': True, 'message': 'Done. The site was updated.' if ok else msg}
     m = re.match(r'^/api/editor/submissions/([0-9a-f-]+)/(approve|reject)$', path)

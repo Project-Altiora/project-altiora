@@ -38,16 +38,16 @@ class ListingsMixin:
             return _listing(c.execute('select %s from altiora_listings where id = %%s' % LISTING_COLS,
                                       (str(listing_id),)).fetchone())
 
-    def put_listing(self, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None):
+    def put_listing(self, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None, detail=None):
         """Save a listing. The status comes from the record. The version it replaces goes to the history.
         create_only refuses an id that exists; expect_version refuses a listing someone else changed meanwhile.
-        Returns the saved listing, or None when one of those refusals applies."""
+        detail adds to the audit log entry. Returns the saved listing, or None when one of those refusals applies."""
         with self._conn() as c:
             with c.transaction():
                 row = self._put_listing(c, listing_id, record, origin, by, action, note, create_only, expect_version)
         if row is None:
             return None
-        self.log('listing-' + action, listing=listing_id, by=by, status=row['status'])
+        self.log('listing-' + action, listing=listing_id, by=by, status=row['status'], **(detail or {}))
         return row
 
     def put_listings_together(self, items, origin, by, action):
@@ -98,6 +98,6 @@ class ListingsMixin:
 
     def listing_version(self, listing_id, history_id):
         with self._conn() as c:
-            row = c.execute('select record from altiora_listing_history where listing_id = %s and id = %s',
+            row = c.execute('select version, record from altiora_listing_history where listing_id = %s and id = %s',
                             (listing_id, int(history_id))).fetchone()
-        return row[0] if row else None
+        return {'version': row[0], 'record': row[1]} if row else None

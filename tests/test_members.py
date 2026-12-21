@@ -450,8 +450,8 @@ class Listings(Base):
         st, j, _ = self.call('POST', '/api/editor/listings/restore-listing/restore', {'history_id': good['id']}, session=es)
         self.assertEqual(st, 200, j)
         got = self.app.store.get_listing('restore-listing')
-        self.assertEqual((got['record']['summary'], got['status']), ('The good version.', 'published'))
-        self.call('POST', '/api/editor/listings/restore-listing/archive', session=es)
+        self.assertEqual((got['record']['summary'], got['status']), ('The good version.', 'review'))
+        self.assertEqual(self.call('POST', '/api/editor/listings/restore-listing/archive', {'confirm': 'restore-listing'}, session=es)[0], 200)
         st, j, _ = self.call('POST', '/api/listings/restore-listing/verify', {'confirm': True, 'version': got['version'] + 1}, session=s)
         self.assertEqual(st, 409)
 

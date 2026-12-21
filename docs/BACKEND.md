@@ -57,7 +57,10 @@ zone, unknown costs shown as "not stated".
   second is refused and asked to reload.
 - **Daily check:** at start-up and once a day, published listings whose deadline passed or whose 90-day check is
   overdue go back to waiting, with a note saying why. Any member can verify them again.
-- **Every version is kept;** an editor can hide, archive or restore any earlier version.
+- **Every version is kept;** an editor can hide or archive a listing and bring back any earlier version. Archiving needs
+  a confirmation that names the listing (`{"confirm": "<id>"}`). A version brought back, and an archived listing brought
+  back, always comes back waiting with the human check removed, and passes the same checks as any listing: a member
+  verifies it before it goes live. Each restore is in the audit log (`listing-editor-restore`, with who and which version).
 - A database listing that would break the build is left out of the build (and logged), so one bad record never
   takes the site down.
 
@@ -74,9 +77,10 @@ listings through the account pages, not the files.
 **Reports.** Anyone can report a published profile or listing (10 an hour per connection). Reports go to the
 editors' queue. Nothing is hidden automatically, so reports cannot be used to take someone's profile down.
 
-**Editors** (signed in, two-step on) see the queue of reports, waiting profile edits and pictures, and waiting
-listings; approve or reject waiting profile edits; hide a profile or one field (statement, bio, activities, links,
-email, photo); hide, archive or restore listings.
+**Editors** (signed in, two-step on) see the queue of reports, waiting profile edits and pictures, waiting listings,
+archived listings and every earlier version of a listing; approve or reject waiting profile edits; hide a profile or one
+field (statement, bio, activities, links, email, photo); verify, hide, archive or restore listings. Members never see
+archived listings (except their own, in Your listings) or the history.
 
 ## Database changes
 
@@ -129,8 +133,11 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
 - **Listings** (`/account/listings/`): your listings, add or edit one (the same fields and rules as the files),
   publish it with the "I opened the provider's page today" box, and verify listings waiting for a member.
 - **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): open reports, waiting profile
-  changes and pictures (approve or not), waiting listings (archive), and hiding a profile or one of its parts or
-  restoring earlier words.
+  changes and pictures (approve or not), waiting listings (closing soonest first; verify each with the same tick as
+  Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; or archive,
+  after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
+  Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and hiding a
+  profile or one of its parts or restoring earlier words.
 - **Team page:** activities and the links a member chose show on their card. With the module on, each card also
   gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
   the page). Listing pages keep their existing "Report something out of date" link to the corrections page.
