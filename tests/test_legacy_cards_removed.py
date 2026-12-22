@@ -110,8 +110,7 @@ if HAVE_AREA:
             team, programme = self.built()
             names = re.findall(r'<h3 id="name-([a-z0-9-]+)"', team)
             self.assertEqual(sorted(names), ['kimberly', 'synthetic-nofocus'])
-            self.assertIn('2 scholars from around the world', team)
-            for absent in ('Ney', 'Sophia', 'synthetic-nocard'):
+            for absent in ('id="ney"', 'id="sophia"', 'synthetic-nocard'):
                 self.assertNotIn(absent, team)
             self.assertIn('href="../../team/#kimberly"', programme)
             self.assertNotIn('synthetic-nofocus', programme)
@@ -122,7 +121,8 @@ if HAVE_AREA:
         def test_with_no_published_profile_the_team_page_says_so(self):
             self.card('ney', 'Ney')
             team, programme = self.built()
-            self.assertIn('No profiles have been published yet.', team)
+            self.assertIn('Introductions appear here once', team)
+            self.assertNotIn('class="member"', team)
             self.assertNotIn('The scholars', programme)
 
 

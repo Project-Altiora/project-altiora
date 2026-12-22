@@ -1,7 +1,7 @@
 // The generator has already applied the approval rules. Keep the full articles
 // available without JavaScript and enhance those same rows on capable browsers.
 (function () {
-  const people = Array.from(document.querySelectorAll('.member'));
+  const people = Array.from(document.querySelectorAll('.member[id]'));
   if (!people.length || typeof HTMLDialogElement === 'undefined') return;
 
   const drawer = document.createElement('dialog');
@@ -61,7 +61,7 @@
     const image = article.querySelector('img');
     if (image && image.complete && !image.naturalWidth) photoFallback(image);
   });
-  document.querySelector('.team').classList.add('directory');
+  for (const list of document.querySelectorAll('.team')) list.classList.add('directory');
   next.hidden = people.length < 2;
   next.addEventListener('click', () => open((current + 1) % people.length));
   close.addEventListener('click', () => drawer.close());

@@ -15,7 +15,7 @@ SCENES = ('hero', 'health', 'knowledge', 'opportunity')
 LINKS = {
     'health': [('Explore our programmes', 'programmes/#health'), ('Find local help', 'help/')],
     'knowledge': [('Explore the programme', 'programmes/financial-digital-literacy/')],
-    'opportunity': [('Find opportunities', 'opportunities/'), ('Our programme', 'programmes/youth-innovation-entrepreneurship/')],
+    'opportunity': [('Discover your next opportunity', 'opportunities/'), ('Our programme', 'programmes/youth-innovation-entrepreneurship/')],
 }
 
 
@@ -42,9 +42,28 @@ class HomePage(unittest.TestCase):
     def test_every_scene_says_what_the_copy_file_says(self):
         for name, scene in self.scenes.items():
             said, copy = words(scene), self.copy[name]
-            self.assertIn(' '.join(copy['title']).replace('*', ''), said)
+            self.assertTrue(said.startswith('Project Altiora' if name == 'hero' else name.title()), said)
+            self.assertIn(' '.join(copy['title' if name == 'hero' else 'question']).replace('*', ''), said)
             self.assertIn(copy['text'], said)
         self.assertEqual(self.page.count('<h1'), 1)
+
+    def test_the_founders_letter_follows_the_film_and_is_the_same_on_about(self):
+        letter = self.copy['letter']
+        section = re.search(r'<section class="letter".*?</section>', self.page, re.S).group(0)
+        self.assertLess(self.page.index('class="scene opportunity"'), self.page.index(section))
+        self.assertLess(self.page.index(section), self.page.index('data-part="programmes"'))
+        with open(os.path.join(self.site.out, 'about', 'index.html'), encoding='utf-8') as f:
+            about = words(f.read())
+        for text in [letter['opening'], *letter['text'], letter['close'], '%s, %s' % (letter['name'], letter['role'])]:
+            self.assertIn(text, words(section))
+            self.assertIn(text, about)
+        self.assertEqual('class="blank"' in section, not letter['photo'])
+
+    def test_the_letter_shows_the_founders_picture_once_there_is_one(self):
+        from altiora import home
+        shown = home.photo({'src': 'src'}, {'photo': 'founder.webp', 'photo_description': 'A "test"'}, lambda path: path.replace(os.sep, '/'))
+        self.assertIn('src="src/media/home/founder.webp" alt="A &quot;test&quot;"', shown)
+        self.assertNotIn('blank', shown)
 
     def test_buttons_lead_to_pages_that_exist(self):
         for name, expected in LINKS.items():

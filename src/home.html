@@ -41,27 +41,27 @@
     <section class="scene health" id="health" aria-labelledby="health-title">
       <!--STILL:health-->
       <div class="words">
-        <p class="label"><i data-sector="health"></i>{{name.health}}</p>
-        <h2 id="health-title">{{health.title}}</h2>
-        <p>{{health.text}}</p>
+        <h2 id="health-title">{{name.health}}</h2>
+        <p class="ask">{{health.question}}</p>
+        <p class="more">{{health.text}}</p>
         <div class="ways"><a class="button" href="programmes/#health">{{health.button}}</a>{{if help}}<a class="link" href="{{page:help}}">{{health.link}}</a>{{end}}</div>
       </div>
     </section>
     <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
       <!--STILL:knowledge-->
       <div class="words">
-        <p class="label"><i data-sector="knowledge"></i>{{name.knowledge}}</p>
-        <h2 id="knowledge-title">{{knowledge.title}}</h2>
-        <p>{{knowledge.text}}</p>
+        <h2 id="knowledge-title">{{name.knowledge}}</h2>
+        <p class="ask">{{knowledge.question}}</p>
+        <p class="more">{{knowledge.text}}</p>
         <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">{{knowledge.button}}</a></div>
       </div>
     </section>
     <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
       <!--STILL:opportunity-->
       <div class="words">
-        <p class="label"><i data-sector="opportunity"></i>{{name.opportunity}}</p>
-        <h2 id="opportunity-title">{{opportunity.title}}</h2>
-        <p>{{opportunity.text}}</p>
+        <h2 id="opportunity-title">{{name.opportunity}}</h2>
+        <p class="ask">{{opportunity.question}}</p>
+        <p class="more">{{opportunity.text}}</p>
         <div class="ways">{{if opportunities}}<a class="button" href="{{page:opportunities}}">{{opportunity.button}}</a>{{end}}<a class="link" href="programmes/youth-innovation-entrepreneurship/">{{opportunity.link}}</a></div>
       </div>
     </section>
@@ -69,6 +69,19 @@
   </div>
 </div>
 <div class="page">
+  <section class="letter" aria-labelledby="letter-title">
+    <div class="cover">
+      <h2 id="letter-title">{{letter.title}}</h2>
+      {{letter.picture}}
+    </div>
+    <div class="sheet">
+      <span class="stamp" aria-hidden="true">{{letter.stamp}}</span>
+      <p class="opening">{{letter.opening}}</p>
+      <div class="lines">{{letter.text}}</div>
+      <p class="farewell">{{letter.close}}</p>
+      <p class="sign"><b>{{letter.name}},</b> <span>{{letter.role}}</span></p>
+    </div>
+  </section>
   <section class="work" data-part="programmes" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">{{work.title}}</a></h2>
     <ul class="cards">{{cards}}</ul>
@@ -190,6 +203,13 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+La Belle Aurore, the hand in the founder's letter, reduced to Latin letters.
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+as printed above.
 
 
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)

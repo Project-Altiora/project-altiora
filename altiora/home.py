@@ -19,6 +19,13 @@ def rich(text):
     return re.sub(r'\*([^*]+)\*', r'<em>\1</em>', h(text))
 
 
+def photo(ctx, letter, asset):
+    inside = '<span class="blank" aria-hidden="true"></span>'
+    if letter.get('photo'):
+        inside = '<img src="%s" alt="%s" loading="lazy" decoding="async">' % (asset(os.path.join(ctx['src'], 'media', 'home', letter['photo'])), h(letter.get('photo_description', '')))
+    return '<div class="photo">%s</div>' % inside
+
+
 def lines(title):
     return ' '.join('<span>%s</span>' % rich(x) for x in title)
 
@@ -44,7 +51,7 @@ def cards(ctx, copy, art):
     return out
 
 
-def render(ctx, template, art):
+def render(ctx, template, art, asset):
     copy = words(ctx)
     flat = {'site.' + k: h(v) for k, v in ctx['site'].items() if isinstance(v, str)}
     for part, values in copy.items():
@@ -54,9 +61,11 @@ def render(ctx, template, art):
                     flat.update({'%s.%s.%s' % (part, k, n): rich(t) for n, t in v.items()})
                 elif isinstance(v, str):
                     flat['%s.%s' % (part, k)] = rich(v)
-                elif k == 'title':
+                elif k in ('title', 'question'):
                     flat['%s.%s' % (part, k)] = lines(v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
+    flat.update({'letter.text': ''.join('<p>%s</p>' % rich(p) for p in copy['letter']['text']), 'letter.picture': photo(ctx, copy['letter'], asset),
+                 'letter.stamp': '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb5')})
     flat.update({'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'orbs': ''.join('<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb%d' % i) for i in range(1, 8))})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)

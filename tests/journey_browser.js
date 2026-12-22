@@ -30,6 +30,19 @@ const at = (page, i, timeout = 20000) => page.waitForFunction(([y, i]) => {
 }, [REST[i], i], { timeout });
 const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.scene .words *')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10); })));
 const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
+const look = async (page) => {
+  const shot = (await page.locator('.stage').screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image(), small = document.createElement('canvas');
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    small.width = small.height = 6;
+    const pen = small.getContext('2d');
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(image, 0, 0, 6, 6);
+    return [...pen.getImageData(0, 0, 6, 6).data];
+  }, shot);
+};
 const record = (page) => page.evaluate(() => {
   window.path = [];
   const tick = (now) => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity), now]); requestAnimationFrame(tick); };
@@ -98,6 +111,10 @@ const checks = {
     for (const [i, name] of [[1, 'health'], [2, 'knowledge'], [3, 'opportunity']]) {
       const link = await open(browser, {}, '#' + name, false);
       await at(link, i, 5000);
+      await link.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await link.waitForFunction(() => document.querySelector('.picture').classList.contains('shown'), null, { timeout: 45000 });
+      const [first, later] = [await look(link), await link.waitForTimeout(2500).then(() => look(link))];
+      assert.ok(first.every((v, j) => Math.abs(v - later[j]) < 9), name + ' opened before its pictures were ready');
       await link.context().close();
     }
     const page = await open(browser, {}, '#opportunity');

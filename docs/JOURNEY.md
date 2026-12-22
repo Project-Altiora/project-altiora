@@ -6,8 +6,8 @@ The home page is one continuous film, led by scrolling, with four places where i
 
 | File | What it holds |
 |---|---|
-| `content/home.json` | Every word that only the home page shows. |
-| `src/home.html` | The page: header, four scenes of text, What we do, Our global reach, Team, footer. |
+| `content/home.json` | Every word that only the home page shows, and the founder's letter. |
+| `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
 | `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
 | `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment. |
@@ -48,13 +48,14 @@ The film follows the page with 85 ms of damping (45 ms under a finger). When scr
 
 ## Loading
 
-The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film's layers load and are prepared out of sight, the nearest shot first. The film replaces the still when the visitor first moves, scrolls, touches or tabs. If a later shot has not arrived, the film waits at its edge instead of skipping. If a download fails or the graphics are lost for more than four seconds, the page falls back to the stills. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness.
+The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film's layers load and are prepared out of sight, the nearest shot first. The film replaces the still when the visitor first moves, scrolls, touches or tabs. If a later shot has not arrived, the film waits at its edge instead of skipping. `NEEDS` in `film.js` lists every layer a shot draws, including the ones it shares with other shots, because a link such as `/#knowledge` can open the film in the middle. If a download fails or the graphics are lost for more than four seconds, the page falls back to the stills. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness.
 
 Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page as four stills with their text, one under the other. Keep that version complete.
 
 ## Changing things
 
-- **Words:** `content/home.json`, then `python3 build.py`.
+- **Words:** `content/home.json`, then `python3 build.py`. On a tall screen the subject makes room for longer text by itself. The stills cannot, so if a text grows, raise `clear` for the tall shape in `tools/stills.js`, render the stills again and look at the page with reduced motion on a phone.
+- **The letter:** the paper, tape, stamp and frame are CSS in `home.css` (`.letter`). The signature is set in La Belle Aurore, a free typeface kept in `src/media/fonts/`. `README.md` says how to add the founder's picture.
 - **The person or the hair:** replace `src/media/home/film/person.webp` (790 by 950, transparent, same position), run `node tools/stills.js`, then build. The hair is one unretouched, unmoving frame of the V7 film until the project lead decides how it should move.
 - **Any other layer, or the direction:** run `node tools/stills.js` too, or the still will jump when the film replaces it. It needs Playwright. The site and the build do not.
 - **Sharper pictures:** the layers come from a 1920 by 1080 film, so they cannot be sharper than that on a large or dense screen. A larger export of the same framing can replace a layer. Keep its proportions, since `film.js` places layers in 1920 by 1080 units.

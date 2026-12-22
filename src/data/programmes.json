@@ -1,5 +1,5 @@
 {
- "_about": "The four programmes, one page each at /programmes/<slug>/. Every sentence comes from the official pillar proposals (December 2026). Keep the wording; do not add facts, numbers, partners or claims. Personal names from the proposals are left out until each member has an approved profile. sector is the primary impact category; key (sector/slug) is what scholars.json, apps and legacy-routes.json point to.",
+ "_about": "The four programmes, one page each at /programmes/<slug>/. mission, description and impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026. Every other sentence comes from the official pillar proposals (December 2026). Keep the wording; do not add facts, numbers, partners or claims. Personal names from the proposals are left out until each member has an approved profile. sector is the primary impact category; key (sector/slug) is what member profiles, apps and legacy-routes.json point to.",
  "programmes": [
   {
    "slug": "global-health-literacy",
@@ -18,12 +18,11 @@
      "Cancer"
     ]
    ],
-   "mission": "To improve the quality of life of individuals living with invisible disabilities and chronic illnesses through accessible, research-informed health resources and digital innovation, while expanding access to biomedical science and engineering education for underserved students worldwide.",
+   "mission": "To address inequalities in cancer literacy and healthcare accessibility through research, digital innovation and educational outreach, while expanding access to biomedical science and engineering education.",
    "description": [
-    "The Global Health Literacy & Engagement pillar aims to address inequalities in healthcare accessibility and biomedical education through technology, research, and educational outreach.",
-    "Our primary objective is to develop a free, globally accessible, cross-platform application that supports individuals living with invisible disabilities and chronic illnesses. The application will serve as a practical toolkit for navigating everyday challenges, informed by scientific research and patient experiences.",
-    "Our inaugural campaign will focus on cancer, with future expansion into Parkinson’s disease, Type 1 diabetes, and other conditions.",
-    "Alongside patient accessibility, we aim to provide students in under-resourced communities with opportunities to explore biomedical science, biotechnology, and engineering through hands-on educational kits, workshops, and innovation challenges."
+    "The Global Health Literacy & Engagement programme explores cancer beyond its biological complexities, recognising the psychological, social and socioeconomic challenges that shape an individual’s experience of the disease.",
+    "Through research, accessible educational resources and community-led initiatives, we aim to bridge the gap between scientific understanding and public knowledge, addressing disparities in cancer literacy and healthcare accessibility.",
+    "Our work also encompasses the development of digital tools designed to support patients navigating everyday challenges, alongside hands-on biomedical education and engineering initiatives that encourage young people to explore and contribute to the future of cancer care."
    ],
    "audience": [
     "Individuals living with invisible disabilities and chronic illnesses.",
@@ -107,8 +106,8 @@
     ]
    ],
    "impact": [
-    "To empower individuals to better understand and navigate their health while equipping young people with the knowledge, resources, and opportunities necessary to contribute to the future of healthcare.",
-    "By connecting patient needs with biomedical education and youth-led innovation, the pillar seeks to develop accessible solutions that transcend geographical and socioeconomic barriers."
+    "To foster a deeper public understanding of cancer, empower individuals to navigate their health with greater confidence, and equip young people with the knowledge and resources to contribute to advances in healthcare.",
+    "We also aim to foster meaningful connections between patients, cancer survivors and individuals who have faced similar experiences, creating a supportive community grounded in shared understanding."
    ],
    "caveat": "",
    "credit": "the Global Health Literacy & Engagement team"
@@ -129,11 +128,11 @@
      "Youth and young men's mental health"
     ]
    ],
-   "mission": "To provide young people with equitable access to mental health education, support, and resources, while addressing stigma and amplifying the voices of those often overlooked in mental health conversations, particularly young men.",
+   "mission": "To advance mental health literacy, challenge societal stigma and expand access to psychological wellbeing resources, particularly among young people and communities often overlooked in mental health conversations.",
    "description": [
-    "The Mental Health & Psychological Wellbeing pillar aims to improve youth mental health literacy and accessibility through educational resources, awareness campaigns, and community engagement.",
-    "Our primary objective is to develop accessible mental health guides, educational courses, and digital resources that help young people navigate emotional, social, and psychological challenges, including difficult family circumstances and legal situations.",
-    "Through social campaigns and peer-support initiatives, we aim to create an inclusive environment where young people feel understood, supported, and encouraged to seek appropriate help."
+    "The Mental Health & Psychological Wellbeing programme recognises that the way mental health is understood, discussed and addressed varies significantly across cultures and communities.",
+    "Through educational resources, international awareness campaigns and locally driven initiatives, we aim to encourage open conversations surrounding psychological wellbeing, with particular attention to youth and men’s mental health.",
+    "By bringing together perspectives from different communities, we seek to foster environments where individuals feel comfortable expressing their experiences, accessing appropriate support and participating in meaningful conversations about mental health."
    ],
    "audience": [
     "Secondary school and early university students.",
@@ -199,7 +198,7 @@
     ]
    ],
    "impact": [
-    "To foster a generation of young people who are better informed about mental health, equipped with healthy coping strategies, and empowered to seek support without fear of stigma or exclusion."
+    "To cultivate a more informed and empathetic generation, reduce cultural and societal barriers to mental health awareness, and encourage individuals to seek support without fear of judgement or exclusion."
    ],
    "caveat": "",
    "credit": "the Mental Health & Psychological Wellbeing team"
@@ -215,9 +214,10 @@
    ],
    "flagship": "Digital & Financial Education Platform",
    "extra": [],
-   "mission": "To provide equitable access to financial, digital, and AI education, equipping individuals with the knowledge and practical skills necessary to navigate an increasingly technological and financially complex world.",
+   "mission": "To reduce inequalities in financial and digital literacy by making essential knowledge accessible to individuals across generations, geographical boundaries and socioeconomic backgrounds.",
    "description": [
-    "The Financial & Digital Literacy pillar aims to reduce technological and financial marginalization through accessible online courses, interactive learning materials, and educational resources. The curriculum will begin with foundational concepts in artificial intelligence, digital technology, and responsible finance before expanding into specialized topics, including global AI policy, digital ethics, and financial regulations."
+    "As technology and financial systems continue to evolve, access to the knowledge necessary to navigate them remains unequal. The Financial & Digital Literacy programme seeks to bridge this gap through accessible online courses, interactive educational resources and community-based learning initiatives.",
+    "Our curriculum encompasses artificial intelligence, digital literacy and responsible finance, extending beyond foundational knowledge to explore the ethical, legal and societal implications of an increasingly interconnected world."
    ],
    "audience": [
     "Middle-aged and older adults with limited technological or financial literacy.",
@@ -289,7 +289,7 @@
     ]
    ],
    "impact": [
-    "To reduce technological and financial inequalities by providing accessible education that promotes informed decision-making, responsible technology use, and financial literacy."
+    "To empower individuals to make informed financial decisions, engage confidently and responsibly with emerging technologies, and participate in an increasingly digital society regardless of their circumstances."
    ],
    "caveat": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate.",
    "credit": "the Financial & Digital Literacy team"
@@ -305,9 +305,10 @@
    ],
    "flagship": "Global Youth Opportunity Platform",
    "extra": [],
-   "mission": "To provide young people with equitable access to the resources, knowledge, networks, and opportunities necessary to achieve their potential, regardless of their financial circumstances or geographical location.",
+   "mission": "To ensure that young people’s ambitions are not limited by their circumstances by expanding access to educational opportunities, professional networks and resources for innovation.",
    "description": [
-    "The Youth Innovation & Entrepreneurship pillar aims to develop a globally accessible digital platform that centralizes scholarships, competitions, educational programs, learning resources, and networking opportunities. The platform will primarily support young people who lack access to financial resources, mentorship, or professional connections. Through resource accessibility and international collaboration, we aim to empower students to pursue their ambitions, develop innovative ideas, and connect with like-minded individuals."
+    "Talent and ambition exist everywhere, yet access to the opportunities that nurture them remains unequal. The Youth Innovation & Entrepreneurship programme seeks to address this disparity through a globally accessible platform centralising scholarships, competitions, research opportunities, educational programmes and professional resources.",
+    "Beyond opportunity accessibility, we aim to cultivate an international community of young innovators through mentorship, interviews, knowledge sharing and collaborative initiatives, encouraging young people to pursue their interests and bring their own ideas to life."
    ],
    "audience": [
     "Young adults, particularly those with limited access to educational resources, mentorship, professional networks, and financial support."
@@ -315,27 +316,18 @@
    "initiatives": [
     {
      "name": "Global Youth Opportunity Platform",
-     "items": [
-      "Scholarship, competition, and opportunity databases.",
-      "Research, internship, and summer program directories.",
-      "Search filters based on eligibility, location, and affordability."
-     ]
+     "intro": "Developing a centralised, regularly reviewed database of scholarships, competitions, internships, research opportunities and educational programmes.",
+     "items": []
     },
     {
      "name": "Knowledge & Resource Accessibility",
-     "items": [
-      "Free and affordable educational resources.",
-      "Entrepreneurship and innovation courses.",
-      "Application guides and skill development materials."
-     ]
+     "intro": "Providing application guidance, entrepreneurial education, skill development resources and insights from students, professionals and innovators.",
+     "items": []
     },
     {
      "name": "Global Youth Network",
-     "items": [
-      "Mentorship and networking opportunities.",
-      "International student collaboration.",
-      "Peer-to-peer knowledge sharing and project development."
-     ]
+     "intro": "Facilitating international collaboration, mentorship, interviews and opportunities for young people to exchange ideas and develop their own initiatives.",
+     "items": []
     }
    ],
    "sections": [],
@@ -364,7 +356,7 @@
     ]
    ],
    "impact": [
-    "To ensure that young people's potential is not limited by their circumstances by providing them with the opportunities, knowledge, and connections necessary to succeed."
+    "To create a future in which a young person’s geographical, financial or social circumstances do not determine the extent of their opportunities or the possibilities they can pursue."
    ],
    "caveat": "",
    "credit": "the Youth Innovation & Entrepreneurship team"

@@ -107,8 +107,8 @@ def build_home(asset, ctx):
             if not os.path.exists(media('home', 'film', n + '.webp'))]
     if lost:
         raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(n + '.webp' for n in lost))
-    page = home.render(ctx, page, art)
-    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
+    page = home.render(ctx, page, art, asset)
+    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable', 'la-belle-aurore'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
     page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png'))).replace('/*LOGO:full*/', asset(media('logo', 'full-mark.png')))
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)

@@ -1,6 +1,6 @@
 # Project Altiora
 
-*Ad Altiora. Towards higher things.*
+*Ad altiora, towards higher*
 
 The website for Project Altiora, a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity. A project by Yale Young Global Scholars.
 
@@ -34,16 +34,26 @@ incomplete, and checks the output for broken links and for anything that must no
 ## Changing the words on the home page
 
 Edit `content/home.json`, then run `python3 build.py`. That file holds every heading, sentence, button and link label
-that only the home page shows, scene by scene. Put `*asterisks*` round the words set in italics. Four things are shared with other
+that only the home page shows, scene by scene. Put `*asterisks*` round the words set in italics. It also holds the
+founder's letter (shown on the About page too) and the question and text of each pillar (shown on What we do too).
+
+**The founder's picture:** put the file in `src/media/home/`, then in `content/home.json`, under `letter`, write its name in
+`photo` and say what it shows in `photo_description`. It fills the empty frame beside the letter. An upright picture, 4 by 5,
+at least 900 pixels wide, fits without cropping.
+
+Some things are shared with other
 pages, so they change in one place for all of them:
 
 | Words | Where |
 |---|---|
 | Programme names on the cards | `src/data/programmes.json` |
-| Team and Start here in the header | `content/modules.json` |
+| Team and Start here in the header, and the name of the opportunities page everywhere | `content/modules.json` |
 | What we do in the header | `nav_items` in `altiora/site.py` |
 | Health, Knowledge and Opportunity | `SECTOR_LABEL` in `altiora/site.py` |
 | The organisation's name, motto, affiliation line and safety line | `content/site.json` |
+
+The Team page's headline, introduction, names and roles are in `content/team.json`. The mission, description and intended
+impact of each programme are in `src/data/programmes.json`.
 
 How the film itself works is in `docs/JOURNEY.md`.
 

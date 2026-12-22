@@ -340,11 +340,11 @@ const SCENES = {
 };
 const NEEDS = {
   shore: ['sky', 'sea', 'person'],
-  restage: ['mountain', 'ranges'],
-  climb: ['clouda', 'cloudb'],
-  above: ['deck'],
-  deck: ['earth6', 'earth5'],
-  orbit: ['earth4', 'earth3', 'earth2', 'earth1', 'earth0'],
+  restage: ['sky', 'sea', 'person', 'mountain', 'ranges'],
+  climb: ['sky', 'mountain', 'ranges', 'clouda', 'cloudb'],
+  above: ['sky', 'mountain', 'clouda', 'cloudb', 'deck'],
+  deck: ['deck', 'earth6', 'earth5'],
+  orbit: ['earth6', 'earth5', 'earth4', 'earth3', 'earth2', 'earth1', 'earth0'],
 };
 
 function createFilm(canvas, media, stars, plates) {
@@ -445,14 +445,18 @@ function createFilm(canvas, media, stars, plates) {
   }
   const waiting = new Map(), ready = new Set(), queue = [];
   const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
+  const held = new Map();
+  function hold(name) {
+    if (!held.has(name)) held.set(name, picture(media[name]).then(async (source) => {
+      await idle();
+      keep(name, source, { mirror: mirrored[name] });
+    }));
+    return held.get(name);
+  }
   function load(scene, poses = []) {
     if (!waiting.has(scene)) waiting.set(scene, (async () => {
       program(scene);
-      await Promise.all(NEEDS[scene].map(async (name) => {
-        const source = await picture(media[name]);
-        await idle();
-        keep(name, source, { mirror: mirrored[name] });
-      }));
+      await Promise.all(NEEDS[scene].map(hold));
       await finished();
       for (const entry of [program(scene), dots, glass]) {
         await linked(entry);
