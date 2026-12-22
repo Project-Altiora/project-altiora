@@ -9,7 +9,7 @@ import subprocess
 import threading
 import unittest
 
-from tests.helpers import REPO, TempContent
+from tests.helpers import REPO, TempContent, save, sign_as
 
 SCENES = ('hero', 'health', 'knowledge', 'opportunity')
 LINKS = {
@@ -54,10 +54,16 @@ class HomePage(unittest.TestCase):
         self.assertLess(self.page.index(section), self.page.index('data-part="programmes"'))
         with open(os.path.join(self.site.out, 'about', 'index.html'), encoding='utf-8') as f:
             about = words(f.read())
-        for text in [letter['opening'], *letter['text'], letter['close'], '%s, %s' % (letter['name'], letter['role'])]:
+        for text in [letter['opening'], *letter['text'], letter['close']]:
             self.assertIn(text, words(section))
             self.assertIn(text, about)
+        self.assertTrue(words(section).endswith('%s %s %s' % (letter['close'], letter['name'], letter['role'])), words(section)[-90:])
+        self.assertIn('%s %s %s' % (letter['close'], letter['name'], letter['role']), about)
         self.assertEqual('class="blank"' in section, not letter['photo'])
+
+    def test_the_first_screen_ends_with_the_motto(self):
+        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards Higher'), words(self.scenes['hero']))
+        self.assertNotIn('Yale', self.scenes['hero'])
 
     def test_the_letter_shows_the_founders_picture_once_there_is_one(self):
         from altiora import home
@@ -110,6 +116,10 @@ class Film(unittest.TestCase):
             self.skipTest('Node.js is needed for the browser checks')
         site = TempContent()
         self.addCleanup(site.cleanup)
+        sign_as(site.content, 'Synthetic Founder')
+        for name in ['Person %s' % x for x in 'ABCDEFGHIJK'] + ['Synthetic Founder']:
+            mid = name.lower().replace(' ', '-')
+            save(site.path('members', mid + '.json'), {'id': mid, 'name': name, 'status': 'published', 'statement': 'A synthetic statement by %s.' % mid})
         result = site.build()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -124,7 +134,7 @@ class Film(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
             try:
-                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet'), ('hand',)):
+                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet', 'waiting'), ('locked', 'through', 'pace'), ('swiping', 'outside', 'fits', 'people')):
                     runs = [(n, subprocess.Popen(base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in pair]
                     for name, run in runs:
                         try:

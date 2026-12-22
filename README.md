@@ -52,8 +52,9 @@ pages, so they change in one place for all of them:
 | Health, Knowledge and Opportunity | `SECTOR_LABEL` in `altiora/site.py` |
 | The organisation's name, motto, affiliation line and safety line | `content/site.json` |
 
-The Team page's headline, introduction, names and roles are in `content/team.json`. The mission, description and intended
-impact of each programme are in `src/data/programmes.json`.
+The Team page's headline and introduction are in `content/team.json`. The people are in no file: they come from their
+approved profiles in the database, and an admin sets who appears and in which order (`EDITING.md`, "The team page"). The
+mission, description and intended impact of each programme are in `src/data/programmes.json`.
 
 How the film itself works is in `docs/JOURNEY.md`.
 

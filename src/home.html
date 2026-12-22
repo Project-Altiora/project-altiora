@@ -34,7 +34,7 @@
       <div class="words">
         <h1 id="hero-title">{{hero.title}}</h1>
         <p>{{hero.text}}</p>
-        <p class="by">{{site.affiliation}}</p>
+        <p class="by">{{hero.line}}</p>
       </div>
       <a class="onward" href="#health" data-scene="health" aria-label="{{name.health}}"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
     </section>
@@ -79,7 +79,7 @@
       <p class="opening">{{letter.opening}}</p>
       <div class="lines">{{letter.text}}</div>
       <p class="farewell">{{letter.close}}</p>
-      <p class="sign"><b>{{letter.name}},</b> <span>{{letter.role}}</span></p>
+      <p class="sign"><b>{{letter.name}}</b> <span>{{letter.role}}</span></p>
     </div>
   </section>
   <section class="work" data-part="programmes" aria-labelledby="work-title">
@@ -95,9 +95,9 @@
     <!--GLOBE-->
   </section>
   {{if team}}<section class="team" data-part="team" aria-labelledby="team-title">
-    <h2 id="team-title"><a href="{{page:team}}">{{team.title}}</a></h2>
-    <p>{{team.text}}</p>
-    <div class="orbs" aria-hidden="true">{{orbs}}</div>
+    <div class="about"><h2 id="team-title"><a href="{{page:team}}">{{team.title}}</a></h2>
+    <p>{{team.text}}</p></div>
+    {{team.people}}
   </section>{{end}}
 </div>
 </main>
@@ -203,13 +203,6 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
-
-Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
-
-La Belle Aurore, the hand in the founder's letter, reduced to Latin letters.
-This Font Software is licensed under the SIL Open Font License, Version 1.1,
-as printed above.
 
 
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)

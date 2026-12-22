@@ -25,7 +25,7 @@
       if(['editor', 'admin'].indexOf(me.role) < 0){ note(state, 'Only editors and admins can use the admin area.', 'warn'); return; }
       if(!me.totp_on){ state.className = 'notice warn'; state.innerHTML = 'Turn on two-step sign-in on <a href="../">Your account</a> first. Editors and admins need it.'; return; }
       state.hidden = true; $('area').hidden = false;
-      $('add-member').hidden = !isAdmin();
+      $('add-member').hidden = $('team').hidden = document.querySelector('.admin-tabs [href="#team"]').hidden = !isAdmin();
       if(D.input){ $('input').hidden = false; $('google-field').hidden = !isAdmin(); }
       if(D.stats){ $('stats').hidden = false; stats(); }
       $('import-files').hidden = !isAdmin();
@@ -39,6 +39,7 @@
 
   function progTitle(key){ var p = (roster.programmes || []).filter(function(x){ return x.key === key; })[0]; return p ? p.title : key; }
   function loadRoster(){
+    if(isAdmin() && !teamChanged) loadTeam();
     return call('GET', 'manage/roster').then(function(j){ roster = j; drawRoster(); }).catch(function(e){ msg(e.message, true); });
   }
   function yes(v){ return v ? 'Yes' : 'No'; }
@@ -141,6 +142,56 @@
     call('POST', 'manage/cards/' + progCard.id + '/programmes', {focus: focus}).then(function(j){
       $('prog-form').hidden = true; msg(j.message); msgBox.focus(); loadRoster();
     }).catch(function(err){ msg(err.message, true); msgBox.focus(); });
+  });
+
+  var team = null, teamChanged = false;
+  function loadTeam(){
+    return call('GET', 'manage/team').then(function(j){
+      team = {shown: j.people.filter(function(p){ return p.shown; }), out: j.people.filter(function(p){ return !p.shown; })};
+      teamChanged = false; drawTeam();
+    }).catch(function(e){ msg(e.message, true); });
+  }
+  function teamRow(list, p, act, then){
+    var li = el('li'), who = el('span'), name = el('b', p.name), b = button(act, then);
+    li.dataset.id = p.id; name.dir = 'auto'; who.appendChild(name); who.appendChild(el('small', p.id));
+    b.setAttribute('aria-label', act + ' ' + p.name + ' (' + p.id + ')');
+    li.appendChild(who); li.appendChild(b); list.appendChild(li);
+    return li;
+  }
+  function changeTeam(p, text, control){
+    teamChanged = true; drawTeam(); $('team-note').textContent = text + ' Not saved yet.';
+    document.querySelector('.team-list [data-id="' + p.id + '"] ' + control).focus();
+  }
+  function drawTeam(){
+    var shown = $('team-shown'), out = $('team-out'); shown.innerHTML = out.innerHTML = '';
+    team.shown.forEach(function(p, i){
+      var sel = el('select'), li = teamRow(shown, p, 'Leave out', function(){
+        team.shown.splice(i, 1); p.double = null; team.out.push(p); changeTeam(p, p.name + ' is left out.', 'button');
+      });
+      sel.setAttribute('aria-label', 'Number of ' + p.name + ' (' + p.id + ')');
+      team.shown.forEach(function(_, n){ var o = el('option', n + 1); o.value = n; sel.appendChild(o); });
+      sel.value = i; li.insertBefore(sel, li.firstChild);
+      sel.addEventListener('change', function(){
+        team.shown.splice(i, 1); team.shown.splice(+sel.value, 0, p); changeTeam(p, p.name + ' is number ' + (+sel.value + 1) + '.', 'select');
+      });
+    });
+    team.out.forEach(function(p, i){
+      var other = team.shown.filter(function(x){ return x.id === p.double; })[0], li = teamRow(out, p, 'Show', function(){
+        team.out.splice(i, 1); team.shown.push(p); changeTeam(p, p.name + ' is shown, as number ' + team.shown.length + '.', 'select');
+      });
+      if(other) li.appendChild(el('p', 'Looks like the same person as ' + other.id + ', which is shown.', 'small muted'));
+    });
+    if(!team.shown.length) shown.appendChild(el('li', 'Nobody is shown.', 'muted'));
+    $('team-out-box').hidden = !team.out.length;
+  }
+  $('team-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var note = $('team-note'), save = this.querySelector('button[type=submit]'), id = function(p){ return p.id; };
+    var shown = team.shown.map(id), out = team.out.filter(function(p){ return shown.indexOf(p.double) < 0; }).map(id);
+    save.disabled = true; note.textContent = 'Saving\u2026';
+    call('POST', 'manage/team', {shown: shown, left_out: out}).then(function(j){
+      return loadTeam().then(function(){ note.textContent = j.message; });
+    }).catch(function(err){ note.textContent = err.message; }).then(function(){ save.disabled = false; save.focus(); });
   });
 
   function pending(){

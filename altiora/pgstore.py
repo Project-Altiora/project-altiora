@@ -22,7 +22,7 @@ from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
 from .pg_inbox import InboxMixin
-from .pg_manage import ManageMixin
+from .pg_manage import ManageMixin, places
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -448,13 +448,14 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             c.execute('set transaction isolation level repeatable read')
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
-            programmes = programme_keys()
+            programmes, team = programme_keys(), places(c)
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
                 if isinstance(rec.get('focus'), list):
                     keep = [f for f in rec['focus'] if isinstance(f, dict) and f.get('programme') in programmes]
                     if len(keep) != len(rec['focus']):
                         self.log('programme-skipped-at-build', member=mid, count=len(rec['focus']) - len(keep))
                     rec = dict(rec, focus=keep)
+                rec = dict(rec, team=team.get(mid))
                 dump_json(os.path.join(mdir, mid + '.json'), build_member(rec, media, pics))
             listings = [r for r in c.execute('select id, record from altiora_listings').fetchall()]
         if listings:

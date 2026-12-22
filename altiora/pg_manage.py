@@ -1,5 +1,5 @@
-"""The admin area's own tables in PostgreSQL: listing drafts, members waiting from an import, and a new card made
-together with its account. Part of PgStore (pgstore.py). Setup links are stored only as a fingerprint
+"""The admin area's own tables in PostgreSQL: listing drafts, members waiting from an import, who appears on the Team
+page and in which order, and a new card made together with its account. Part of PgStore (pgstore.py). Setup links are stored only as a fingerprint
 (pg_accounts.py)."""
 import datetime
 
@@ -21,7 +21,26 @@ def _row(cols, row):
     return {k: _t(v) for k, v in zip([c.strip() for c in cols.split(',')], row)}
 
 
+def places(c):
+    return {mid: {'place': place, 'shown': shown} for mid, place, shown in
+            c.execute('select member_id, place, shown from altiora_team_places').fetchall()}
+
+
 class ManageMixin:
+    def team_places(self):
+        with self._conn() as c:
+            return places(c)
+
+    def save_team(self, shown, left_out, by):
+        with self._conn() as c:
+            with c.transaction():
+                c.execute('lock table altiora_team_places in exclusive mode')
+                c.execute('delete from altiora_team_places')
+                for place, mid in enumerate(shown + left_out, 1):
+                    c.execute('insert into altiora_team_places (member_id, place, shown) '
+                              'select id, %s, %s from altiora_members where id = %s', (place, place <= len(shown), mid))
+        self.log('team-arranged', shown=len(shown), left_out=len(left_out), by=by)
+
     def drafts(self, account_id):
         with self._conn() as c:
             return [_row(DRAFT_COLS, r) for r in c.execute(

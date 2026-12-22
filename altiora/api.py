@@ -448,7 +448,10 @@ def edit_profile(app, acc, body):
         return 404, {'error': 'Your profile card could not be found. Ask the team.'}
     st.put_member(mid, new, {}, by=by(acc), action='member-edit')
     ok, msg = app.rebuild()
-    return 200, {'ok': True, 'live': True, 'message': 'Saved. Your profile is updated on the site.' if ok else msg}
+    if ok:
+        shown = any(p['id'] == mid for p in app.team()[0])
+        msg = 'Saved. Your profile is updated on the site.' if shown else 'Saved. Your profile is not on the team page now. Ask an admin to add it.'
+    return 200, {'ok': True, 'live': True, 'message': msg}
 
 
 def pending_files(st, mid):

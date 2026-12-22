@@ -542,7 +542,7 @@ def member_extra(ctx, p):
     return out
 
 
-def member_card(ctx, asset, p, role=''):
+def member_card(ctx, asset, p):
     photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
     pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
     if photo:
@@ -550,43 +550,19 @@ def member_card(ctx, asset, p, role=''):
         full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
         pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
             h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
-    role = role or p.get('role')
-    return '''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3>%(role)s</div></div>
+    return '''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3></div></div>
 %(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
         'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
-        'role': '<span class="member-role">%s</span>' % h(role) if role else '',
         'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
         'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
         'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''}
 
 
-def named_card(person):
-    return ('<div class="member named"><div class="member-top"><div class="avatar"><span aria-hidden="true">%s</span></div>'
-            '<div><h3 dir="auto">%s</h3>%s</div></div></div>') % (
-                h(person['name'][:1]), h(person['name']), '<span class="member-role">%s</span>' % h(person['role']) if person.get('role') else '')
-
-
-def team_group(title, cards, sid, dot=''):
-    return '<section class="section team-group" aria-labelledby="g-%s"><div class="wrap split"><h2 class="h2" id="g-%s">%s%s</h2><div class="team">%s</div></div></section>' % (
-        sid, sid, '<i data-sector="%s"></i>' % dot if dot else '', h(title), ''.join(cards))
-
-
 def team_page(ctx, assets, asset):
-    """The people named in content/team.json first, then everyone else with an approved profile, by programme."""
-    plan = ctx['team_plan']
+    """Everyone with an approved profile in one list, in the order altiora/team.py gives."""
+    words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
-    by_id = {p['id']: p for p in shown}
-    named = {person['member'] for g in plan['groups'] for person in g['people']}
-    groups = ''.join(team_group(g['title'], [
-        member_card(ctx, asset, by_id[x['member']], x.get('role', '')) if x['member'] in by_id else named_card(x) for x in g['people']], 'lead%d' % i)
-        for i, g in enumerate(plan['groups']))
-    topics = {}
-    for p in shown:
-        if p['id'] not in named:
-            topics.setdefault(next((f['programme'] for f in p.get('focus', []) if f.get('programme')), ''), []).append(member_card(ctx, asset, p))
-    groups += ''.join(team_group(a['title'], topics[k], a['slug'], a['sector']) for k, a in ctx['areas'].items() if k in topics)
-    if '' in topics:
-        groups += team_group('More of the team', topics[''], 'more')
+    people = '<div class="wrap"><div class="team">%s</div></div>' % ''.join(member_card(ctx, asset, p) for p in shown) if shown else ''
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -599,16 +575,16 @@ def team_page(ctx, assets, asset):
 <source src="../%s" type="video/mp4">%s</video><details style="margin-top:10px"><summary>Read the transcript</summary><p class="prose">%s</p></details></div></div>''' % (
                 ' poster="../%s"' % h(poster) if poster else '', h(src),
                 '<track kind="captions" srclang="en" label="English" src="../%s" default>' % h(track) if track else '', h(c.get('transcript', '')))
-    note = plan['introductions']
-    contact = home.rich(plan['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
+    note = words['introductions']
+    contact = home.rich(words['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
     waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
-    lede = ' '.join(h(x) for x in plan['intro'])
-    body = head('Team', lede, title_html=home.rich(plan['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + groups + (
+    lede = ' '.join(h(x) for x in words['intro'])
+    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s<p>%s</p>' % (h(note['text']), waiting, contact), 'intros')
     scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(plan['intro']), active='team',
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',
                                      scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 
@@ -687,7 +663,7 @@ def about_letter(ctx):
 <p class="lead">%s</p>
 %s
 <p class="close">%s</p>
-<p class="sign">%s, %s</p>
+<p class="sign"><b>%s</b> <span>%s</span></p>
 </div></div></section>''' % (home.rich(letter['title']), home.rich(letter['opening']), '\n'.join('<p>%s</p>' % home.rich(p) for p in letter['text']),
                          home.rich(letter['close']), h(letter['name']), h(letter['role']))
 

@@ -7,7 +7,8 @@
  },
  "hero": {
   "title": ["Project *Altiora*"],
-  "text": "A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity."
+  "text": "A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.",
+  "line": "Ad Altiora, Towards Higher"
  },
  "health": {
   "question": ["Should the same illness", "mean *different futures?*"],

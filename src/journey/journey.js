@@ -2,7 +2,10 @@ const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
-const REST = [0, 1.35, 3.35, 6], COVER = 6.25, HOLD = .2, FADE = .16, CALM = [2, 3.3, 3.4];
+const REST = [0, 1.35, 3.35, 6], COVER = 6.25, END = COVER + 1, STOPS = [...REST, END], HOLD = .2, FADE = .16;
+const AHEAD = { legs: [1.15, 1.75, 2.2], haste: [1, .72, .62] }, BACK = { legs: [.8, 1, 1.2], haste: [1, .66, .56] };
+const PAUSE = 600, DWELL = 800;
+const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0 };
 const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
 const place = track(
   [0, 0], [HOLD, .03],
@@ -79,14 +82,27 @@ function stills() {
 
 function play() {
   let film, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
-  let shown = 0, speed = 0, drive = null, way = 1, drawn = -1, frame = 0, last = 0, rested = 0, touching = false, lens = false, dead = false;
-  let wanted = false, armed = false, live = false, coasting = false, pace = 0, seen = 0, push = { at: 0, last: 0, by: 0, peak: 0, falls: 0 };
+  let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, lens = false, dead = false;
+  let wanted = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
+  let loose = false, gripped = false, touching = false, guarded = false, way = 1, placed = -9, was = scrollY, moved = -1e4, stirred = -1e4, lit = -1e4;
   let lost = 0, tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
-  const still = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
+  const wheel = { at: -1e4, way: 0, gap: 0, rate: 0, peak: 0, low: 0, falls: 0, sum: 0, strong: true, spent: false, free: false };
+  let finger = null;
 
-  const real = () => clamp((scrollY - top) / V, 0, COVER + 1);
-  const nearest = (y) => (y < (REST[0] + REST[1]) / 2 ? 0 : y < (REST[1] + REST[2]) / 2 ? 1 : y < (REST[2] + REST[3]) / 2 ? 2 : 3);
-  const put = (y) => scrollTo(0, Math.round(top + y * V));
+  const real = () => Math.max(0, (scrollY - top) / V);
+  const nearest = (y) => STOPS.reduce((best, s, i) => (Math.abs(s - y) < Math.abs(STOPS[best] - y) ? i : best), 0);
+  const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
+  const scrolls = (e) => {
+    const box = e.target.closest && e.target.closest('.menu-box');
+    return !!box && box.scrollHeight > box.clientHeight + 1;
+  };
+  const has = (p) => film.ready.has(SHOTS.find((s) => p < s[2] || s[2] === 3)[0]);
+  const showable = (p) => [p, p - 1e-4].find(has);
+
+  function put(y) {
+    placed = Math.round(top + y * V);
+    scrollTo(0, placed);
+  }
 
   function measure() {
     top = stage.parentNode.offsetTop;
@@ -113,22 +129,21 @@ function play() {
   }
 
   function reach(p) {
-    if (!film) return still;
-    let q = drawn < 0 ? still : drawn;
-    const on = (x) => film.ready.has(SHOTS.find((s) => x < s[2] || s[2] === 3)[0]);
+    if (!film) return posed;
+    const q = drawn < 0 ? posed : drawn;
     if (p > q) {
       for (const [name, a, b] of SHOTS) if (b > q && a < p && !film.ready.has(name)) return Math.max(q, a - 1e-4);
     } else {
       for (const [name, a, b] of [...SHOTS].reverse()) if (a < q && b > p && !film.ready.has(name)) return Math.min(q, b);
     }
-    return on(p) ? p : q;
+    return has(p) ? p : q;
   }
 
   function lettering(y, p, at) {
     NAMES.forEach((n, i) => {
       const d = i === 3 && y > REST[3] ? 0 : Math.abs(y - REST[i]);
       let o = 1 - ramp(d, HOLD, HOLD + FADE);
-      if (drive && drive.to >= 0 && i !== drive.to && i !== drive.from) o = 0;
+      if (drive && i !== Math.min(drive.to, 3) && i !== drive.from) o = 0;
       if (Math.abs(at - p) > .04) o = 0;
       o = Math.round(o * 250) / 250;
       if (words[i] === o) return;
@@ -139,7 +154,7 @@ function play() {
   }
 
   function paint(p, dt) {
-    const s = pose(p), below = (COVER + 1 - real()) * V, edge = glass.y + glass.height;
+    const s = pose(p), below = (END - real()) * V, edge = glass.y + glass.height;
     const dark = s.tone && below > edge - glass.height * .5 ? 1 : 0;
     const see = live && below > edge + 70;
     tone = see ? clamp(tone + Math.sign(dark - tone) * dt / 240, Math.min(tone, dark), Math.max(tone, dark)) : dark;
@@ -159,33 +174,58 @@ function play() {
     return tone !== dark || film.queue.length > 0;
   }
 
-  function step(now) {
-    const gap = now - last, dt = Math.min(gap, 50);
-    last = now;
-    const before = shown;
-    let target = real(), busy = false;
-    if (dt) pace = mix(pace, (target - seen) / dt * 1000, .3);
-    seen = target;
-    if (drive) {
-      const u = clamp((now - drive.start) / 1000 / drive.time);
-      shown = drive.path(u);
-      if (u === 1) drive = null;
-      put(shown);
-      rested = now;
-      busy = true;
-    } else {
-      const away = target - shown;
-      if (Math.abs(away) * V < .5) shown = target;
-      else {
-        const most = 5.5 * dt / 1000;
-        shown += clamp(away * (1 - Math.exp(-dt / (touching ? 45 : 85))), -most, most);
-        busy = true;
-      }
+  function along(now, dt) {
+    const t = Math.min(drive.t + dt / 1000, drive.time), y = t < drive.time ? drive.path(t) : STOPS[drive.to], p = place(Math.min(y, COVER));
+    if (y < REST[3] && Math.abs(reach(p) - p) > .04) {
+      drive.wait += dt;
+      if (drive.wait > ('lost' in root.dataset ? 0 : 450)) stand(drive.to);
+      return true;
     }
-    speed = dt ? (shown - before) / dt * 1000 : 0;
-    const y = Math.min(shown, COVER), p = place(y), at = reach(p);
-    if (at !== p) busy = true;
-    const moving = Math.abs(shown - before) * V > .2;
+    drive.t = t;
+    shown = y;
+    if (!drive.lit && Math.abs(y - STOPS[drive.to]) <= (drive.to === 4 ? .06 : HOLD)) {
+      drive.lit = true;
+      lit = now;
+    }
+    if (t === drive.time) {
+      stop = drive.to;
+      drive = null;
+    }
+    put(shown);
+    return true;
+  }
+
+  function follow(now, dt) {
+    const y = real(), to = Math.min(y, END), away = to - shown;
+    if (y >= END || Math.abs(away) * V < .5) shown = to;
+    else shown += clamp(away * (1 - Math.exp(-dt / 85)), -dt * .0055, dt * .0055);
+    stop = nearest(shown);
+    if (y >= END) return false;
+    if (shown === to && !touching && now - moved > (gripped ? 1500 : 140)) travel(home(y));
+    return true;
+  }
+
+  function hold(now) {
+    const y = real(), quiet = !touching && now - moved > 140;
+    if (stop === 4 && y > COVER) {
+      shown = Math.min(y, END);
+      if (y > END - 1 / V) return false;
+      if (quiet) travel(home(y));
+      return true;
+    }
+    if (stop === 4) stop = 3;
+    shown = STOPS[stop];
+    if (Math.abs(y - shown) * V <= 1) return false;
+    if (quiet) put(shown);
+    return true;
+  }
+
+  function step(now) {
+    const gap = now - last, dt = Math.min(gap, 100), before = shown;
+    last = now;
+    if (!live) reveal();
+    let busy = drive ? along(now, dt) : loose ? follow(now, dt) : hold(now);
+    const p = place(Math.min(shown, COVER)), at = reach(p), moving = Math.abs(shown - before) * V > .2;
     if (moving && sharp && quality < 1) sharp = false;
     if (moving && gap < 400) {
       slow = mix(slow, gap, .14);
@@ -195,28 +235,25 @@ function play() {
         slow = 15;
       }
     }
-    lettering(y, p, at);
+    lettering(shown, p, at);
     if (paint(at, dt)) busy = true;
-    const now_ = drive && drive.to >= 0 ? drive.to : nearest(y);
+    const now_ = Math.min(3, drive ? drive.to : loose ? nearest(shown) : stop);
     if (now_ !== scene) {
       scene = now_;
       note();
     }
-    const fading = coasting && !drive && !touching && Math.abs(pace) < 1.2 && now - push.at > 40;
-    if (fading && settle(now)) coasting = false;
-    else if (!busy && !touching && now - rested > 70) {
-      if (!settle(now)) {
-        if (!sharp) {
-          sharp = true;
-          painted = '';
-          paint(at, dt);
-        }
-        address();
-        frame = 0;
-        return;
-      }
+    guard();
+    if (busy) {
+      frame = requestAnimationFrame(step);
+      return;
     }
-    frame = requestAnimationFrame(step);
+    if (!sharp) {
+      sharp = true;
+      painted = '';
+      paint(at, dt);
+    }
+    address();
+    frame = 0;
   }
 
   function wake() {
@@ -225,21 +262,11 @@ function play() {
     frame = requestAnimationFrame(step);
   }
 
-  function glide(leg, end, now) {
-    const from = shown, far = end - from, going = clamp(speed * Math.sign(far), 0, 4);
-    const time = Math.max(.6, CALM[leg] * Math.sqrt(Math.abs(far) / (REST[leg + 1] - REST[leg]))), n = going * time / Math.abs(far);
-    const left = (u) => (n > 2.5 ? (1 - u) ** n : 1 - u * u * u * (10 - 15 * u + 6 * u * u) - n * u * (1 - u * u * (6 - 8 * u + 3 * u * u)));
-    drive = { start: now, time, path: (u) => (u === 1 ? end : end - far * left(u)) };
-  }
-
-  function settle(now) {
-    for (let i = 0; i < 3; i++) {
-      if (shown > REST[i] + HOLD && shown < REST[i + 1] - HOLD) {
-        glide(i, REST[way > 0 ? i + 1 : i], now);
-        return true;
-      }
-    }
-    return false;
+  function home(y) {
+    let i = 0;
+    while (i < 3 && y >= STOPS[i + 1]) i++;
+    if (y - STOPS[i] <= HOLD) return i;
+    return STOPS[i + 1] - y <= HOLD || way > 0 ? i + 1 : i;
   }
 
   function address() {
@@ -248,91 +275,177 @@ function play() {
     if (Math.abs(shown - REST[scene]) <= HOLD + .001 && location.hash !== want) history.replaceState(history.state, '', want || location.pathname + location.search);
   }
 
-  function travel(to, push) {
-    const y0 = drive ? shown : real(), legs = [];
-    if (push) history.pushState(null, '', to ? '#' + NAMES[to] : location.pathname + location.search);
-    if (Math.abs(y0 - REST[to]) * V < 1) return;
-    let from = y0;
-    if (y0 > REST[3]) {
-      legs.push([.3 + .22 * Math.min(y0 - REST[3], 3), (u) => mix(y0, REST[3], u * u * (3 - 2 * u))]);
-      from = REST[3];
+  function travel(to, record) {
+    const y0 = drive ? shown : Math.min(real(), END), legs = [];
+    if (record) history.pushState(null, '', to ? '#' + NAMES[to] : location.pathname + location.search);
+    loose = false;
+    drive = null;
+    if (Math.abs(y0 - STOPS[to]) * V < 1) {
+      stop = to;
+      put(STOPS[to]);
+      return wake();
     }
-    const a = undo(flow, place(from)), b = to, dir = Math.sign(b - a), stops = [a];
-    for (let i = dir > 0 ? Math.floor(a) + 1 : Math.ceil(a) - 1; dir * (b - i) > 0; i += dir) if (Math.abs(i - a) > .04) stops.push(i);
-    if (Math.abs(b - a) > 1e-4) {
-      stops.push(b);
-      const haste = [1, .72, .62][stops.length - 2] || .62, marks = [0];
-      for (let i = 1; i < stops.length; i++) {
-        const low = Math.min(stops[i - 1], stops[i]);
-        marks[i] = marks[i - 1] + [1.15, 1.75, 2.2][Math.min(2, Math.floor(low + .02))] * Math.max(.3, Math.abs(stops[i] - stops[i - 1])) * haste;
+    if (to === 4) {
+      const from = y0 < REST[3] ? y0 : Math.max(y0, COVER);
+      legs.push([Math.max(.35, .85 * (END - from)), (u) => mix(from, END, u * u * (3 - 2 * u))]);
+    } else {
+      if (y0 > COVER) legs.push([Math.max(.3, (to === 3 ? .85 : .55) * (y0 - COVER)), (u) => mix(y0, COVER, u * u * (3 - 2 * u))]);
+      const a = undo(flow, place(Math.min(y0, REST[3]))), dir = Math.sign(to - a), stops = [a];
+      for (let i = dir > 0 ? Math.floor(a) + 1 : Math.ceil(a) - 1; dir * (to - i) > 0; i += dir) if (Math.abs(i - a) > .04) stops.push(i);
+      if (Math.abs(to - a) > 1e-4) {
+        stops.push(to);
+        const { legs: seconds, haste } = dir > 0 ? AHEAD : BACK, marks = [0];
+        for (let i = 1; i < stops.length; i++) {
+          const low = Math.min(stops[i - 1], stops[i]);
+          marks[i] = marks[i - 1] + seconds[Math.min(2, Math.floor(low + .02))] * Math.max(.3, Math.abs(stops[i] - stops[i - 1])) * haste[stops.length - 2];
+        }
+        const course = track(...marks.map((t, i) => [t, stops[i]])), length = marks[marks.length - 1];
+        legs.push([length, (u) => undo(place, flow(course(u * length)))]);
       }
-      const course = track(...marks.map((t, i) => [t, stops[i]])), length = marks[marks.length - 1];
-      legs.push([length, (u) => (u >= 1 ? REST[to] : undo(place, flow(course(u * length))))]);
     }
-    const time = legs.reduce((s, l) => s + l[0], 0);
     drive = {
-      to, from: nearest(y0), start: performance.now(), time,
-      path: (u) => {
-        if (u >= 1) return REST[to];
-        let t = u * time;
+      to, from: Math.min(3, nearest(y0)), t: 0, wait: 0, lit: false, time: legs.reduce((s, l) => s + l[0], 0),
+      path: (t) => {
         for (const [length, at] of legs) {
           if (t < length) return at(t / length);
           t -= length;
         }
-        return REST[to];
+        return STOPS[to];
       },
     };
-    way = Math.sign(REST[to] - y0) || 1;
+    guard();
     wake();
   }
 
-  function yieldTo() {
-    if (!drive) return;
+  function move(by) {
+    const from = drive ? STOPS[drive.to] : loose ? shown : STOPS[stop];
+    const to = by > 0 ? STOPS.findIndex((s) => s > from + .02) : STOPS.filter((s) => s < from - .02).length - 1;
+    if (to >= 0) travel(to, false);
+  }
+
+  function stand(i) {
     drive = null;
-    rested = performance.now();
-    wake();
+    stop = posed = i;
+    shown = STOPS[i];
+    drawn = -1;
+    live = false;
+    lit = performance.now();
+    put(shown);
+    root.dataset.scene = NAMES[i];
+    root.dataset.lost = '';
+    canvas.classList.remove('shown');
   }
 
-  let was = scrollY;
+  function guard() {
+    const on = !dead && (!!drive || real() <= END + 2 / V);
+    if (on === guarded) return;
+    guarded = on;
+    const listen = on ? addEventListener : removeEventListener;
+    listen('wheel', push, { passive: false });
+    listen('touchmove', drag, { passive: false });
+  }
+
+  function hear(e) {
+    if (e.ctrlKey || !e.deltaY) return;
+    stirred = performance.now();
+    const by = e.deltaY * (e.deltaMode === 1 ? 30 : e.deltaMode ? V : 1), size = Math.abs(by), w = wheel;
+    const gap = Math.max(1, e.timeStamp - w.at), tail = w.falls > 4 ? 2.2 * w.gap : 0, strong = gap > Math.max(PAUSE, tail);
+    let fresh = gap > Math.max(160, tail) || by * w.way < 0;
+    const rate = fresh ? size / 16 : mix(w.rate, size / Math.max(8, gap), 1 - Math.exp(-gap / 60));
+    if (!fresh && rate > .2 && rate > 3 * w.low) fresh = true;
+    w.falls = !fresh && rate < w.rate ? w.falls + 1 : 0;
+    if (fresh || rate > w.peak) w.peak = w.low = rate;
+    w.low = Math.min(w.low, rate);
+    Object.assign(w, { at: e.timeStamp, way: Math.sign(by), gap, rate });
+    if (fresh) Object.assign(w, { sum: 0, spent: false, free: false, strong });
+    w.sum += size;
+  }
+
+  function push(e) {
+    const w = wheel, below = !drive && stop === 4;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || zoomed() || scrolls(e)) return;
+    if (below && !e.cancelable) {
+      w.spent = true;
+      return;
+    }
+    let go = false;
+    if (!w.spent && w.sum >= 4) {
+      w.spent = true;
+      go = (!drive || drive.lit) && (w.strong || e.timeStamp - lit > DWELL);
+    }
+    if (below && w.way > 0) {
+      if (go) w.free = true;
+      if (w.free) return;
+    }
+    if (e.cancelable) e.preventDefault();
+    if (go) move(w.way);
+  }
+
+  function drag(e) {
+    if (!finger) return;
+    if (e.touches.length > 1) {
+      finger = null;
+      return;
+    }
+    const by = finger.y - e.touches[0].clientY, side = Math.abs(finger.x - e.touches[0].clientX);
+    if (finger.ours === undefined) {
+      if (!by && !side) return;
+      finger.ours = e.cancelable && Math.abs(by) >= side && !(by > 0 && !drive && stop === 4);
+    }
+    if (!finger.ours) return;
+    if (e.cancelable) e.preventDefault();
+    if (finger.spent || Math.abs(by) <= 24) return;
+    finger.spent = true;
+    if (!drive || drive.lit) move(Math.sign(by));
+  }
+
   addEventListener('scroll', () => {
-    const y = scrollY;
-    if (!drive) {
+    const y = scrollY, now = performance.now();
+    if (!drive && Math.abs(y - placed) > 1.5) {
+      if (gripped) loose = true;
+      else if (now - moved > 400 || now - stirred < 60) loose = zoomed() || !(touching || now - stirred < 300);
+      moved = now;
       if (y !== was) way = Math.sign(y - was);
-      rested = performance.now();
     }
     was = y;
-    wake();
+    guard();
+    if (frame || stop < 4 || drive || real() < END + .05) wake();
   }, { passive: true });
-  addEventListener('wheel', (e) => {
-    const by = e.deltaY * (e.deltaMode ? 30 : 1), now = performance.now(), size = Math.abs(by);
-    const fresh = now - push.last > 120 || by * push.by < 0 || size > Math.abs(push.by) || (size === Math.abs(push.by) && size >= 40);
-    if (fresh) push = { at: now, last: now, by, peak: size, falls: 0 };
-    else push = { ...push, last: now, by, falls: push.falls + (size < Math.abs(push.by)) };
-    coasting = push.falls > 4 && size < push.peak * .5;
-    if (fresh) yieldTo();
-  }, { passive: true });
-  addEventListener('touchstart', () => {
+  addEventListener('wheel', hear, { passive: true });
+  addEventListener('touchstart', (e) => {
     touching = true;
-    coasting = false;
-    yieldTo();
+    finger = e.touches.length > 1 || zoomed() || scrolls(e) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (!drive && !loose && stop < 4 && Math.abs(real() - STOPS[stop]) * V > 1) put(STOPS[stop]);
   }, { passive: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => {
     touching = e.touches.length > 0;
-    coasting = !touching;
-    rested = push.at = performance.now();
+    stirred = performance.now();
     wake();
   }, { passive: true });
   addEventListener('keydown', (e) => {
-    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) {
-      coasting = false;
-      yieldTo();
-    }
+    if (dead || !(e.key in KEYS) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || zoomed()) return;
+    if (e.key === ' ' ? e.target.closest('summary,button') : e.shiftKey) return;
+    stirred = performance.now();
+    const by = e.shiftKey ? -1 : KEYS[e.key];
+    if (by && !drive && stop === 4 && (by > 0 || real() > END + 2 / V)) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (!by) travel(0, false);
+    else if (!drive || drive.lit) move(by);
   });
   addEventListener('pointerdown', (e) => {
     if (e.target !== root) return;
-    coasting = false;
-    yieldTo();
+    gripped = true;
+    if (!drive) return;
+    drive = null;
+    loose = true;
+    moved = performance.now();
   });
+  for (const n of ['pointerup', 'pointercancel', 'pointermove', 'blur']) addEventListener(n, (e) => {
+    if (!gripped || (n === 'pointermove' && e.buttons)) return;
+    gripped = false;
+    wake();
+  }, { passive: true });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-scene]');
     if (!a || dead || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -347,22 +460,20 @@ function play() {
   });
   const hash = () => Math.max(0, NAMES.indexOf(location.hash.replace(/^#\/?/, '')));
   for (const n of ['popstate', 'hashchange']) addEventListener(n, () => {
-    if (!dead && !(drive && drive.to === hash()) && nearest(real()) !== hash()) travel(hash(), false);
+    if (!dead && !(drive && drive.to === hash()) && Math.min(3, nearest(real())) !== hash()) travel(hash(), false);
   });
   addEventListener('resize', () => {
     if (dead) return;
-    const y = drive ? shown : real(), w = W, v = V;
+    const y = drive || stop < 4 ? shown : real(), w = W, v = V;
     measure();
-    if (Math.abs(V - v) > 1 && y <= COVER) {
-      put(y);
-      shown = y;
-    }
+    if (Math.abs(V - v) > 1 && y <= END + .01) put(y);
     if (W !== w || V !== v) wake();
   });
 
   function giveUp() {
     if (dead) return;
     dead = true;
+    guard();
     cancelAnimationFrame(frame);
     const i = scene;
     root.classList.remove('film', 'playing');
@@ -376,10 +487,12 @@ function play() {
 
   function reveal() {
     if (!armed || live || !wanted) return;
+    const p = showable(place(Math.min(shown, COVER)));
+    if (p === undefined) return;
     live = true;
     film.start();
     painted = '';
-    paint(reach(place(Math.min(shown, COVER))), 16);
+    paint(p, 16);
     canvas.classList.add('shown');
     setTimeout(() => {
       if (live) delete root.dataset.scene, delete root.dataset.lost;
@@ -398,14 +511,16 @@ function play() {
     try {
       const made = createFilm(canvas, MEDIA, STARS, PLATES);
       const now_ = () => SHOTS.findIndex((s) => place(Math.min(real(), COVER)) < s[2] || s[2] === 3);
-      const first = now_();
-      await load(made, SHOTS[first]);
+      await load(made, SHOTS[now_()]);
       film = made;
       sharp = true;
       drawn = -1;
-      size();
-      film.draw(pose(place(Math.min(real(), COVER))), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
-      await made.finished();
+      const p = showable(place(Math.min(real(), COVER)));
+      if (p !== undefined) {
+        size();
+        film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
+        await made.finished();
+      }
       if (film !== made) return;
       armed = true;
       reveal();
@@ -423,6 +538,8 @@ function play() {
     e.preventDefault();
     film = null;
     live = armed = false;
+    posed = scene;
+    drawn = -1;
     root.dataset.scene = NAMES[scene];
     root.dataset.lost = '';
     canvas.classList.remove('shown');
@@ -434,13 +551,22 @@ function play() {
     open();
   });
 
+  function begun() {
+    const y = real();
+    stop = y >= END ? 4 : nearest(y);
+    shown = y >= END ? END : STOPS[stop];
+  }
   measure();
   const wish = hash(), kind = (performance.getEntriesByType('navigation')[0] || {}).type;
   if (wish && !(kind === 'reload' && scrollY > top)) put(REST[wish]);
-  shown = real();
-  if (nearest(shown) !== still || shown > REST[3] + HOLD) root.dataset.scene = NAMES[nearest(shown)];
+  begun();
+  if (Math.min(stop, 3) !== posed) {
+    posed = Math.min(stop, 3);
+    root.dataset.scene = NAMES[posed];
+  }
   root.classList.add('playing');
   tone = root.dataset.tone === 'dark' ? 1 : 0;
+  guard();
   wake();
   document.fonts.ready.then(() => {
     measure();
@@ -470,7 +596,7 @@ function play() {
   Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
   addEventListener('load', () => {
     if (!drive && kind === 'reload') {
-      shown = real();
+      begun();
       wake();
     }
   }, { once: true });

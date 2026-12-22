@@ -51,6 +51,20 @@ def cards(ctx, copy, art):
     return out
 
 
+def people(ctx, art, asset):
+    pictures = [art('orb%d' % i) for i in range(1, 8)]
+    if not ctx['team']:
+        return '<div class="orbs" aria-hidden="true">%s</div>' % ''.join(
+            '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % x for x in pictures)
+    out = ''
+    for i, p in enumerate(ctx['team']):
+        own = p.get('photo_small') or p.get('photo')
+        picture = asset(os.path.join(os.path.dirname(ctx['src']), own)) if own else pictures[i % len(pictures)]
+        out += '<li><a href="team/#%s"><img src="%s" width="104" height="104" alt="" loading="lazy" decoding="async"><span dir="auto">%s</span>%s</a></li>' % (
+            h(p['id']), h(picture), h(p['name']), ARROW_SVG)
+    return '<ul class="roster" aria-label="Team members">%s</ul>' % out
+
+
 def render(ctx, template, art, asset):
     copy = words(ctx)
     flat = {'site.' + k: h(v) for k, v in ctx['site'].items() if isinstance(v, str)}
@@ -67,7 +81,7 @@ def render(ctx, template, art, asset):
     flat.update({'letter.text': ''.join('<p>%s</p>' % rich(p) for p in copy['letter']['text']), 'letter.picture': photo(ctx, copy['letter'], asset),
                  'letter.stamp': '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb5')})
     flat.update({'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
-                 'orbs': ''.join('<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb%d' % i) for i in range(1, 8))})
+                 'team.people': people(ctx, art, asset)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 
     def fill(m):

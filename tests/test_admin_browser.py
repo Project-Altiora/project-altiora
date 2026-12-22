@@ -26,6 +26,8 @@ SCRIPT = os.path.join(REPO, 'tests', 'admin_browser.js')
 SHOTS = os.environ.get('ALTIORA_SHOTS') or tempfile.mkdtemp(prefix='altiora-shots-')
 AXE = os.environ.get('ALTIORA_AXE') or '/tmp/axe/node_modules/axe-core/axe.min.js'
 ENABLE = 'admin-area,listing-drafts,input,analytics'
+TEAM = [('synthetic-a', 'Synthetic A', '2026-12-01'), ('synthetic-b', 'Synthetic B', '2026-12-01'), ('synthetic-b-2', 'Synthetic B', '2026-12-09'),
+        ('synthetic-c', 'سارة', '2026-12-01'), ('synthetic-d', 'A synthetic person with a very long name to show', '2026-12-01')]
 PEOPLE = {'en': {'member': 'Synthetic Keyboard Member', 'title': 'Synthetic Keyboard Programme', 'pending': 'Synthetic Waiting Member',
                  'answer': 'Synthetic Shared Link Answer'},
           'ar': {'member': 'عضو تجريبي بلوحة المفاتيح', 'title': 'برنامج تجريبي بلوحة المفاتيح', 'pending': 'عضو تجريبي ينتظر',
@@ -58,18 +60,23 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
             self.db("insert into altiora_stats_daily (day, kind, page, device, ref, dims, value, count) values "
                     "(%s, 'view', '/', 'phone', '', '{}'::jsonb, null, %s)", (day - datetime.timedelta(days=d), 10 + d))
 
+    @mock.patch.dict(os.environ, {'ALTIORA_ENABLE': ENABLE})
     def test_admin_area_drafts_and_input_by_keyboard_in_english_and_arabic(self):
         secret = A.new_totp_secret()
         self.make('simon', 'admin', two_step=False)
         self.app.store.set_totp('simon', secret, True)
         self.make('amaroo')
         self.app.build_enabled = True
+        for mid, name, day in TEAM:
+            self.app.store.put_member(mid, {'id': mid, 'name': name, 'status': 'published', 'statement': 'A synthetic statement by %s.' % mid,
+                                            'approved_on': day}, {})
         result = {'problems': [], 'steps': [], 'axe': {}}
         used = int(time.time() // 30)
         for lang in ('en', 'ar'):
             names = PEOPLE[lang]
             for width in (390, 1440):
                 self.app.limits.hits.clear()
+                self.app.store.save_team([], [], 'test')
                 self.seed(lang)
                 stamp = '%s-%d' % (lang, width)
                 rows = [TA.opp_row(Title='%s %s' % (names['title'], stamp), **{'Where to apply': 'https://example.org/apply-%s' % stamp,
@@ -81,7 +88,7 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
                        'newMember': '%s %s' % (names['member'], stamp), 'csv': TA.csv_bytes(rows).decode('utf-8'),
                        'google': TA.SHEET, 'address': 'https://example.org/programme-%s' % stamp,
                        'listingTitle': '%s %s draft' % (names['title'], stamp),
-                       'quote': 'Applications are open all year.'}
+                       'quote': 'Applications are open all year.', 'team': {'double': 'synthetic-b', 'instead': 'synthetic-b-2'}}
                 with mock.patch.object(X, 'open_url', lambda url, timeout: TA.FakeResponse(sheet, url)):
                     p = subprocess.run(['node', SCRIPT, json.dumps(cfg, ensure_ascii=False)], capture_output=True, text=True, cwd=REPO, timeout=900)
                 self.assertEqual(p.returncode, 0, p.stderr[-3000:])

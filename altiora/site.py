@@ -6,6 +6,7 @@ leaks (records waiting for review, editor notes) and broken internal links."""
 import datetime, json, os, re
 
 from . import records as R
+from .team import arrange, founder
 from .util import h, js_json, load_json, today as today_of
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,18 +62,13 @@ def load(content_dir, src, preview=False, today=None, enable=()):
 
     members = {m['id']: m for m in R.load_dir(os.path.join(content_dir, 'members'))}
     team = []
-    for mid, m in sorted(members.items()):
-        if m.get('name') and _visible(m.get('status'), preview):
-            person = {'id': mid, 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
-            for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
-                if m.get(k):
-                    person[k] = m[k]
-            person['in_review'] = m.get('status') == 'review'
-            team.append(person)
-    plan = load_json(os.path.join(content_dir, 'team.json'))
-    listed = [person.get('member') for g in plan['groups'] for person in g['people']]
-    if len(set(listed)) != len(listed) or not all(listed) or not all(person.get('name') for g in plan['groups'] for person in g['people']):
-        problems.append('team.json: every person needs a name and their own member id, once')
+    for m in arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], founder(content_dir))[0]:
+        person = {'id': m['id'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
+        for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
+            if m.get(k):
+                person[k] = m[k]
+        person['in_review'] = m.get('status') == 'review'
+        team.append(person)
     media_file = os.path.join(content_dir, 'team-media.json')
     clips = [c for c in (load_json(media_file).get('clips', []) if os.path.exists(media_file) else [])
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
@@ -112,7 +108,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     if problems:
         raise ContentError('\n'.join(problems))
     return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
-            'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_plan': plan, 'clips': clips, 'areas': areas, 'forms': forms,
+            'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
 
@@ -396,10 +392,11 @@ def check_output(ctx, out, files):
                     forbidden['"%s"' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
                     forbidden['/%s/' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
         # a member profile still waiting for review: its words and picture must not appear
+        approved = '\n'.join(p.get(k) or '' for p in ctx['team'] for k in ('statement', 'bio'))
         for r in R.load_dir(os.path.join(content, 'members')):
             if r.get('status') != 'published':
                 for k in ('statement', 'bio'):
-                    if len(r.get(k) or '') >= 20:
+                    if len(r.get(k) or '') >= 20 and r[k][:60] not in approved:
                         forbidden[r[k][:60]] = 'the unapproved profile members/%s' % r['_file']
                 for k in ('photo', 'photo_small'):
                     if r.get(k):

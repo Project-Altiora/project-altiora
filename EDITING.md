@@ -17,7 +17,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | Path | What it is |
 |---|---|
 | `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter also appears on About, and each pillar's question and text on What we do. |
-| `content/team.json` | The Team page's headline, introduction, and the named founder, executive and heads, in order. When one of them publishes a profile, the name, picture and introduction they wrote appear beside their role. Everyone else with a published profile follows, grouped by the programme they chose first. |
+| `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order ("The team page", below). |
 | `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The mission, description and intended impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026; the rest comes from the official pillar proposals. Change the words here and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
@@ -183,8 +183,15 @@ password, sign in, and write their profile themselves: name, statement, introduc
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
 appears in the Editors' queue (`/account/editor/`), with the picture editor to fix the crop before approving.
 
+**The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team scroll on the home
+page, and in which order. Give each person a number (1 comes first) or press **Leave out**, then **Save the team page**.
+The site updates at once. A new profile joins at the end. Until an order is saved, the founder comes first (the name
+under the letter in `content/home.json`) and the others follow by their id. Two profiles with the same name count as one
+person, so only the newest approved one is shown and the other waits under Not shown. If they are two people, press
+**Show** on the other one and save.
+
 Every member card lives in the database; there is no hardcoded team list (the file `src/data/scholars.json` was removed
-on 21 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
+on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
 the setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
 and write their profile. **Members waiting from an import** (the Input button) are approved one by one,
 which makes the card, the account and the link as Add a member does.
@@ -221,7 +228,7 @@ shows every account and ends with "Admins who can use the admin area now". Then,
 
 | What happened | Command | Then |
 |---|---|---|
-| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. (People named in `content/team.json` are listed there by name and role either way.) |
+| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
 | An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
 | An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
 | The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. |

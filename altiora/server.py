@@ -52,7 +52,8 @@ from . import forms as F
 from . import images as I
 from .extras import picture_editor
 from .store import Conflict, RateLimit, Taken, iso, now, open_store
-from .util import load_json
+from .team import arrange, founder
+from .util import load_json, same_name
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('instrument-serif-regular', 'instrument-sans-variable')}
@@ -97,10 +98,6 @@ def admin_page():
     return page.replace('<template id="picture-editor"></template>',
                         '<template id="picture-editor"><div class="avatar-editor" data-avatar="review">\n%s'
                         ' <p class="small" data-status aria-live="polite"></p>\n</div></template>' % editor)
-
-
-def same_name(name):
-    return ' '.join(unicodedata.normalize('NFKC', str(name or '')).casefold().split())
 
 
 class App:
@@ -208,6 +205,17 @@ class App:
         out += [{'id': mid, 'name': mid, 'live': False, 'no_card': True}
                 for mid in self.accounts_without_card() if mid not in known]
         return out
+
+    def live_cards(self):
+        places, live = self.store.team_places(), []
+        for mid, rec in self.store.members().items():
+            if rec.get('status') == 'published' and rec.get('name') and not rec.get('hidden'):
+                hidden = rec.get('hidden_fields') or []
+                live.append(dict({k: v for k, v in rec.items() if k not in hidden}, id=mid, team=places.get(mid)))
+        return live
+
+    def team(self):
+        return arrange(self.live_cards(), founder(self.content))
 
     def member_profile(self, member_id):
         if not MEMBER_ID_RE.match(str(member_id or '')):
