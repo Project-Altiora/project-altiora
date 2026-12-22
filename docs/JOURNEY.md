@@ -44,7 +44,7 @@ Things that hold it together:
 
 ## Scrolling
 
-The film follows the page with 85 ms of damping (45 ms under a finger). When scrolling stops between two scenes, the page carries on in the same direction and comes to rest at the next one. After a flick it takes over while the push is still dying away, so the picture never stalls first. It only does that once the push has fallen steadily to under half its peak, because a slow, careful hand must never be overruled. A wheel, touch, scroll key or the scrollbar takes over at once. Header links travel through the film, forwards or backwards, and do not stop at or show the text of the scenes they pass. Back, forward and links such as `/#knowledge` work the same way.
+The film follows the page with 85 ms of damping (45 ms under a finger). When scrolling stops between two scenes, the page carries on in the same direction and comes to rest at the next one. After a flick it takes over while the push is still dying away, so the picture never stalls first. It only does that once the push has fallen steadily to under half its peak, because a slow, careful hand must never be overruled. That carry is one curve with a fixed length: it starts at the speed the page already has, slows evenly and cannot overshoot. `CALM` in `journey.js` gives its length in seconds for each of the three transitions. A wheel, touch, scroll key or the scrollbar takes over at once. Header links travel through the film, forwards or backwards, and do not stop at or show the text of the scenes they pass. Back, forward and links such as `/#knowledge` work the same way.
 
 ## Loading
 

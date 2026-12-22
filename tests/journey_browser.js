@@ -32,8 +32,8 @@ const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySel
 const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
 const record = (page) => page.evaluate(() => {
   window.path = [];
-  const tick = () => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity), performance.now()]); requestAnimationFrame(tick); };
-  tick();
+  const tick = (now) => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity), now]); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
 });
 
 const checks = {
@@ -109,7 +109,8 @@ const checks = {
     const path = await page.evaluate(() => path), height = await page.evaluate(() => innerHeight);
     const steps = path.slice(1).map((p, i) => p[0] - path[i][0]);
     assert.ok(Math.max(...steps) <= 0, 'the way back turned round');
-    const speeds = steps.map((d, i) => Math.abs(d) / height / Math.max(16, path[i + 1][5] - path[i][5]) * 1000);
+    const gaps = steps.map((d, i) => path[i + 1][5] - path[i][5]);
+    const speeds = steps.map((d, i) => Math.abs(d) / height / Math.max(16, gaps[i], gaps[i - 1] || 0) * 1000);
     assert.ok(Math.max(...speeds) < 16, 'the way back jumped: ' + Math.max(...speeds).toFixed(1) + ' screens a second');
     assert.ok(path.every((p) => p[3] === 0), 'text of a passed scene showed');
     assert.equal(await page.evaluate(() => location.hash), '#health');

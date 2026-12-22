@@ -2,7 +2,7 @@ const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
-const REST = [0, 1.35, 3.35, 6], COVER = 6.25, HOLD = .2, FADE = .16;
+const REST = [0, 1.35, 3.35, 6], COVER = 6.25, HOLD = .2, FADE = .16, CALM = [2, 3.3, 3.4];
 const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
 const place = track(
   [0, 0], [HOLD, .03],
@@ -128,7 +128,7 @@ function play() {
     NAMES.forEach((n, i) => {
       const d = i === 3 && y > REST[3] ? 0 : Math.abs(y - REST[i]);
       let o = 1 - ramp(d, HOLD, HOLD + FADE);
-      if (drive && drive.path && i !== drive.to && i !== drive.from) o = 0;
+      if (drive && drive.to >= 0 && i !== drive.to && i !== drive.from) o = 0;
       if (Math.abs(at - p) > .04) o = 0;
       o = Math.round(o * 250) / 250;
       if (words[i] === o) return;
@@ -167,19 +167,9 @@ function play() {
     if (dt) pace = mix(pace, (target - seen) / dt * 1000, .3);
     seen = target;
     if (drive) {
-      const t = (now - drive.start) / 1000;
-      if (drive.path) {
-        const u = clamp(t / drive.time);
-        shown = drive.path(u);
-        if (u === 1) drive = null;
-      } else {
-        const fall = Math.exp(-drive.pull * t);
-        shown = drive.end + (drive.a + drive.b * t) * fall;
-        if (Math.abs(shown - drive.end) * V < .6 && t > .1) {
-          shown = drive.end;
-          drive = null;
-        }
-      }
+      const u = clamp((now - drive.start) / 1000 / drive.time);
+      shown = drive.path(u);
+      if (u === 1) drive = null;
       put(shown);
       rested = now;
       busy = true;
@@ -207,12 +197,12 @@ function play() {
     }
     lettering(y, p, at);
     if (paint(at, dt)) busy = true;
-    const now_ = drive && drive.path ? drive.to : nearest(y);
+    const now_ = drive && drive.to >= 0 ? drive.to : nearest(y);
     if (now_ !== scene) {
       scene = now_;
       note();
     }
-    const fading = coasting && !drive && !touching && Math.abs(pace) < .45 && now - push.at > 40;
+    const fading = coasting && !drive && !touching && Math.abs(pace) < 1.2 && now - push.at > 40;
     if (fading && settle(now)) coasting = false;
     else if (!busy && !touching && now - rested > 70) {
       if (!settle(now)) {
@@ -235,15 +225,17 @@ function play() {
     frame = requestAnimationFrame(step);
   }
 
-  function glide(end, now) {
-    const pull = 3.4, a = shown - end, toward = -Math.sign(a);
-    drive = { end, pull, a, b: toward * clamp(speed * toward, .5, 4) + pull * a, start: now };
+  function glide(leg, end, now) {
+    const from = shown, far = end - from, going = clamp(speed * Math.sign(far), 0, 4);
+    const time = Math.max(.6, CALM[leg] * Math.sqrt(Math.abs(far) / (REST[leg + 1] - REST[leg]))), n = going * time / Math.abs(far);
+    const left = (u) => (n > 2.5 ? (1 - u) ** n : 1 - u * u * u * (10 - 15 * u + 6 * u * u) - n * u * (1 - u * u * (6 - 8 * u + 3 * u * u)));
+    drive = { start: now, time, path: (u) => (u === 1 ? end : end - far * left(u)) };
   }
 
   function settle(now) {
     for (let i = 0; i < 3; i++) {
       if (shown > REST[i] + HOLD && shown < REST[i + 1] - HOLD) {
-        glide(REST[way > 0 ? i + 1 : i], now);
+        glide(i, REST[way > 0 ? i + 1 : i], now);
         return true;
       }
     }
