@@ -59,7 +59,7 @@ function direct(width, clear) {
   const morning = [peak[0] + 331 * rock, peak[1] + 163 * rock];
   const summit = tall ? [width * .5, 560] : [at(905, .3), 540];
   const world = tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
-  const worldAt = tall ? [width * .56, 1080 - 396 * world - 26] : [width - 40 - 396 * world, 671];
+  const worldAt = tall ? [width * .56, 1080 - 396 * world - 26] : [width - 40 - 395.661 * world, 670.8725];
 
   const enter = track([0, tall ? width * 1.12 : 1920 + Math.max(dx, 0) + 60 - personX], [1, 0]);
   const near = track([0, tall ? 1.1 : 1.16], [1, 1]);
@@ -147,7 +147,7 @@ function direct(width, clear) {
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];
-    const settled = [worldAt[0] - 1484.34 * world, worldAt[1] - 670.87 * world];
+    const settled = [worldAt[0] - 1484.339 * world, worldAt[1] - 670.8725 * world];
     const loose = [at(tall ? width * .66 - 1181 : 0, .6), 0];
     const move = [mix(loose[0], settled[0], v), mix(loose[1], settled[1], v)];
     const globe = [middle[0] * zoom + move[0], middle[1] * zoom + move[1], R * zoom];

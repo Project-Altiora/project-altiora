@@ -13,7 +13,7 @@ void main(){
   gl_Position=vec4(q*2.-1.,0,1);
   at=uView.xy+vec2(q.x,1.-q.y)*uView.zw;
   open=1.;
-  lods=vec3(max(0.,-log2(uPixel)),-log2(uPeak.z*uPixel),-log2(uPerson.z*uPixel));
+  lods=vec3(max(0.,-log2(uPixel)-.3),-log2(uPeak.z*uPixel),-log2(uPerson.z*uPixel));
 #ifdef PERSON
   vec2 a=(uSun-uPerson.xy)/uPerson.z/vec2(790,950);
   if(a==clamp(a,0.,1.))open*=1.-textureLod(tPerson,a,3.).a*uPerson.w;
