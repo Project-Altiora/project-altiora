@@ -182,7 +182,7 @@ def finder_page(ctx, assets, mode):
             if mode == 'volunteer' else
             'Programmes, scholarships, competitions, internships, courses and volunteering. Every cost is spelled out, and every listing links to the official page.')
     if not shown and mode != 'volunteer':
-        cards = ('<div class="empty"><h3>Our team is currently researching and reviewing opportunities for our global database.</h3>'
+        cards = ('<div class="empty"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
                  '<p>Check back as we continue to expand our directory.</p></div>')
     elif not shown:
         cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here. '

@@ -97,6 +97,14 @@ class HomePage(unittest.TestCase):
 
 
 class Film(unittest.TestCase):
+    def test_no_shot_jumps_into_the_next(self):
+        if not shutil.which('node'):
+            self.skipTest('Node.js is needed for the browser checks')
+        result = subprocess.run(['node', os.path.join(REPO, 'tests', 'handover_browser.js')], capture_output=True, text=True, cwd=REPO, timeout=240)
+        if result.returncode == 77:
+            self.skipTest('Playwright and Chromium are needed for the browser checks')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_in_a_browser(self):
         if not shutil.which('node'):
             self.skipTest('Node.js is needed for the browser checks')

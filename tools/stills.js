@@ -12,24 +12,29 @@ const SHAPES = [
   { name: 'tall', size: () => [900, 1500], clear: { health: 612, knowledge: 520, opportunity: 544 } },
 ];
 
-(async () => {
+async function studio() {
   const server = http.createServer((request, reply) => {
     if (request.url === '/') return reply.setHeader('content-type', 'text/html').end('<canvas></canvas>');
     fs.readFile(path.join(pictures, path.basename(request.url)), (error, data) => (error ? reply.writeHead(404).end() : reply.end(data)));
   }).listen(0, '127.0.0.1');
   await new Promise((go) => server.once('listening', go));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage();
+  await page.goto('http://127.0.0.1:' + server.address().port + '/');
+  const plates = JSON.parse(read('plates.json'));
+  await page.addScriptTag({ content: `(() => {const PLATES=${JSON.stringify(plates.earth)},STARS=${JSON.stringify(plates.stars)};\n${read('story.js')}\n${read('film.js')}\nwindow.studio={createFilm,direct,STARS,PLATES,NEEDS,SCENES};})()` });
+  await page.evaluate(async () => {
+    const media = Object.fromEntries(Object.values(studio.NEEDS).flat().map((n) => [n, '/' + n + '.webp']));
+    window.canvas = document.querySelector('canvas');
+    window.film = studio.createFilm(canvas, media, studio.STARS, studio.PLATES);
+    for (const shot of Object.keys(studio.SCENES)) await film.load(shot);
+  });
+  return { page, close: async () => { await browser.close(); server.close(); } };
+}
+
+async function stills() {
+  const { page, close } = await studio();
   try {
-    const page = await browser.newPage();
-    await page.goto('http://127.0.0.1:' + server.address().port + '/');
-    const plates = JSON.parse(read('plates.json'));
-    await page.addScriptTag({ content: `(() => {const PLATES=${JSON.stringify(plates.earth)},STARS=${JSON.stringify(plates.stars)};\n${read('story.js')}\n${read('film.js')}\nwindow.studio={createFilm,direct,STARS,PLATES,NEEDS,SCENES};})()` });
-    await page.evaluate(async () => {
-      const media = Object.fromEntries(Object.values(studio.NEEDS).flat().map((n) => [n, '/' + n + '.webp']));
-      window.canvas = document.querySelector('canvas');
-      window.film = studio.createFilm(canvas, media, studio.STARS, studio.PLATES);
-      for (const shot of Object.keys(studio.SCENES)) await film.load(shot);
-    });
     for (const { name, size, clear } of SHAPES) {
       for (const [i, scene] of SCENES.entries()) {
         const data = await page.evaluate(([w, h, clear, i, quality]) => {
@@ -44,10 +49,14 @@ const SHAPES = [
       }
     }
   } finally {
-    await browser.close();
-    server.close();
+    await close();
   }
-})().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+}
+
+module.exports = { studio, SHAPES };
+if (require.main === module) {
+  stills().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

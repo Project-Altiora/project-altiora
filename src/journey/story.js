@@ -24,7 +24,7 @@ function track(...keys) {
   };
 }
 
-const DAWN = [1, .988, .745], GOLD = [1, .985, .62];
+const DAWN = [1, .988, .745], GOLD = [1, .985, .62], DUSK = [1, .86, .62];
 const LIMB = PLATES.map((p) => [Math.log(p.R), p.c[0], p.c[1] - p.R, p.theta, p.turn]);
 const alongLimb = (k) => {
   const keys = LIMB.map((p) => [p[0], k(p)]);
@@ -68,7 +68,7 @@ function direct(width, clear) {
   const shrink = track([0, 0], [.08, .03], [.3, 1.05], [.62, 3.55], [.74, 4.9]);
   const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
   const ridge = track([0, baseX + 30 * bust], [.7, summit[0]], [1, peak[0]]);
-  const depth = track([0, 195], [.13, 274], [.3, 330], [.55, 285], [1, 285]);
+  const depth = track([0, 195], [.13, 290], [.3, 410], [.6, 430], [1, 285]);
   const follow = track([0, 0], [.34, 1]), leave = track([.66, 0], [1, 1]);
   const water = track([0, shore], [.4, shore + 24], [1, 1030]);
   const eclipse = track([.12, 0], [.4, 1], [.72, 1], [.95, 0]);
@@ -79,14 +79,14 @@ function direct(width, clear) {
   const px = track([0, peak[0]], [.16, peak[0] + 8], [.42, at(tall ? width * .5 : 820, .45)], [.57, at(tall ? width * .56 : 985, .55)]);
   const py = track([0, peak[1]], [.24, tall ? peak[1] + 14 : 492], [.42, tall ? peak[1] + 24 : 604], [.57, 676]);
   const scale = track([0, Math.log(rock)], [.12, Math.log(rock)], [.3, Math.log(rock * .52)], [.44, Math.log(.17)], [.57, Math.log(.035)]);
-  const foot = track([.12, 1500], [.22, 990], [.3, 850], [.44, 706], [.57, 678]);
+  const foot = track([.12, 1500], [.22, 990], [.3, 850], [.44, 706], [.57, 636]);
   const sunX = track([0, morning[0]], [.4, at(tall ? width * .76 : 965, .55)], [.62, at(tall ? width * .66 : 1181, .6)]);
   const sunY = track([0, morning[1]], [.24, tall ? 590 : 575], [.46, 646], [.6, 650]);
   const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.012, -60], [.075, 560], [.15, 1080], [.2, 1500], [.4, 2600]);
   const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
   const rise = track([.2, .7], [.46, 1], [.78, 1.25]);
   const spreadDeck = track([.2, 1.34], [.5, 1.08], [.6, 1], [.8, .84]);
-  const part = track([.52, -.25], [.6, .1], [.82, 1.2]);
+  const part = track([.56, -.34], [.64, .26], [.757, 1.32]);
   const thin = track([.38, 1], [.6, .42], [.78, .075], [.92, .02]);
   const dark = track([.42, 0], [.74, 1]);
   const flare = track([.46, 0], [.74, 1]);
@@ -129,11 +129,11 @@ function direct(width, clear) {
   }
 
   function climb(t) {
-    const h = high(t), below = 669;
+    const h = high(t), e = flare(t), below = 669;
     const warm = {
       ...empty,
       uSun: [sunX(t), sunY(t)],
-      uHalo: [1, mix(140, 85, h), 1, 1], uSunTint: DAWN.map((v, i) => mix(v, GOLD[i], h)),
+      uHalo: [1, mix(mix(140, 85, h), 24, e), mix(1, .85, e), 1], uSunTint: DAWN.map((v, i) => mix(mix(v, GOLD[i], h), DUSK[i], e)),
       uSky: [1234 - sunX(t), h, thin(t), dark(t)],
       uSea: [0, below, 0, 0],
       uPeak: [px(t), py(t), Math.exp(scale(t)), 0],
@@ -143,14 +143,14 @@ function direct(width, clear) {
       tone: 0,
     };
     if (t < .2) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
-    if (t < .57) return { ...warm, scene: 'above' };
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];
     const settled = [worldAt[0] - 1484.339 * world, worldAt[1] - 670.8725 * world];
-    const loose = [at(tall ? width * .66 - 1181 : 0, .6), 0];
+    const loose = [at(tall ? width * .66 - 1181 : 0, .6), below - limbTop(Infinity)];
     const move = [mix(loose[0], settled[0], v), mix(loose[1], settled[1], v)];
     const globe = [middle[0] * zoom + move[0], middle[1] * zoom + move[1], R * zoom];
+    if (t < .57) return { ...warm, scene: 'above', uGlobe: [...globe, 0] };
     const angle = limbSun(size), sx = R > 5001 ? -Math.PI / 2 + Math.asin((1181 - middle[0]) / R) : angle;
     const low = ramp(t, .57, .74), lift = globe[2] + 19 * (1 - low);
     const sun = [globe[0] + lift * Math.cos(sx), globe[1] + lift * Math.sin(sx)];
@@ -160,11 +160,9 @@ function direct(width, clear) {
     const nearPlate = PLATES.length - 1 - i, farPlate = nearPlate - 1;
     const turn = rotation(limbTilt(size), limbTurn(size) + .035 * (t - 1));
     const back = transpose(turn);
-    const e = flare(t);
     return {
       ...warm, scene: t < .76 ? 'deck' : 'orbit',
       uSun: seen,
-      uHalo: [1, mix(85, 24, e), mix(1, .85, e), 1], uSunTint: GOLD.map((c, j) => mix(c, [1, .86, .62][j], e)),
       uSea: [0, limbTop(size) * zoom + move[1], 0, 0],
       uGlobe: [...globe, ramp(8.9 - size, 0, .5) * (1 - ramp(8.6 - size, 0, 1.2))],
       uFlare: [low * low, ramp(t, .6, .8)],

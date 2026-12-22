@@ -16,7 +16,7 @@ void main(){
   lods=vec3(max(0.,-log2(uPixel)-.3),-log2(uPeak.z*uPixel),-log2(uPerson.z*uPixel));
 #ifdef PERSON
   vec2 a=(uSun-uPerson.xy)/uPerson.z/vec2(790,950);
-  if(a==clamp(a,0.,1.))open*=1.-textureLod(tPerson,a,3.).a*uPerson.w;
+  if(a==clamp(a,0.,1.))open*=1.-textureLod(tPerson,a,3.).a*smoothstep(.02,.13,uPerson.z);
 #endif
 #ifdef MOUNTAIN
   vec2 b=((uSun-uPeak.xy)/uPeak.z+vec2(549,9))/vec2(1420,737);
@@ -85,13 +85,13 @@ vec4 plate(sampler2D t,vec3 n,vec3 cam,vec4 box){
 
 vec3 ground(vec2 f,float r){
   float top=uSea.y;
-#ifdef PLANET
+#if defined(PLANET)||defined(DECK)
   vec2 d=(f-uGlobe.xy)/uGlobe.z;
   float reach=uGlobe.z*uGlobe.z-(f.x-uGlobe.x)*(f.x-uGlobe.x);
   top=reach>0.?uSea.y+(f.x-uGlobe.x)*(f.x-uGlobe.x)/(uGlobe.z+sqrt(reach)):4000.;
 #endif
   float h=max(top-f.y,0.);
-#ifdef PLANET
+#if defined(PLANET)||defined(DECK)
   if(uGlobe.z<20000.)h=max((length(d)-1.)*uGlobe.z,0.);
 #endif
   vec3 c=sky(f,h,r);
@@ -122,10 +122,10 @@ vec3 ground(vec2 f,float r){
     float l=luma(k);
     float gap=uBank.w;
     cover=smoothstep(gap-.20,gap+.16,l+.10*smoothstep(0.,300.,y)-.16*smoothstep(90.,0.,y));
-    cover*=uDeck.w*smoothstep(-1.5,2.5,f.y-top);
+    cover*=uDeck.w;
     deck=mix(k,l*vec3(.92,.93,1.12)+k*.12,.72*smoothstep(.15,.9,gap));
 #ifndef PLANET
-    c=mix(c,k,cover);
+    c=mix(c,k,cover*smoothstep(-1.5,2.5,f.y-top));
 #endif
   }
 #endif
@@ -140,8 +140,10 @@ vec3 ground(vec2 f,float r){
     e=mix(e,e*.75+vec3(.36,.43,.62)*.6,uGlobe.w*smoothstep(520.,0.,edge));
 #ifdef DECK
     e=mix(e,deck,cover);
-#endif
+    c=mix(c,e,mix(smoothstep(-.7,.7,edge),smoothstep(-1.5,2.5,edge),cover));
+#else
     c=mix(c,e,smoothstep(-.7,.7,edge));
+#endif
   }
   float past=uGlobe.z>20000.?top-f.y:(sqrt(q)-1.)*uGlobe.z;
   float o=max(past,0.);
@@ -154,6 +156,10 @@ vec3 ground(vec2 f,float r){
 }
 
 #ifdef MOUNTAIN
+float inside(vec2 t,float lod){
+  vec2 o=exp2(lod)*vec2(.35,.85)/vec2(1420,737),q=exp2(lod)*vec2(.85,-.35)/vec2(1420,737);
+  return .25*(textureLod(tMountain,t+o,lod).a+textureLod(tMountain,t-o,lod).a+textureLod(tMountain,t+q,lod).a+textureLod(tMountain,t-q,lod).a);
+}
 vec4 rock(vec2 f){
   vec2 s=(f-uPeak.xy)/uPeak.z+vec2(549,9);
 #ifdef DECK
@@ -180,7 +186,7 @@ vec4 rock(vec2 f){
     shade=1.5*uPeak.w*smoothstep(900.,0.,s.x-far)+.6*shade*smoothstep(460.,0.,s.x-far)+.7*smoothstep(0.,260.,far);
     float g=smoothstep(0.,.85,uLight.x*2.7-away/1050.-(1.-luma(k))*.5-(uPeak.w>0.?shade:0.));
     vec3 dark=mix(INK,k*vec3(.36,.35,.44)+INK*.5,smoothstep(.30,.95,uLight.x-away/3600.));
-    if(uLight.y>0.)dark+=uSunTint*vec3(.9,.42,.16)*uLight.y*(1.-textureLod(tMountain,t,max(lods.y,0.)+4.).a)*exp(-away/260.);
+    if(uLight.y>0.)dark+=uSunTint*vec3(.9,.42,.16)*uLight.y*(1.-inside(t,max(lods.y,0.)+3.6))*exp(-away/260.);
     k=mix(dark,k,g);
   }
 #ifdef DECK
@@ -242,7 +248,14 @@ void main(){
 #endif
 #ifdef MOUNTAIN
     vec4 stone=vec4(0);
+#ifdef PERSON
+    float sunk=uLight.z*smoothstep(.62,.78,(f.y-uPerson.y)/uPerson.z/950.);
+    if(left>.003||sunk>0.)stone=rock(f);
+    who*=1.-stone.a*sunk;
+    left=1.-who.a;
+#else
     if(left>.003)stone=rock(f);
+#endif
     left*=1.-stone.a;
 #endif
     if(left>.003)c=ground(f,r);
@@ -252,9 +265,9 @@ void main(){
 #ifdef PERSON
     c=c*(1.-who.a)+who.rgb;
 #endif
-#ifdef WARM
+#if defined(WARM)||defined(DECK)
     if(r<720.){
-      float veil=open*uHalo.w*(.62*exp(-r/34.)+.20*exp(-r/120.));
+      float veil=open*uHalo.w*(1.-uFlare.x)*(.62*exp(-r/34.)+.20*exp(-r/120.));
       c=1.-(1.-c)*(1.-veil*vec3(1,.86,.56));
     }
 #endif

@@ -28,15 +28,16 @@ Position `p` runs from 0 to 3: hero 0, Health 1, Knowledge 2, Opportunity 3. `st
 | Shot | `p` | What happens |
 |---|---|---|
 | `shore` | 0 to 1 | The camera comes in from the empty sea to the person. |
-| `restage` | 1 to 2 | Person to mountain in one take. The camera pulls back, the sun goes behind the head, the shoulders sink into a dark ridge, the ridge becomes the summit and daylight comes down it. |
+| `restage` | 1 to 2 | Person to mountain in one take. The camera pulls back, the sun goes behind the head, the shoulders give way to a dark ridge, the ridge becomes the summit and daylight comes down it. |
 | `climb` | 2 to 2.2 | The camera rises into the cloud bank. |
-| `above` | 2.2 to 2.57 | Out above the cloud sea. The summit falls away behind. |
-| `deck` | 2.57 to 2.76 | The horizon bends and the clouds open over the Earth. |
+| `above` | 2.2 to 2.57 | Out above the cloud sea. The horizon starts to bend and the summit sinks into the cloud. |
+| `deck` | 2.57 to 2.76 | The clouds open over the Earth. |
 | `orbit` | 2.76 to 3 | Out to the whole planet, with the sun on its edge. |
 
 Things that hold it together:
 
 - The sun is one object through the whole film. Every shot starts with the sun where the last one left it. If you move it in one shot, move it in the next.
+- Two shots must draw the same picture where they meet: same horizon, same curve, same glow. If something starts before the join, both must draw it. `node tests/handover_browser.js` compares both sides of every join and looks for any frame that jumps.
 - Every movement is a `track` of keys, which never overshoots and has no corners. Add or move keys rather than adding easing on top.
 - Text does not belong to the film. It never moves or scales. It fades with distance from the resting place (`HOLD` and `FADE`).
 - Inside a hold the camera still creeps a little, so the picture answers the hand at once.
@@ -60,4 +61,4 @@ Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page 
 - **Any other layer, or the direction:** run `node tools/stills.js` too, or the still will jump when the film replaces it. It needs Playwright. The site and the build do not.
 - **Sharper pictures:** the layers come from a 1920 by 1080 film, so they cannot be sharper than that on a large or dense screen. A larger export of the same framing can replace a layer. Keep its proportions, since `film.js` places layers in 1920 by 1080 units.
 
-Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still, that the page settles, that a slow hand is not overruled, travel by header, history, keyboard, reduced motion, no JavaScript and no WebGL.
+Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still, that the page settles, that a slow hand is not overruled, travel by header, history, keyboard, reduced motion, no JavaScript and no WebGL, and that no shot jumps into the next.
