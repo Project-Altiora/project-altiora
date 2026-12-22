@@ -69,6 +69,10 @@ def load(content_dir, src, preview=False, today=None, enable=()):
                     person[k] = m[k]
             person['in_review'] = m.get('status') == 'review'
             team.append(person)
+    plan = load_json(os.path.join(content_dir, 'team.json'))
+    listed = [person.get('member') for g in plan['groups'] for person in g['people']]
+    if len(set(listed)) != len(listed) or not all(listed) or not all(person.get('name') for g in plan['groups'] for person in g['people']):
+        problems.append('team.json: every person needs a name and their own member id, once')
     media_file = os.path.join(content_dir, 'team-media.json')
     clips = [c for c in (load_json(media_file).get('clips', []) if os.path.exists(media_file) else [])
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
@@ -108,7 +112,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     if problems:
         raise ContentError('\n'.join(problems))
     return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
-            'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'clips': clips, 'areas': areas, 'forms': forms,
+            'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_plan': plan, 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
 

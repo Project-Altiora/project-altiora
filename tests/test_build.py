@@ -88,21 +88,14 @@ class Production(unittest.TestCase):
         html = self.files['index.html']
         self.assertIn('<title>Project Altiora · From morning to night</title>', html)
         self.assertNotIn('base64', html)
-        self.assertNotIn('first-paint.', html)
-        tiers = json.loads(re.search(r'const tiers=(\{.*?\});', html).group(1))
-        self.assertIn("art('aerial')", html)
-        self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/', html))
-        pics = json.loads(re.search(r'const pics=(\{.*?\});', html).group(1))
-        self.assertEqual(sorted(pics), sorted(['portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere'] + ['sphere%d' % i for i in range(1, 10)]))
-        for key, choices in tiers.items():
-            self.assertIn(key, pics)
-            self.assertEqual(list(choices.values()).count(None), 1)
-            for width, url in choices.items():
-                if url is not None:
-                    self.assertTrue(url.startswith('assets/%s-%s.' % (key, width)))
-                    self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
-        for url in pics.values():
-            self.assertRegex(url, r'^assets/[a-z0-9]+\.[0-9a-f]{10}\.webp$')
+        self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/|<!--[A-Z]+(:[a-z]+)?-->|\{\{', html))
+        film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
+        with open(os.path.join(self.tc.out, film), encoding='utf-8') as f:
+            code = f.read()
+        media = json.loads(re.search(r'MEDIA=(\{.*?\});', code).group(1))
+        self.assertIn('person', media)
+        for url in list(media.values()) + re.findall(r'(?:src|srcset)="(assets/[^"]+)"', html):
+            self.assertRegex(url, r'^assets/[a-z0-9-]+\.[0-9a-f]{10}\.[a-z0-9]+$')
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
         for url in re.findall(r'url\((assets/[^)]+)\)', html):
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
@@ -212,7 +205,7 @@ class Refuses(unittest.TestCase):
             self.assertIn('Synthetic Newcomer', card)
             self.assertIn('A synthetic statement from a member added at review.', card)
             self.assertNotIn('programme', card)
-            self.assertIn('1 scholar from around the world works on', team)
+            self.assertIn('More of the team', team)
             self.assertNotIn('Each card shows the programmes', team)
         finally:
             tc.cleanup()
@@ -242,15 +235,25 @@ class Refuses(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertNotIn('class="member"', team)
-            self.assertIn('Scholars from around the world work on', team)
+            plan = json.load(open(os.path.join(REPO, 'content', 'team.json'), encoding='utf-8'))
+            order = [team.index('>%s</h2>' % g['title']) for g in plan['groups']]
+            self.assertEqual(order, sorted(order))
+            for person in (x for g in plan['groups'] for x in g['people']):
+                self.assertIn('<h3 dir="auto">%s</h3>' % person['name'], team)
+                self.assertIn(person['role'], team)
+            self.assertIn('Introductions appear here once', team)
             save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
-            save(tc.path('members', 'synthetic-two.json'), {'id': 'synthetic-two', 'status': 'published', 'name': 'Synthetic Two', 'bio': 'A synthetic bio.'})
+            save(tc.path('members', 'synthetic-two.json'), {'id': 'synthetic-two', 'status': 'published', 'name': 'Synthetic Two', 'bio': 'A synthetic bio.',
+                                                          'focus': [{'foundation': 'health', 'interest': 'Synthetic', 'programme': 'health/mental-health-wellbeing'}]})
             save(tc.path('members', 'synthetic-waiting.json'), {'id': 'synthetic-waiting', 'status': 'review', 'name': 'Synthetic Waiting'})
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertEqual(team.count('<article class="member"'), 2)
-            self.assertIn('2 scholars from around the world work on', team)
+            heads, topic = team.index('id="g-lead2"'), team.index('id="g-mental-health-wellbeing"')
+            self.assertTrue(heads < team.index('id="kimberly"') < topic < team.index('id="synthetic-two"'))
+            self.assertIn('Head of Marketing', team[team.index('id="kimberly"'):topic])
+            self.assertNotIn('Introductions appear here once', team)
             self.assertNotIn('Synthetic Waiting', team)
             self.assertNotIn('programme</p>', team)
             self.assertNotIn('id="ney"', team)

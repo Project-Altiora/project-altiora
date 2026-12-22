@@ -16,8 +16,10 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 
 | Path | What it is |
 |---|---|
-| `src/home.html`, `src/journey/`, `src/media/home/` | The home page and its pictures: the journey across Health, Knowledge and Opportunity. `content.js` holds its words and timing, `coast.css` its layout, `navigation.js` and `camera.js` its movement. What we do, Team and Start here are their own pages. Keep the design as it is. |
-| `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). Every sentence comes from the official pillar proposals; change the words here, keep them faithful to the proposals, and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
+| `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter also appears on About, and each pillar's question and text on What we do. |
+| `content/team.json` | The Team page's headline, introduction, and the named founder, executive and heads, in order. When one of them publishes a profile, the name, picture and introduction they wrote appear beside their role. Everyone else with a published profile follows, grouped by the programme they chose first. |
+| `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
+| `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The mission, description and intended impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026; the rest comes from the official pillar proposals. Change the words here and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
 | `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
@@ -219,7 +221,7 @@ shows every account and ends with "Admins who can use the admin area now". Then,
 
 | What happened | Command | Then |
 |---|---|---|
-| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
+| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. (People named in `content/team.json` are listed there by name and role either way.) |
 | An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
 | An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
 | The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. |

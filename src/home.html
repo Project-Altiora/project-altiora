@@ -1,60 +1,114 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Project Altiora · From morning to night</title>
-<meta name="description" content="Project Altiora is a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.">
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{page.title}}</title>
+<meta name="description" content="{{page.description}}">
+<meta name="theme-color" content="#efe0d2">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Altiora · From morning to night">
-<meta property="og:description" content="A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.">
+<meta property="og:title" content="{{page.title}}">
+<meta property="og:description" content="{{page.share}}">
 <link rel="icon" type="image/png" href="/*LOGO:icon*/">
 <link rel="apple-touch-icon" href="/*LOGO:icon*/">
 <!--PRELOAD-->
-<style>@font-face{font-family:Display;src:url(/*FONT:instrument-serif-regular*/) format("woff2");font-display:swap}
-@font-face{font-family:Display;src:url(/*FONT:instrument-serif-italic*/) format("woff2");font-style:italic;font-display:swap}
-@font-face{font-family:Text;src:url(/*FONT:instrument-sans-variable*/) format("woff2");font-weight:100 900;font-display:swap}
-<!--include:coast.css-->
-
-</style></head>
+<style>
+<!--include:home.css-->
+</style>
+<script><!--include:first.js--></script>
+</head>
 <body>
-<noscript>
-  <h1>Project Altiora</h1>
-  <p>Enable JavaScript for the journey, or use these pages.</p>
-  <a href="programmes/">What we do</a> · <a href="team/">Team</a> · <a href="start/">Start here</a>
-</noscript>
-<main class="frame"></main>
-<dialog aria-labelledby="box-title" class="dialog"></dialog>
-
-<div class="spoken" role="status" aria-live="polite" aria-atomic="true"></div>
-<script>
-(() => {
-'use strict';
-<!--include:content.js-->
-
-<!--include:scenes.js-->
-<!--include:camera.js-->
-<!--include:navigation.js-->
-
-})();
-</script></body><!-- Night map from vasturiano/three-globe. Font and map notices
-MIT License
-
-Copyright (c) 2019 Vasco Asturiano
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full*/" width="263" height="180" alt="">{{site.name}}</a>
+  <nav class="nav" aria-label="Main">{{nav}}</nav>
+  <details class="menu"><summary>Menu{{icon.menu}}</summary>
+    <nav class="menu-box" aria-label="Menu">{{menu}}</nav>
+  </details>
+</header>
+<main id="main" tabindex="-1">
+<div class="reel">
+  <div class="stage">
+    <section class="scene hero" aria-labelledby="hero-title">
+      <!--STILL:hero-->
+      <div class="words">
+        <h1 id="hero-title">{{hero.title}}</h1>
+        <p>{{hero.text}}</p>
+        <p class="by">{{site.affiliation}}</p>
+      </div>
+      <a class="onward" href="#health" data-scene="health" aria-label="{{name.health}}"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
+    </section>
+    <section class="scene health" id="health" aria-labelledby="health-title">
+      <!--STILL:health-->
+      <div class="words">
+        <h2 id="health-title">{{name.health}}</h2>
+        <p class="ask">{{health.question}}</p>
+        <p class="more">{{health.text}}</p>
+        <div class="ways"><a class="button" href="programmes/#health">{{health.button}}</a>{{if help}}<a class="link" href="{{page:help}}">{{health.link}}</a>{{end}}</div>
+      </div>
+    </section>
+    <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
+      <!--STILL:knowledge-->
+      <div class="words">
+        <h2 id="knowledge-title">{{name.knowledge}}</h2>
+        <p class="ask">{{knowledge.question}}</p>
+        <p class="more">{{knowledge.text}}</p>
+        <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">{{knowledge.button}}</a></div>
+      </div>
+    </section>
+    <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
+      <!--STILL:opportunity-->
+      <div class="words">
+        <h2 id="opportunity-title">{{name.opportunity}}</h2>
+        <p class="ask">{{opportunity.question}}</p>
+        <p class="more">{{opportunity.text}}</p>
+        <div class="ways">{{if opportunities}}<a class="button" href="{{page:opportunities}}">{{opportunity.button}}</a>{{end}}<a class="link" href="programmes/youth-innovation-entrepreneurship/">{{opportunity.link}}</a></div>
+      </div>
+    </section>
+    <canvas class="picture" aria-hidden="true"></canvas>
+  </div>
+</div>
+<div class="page">
+  <section class="letter" aria-labelledby="letter-title">
+    <div class="cover">
+      <h2 id="letter-title">{{letter.title}}</h2>
+      {{letter.picture}}
+    </div>
+    <div class="sheet">
+      <span class="stamp" aria-hidden="true">{{letter.stamp}}</span>
+      <p class="opening">{{letter.opening}}</p>
+      <div class="lines">{{letter.text}}</div>
+      <p class="farewell">{{letter.close}}</p>
+      <p class="sign"><b>{{letter.name}},</b> <span>{{letter.role}}</span></p>
+    </div>
+  </section>
+  <section class="work" data-part="programmes" aria-labelledby="work-title">
+    <h2 id="work-title"><a href="programmes/">{{work.title}}</a></h2>
+    <ul class="cards">{{cards}}</ul>
+    <div class="rows">
+      {{if opportunities}}<a class="row" href="{{page:opportunities}}"><h3>{{work.opportunities.title}}</h3>{{icon.out}}<p>{{work.opportunities.text}}</p></a>{{end}}
+      {{if help}}<a class="row" href="{{page:help}}"><h3>{{work.help.title}}</h3>{{icon.out}}<p>{{work.help.text}}</p></a>{{end}}
+    </div>
+  </section>
+  <section class="reach" aria-labelledby="reach-title">
+    <h2 id="reach-title">{{reach.title}}</h2>
+    <!--GLOBE-->
+  </section>
+  {{if team}}<section class="team" data-part="team" aria-labelledby="team-title">
+    <h2 id="team-title"><a href="{{page:team}}">{{team.title}}</a></h2>
+    <p>{{team.text}}</p>
+    <div class="orbs" aria-hidden="true">{{orbs}}</div>
+  </section>{{end}}
+</div>
+</main>
+<footer class="foot">
+  <div class="foot-top"><p class="foot-brand"><img src="/*LOGO:full*/" width="263" height="180" alt="" loading="lazy">{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
+  <p class="aff">{{site.affiliation}}</p>
+  <p class="disc">{{site.disclaimer}}</p>
+</footer>
+<!--FILM-->
+</body>
+<!-- Font notices
 
 Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 
@@ -149,6 +203,13 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+La Belle Aurore, the hand in the founder's letter, reduced to Latin letters.
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+as printed above.
 
 
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)

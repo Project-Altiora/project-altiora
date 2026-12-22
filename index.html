@@ -1,1108 +1,366 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Project Altiora · From morning to night</title>
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Altiora · From morning to night</title>
 <meta name="description" content="Project Altiora is a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.">
+<meta name="theme-color" content="#efe0d2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Project Altiora · From morning to night">
 <meta property="og:description" content="A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.">
 <link rel="icon" type="image/png" href="assets/icon.4a3d8f016a.png">
 <link rel="apple-touch-icon" href="assets/icon.4a3d8f016a.png">
-<link rel="preload" href="assets/portrait.423fcb98a8.webp" as="image" type="image/webp" fetchpriority="high">
-<link rel="preload" href="assets/ocean.cd7e159857.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="assets/still-hero-wide.65aab60573.webp" as="image" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
+<link rel="preload" href="assets/still-hero-tall.72ccfb488b.webp" as="image" type="image/webp" fetchpriority="high" media="not all and (min-aspect-ratio: 9/10)">
 <link rel="preload" href="assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/instrument-serif-italic.5a51946dff.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:Display;src:url(assets/instrument-serif-regular.5eb09b5ac0.woff2) format("woff2");font-display:swap}
+<style>
+@font-face{font-family:Display;src:url(assets/instrument-serif-regular.5eb09b5ac0.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Display;src:url(assets/instrument-serif-italic.5a51946dff.woff2) format("woff2");font-style:italic;font-display:swap}
 @font-face{font-family:Text;src:url(assets/instrument-sans-variable.2ee17598a9.woff2) format("woff2");font-weight:100 900;font-display:swap}
-*{box-sizing:border-box}
-body,h1,h2,p{margin:0}
-body{background:#fbe8dc;font:16px Text,Arial,sans-serif;color:#341b26}
-button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
-button{padding:0;border:0;background:none}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px}
-button svg,a svg{pointer-events:none}
-[hidden]{display:none!important}
-noscript{display:block;padding:6vw}
-.frame{position:fixed;inset:0;container-type:size;overflow:clip}
-.stage,.world,.coast,.pan,.orbit,.sky,.view,.type{position:absolute;inset:0}
-.type{pointer-events:none}
-.stage{
- --u:min(1cqw,1.86cqh);--head:clamp(62px,5.05cqw,9.8cqh);
- --gutter:max(3.8cqw,env(safe-area-inset-left),env(safe-area-inset-right));
- --wine:#431d2c;--paper:#fff7ea;
-}
-.cover{display:block;object-fit:cover;width:100%;height:100%;user-select:none}
-.unavailable{visibility:hidden}
-.head{
- position:absolute;inset:0 0 auto;height:var(--head);z-index:5;
- padding:env(safe-area-inset-top) var(--gutter) 0;display:flex;align-items:center;justify-content:space-between;
- border-bottom:1px solid #50263529;background:#fff3eac4;color:#341c26;
-}
-.head[data-page="1"]{background:#ffe2c7ce}
-.head[data-page="2"]{background:#07132dc7;color:#fff4e6;border-color:#fff3e232}
-.head[data-page="2"] .logo{background:#ffddb7}
-.brand{font:400 clamp(24px,2.09cqw,52px)/1 Display,Georgia,serif;letter-spacing:-.03em;display:flex;align-items:center;gap:max(9px,.65cqw);white-space:nowrap}
-.logo{display:block;width:clamp(51px,4.95cqw,9.4cqh);height:clamp(35px,3.45cqw,7.1cqh);background:#a34e5c;mask:url(assets/logo-mask.579912ebd2.svg) center/contain no-repeat}
-.nav{display:flex;align-items:center;gap:2.46cqw;font-size:clamp(13px,1.09cqw,25px);line-height:1.3;font-weight:510;letter-spacing:-.015em}
-.nav a{display:flex;align-items:center;gap:.52cqw;position:relative;min-height:44px;white-space:nowrap}
-.nav i{width:max(7px,.525cqw);aspect-ratio:1;background:var(--dot);border-radius:50%}
-.nav .bar{position:absolute;bottom:calc(50% - .98em);height:1.6px;left:0;right:0;background:var(--dot);transform:scaleX(0);transform-origin:left;}
-.nav a:nth-child(-n+3) .bar{left:calc(max(7px,.525cqw) + .52cqw)}
-.nav a:hover{text-decoration:underline;text-underline-offset:.33em}
-.nav svg,.textlink svg{width:1.05em;height:1.05em}
-.mobile-menu{display:none}
-@container (max-width:940px) or (aspect-ratio < 1/1){
- .stage{--head:calc(clamp(52px,7.3cqh,74px) + env(safe-area-inset-top));--gutter:max(5cqw,env(safe-area-inset-left),env(safe-area-inset-right))}
- .brand{font-size:clamp(24px,5.7cqw,32px)}
- .nav{display:none}.mobile-menu{display:flex;align-items:center;gap:9px;font-size:15px;min-height:44px}
- .mobile-menu svg{width:23px;height:22px}
-}
+@font-face{font-family:Hand;src:url(assets/la-belle-aurore.f51d76f21f.woff2) format("woff2");font-display:swap}
 
-/* The three images are registered once. Only the shore moves horizontally. */
-.world{overflow:clip;touch-action:pinch-zoom;background:#ffe2db}
-.coast,.orbit{pointer-events:none;overflow:clip}
-.coast{background:#ffe2db}
-.pan{
- --art:100cqh;--native:calc(var(--art)*1672/941);
- --travel:124cqw;--offset:calc(124% + max(0px,100% - var(--native)));
- height:var(--art);
+:root{
+ --ink:#371a26;--accent:#6f2a3a;--cream:#fff5e6;--wine:#421c2c;--paper:#faf1e6;
+ --u:min(100vw/1920,100svh/1080);--w:calc(100vw/1920);
+ --bar-x:calc(79*var(--w));--bar-y:calc(28*var(--w));--bar-h:clamp(52px,82*var(--w),104px);
+ --edge:calc(146*var(--w));
+ --display:Display,Georgia,'Times New Roman',serif;--text:Text,Arial,sans-serif;
 }
-.shore{position:absolute;inset:0}
-.photo,.sea,.evening,.planet,.aerial{position:absolute;top:0}
-.photo{transform-origin:left bottom;height:100%;width:var(--native);left:min(0px,calc((100% - var(--native))*.51))}
-.sunlight{
- position:absolute;left:0;top:0;width:40%;height:100%;opacity:0;
- background:radial-gradient(ellipse 55% 69% at 67% 43%,#ffca83a6,#ff99533b 52%,transparent 88%);
-}
-.evening{height:100%;width:min(100%,var(--native));right:calc(-1 * var(--travel));background:#ffc4a5;transform-origin:right bottom}
-.evening .cover{object-position:75.76% 84.8%}
-.sun{position:absolute;left:max(12%,calc(75.76% - var(--native)*.3334));top:77.6%;border-radius:50%;width:calc(var(--art)*.06145);aspect-ratio:1;translate:-50% -50%;background:linear-gradient(#fffdef,#fff7bd 63%,#ffdda1);box-shadow:0 0 1.4cqw .5cqw #ffcc78,0 0 4cqw 1.7cqw #ffaf4299}
-.sea{
- left:-1px;width:calc(var(--offset) + 27cqw + 1px);height:calc(100%*798/701);
- mask-image:linear-gradient(90deg,#000 calc(100% - 26cqw),transparent);
-}
-.sea .cover{object-position:57.8% 74.4952%}
-.sea:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffd6cbb5 1%,#ffdfd9b0 44%,#ffdace30 66%,transparent 82%);mask-image:linear-gradient(#000 58%,#0005 73%,transparent 81%)}
-.photo .cover{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1003 565' preserveAspectRatio='xMinYMin slice'%3E%3Cpath d='M0 0H378C383 29 395 57 388 100C380 147 357 192 373 231C403 298 461 357 493 388C520 416 542 455 521 489C507 513 484 527 454 537C441 541 439 551 445 565H0Z'/%3E%3C/svg%3E");mask-size:100% 100%;mask-repeat:no-repeat}
+[data-sector="health"]{--dot:#2679db}
+[data-sector="knowledge"]{--dot:#c46375}
+[data-sector="opportunity"]{--dot:#f2c467}
 
-/* Fit the night view once. The edges shade into the surrounding water
-   as the overhead camera crosses the beacon. Nothing stretches to fill. */
-.aerial{inset:0;overflow:hidden;background:#07162c;visibility:hidden}
-.pass{position:absolute;left:0;top:0;width:max(100%,var(--native));aspect-ratio:1672/941}
-.pass:after{content:"";position:absolute;inset:0;background:
- linear-gradient(90deg,#07162c,transparent 14%),
- linear-gradient(#07162c,transparent 16%,transparent 86%,#07162c)}
-.photo .cover,.planet .cover{transform-origin:0 0}
-.dusk{position:absolute;inset:0;background:#122944}
-.beacon,.bloom{position:absolute;top:0;left:0;pointer-events:none;opacity:0;translate:-50% -50%;border-radius:50%}
-.beacon{width:14%;aspect-ratio:1;background:radial-gradient(closest-side,#fff1ac 2%,#ffac47b0 8%,#ff863226 39%,transparent)}
-.wash{position:absolute;inset:0;pointer-events:none;opacity:0;
- background:#ffcf98}
-.bloom{width:384px;aspect-ratio:1;
- background:radial-gradient(closest-side,#fff1ca 0%,#ffdfae 26%,#ffb676 54%,#ff995861 72%,transparent 96%)}
-.orbit{width:123%;left:-22cqw;opacity:0}
-.sky{background:#040719}
-.planet{
- --side:max(100cqh,77cqw);
- width:var(--side);aspect-ratio:1;left:min(0px,calc(81cqw - var(--side)));overflow:hidden;
- mask-image:linear-gradient(90deg,#000 96%,transparent);
-}
-.view{display:flex;align-items:center;pointer-events:none;color:#381b26;transform-origin:50% 50%}
-.content{pointer-events:auto}
-.content{width:41cqw;margin-left:56cqw}
-.K .content{margin-left:7.1cqw;width:43cqw}
-.O{color:var(--paper)}.O .content{width:42.3cqw;margin-left:56cqw}
-.view h1{font:400 calc(12.25 * var(--u))/.96 Display,Georgia,serif;letter-spacing:-.043em;margin:0 0 calc(2.05 * var(--u)) -.03em;white-space:nowrap;width:max-content}
-.K h1{font-size:calc(10.55 * var(--u))}
-.O h1{font-size:calc(9.6 * var(--u))}
-.caret{display:inline-block;background:currentColor;width:max(1.6px,.013em);height:.74em;vertical-align:-.012em;margin-left:.072em;border-radius:1px}
-.view:not([inert]) .caret{animation:blink 1.15s steps(1,end) infinite}
-@keyframes blink{0%,55%{opacity:.85}56%,100%{opacity:0}}
-.tag{font:400 calc(3.53 * var(--u))/1.035 Display,Georgia,serif;letter-spacing:-.022em}
-.tag em{font-weight:400}
-.desc{font:450 max(15px,calc(1.28 * var(--u)))/1.46 Text,Arial,sans-serif;letter-spacing:-.01em;margin:calc(1.58 * var(--u)) 0 calc(2.04 * var(--u));max-width:calc(32.8 * var(--u));color:#381d25;text-wrap:pretty}
-.O .desc{color:#e1e2ed}
-.actions{display:flex;align-items:center;gap:1.9cqw;font-size:max(13px,calc(1.1 * var(--u)));font-weight:550;line-height:1.25;letter-spacing:-.01em}
-.cta{background:var(--wine);color:#fff6f1;display:inline-flex;align-items:center;justify-content:center;gap:1em;padding:0 1.32em;min-height:max(44px,calc(3.72 * var(--u)));border-radius:max(7px,calc(.59 * var(--u)))}
-.cta svg,.foot svg{width:1.35em;height:1.35em;transition:transform .22s ease-out}
-.cta:hover svg,.foot.right:hover svg{transform:translateX(3px)}
-.foot.left:hover svg{transform:translateX(-3px)}
-.O .cta{background:#ffe2aa;color:#171325}
-.textlink{display:inline-flex;align-items:center;gap:.46em;min-height:44px}
-.textlink:hover,.foot:hover span{text-decoration:underline;text-underline-offset:.32em}
-.directions{position:absolute;inset:auto var(--gutter) max(2.15cqh,env(safe-area-inset-bottom)) var(--gutter);color:#fff9ee;text-shadow:0 1px 3px #150917,0 0 8px #140916}
-.directions>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
-.foot{display:inline-flex;align-items:center;gap:.66em;font-size:clamp(13px,calc(1.03 * var(--u)),26px);font-weight:550;letter-spacing:.01em;min-height:44px;white-space:nowrap}
-.foot b{font-weight:inherit}
-.right{margin-left:auto}
-.head[data-page="2"] ~ .world .directions{color:#ffe2ac}
-@container (1/1 <= aspect-ratio < 1.5/1){
- .stage{--u:1cqw}
- .desc{max-width:38cqw;font-size:max(15px,1.53cqw)}
- .tag{font-size:4.05cqw}
- .actions{gap:1.4cqw;font-size:clamp(12px,1.27cqw,18px)}
- .cta{padding:0 1em;gap:.6em}
- .view .content{margin-top:1cqh}
- .photo{left:min(0px,calc((100% - var(--native))*.465))}
-}
-@container (aspect-ratio >= 2/1){
- .stage{--head:max(45px,10cqh)}
- .H .content{margin-left:52cqw}
- .K .content{margin-left:10cqw}
-}
-@container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
- .pan{--art:48cqh;top:calc(var(--head)*.55)}
- .head[data-page="0"]{background:linear-gradient(#fff0e9 55%,#fff3eabd)}
- .head[data-page="1"]{background:linear-gradient(#ffe5d1 55%,#ffe2c7ce)}
- .photo{left:min(0px,calc((100% - var(--native))*.29))}
- .coast:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 44%,#ffe2db 52%)}
- .sea:after{background:linear-gradient(90deg,#ffd6cb44,transparent 56%)}
- .view{transform-origin:50% 70%;align-items:flex-end;padding:0 0 max(10cqh,calc(env(safe-area-inset-bottom) + 52px))}
- .view .content{margin:0 0 0 6cqw;width:88cqw}
- .view h1{font-size:min(20.6cqw,10.6cqh);margin:0 0 1.65cqh -.025em}
- .O h1{font-size:min(18.75cqw,10.6cqh)}
- .view .tag{font-size:min(8.4cqw,4.48cqh);line-height:1.02}
- .desc{font-size:clamp(13px,min(4.05cqw,1.96cqh),22px);line-height:1.38;max-width:33em;margin:1.6cqh 0 2cqh}
- .actions{font-size:clamp(12px,min(3.5cqw,1.86cqh),18px);gap:3.8cqw}
- .cta{padding:0 1em;min-height:clamp(44px,5.8cqh,64px);gap:.7em}
- .directions{bottom:max(1.5cqh,env(safe-area-inset-bottom));color:#3b1b24;text-shadow:none}
- .foot{font-size:clamp(13px,1.7cqh,18px);gap:.5em}
- .orbit{width:111%;left:-10cqw}
- .planet{--side:min(115cqw,50cqh);left:0;transform:rotate(90deg)}
-}
-@container (max-width:540px){
- .directions .foot span{font-size:0}
- .directions .foot b{font-size:14px}
-}
-@container (max-width:365px){
- .actions{font-size:11.5px;gap:3cqw}.cta{gap:.4em;padding:0 .8em}
-}
-@container (max-height:680px) and (aspect-ratio < 1/1){
- .pan{--art:42cqh;top:calc(var(--head)*.72)}
- .coast:after{background:linear-gradient(transparent 39%,#ffe2db 47%)}
- .planet{--side:42cqh}
- .view h1{font-size:9.3cqh;margin-bottom:1.28cqh}
- .desc{margin:1.3cqh 0 1.64cqh}
-}
-@container (max-height:560px) and (aspect-ratio >= 1/1){
- .stage{--head:clamp(45px,11.7cqh,54px);--u:min(1cqw,1.6cqh)}
- .brand{font-size:22px}.logo{height:30px;width:43px}
- .nav{font-size:13px}
- .tag{font-size:5.6cqh}
- .view h1{margin-bottom:1.6cqh}
- .desc{font-size:clamp(11px,3cqh,15px);margin:1.4cqh 0 2cqh;line-height:1.32;max-width:39cqw}
- .actions{font-size:clamp(11px,2.75cqh,14px);gap:1.6cqw}
- .cta,.textlink{min-height:34px}.cta{padding:0 .78em;gap:.55em}
- .directions{bottom:0}.foot{font-size:12px;min-height:38px}
-}
-@container (max-width:720px) and (aspect-ratio >= 1/1) and (max-height:560px) {
- .cta svg,.textlink svg{display:none}
- .view .actions{font-size:11px}
- .cta{padding:0 .68em}
-}
-@container (max-height:380px) and (aspect-ratio >= 1/1) {
- .view h1{font-size:13.5cqh}
- .O h1{font-size:12.9cqh}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sunlight{display:none}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--bar-y) + var(--bar-h) + 16px)}
+.film .scene{scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
+.film{overscroll-behavior-y:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:450 16px/1.5 var(--text)}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2,h3{font-family:var(--display);font-weight:400}
+ul{list-style:none}
+a{color:inherit;text-decoration:none}
+svg{display:block;fill:none;stroke:currentColor}
+i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(--dot)}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
+#main:focus{outline:none}
+.skip{position:fixed;left:12px;top:-90px;z-index:60;background:var(--wine);color:#fff6f1;padding:12px 18px;border-radius:8px;font-weight:540}
+.skip:focus{top:12px}
 
-.coastal .shore,.ascent .shore,.ascent .pass{will-change:transform}
-.ascent .dusk,.dawn .wash{will-change:opacity}
-.ascent .beacon,.dawn .bloom{will-change:transform,opacity}
-.travelling .directions{pointer-events:none}
-.nav .bar{will-change:transform}
-.dialog{border:0;color:#321e2a;background:#fff7f1;margin:auto;padding:clamp(25px,4vmin,52px);width:min(90vw,580px);max-height:83dvh;border-radius:16px;box-shadow:0 14px 76px #18020d36}
-.dialog::backdrop{background:#16081882}
-.dialog h2{font:400 clamp(38px,5vw,58px)/1 Display;letter-spacing:-.03em;margin:20px 0 24px}
-.dialog a{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-top:1px solid #dccfc9;gap:10px;font-weight:530}
-.dialog a strong{font:400 29px Display}.dialog a:hover{color:#92324e}.dialog a svg{flex:none;width:24px}
-.close{display:flex;align-items:center;justify-content:center;margin-left:auto;width:40px;height:40px;border-radius:50%;background:#eeded8;font-size:24px}
+.bar{position:fixed;z-index:20;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y);height:var(--bar-h);
+ padding:0 calc(24*var(--w)) 0 calc(36*var(--w));display:flex;align-items:center;justify-content:space-between;gap:16px;
+ color:var(--ink)}
+.bar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;
+ background:rgb(255 246 235/.66);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
+ box-shadow:inset 0 0 0 1px rgb(255 255 255/.55),inset 0 1px 1px rgb(255 255 255/.8),0 8px 26px rgb(66 28 44/.10)}
+[data-tone="dark"] .bar{color:var(--cream)}
+[data-tone="dark"] .bar::before{background:rgb(26 17 24/.66);box-shadow:inset 0 0 0 1px rgb(255 235 230/.17)}
+[data-glass="lens"] .bar::before{opacity:0}
+.brand{display:flex;align-items:center;gap:calc(14*var(--w));min-height:44px;white-space:nowrap;font:400 clamp(24px,35.4*var(--w),46px)/1 var(--display);letter-spacing:-.004em}
+.brand img{display:block;width:auto;height:clamp(38px,60*var(--w),78px)}
+.nav{display:flex;align-items:center;font-size:clamp(13px,19.6*var(--w),25px);font-weight:520;letter-spacing:-.012em}
+.nav a{position:relative;display:flex;align-items:center;min-height:44px;margin-left:calc(46.4*var(--w));white-space:nowrap}
+.nav i{width:clamp(7px,10*var(--w),13px);height:clamp(7px,10*var(--w),13px);margin-right:clamp(6px,10*var(--w),13px);opacity:.5;transition:opacity .24s,box-shadow .24s}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:calc(50% - 1em);height:1.5px;background:currentColor;opacity:0;transition:opacity .24s}
+.nav a[data-scene]::after{left:clamp(13px,20*var(--w),26px)}
+.nav a:hover::after,.nav a[data-page].here::after{opacity:.6}
+.nav a.here i{opacity:1;box-shadow:0 0 0 clamp(2px,3*var(--w),4px) color-mix(in srgb,var(--dot) 34%,transparent),0 0 clamp(9px,14*var(--w),18px) var(--dot)}
+.nav a[data-page="start"]{margin-left:calc(41*var(--w));padding:0 calc(26*var(--w));min-height:clamp(36px,50*var(--w),64px);border-radius:99px;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,currentColor 62%,transparent)}
+.nav a[data-page="start"]::after{display:none}
+.nav a[data-page="start"]:hover{box-shadow:inset 0 0 0 2px currentColor}
+.menu{display:none}
 
-.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.view.parked{visibility:hidden}
-.view[inert] .content{pointer-events:none}
-.world.travelling .caret{animation:none;opacity:.85}
-.directions[hidden]{display:none}
-.dialog{overscroll-behavior:contain}
-.dialog a:focus-visible{outline-offset:-2px}
-.dialog a svg{width:22px;height:22px;flex:none}
-.dialog h2{max-width:85%}
-@container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
- .type:before,.type:after{content:"";position:absolute;inset:43% -.5px 0;z-index:-1;
- background:linear-gradient(transparent,#ffe2db 15%);opacity:calc(1 - var(--night,0))}
- .type:after{background:linear-gradient(transparent,#040719 15%);opacity:var(--night,0)}
- .type{isolation:isolate}
- .head{z-index:5}
-}
-@container (max-height:680px) and (aspect-ratio < 1/1){
- .type:before,.type:after{top:36%}
-}
-.air{position:absolute;inset:-20% 0;pointer-events:none;opacity:0;
- background:radial-gradient(ellipse 120% 82% at -10% 88%,#101e38 41%,#123363 52%,#1e5592 61%,#133663 68%,#07132d 81%,#040719)}
-@container (aspect-ratio < 1/1) or ((max-width:619px) and (min-height:561px)){
- .air{background:radial-gradient(ellipse 145% 57% at -8% 12%,#101e38 41%,#123363 52%,#1e5592 61%,#133663 68%,#07132d 81%,#040719)}
-}
-.ascent .air{will-change:transform,opacity}
-.ascent .planet{will-change:translate}
+.stage{position:relative}
+.picture{display:none}
+.scene{position:relative;display:block;height:min(100svh,100vw/1.5);min-height:430px;overflow:hidden;background:var(--sky,#f8d2b2)}
+.opportunity{--sky:#020207}
+.still{display:block;position:absolute;inset:0}
+.still img{display:block;width:100%;height:100%;object-fit:cover}
+.hero .still img{object-position:64.27% 50%}
+.health .still img,.opportunity .still img{object-position:100% 50%}
+.knowledge .still img{object-position:40% 50%}
+.words{position:absolute;z-index:3;left:calc(151*var(--w));top:18.4%;width:calc(880*var(--w))}
+.knowledge .words{left:calc(1098*var(--w));width:calc(740*var(--w));top:13.9%}
+.hero .words{left:0;right:0;width:auto;top:27.8%;text-align:center}
+.hero h1{font-size:clamp(44px,212*var(--u),300px);line-height:1;letter-spacing:-.0255em;word-spacing:.095em}
+h1 span,.ask span{display:block}
+em{font-style:italic;color:var(--accent)}
+.words h2{font-size:clamp(56px,176*var(--u),248px);line-height:.94;letter-spacing:-.03em;margin-left:-.035em}
+.words p{font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em}
+.words .ask{margin-top:calc(26*var(--u));font:400 clamp(27px,61*var(--u),86px)/1.06 var(--display);letter-spacing:-.018em;word-spacing:.07em}
+.ways{display:flex;flex-wrap:wrap;align-items:center;gap:12px calc(39*var(--u));margin-top:calc(35*var(--u))}
+.opportunity .ways{margin-top:calc(39*var(--u))}
+.words .more{margin-top:calc(26*var(--u));max-width:26em}
+.hero .words p{font-size:clamp(15.5px,24.7*var(--u),33px);margin-top:calc(42*var(--u))}
+.hero .words .by{font-size:clamp(13.5px,19.2*var(--u),25px);font-weight:520;letter-spacing:.008em;margin-top:calc(32*var(--u));color:#5f3a42}
+.button,.link{font-size:clamp(15px,21.4*var(--u),28px);letter-spacing:-.014em;white-space:nowrap}
+.button{display:inline-flex;align-items:center;min-height:max(46px,68*var(--u));padding:0 max(20px,34*var(--u));border-radius:99px;font-weight:600;color:#fff6f1;
+ background:linear-gradient(100deg,#3c1828,#572233);box-shadow:inset 0 0 0 1px rgb(255 214 214/.12);transition:background-color .2s,box-shadow .2s}
+.button:hover{background:linear-gradient(100deg,#542338,#702c42)}
+.link{position:relative;display:inline-flex;align-items:center;min-height:44px;font-weight:540}
+.link::after{content:"";position:absolute;left:0;right:0;bottom:calc(50% - .95em);height:1.5px;background:currentColor;opacity:.75}
+.link:hover::after{height:2.5px;opacity:1}
+.opportunity{color:var(--cream)}
+.opportunity em{color:#ffe0a6}
+.opportunity .button{background:linear-gradient(100deg,#4a1c30,#5c2438);box-shadow:inset 0 0 0 1px rgb(255 226 220/.3)}
+.onward{position:absolute;z-index:3;left:calc(50% - 24px);bottom:3.2%;width:48px;height:max(52px,7.2svh);display:grid;place-items:center;color:#7d2f36}
+.onward svg{height:max(34px,5svh);width:auto;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
+.film .reel{position:relative;height:calc(825*1lvh)}
+.film .stage{position:sticky;top:0;height:100lvh;overflow:hidden;background:#f6d9bd}
+.film[data-scene="opportunity"] .stage{background:#020207}
+.film .scene{position:static;height:auto;min-height:0;background:none;overflow:visible}
+.film .still{display:none}
+.film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
+.film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+.film .picture.shown{display:block}
+.film .words{top:18.4svh}
+.film .hero .words{top:27.8svh}
+.film .knowledge .words{top:13.9svh}
+.film .onward{bottom:auto;top:calc(96.2svh - max(52px,7.2svh))}
+.film .words,.film .onward{opacity:0;pointer-events:none;will-change:opacity}
+.film[data-scene="hero"]:not(.playing) .hero :is(.words,.onward),.film[data-scene="health"]:not(.playing) .health .words,.film[data-scene="knowledge"]:not(.playing) .knowledge .words,.film[data-scene="opportunity"]:not(.playing) .opportunity .words{opacity:1;pointer-events:auto}
+.film .scene.on :is(.words,.onward){pointer-events:auto}
+.film .page{margin-top:-100lvh}
 
-</style></head>
+.page{position:relative;z-index:5;background:var(--paper);padding:calc(172*var(--w)) var(--edge) calc(78*var(--w))}
+.page h2{font-size:clamp(46px,89.5*var(--w),124px);line-height:1.05;letter-spacing:-.022em}
+.page h2 a:hover{text-decoration:underline;text-decoration-thickness:.03em;text-underline-offset:.14em}
+.letter{--l:clamp(29px,38*var(--w),52px);display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));align-items:start;padding-bottom:calc(150*var(--w))}
+.cover{position:sticky;top:calc(var(--bar-y) + var(--bar-h) + 40*var(--w))}
+.photo{position:relative;width:min(100%,calc(470*var(--w)));margin:calc(64*var(--w)) 0 0 calc(20*var(--w));padding:calc(20*var(--w)) calc(20*var(--w)) calc(86*var(--w));background:#fffdf8;transform:rotate(-3.2deg);box-shadow:0 1px 2px rgb(66 28 44/.16),0 calc(14*var(--w)) calc(38*var(--w)) rgb(66 28 44/.16)}
+.photo img,.blank{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.blank{background:radial-gradient(circle at 62% 66%,#fff3c4 0 5%,#ffe2a3 9%,transparent 34%),linear-gradient(#f1d9cf,#f8cfae 52%,#ef9f7e 73%,#a75a63 73.4%,#6f3448)}
+.photo::before,.sheet::before{content:"";position:absolute;z-index:1;top:calc(-19*var(--w));left:50%;width:calc(150*var(--w));height:calc(40*var(--w));margin-left:calc(-75*var(--w));background:repeating-linear-gradient(90deg,rgb(255 255 255/.42) 0 calc(7*var(--w)),transparent 0 calc(14*var(--w))),rgb(233 163 160/.72);transform:rotate(2.4deg);clip-path:polygon(0 0,100% 0,98.4% 17%,100% 34%,98.4% 50%,100% 67%,98.4% 84%,100% 100%,0 100%,1.6% 84%,0 67%,1.6% 50%,0 34%,1.6% 17%)}
+.sheet{position:relative;padding:calc(96*var(--w)) calc(96*var(--w)) calc(84*var(--w));border-radius:3px;background:#fffbf2;box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
+.sheet::before{left:13%;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,rgb(255 255 255/.45) 0 calc(6*var(--w)),transparent 0 calc(15*var(--w))),rgb(242 196 103/.72)}
+.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w));transform:rotate(4deg);filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
+.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;-webkit-mask:none}
+.stamp img{position:relative;display:block;width:100%;height:auto;background:#f8dfcf}
+.opening{font:400 clamp(25px,41*var(--w),57px)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
+.lines{margin-top:var(--l);font:400 clamp(18.5px,25.6*var(--w),35px)/var(--l) var(--display);letter-spacing:.002em;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
+.lines p+p{margin-top:var(--l)}
+.farewell{margin-top:var(--l);font:400 clamp(27px,46*var(--w),64px)/1.3 Hand,cursive;color:var(--accent)}
+.sign{margin-top:calc(8*var(--w))}
+.sign b{display:block;font:400 clamp(35px,64*var(--w),88px)/1.35 Hand,cursive}
+.sign span{display:block;margin-top:calc(16*var(--w));font-size:clamp(14.5px,20*var(--w),28px);font-weight:520;color:#62414a}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(21.5*var(--w));margin-top:calc(54*var(--w))}
+.card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:calc(305*var(--w));height:100%;overflow:hidden;
+ padding:calc(31*var(--w)) calc(28*var(--w)) calc(31*var(--w));border-radius:clamp(16px,24*var(--w),32px);background:#fef7f0;
+ box-shadow:inset 0 0 0 1px #e9dccf,0 calc(4*var(--w)) calc(16*var(--w)) rgb(66 28 44/.05);transition:box-shadow .2s}
+.card:hover{box-shadow:inset 0 0 0 1.5px #a7707c,0 calc(6*var(--w)) calc(24*var(--w)) rgb(66 28 44/.12)}
+.card img{position:absolute;right:1px;top:1px;width:83.9%;max-width:calc(328px/var(--density,1));height:auto;mix-blend-mode:multiply}
+.card i{width:clamp(11px,17*var(--w),23px);height:clamp(11px,17*var(--w),23px)}
+.card h3{position:relative;max-width:6.95em;font-size:clamp(20px,40.8*var(--w),56px);line-height:1.09;letter-spacing:-.014em}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:calc(68*var(--w));margin-top:calc(70*var(--w));padding-bottom:calc(98*var(--w));border-bottom:1px solid #dccfc3}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;align-content:start;border-top:1.5px solid #97797f;padding-top:calc(30*var(--w))}
+.row h3{font-size:clamp(31px,52.4*var(--w),72px);line-height:1.15;letter-spacing:-.016em}
+.row svg{width:clamp(24px,36*var(--w),48px);height:clamp(24px,36*var(--w),48px);margin-right:calc(2*var(--w));stroke-width:1.4}
+.row p{grid-column:1/-1;max-width:30.8em;margin-top:calc(10*var(--w));font-size:clamp(15.5px,22*var(--w),30px);line-height:1.55;letter-spacing:-.006em;color:#62414a}
+.row:hover h3{text-decoration:underline;text-decoration-thickness:.035em;text-underline-offset:.16em}
+.reach{display:flex;align-items:center;justify-content:space-between;padding:calc(82*var(--w)) calc(148*var(--w)) calc(80*var(--w)) 0;border-bottom:1px solid #dccfc3}
+.globe{width:calc(544*var(--w));height:auto;overflow:visible;color:var(--ink);stroke:#4a2a37;stroke-width:2.9;stroke-linejoin:round;stroke-linecap:round}
+.globe .grid{stroke:#cfc3b9;stroke-width:1.9}
+.team{padding-top:calc(76*var(--w))}
+.team p{margin-top:calc(20*var(--w));font-size:clamp(15.5px,22.6*var(--w),31px);letter-spacing:-.006em;color:#62414a}
+.orbs{display:flex;justify-content:space-between;margin-top:calc(46*var(--w))}
+.orbs img{display:block;width:calc(192*var(--w));height:auto}
+
+.foot{position:relative;z-index:5;background:var(--wine);color:#fff3e4;padding:calc(62*var(--w)) var(--edge) calc(72*var(--w))}
+.foot-top{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.foot-brand{display:flex;align-items:center;gap:calc(22*var(--w));font:400 clamp(38px,75.6*var(--w),104px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
+.foot-brand img{width:auto;height:clamp(50px,81*var(--w),110px)}
+.motto{font:italic 400 clamp(26px,56*var(--w),76px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
+.aff{margin-top:calc(16*var(--w));font-size:clamp(14.5px,21*var(--w),29px);font-weight:500}
+.disc{margin-top:calc(60*var(--w));padding-top:calc(34*var(--w));border-top:1px solid rgb(255 236 220/.24);font-size:clamp(14px,20*var(--w),27px);line-height:1.6}
+
+@media (min-resolution:1.01dppx){:root{--density:1.25}}
+@media (min-resolution:1.26dppx){:root{--density:1.5}}
+@media (min-resolution:1.51dppx){:root{--density:2}}
+@media (min-resolution:2.01dppx){:root{--density:2.6}}
+@media (min-resolution:2.61dppx){:root{--density:3}}
+
+@media (max-width:1020px),(max-height:500px){
+ :root{--bar-x:12px;--bar-y:10px;--bar-h:54px}
+ .bar{padding:0 18px 0 16px}
+ .brand{font-size:26px;gap:8px}.brand img{height:40px}
+ .nav{display:none}
+ .menu{display:block}
+ .menu summary{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:540;cursor:pointer;list-style:none}
+ .menu summary::-webkit-details-marker{display:none}
+ .menu svg{width:23px;height:22px;stroke-width:1.6}
+ .menu-box{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:calc(100svh - 90px);overflow:auto;padding:10px 22px 14px;border-radius:26px;color:var(--ink);background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
+ .menu-box a{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-top:1px solid #e6d9cd;font:400 27px/1.1 var(--display);letter-spacing:-.01em}
+ .menu-box a:first-child{border-top:0}
+ .menu-box i{width:9px;height:9px;margin-right:12px;vertical-align:.2em}
+}
+@media (max-height:500px){
+ .film .words,.film .knowledge .words{top:76px}
+ .film .hero .words{top:80px;padding:0 24px}
+ .words h2{font-size:clamp(34px,13svh,56px)}
+ .scene .words .ask{font-size:clamp(20px,6svh,28px);margin-top:4px}.scene .words .more{margin-top:8px}.scene .ways{margin-top:10px}
+ .hero .words p{margin-top:8px}.hero .words .by{margin-top:6px}
+}
+@media (max-aspect-ratio:6/5){
+ .words,.knowledge .words{left:max(22px,5.6vw);right:max(22px,5.6vw);width:auto;top:calc(var(--bar-y) + var(--bar-h) + 3.4svh)}
+ .film .words,.film .knowledge .words{top:calc(var(--bar-y) + var(--bar-h) + 3.4svh)}
+ .words h2{font-size:clamp(46px,min(18vw,9.4svh),150px)}
+ .words p{font-size:clamp(16px,min(4.2vw,2.3svh),26px)}
+ .scene .words .ask{font-size:clamp(25px,min(7.6vw,4.1svh),62px);margin-top:max(8px,1.1svh)}
+ .scene .words .more{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42;margin-top:max(10px,1.4svh);max-width:27em}
+ .scene .ways{margin-top:max(16px,2.3svh);gap:6px 24px}
+ .button,.link{font-size:clamp(15px,min(4vw,2.1svh),24px)}
+ .button{min-height:max(48px,5.6svh);padding:0 max(22px,2.8svh)}
+ .hero .words{left:18px;right:18px;top:20svh}
+ .film .hero .words{top:20svh}
+ .hero h1{font-size:clamp(50px,min(17.2vw,10.6svh),150px);line-height:.98;text-wrap:balance}
+ .hero .words p{font-size:clamp(16px,min(4.2vw,2.3svh),26px);margin:max(18px,2.6svh) auto 0;max-width:23em}
+ .hero .words .by{font-size:clamp(13px,min(3.4vw,1.9svh),21px);letter-spacing:-.002em;max-width:none;margin-top:max(14px,2svh)}
+}
+@media (max-aspect-ratio:9/10){
+ .scene{height:100svh;min-height:790px}
+ .scene .still img{object-position:50% 100%}
+ .hero .still img{object-position:64.27% 50%}
+ .film[data-scene]:not([data-lost]) .scene:not(.hero) .still{display:none}
+ .film[data-scene]:not([data-scene="hero"]) .picture.shown{animation:arrive .3s linear}
+}
+@keyframes arrive{from{opacity:0}}
+@media (max-width:760px){
+ :root{--edge:20px}
+ .page{padding:104px 20px 56px}
+ .page h2{font-size:52px}
+ .letter{--w:.72px;grid-template-columns:1fr;gap:44px;padding-bottom:84px}
+ .cover{position:static}
+ .photo{width:min(76%,300px);margin:44px auto 0}
+ .sheet{margin:0 -6px;padding:46px 22px 34px}
+ .stamp{margin:-22px -8px 10px 14px}
+ .opening{font-size:26px}.lines{font-size:19px}.farewell{font-size:31px}.sign b{font-size:41px}
+ .cards{grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+ .card{min-height:178px;padding:16px 14px 16px;border-radius:18px}
+ .card h3{font-size:min(23px,5.7vw);line-height:1.1;margin-top:74px;max-width:none}
+ .card i{width:11px;height:11px}
+ .rows{grid-template-columns:1fr;gap:34px;margin-top:40px;padding-bottom:44px}
+ .row{padding-top:18px}.row p{margin-top:8px;font-size:16px}
+ .reach{flex-direction:column;align-items:flex-start;gap:30px;padding:48px 0 52px}
+ .globe{width:min(100%,360px);align-self:center;stroke-width:3.4}.globe .grid{stroke-width:2.2}
+ .team{padding-top:44px}.team p{margin-top:10px;font-size:16px}
+ .orbs{flex-wrap:wrap;justify-content:center;gap:16px 20px;margin-top:30px}
+ .orbs img{width:min(64px,17vw)}
+ .foot{padding:40px 20px calc(36px + env(safe-area-inset-bottom))}
+ .foot-top{flex-wrap:wrap;gap:14px}.foot-brand{gap:12px}
+ .aff{margin-top:14px}.disc{margin-top:28px;padding-top:22px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+@media (forced-colors:active){.bar::before{background:Canvas;border:1px solid}.nav i,.card i{forced-color-adjust:none}}
+@media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
+</style>
+<script>(function (d, w, l) {
+  var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
+  var moved = { explore: 'programmes/', team: 'team/', scholars: 'team/', start: 'start/' }[name];
+  if (moved) return l.replace(moved + l.search + rest);
+  if (/^(health|knowledge|opportunity)\//.test(key)) return l.replace('programmes/' + l.search + l.hash);
+  var still = w.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData;
+  if (still || !w.WebGL2RenderingContext || !w.CSS || !CSS.supports('height', '1lvh')) return;
+  d.classList.add('film');
+  var first = /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero';
+  d.setAttribute('data-scene', first);
+  if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
+})(document.documentElement, window, location);</script>
+</head>
 <body>
-<noscript>
-  <h1>Project Altiora</h1>
-  <p>Enable JavaScript for the journey, or use these pages.</p>
-  <a href="programmes/">What we do</a> · <a href="team/">Team</a> · <a href="start/">Start here</a>
-</noscript>
-<main class="frame"></main>
-<dialog aria-labelledby="box-title" class="dialog"></dialog>
-
-<div class="spoken" role="status" aria-live="polite" aria-atomic="true"></div>
-<script>
-(() => {
-'use strict';
-const $ = (sel) => document.querySelector(sel);
-const all = (sel) => Array.from(document.querySelectorAll(sel));
-const frame = $('.frame'),
-  modal = $('.dialog');
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-// Rows are departures, columns arrivals. Durations in milliseconds.
-const timing = [[0, 1060, 1300], [1120, 0, 1280], [1500, 1140, 0]];
-const peaks = { portrait: 1.52, ocean: 1, tower: 1, aerial: 1, sphere: 1.24 };
-const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
-const { routes, programmes } = {"routes":{"start":"start/","opportunities":"opportunities/","volunteer":"volunteer/","help":"help/","team":"team/","contact":"contact/","about":"about/","accessibility":"accessibility/","privacy":"privacy/","corrections":"corrections/","accounts":"account/","admin-area":"account/admin/"},"programmes":{"health":[{"title":"Global Health Literacy & Engagement","url":"programmes/global-health-literacy/"},{"title":"Mental Health & Psychological Wellbeing","url":"programmes/mental-health-wellbeing/"}],"knowledge":[{"title":"Financial & Digital Literacy","url":"programmes/financial-digital-literacy/"}],"opportunity":[{"title":"Youth Innovation & Entrepreneurship","url":"programmes/youth-innovation-entrepreneurship/"}]}};
-const text = (value) =>
-  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const data = [
-  {
-    id: 'health',
-    title: 'Health',
-    dot: '#2679db',
-    tag: 'How much can you tell',
-    accent: 'just by looking?',
-    body: 'Pain, fatigue and anxiety can be hard to see. Learn how they can affect daily life and how to support someone you care about.',
-    cta: 'Explore our programmes',
-    extra: 'Find local help',
-    path: routes.help,
-  },
-  {
-    id: 'knowledge',
-    title: 'Knowledge',
-    dot: '#c46375',
-    tag: 'Who teaches you what',
-    accent: 'you’re expected to know?',
-    body: 'How does interest build up? Who owns the photos you post? Explore the money, technology and legal questions that come up in everyday life.',
-    cta: 'Explore the programme',
-  },
-  {
-    id: 'opportunity',
-    title: 'Opportunity',
-    dot: '#f2c467',
-    tag: 'Where do you start',
-    accent: 'without connections?',
-    body: 'Find programmes open to you, learn what it takes to apply and explore ways to get your own idea off the ground.',
-    cta: 'Find opportunities',
-    url: routes.opportunities,
-    extra: 'Our programme',
-  },
-];
-const icon = (path, box = '0 0 24 24') =>
-  '<svg viewBox="' +
-  box +
-  '" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  path +
-  '</svg>';
-const arrow = icon('<path d="M2 12h19m-7-7 7 7-7 7"/>'),
-  ne = icon('<path d="M5 19 19 5M6 5h13v13"/>'),
-  back = icon('<path d="M22 12H3m7-7-7 7 7 7"/>'),
-  returnIcon = icon('<path d="M20 18v-5a4 4 0 0 0-4-4H3m6-6L3 9l6 6"/>');
-// prettier-ignore
-const pics={"portrait":"assets/portrait.423fcb98a8.webp","ocean":"assets/ocean.cd7e159857.webp","tower":"assets/tower.11316c71f6.webp","aerial":"assets/aerial.6bc732aefa.webp","start":"assets/start.efe5ca119c.webp","sphere":"assets/sphere.ad8f2aebcc.webp","sphere1":"assets/sphere1.8c004a4980.webp","sphere2":"assets/sphere2.b37cafbc95.webp","sphere3":"assets/sphere3.165884a727.webp","sphere4":"assets/sphere4.a98550d0f9.webp","sphere5":"assets/sphere5.3e978beb5b.webp","sphere6":"assets/sphere6.0506de48e9.webp","sphere7":"assets/sphere7.8481ac9938.webp","sphere8":"assets/sphere8.23ff2e67e0.webp","sphere9":"assets/sphere9.1a500fb3c0.webp"};
-const tiers={};
-// The browser's zone chooses an approximate view. No coordinates are sent or stored.
-// Read the identifier directly when possible. Creating a date formatter just
-// to read its zone can delay the first paint on a phone.
-function localRegion(zone = globalThis.Temporal?.Now?.timeZoneId?.() || Intl.DateTimeFormat().resolvedOptions().timeZone || '') {
-  if (
-    /Cairo|Alexandria|Beirut|Amman|Nicosia|Damascus|Gaza|Jerusalem|Hebron|Athens|Istanbul|Tripoli/.test(zone)
-  )
-    return 0;
-  if (/Qatar|Dubai|Riyadh|Kuwait|Bahrain|Aden|Muscat|Baghdad|Tehran/.test(zone)) return 1;
-  if (/^Europe|^Atlantic/.test(zone)) return 2;
-  if (/^Africa|Indian\/(Mauritius|Antananarivo|Comoro)/.test(zone)) return 3;
-  if (/Kolkata|Calcutta|Karachi|Kathmandu|Katmandu|Thimphu|Dhaka|Colombo|Kabul|Maldives|Tashkent/.test(zone))
-    return 4;
-  if (
-    /Manila|Saigon|Ho_Chi_Minh|Singapore|Rangoon|Yangon|Bangkok|Jakarta|Brunei|Pontianak|Kuching|Phnom_Penh|Vientiane|Kuala_Lumpur|Dili|Makassar/.test(
-      zone,
-    )
-  )
-    return 6;
-  if (/^Asia/.test(zone)) return 5;
-  if (/^Australia|^Pacific/.test(zone)) return 7;
-  if (
-    /Argentina|Sao_Paulo|Santiago|Lima|Montevideo|Bogota|Caracas|Fortaleza|Recife|Rio_Branco|Asuncion|Manaus|Guayaquil|La_Paz|Belem|Cayenne|Maceio|Porto_Velho|Bahia|Guyana|Paramaribo|Araguaina|Cuiaba|Santarem/.test(
-      zone,
-    )
-  )
-    return 9;
-  return /^America|^US\/|^Canada\//.test(zone) ? 8 : 0;
-}
-
-
-// Real links retain browser history, modifier clicks and open-in-new-tab.
-const sectionLink = (i, label, style = '') =>
-  '<a href="#' + data[i].id + '" data-to="' + i + '" class="' + style + '">' + label + '</a>';
-// Keep template concatenation distinct from literal asset links in the build checker.
-// prettier-ignore
-const pageLink = (path, label, style = '') =>
-  '<a class="' + style + '" href="'+text(path)+'">' + label + '</a>';
-const otherPages = [
-  ['What we do', 'programmes/'],
-  ['Team', routes.team],
-  ['Start here', routes.start],
-].filter(([, path]) => path);
-function sections(menu = false) {
-  return (
-    data
-      .map((s, i) =>
-        sectionLink(
-          i,
-          menu
-            ? '<strong>' + s.title + '</strong>' + arrow
-            : '<i style="--dot:' +
-                s.dot +
-                '"></i>' +
-                s.title +
-                '<span class="bar" style="background:' +
-                s.dot +
-                '"></span>',
-        ),
-      )
-      .join('') +
-    otherPages
-      .map(([name, path]) =>
-        pageLink(path, menu ? '<strong>' + name + '</strong>' + ne : name + (path === routes.start ? ne : '')),
-      )
-      .join('')
-  );
-}
-function promptLink(i, label, icon, side) {
-  const words = '<span>' + label + '<b>' + data[i].title + '</b></span>';
-  return sectionLink(i, side === 'left' ? icon + words : words + icon, 'foot ' + side);
-}
-function programmeLink(s, label, style) {
-  const entries = programmes[s.id];
-  if (entries.length === 1) return pageLink(entries[0].url, label + ne, style);
-  return (
-    '<a class="' +
-    style +
-    '" data-list="' +
-    s.id +
-    '" aria-haspopup="dialog" href="programmes/#' +
-    s.id +
-    '">' +
-    label +
-    arrow +
-    '</a>'
-  );
-}
-function headline(s, i) {
-  const primary = s.url
-    ? pageLink(s.url, s.cta + ne, 'cta')
-    : programmeLink(s, s.url === undefined && i === 2 ? s.extra : s.cta, 'cta');
-  const secondary =
-    i === 0 && s.path
-      ? pageLink(s.path, s.extra + ne, 'textlink')
-      : i === 2 && s.url
-        ? programmeLink(s, s.extra, 'textlink')
-        : '';
-  return `<section class="view ${'HKO'[i]}" aria-label="${s.title}" inert>
-    <div class="content">
-      <h1 tabindex="-1">${s.title}<span class="caret" aria-hidden="true"></span></h1>
-      <p class="tag">${s.tag}<br><em>${s.accent}</em></p>
-      <p class="desc">${s.body}</p>
-      <div class="actions">${primary}${secondary}</div>
-    </div></section>`;
-}
-function art(id) {
-  return '<img class="cover" alt="" draggable="false" decoding="async" data-art="' + id + '">';
-}
-function mount() {
-  const region = localRegion();
-  frame.innerHTML = `<div class="stage">
-    <header class="head">
-      ${sectionLink(0, '<span class="logo" aria-hidden="true"></span>Project Altiora', 'brand')}
-      <nav class="nav" aria-label="Main">${sections()}</nav>
-      <button type="button" class="mobile-menu" aria-haspopup="dialog">Menu ${icon('<path d="M2 9h20M2 15h20"/>')}</button>
-    </header>
-    <div class="world">
-      <div class="coast" aria-hidden="true"><div class="pan">
-        <div class="shore">
-          <div class="evening">${art('tower')}<div class="sun"></div></div>
-          <div class="sea">${art('ocean')}</div>
-          <div class="photo">${art('portrait')}<div class="sunlight"></div></div>
-        </div>
-        <div class="aerial"><div class="pass">${art('aerial')}</div></div>
-        <div class="dusk"></div><div class="beacon"></div>
-      </div></div>
-      <div class="orbit" aria-hidden="true"><div class="sky"><div class="planet">${art('sphere' + (region || ''))}</div></div></div>
-      <div class="air" aria-hidden="true"></div>
-      <div class="type">${data.map(headline).join('')}</div>
-      <div class="wash" aria-hidden="true"></div><div class="bloom" aria-hidden="true"></div>
-      <nav class="directions" aria-label="Journey">
-        <div>${promptLink(1, 'Scroll to ', arrow, 'right')}</div>
-        <div>${promptLink(0, 'Back to ', back, 'left')}${promptLink(2, 'Scroll to ', arrow, 'right')}</div>
-        <div>${promptLink(1, 'Back to ', back, 'left')}${promptLink(0, 'Back to ', returnIcon, 'right')}</div>
-      </nav>
-    </div></div>`;
-}
-mount();
-const images = new Map(all('[data-art]').map((img) => [img.dataset.art.replace(/\d+$/, ''), img]));
-const decoding = new Map();
-// Share the exact cover crop between export selection and the lens limits.
-// offsetWidth would round fractional CSS pixels before multiplying by DPR.
-function coverPixels(id, img) {
-  const {width, height} = img.parentElement.getBoundingClientRect();
-  const aspect = id === 'sphere' ? 1 : 1672 / 941;
-  return Math.max(width, height * aspect) * devicePixelRatio;
-}
-// Numeric keys enumerate in ascending order. A null URL denotes the base export.
-function sourceFor(id, img) {
-  const key = img.dataset.art;
-  const choices = tiers[key];
-  if (!choices) return pics[key];
-  const needed = Math.ceil(coverPixels(id, img) * peaks[id]);
-  const phone = Math.min(innerWidth, innerHeight) < 620;
-  const widths = Object.keys(choices).map(Number).filter(w => !phone || w < 3840);
-  const width = widths.find(w => w >= needed) || widths[widths.length - 1];
-  return choices[width] || pics[key];
-}
-function ready(id, priority = 'auto') {
-  const img = images.get(id);
-  const src = sourceFor(id, img);
-  const current = decoding.get(id);
-  if (current?.src === src) {
-    if (priority === 'high' && img.fetchPriority !== 'high') img.fetchPriority = 'high';
-    return current.done;
-  }
-  img.classList.remove('unavailable');
-  img.fetchPriority = priority;
-  img.src = src;
-  const done = img.decode().catch(() => {
-    if (!img.naturalWidth && img.getAttribute('src') === src) {
-      if (src !== pics[img.dataset.art]) {
-        img.src = pics[img.dataset.art];
-        return img.decode().catch(() => img.classList.add('unavailable'));
-      }
-      img.classList.add('unavailable');
-    }
-  });
-  decoding.set(id, { src, done });
-  return done;
-}
-const required = [['portrait', 'ocean'], ['tower', 'ocean'], ['sphere']];
-function prepare(i) {
-  return Promise.all(required[i].map(id => ready(id, 'high')));
-}
-function neighbours(i) {
-  // Get the first composition on screen before loading the other angles.
-  prepare(i).then(() => requestAnimationFrame(() => {
-    if (!w) reframe();
-    if (motion.matches || trip.target !== i) return;
-    for (const id of ['tower', 'sphere', 'portrait', 'ocean', 'aerial']) ready(id, 'low');
-  }));
-}
-function showBox(title, html) {
-  modal.innerHTML =
-    '<button type="button" class="close" aria-label="Close">×</button><h2 id="box-title">' +
-    title +
-    '</h2>' +
-    html;
-  modal.showModal();
-}
-modal.addEventListener('click', (e) => {
-  if (e.target.closest('.close')) modal.close();
-  if (e.target !== modal) return;
-  const b = modal.getBoundingClientRect();
-  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close();
-});
-
-// Progress is always elapsed time in the directed shot. Reversing an interrupted
-// shot retraces its current pose. A fresh departure gets its own choreography.
-const world = $('.world'), pan = $('.pan'), type = $('.type'), head = $('.head');
-const coastline = $('.shore'), photo = $('.photo'), evening = $('.evening'), sun = $('.sun');
-const pass = $('.pass'), wash = $('.wash');
-const aerial = $('.aerial'), dusk = $('.dusk'), beacon = $('.beacon');
-const air = $('.air'), orbit = $('.orbit'), planet = $('.planet'), bloom = $('.bloom'), light = $('.sunlight');
-const tabs = all('.nav [data-to]'), bars = all('.nav .bar'), views = all('.view');
-const prompts = all('.directions>div'), directions = $('.directions');
-const titles = views.map(v => v.querySelector('h1'));
-const lines = views.map(v => Array.from(v.querySelector('.content').children));
-const portraitMode = matchMedia('(aspect-ratio < 1/1), (max-width:619px) and (min-height:561px)');
-const mix = (a, b, t) => a + (b - a) * t;
-function ramp(t, a = 0, b = 1) {
-  const u = clamp((t - a) / (b - a));
-  return u * u * (3 - 2 * u);
-}
-const pixel = x => Math.round(x * devicePixelRatio) / devicePixelRatio;
-function move(el, x, y = 0, z = 1) {
-  el.style.transform = 'translate3d(' + pixel(x) + 'px,' + pixel(y) + 'px,0) scale(' + z + ')';
-}
-function pathFor(from, to) {
-  const name = from + to === 1 ? 'coastal' : from + to === 3 ? 'ascent' : 'dawn';
-  return { from, to, name, ms: timing[from][to] };
-}
-
-// Measure only on viewport changes. Keep optical centres in image coordinates,
-// including the quarter-turn of the globe in portrait layout.
-let w, h, artHeight, faceWidth, eye, limb, lamp, side;
-let travel, passWidth, passHeight, liftHeight;
-const density = { portrait: 1, sphere: 1 };
-function measure() {
-  w = world.clientWidth;
-  h = world.clientHeight;
-  artHeight = pan.getBoundingClientRect().height;
-  const topOfArt = pan.offsetTop;
-  faceWidth = photo.getBoundingClientRect().width;
-  side = planet.offsetWidth;
-  eye = [photo.offsetLeft + faceWidth * .255, topOfArt + artHeight * .35];
-  const [x, y] = portraitMode.matches ? [.69, .61] : [.61, .31];
-  limb = [orbit.offsetLeft + planet.offsetLeft + side * x, side * y];
-  lamp = [w - evening.offsetWidth * (1 - .7576), artHeight * .209];
-  travel = pixel(1.24 * w);
-  const overhead = pass.getBoundingClientRect();
-  passWidth = overhead.width;
-  passHeight = overhead.height;
-  liftHeight = Math.min(.065 * artHeight, Math.max(0, head.offsetHeight - topOfArt - 1));
-  for (const id of ['portrait', 'sphere']) {
-    const img = images.get(id);
-    density[id] = clamp(img.naturalWidth / coverPixels(id, img), 1, peaks[id]);
-  }
-  pan.style.setProperty('--travel', travel + 'px');
-  for (const [id, scale] of Object.entries(density)) {
-    const img = images.get(id);
-    img.style.width = img.style.height = 100 * scale + '%';
-  }
-}
-function lens(id, z, x, y) {
-  const img = images.get(id);
-  if (z === 1 && density[id] === 1) img.style.transform = '';
-  else move(img, x * (1 - z), y * (1 - z), z / density[id]);
-}
-let visible = -1;
-function indicate(i) {
-  if (visible === i) return;
-  visible = i;
-  head.dataset.page = i;
-  tabs.forEach((a, k) => {
-    if (k === i) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-    prompts[k].hidden = i !== k;
-  });
-}
-function stagePath(path) {
-  cancelAnimationFrame(lightFrame);
-  lightFrame = 0;
-  world.className = 'world travelling ' + path.name;
-  directions.inert = true;
-  views.forEach(el => {
-    el.classList.remove('parked');
-    el.inert = true;
-  });
-}
-
-// A single pan. Accelerate, travel at constant speed, then brake into the
-// eyeline. Integrating the velocity keeps both joins continuous and limits
-// peak movement between frames. The return brakes earlier on the face.
-function sweep(t, launch, brake) {
-  const distance = (1 + brake - launch) / 2;
-  if (t < launch) return t * t / (2 * launch * distance);
-  if (t > brake) return 1 - (1 - t) ** 2 / (2 * (1 - brake) * distance);
-  return (t - launch / 2) / distance;
-}
-function shore(t, returning) {
-  const u = returning ? 1 - sweep(t, .24, .59) : sweep(t, .19, .65);
-  move(coastline, -travel * u);
-}
-
-// Match both the position and the velocity of the lamp. This is one rise
-// through three angles. The overhead view is a translation at its fitted
-// size. The limb inherits the city's speed and brakes to zero.
-function climb(path, t, falling) {
-  const u = falling ? 1 - t : t;
-  const burst = falling ? .69 : .605;
-  // Decide once, before the first join. A delayed image must not suddenly
-  // appear halfway over the city. Keep the beacon in view if it is missing.
-  if (path.city == null && t >= .12) {
-    const image = images.get('aerial');
-    path.city = image.complete && image.naturalWidth > 0;
-  }
-  const cut = falling ? .315 : .26;
-  const span = burst - cut;
-  const lift = clamp(u / cut) ** 2;
-  const city = clamp((u - cut) / span);
-  const space = u >= burst;
-  const overhead = u >= cut && !space && path.city;
-  const startY = lamp[1] + liftHeight;
-  const rise = artHeight * .62 - startY;
-  const tangent = 2 * liftHeight * span / cut;
-  const exitSpeed = (2 * rise - tangent) / span;
-  const x = mix(lamp[0], w / 2 + passWidth * .004, ramp(city));
-  const y = startY + tangent * city + (rise - tangent) * city ** 2;
-
-  const drop = liftHeight * lift;
-  move(coastline, -travel, drop);
-  move(sun, 0, .105 * artHeight * ramp(u, 0, cut * .9));
-  sun.style.opacity = 1 - ramp(u, cut * .22, cut * .86);
-  aerial.style.visibility = overhead ? 'visible' : 'hidden';
-  if (overhead) move(pass, x - passWidth * .504, y - passHeight * .43);
-
-  // One moment of complete coverage per join. No hold on an empty sky.
-  const duskIn = ramp(u, 0, cut);
-  const duskOut = 1 - ramp(u, cut, cut + .105);
-  dusk.style.opacity = path.city === false ? Math.min(.78, duskIn) : duskIn * duskOut;
-  const glow = ramp(u, .025, cut * .86) * (1 - ramp(city, 0, .52));
-  if (glow) move(beacon, overhead ? x : lamp[0], overhead ? y : lamp[1] + drop, 1 - .68 * ramp(city));
-  beacon.style.opacity = glow;
-
-  const remaining = (1 - u) / (1 - burst);
-  const distance = exitSpeed * (1 - burst) / 3;
-  const tilt = distance * remaining ** 3;
-  const band = u < burst ? ramp(u, burst - .087, burst) : 1 - ramp(u, burst, burst + .09);
-  air.style.opacity = band;
-  // Both expressions reach zero at the cut, with the same first derivative.
-  if (band) move(air, 0, space ? distance - tilt : y - artHeight * .62);
-  orbit.style.opacity = Number(space);
-  if (space) planet.style.translate = '0 ' + pixel(-tilt) + 'px';
-  return ramp(u, cut * .62, burst);
-}
-
-// The match happens entirely inside the opaque warm core, never in a
-// crossfade between two photographs. Both light positions track the crop.
-function sunrise(t, fromSpace) {
-  const u = fromSpace ? 1 - t : t;
-  const cut = fromSpace ? .52 : .43;
-  const push = ramp(u, fromSpace ? .025 : .17, cut - .05);
-  const rise = 1 - ramp(u, cut, fromSpace ? .94 : .89);
-  // Keep a light cue throughout the move. With no lens headroom, a
-  // delayed glow leaves the camera still when the visitor turns back.
-  const glow = ramp(u, 0, cut - .03) * (1 - ramp(u, cut + .03, 1));
-  const cover = ramp(u, cut - .17, cut - .008) * (1 - ramp(u, cut + .008, cut + .21));
-  const night = u >= cut;
-  orbit.style.opacity = night ? 1 : 0;
-  // Larger exports allow more zoom. With no spare pixels the growing
-  // light carries the match without magnifying the eye or planet.
-  lens('portrait', mix(1, density.portrait, push), 0, artHeight * .27);
-  lens('sphere', mix(1, density.sphere, rise), side * .61, side * .31);
-  const join = ramp(u, cut - .11, cut + .11);
-  const x = mix(eye[0] + faceWidth * .255 * (density.portrait - 1) * push, limb[0], join);
-  const y = mix(eye[1] + artHeight * .08 * (density.portrait - 1) * push, limb[1], join);
-  // Keep the travelling light small. A fixed, opaque warm field covers
-  // the change of angle without stretching a texture across four screens.
-  const diameter = Math.max(w, h) * (.02 + .31 * glow + .45 * cover);
-  wash.style.opacity = cover;
-  move(bloom, x, y, diameter / 384);
-  bloom.style.opacity = Math.min(1, 1.45 * glow);
-  return Number(night);
-}
-
-function paint(path, t) {
-  const { from, to, name } = path;
-  const reverse = from > to;
-  let night = 0;
-  if (name === 'coastal') shore(t, reverse);
-  if (name === 'ascent') night = climb(path, t, reverse);
-  if (name === 'dawn') night = sunrise(t, reverse);
-  if (portraitMode.matches) type.style.setProperty('--night', night);
-  const progress = ramp(t, .2, .8);
-  bars.forEach((bar, i) => {
-    bar.style.transform = 'scaleX(' + (i === from ? 1 - progress : i === to ? progress : 0) + ')';
-  });
-  indicate(t < .5 ? from : to);
-}
-
-// Initialise every channel a previous shot could have left displaced.
-// The canonical pose at a junction is identical from either approach.
-function pose(i) {
-  move(coastline, i === 0 ? 0 : -travel);
-  sun.style.transform = '';
-  sun.style.opacity = 1;
-  aerial.style.visibility = 'hidden';
-  dusk.style.opacity = beacon.style.opacity = bloom.style.opacity = wash.style.opacity = air.style.opacity = 0;
-  planet.style.translate = 'none';
-  lens('portrait', 1, 0, 0);
-  lens('sphere', 1, 0, 0);
-  orbit.style.opacity = Number(i === 2);
-  type.style.setProperty('--night', Number(i === 2));
-}
-
-function settle(i) {
-  world.className = 'world';
-  pose(i);
-  directions.inert = false;
-  directions.style.opacity = 1;
-  indicate(i);
-  views.forEach((v, k) => {
-    v.classList.toggle('parked', k !== i);
-    v.inert = k !== i;
-    bars[k].style.transform = 'scaleX(' + Number(k === i) + ')';
-    lines[k].forEach(el => {
-      el._x = el._y = 0;
-      el.style.transform = '';
-      el.style.opacity = Number(i === k);
-    });
-  });
-  if (i === 0 && !motion.matches) arrive();
-  else stopLight();
-}
-
-// A finite sunrise and a damped shift in the broad wash on the cheek.
-// The frame loop sleeps when both channels have reached their targets.
-let lightFrame = 0, dawnAt = 0, startLight = 0, lastLight = 0, lx = 0, ly = 0, tx = 0, ty = 0;
-function illuminate(now) {
-  const gain = 1 - Math.exp(-Math.max(0, now - lastLight) / 115);
-  lastLight = now;
-  lx = mix(lx, tx, gain);
-  ly = mix(ly, ty, gain);
-  const warm = ramp(now - dawnAt, 0, 1600);
-  light.style.opacity = mix(startLight, .17, warm);
-  move(light, lx, ly);
-  lightFrame = warm < 1 || Math.hypot(tx - lx, ty - ly) > .1 ? requestAnimationFrame(illuminate) : 0;
-}
-function stopLight() {
-  cancelAnimationFrame(lightFrame);
-  lightFrame = lx = ly = tx = ty = 0;
-  light.style.opacity = 0;
-}
-function arrive() {
-  // Turning back halfway through the pan must not restart a lit face at zero.
-  cancelAnimationFrame(lightFrame);
-  startLight = Number(light.style.opacity);
-  if (startLight === .17 && Math.hypot(tx - lx, ty - ly) <= .1) return;
-  dawnAt = lastLight = performance.now();
-  lightFrame = requestAnimationFrame(illuminate);
-}
-function aim(x, y) {
-  if (!w || motion.matches || trip.at !== 0 || trip.run) return;
-  tx = x * faceWidth * .018;
-  ty = y * artHeight * .033;
-  if (!lightFrame) {
-    lastLight = performance.now();
-    lightFrame = requestAnimationFrame(illuminate);
-  }
-}
-frame.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') aim(e.clientX / w - .5, e.clientY / h - .5);
-}, { passive: true });
-frame.addEventListener('pointerleave', e => {
-  if (e.pointerType === 'mouse') aim(0, 0);
-}, { passive: true });
-
-// The controller owns the displayed pose, destination and history commit.
-const trip = { at: -1, target: -1, run: null, frame: 0 };
-function route() {
-  const [key, fragment] = location.hash.replace(/^#\/?/, '').split('#');
-  const alias = { explore: 'programmes/', team: routes.team, scholars: routes.team, start: routes.start };
-  if (Object.hasOwn(alias, key) && alias[key]) {
-    location.replace(alias[key] + location.search + (fragment ? '#' + fragment : ''));
-    return -1;
-  }
-  if (/^(health|knowledge|opportunity)\//.test(key)) {
-    location.replace('programmes/' + location.search + location.hash);
-    return -1;
-  }
-  return Math.max(
-    0,
-    data.findIndex((s) => s.id === key),
-  );
-}
-function finish(i, push, focus) {
-  trip.at = i;
-  trip.run = null;
-  trip.frame = 0;
-  settle(i);
-  const hash = '#' + data[i].id;
-  if (push && location.hash !== hash) history.pushState(null, '', hash);
-  document.title = data[i].title + ' · Project Altiora';
-  if (focus) {
-    $('.spoken').textContent = '';
-    titles[i].focus({ preventScroll: true });
-  } else $('.spoken').textContent = data[i].title;
-  neighbours(i);
-}
-// Capture the displayed line poses on interruption. There is only one
-// departure and one arrival even when a route passes a third scene.
-function lettering(run) {
-  const { path, end, goal } = run;
-  const dir = Math.sign((path.to - path.from) * (end - run.start));
-  const vertical = path.name === 'ascent';
-  const exitX = vertical ? 0 : -dir * 24, exitY = vertical ? dir * 22 : 0;
-  const last = run.next || path;
-  const sign = Math.sign(goal - (goal === last.to ? last.from : last.to));
-  const enterX = last.name === 'ascent' ? 0 : sign * 22;
-  const enterY = last.name === 'ascent' ? -sign * 19 : 0;
-  const originals = lines.flatMap((group, i) => group.map((el, j) => ({
-    el, i, j, alpha: Number(el.style.opacity), x: el._x || 0, y: el._y || 0,
-  })));
-  const promptsAtStart = Number(directions.style.opacity);
-  return elapsed => {
-    const leave = ramp(elapsed, 0, Math.min(175, run.duration * .16));
-    const remaining = run.duration - elapsed;
-    const arrival = Math.min(run.duration * .36, 510);
-    const enter = ramp(remaining, arrival, 0);
-    directions.style.opacity = mix(promptsAtStart, 0, leave) + enter;
-    for (const {el, i, j, alpha, x, y} of originals) {
-      if (i !== goal && !alpha) continue;
-      const arriving = i === goal;
-      const amount = arriving ? ramp(remaining, arrival * (1 - .127 * j), arrival * (.16 - .05 * j)) : leave;
-      const opacity = mix(alpha, Number(arriving), amount);
-      if (el.style.opacity === '0' && !opacity) continue;
-      el.style.opacity = opacity;
-      el._x = mix(arriving && !alpha ? enterX : x, arriving ? 0 : exitX, amount);
-      el._y = mix(arriving && !alpha ? enterY : y, arriving ? 0 : exitY, amount);
-      move(el, el._x, el._y);
-    }
-  };
-}
-function ride(i, push, focus) {
-  if (!w) measure(); // Input can precede the first image decode.
-  const old = trip.run;
-  cancelAnimationFrame(trip.frame);
-  if (motion.matches || (!old && i === trip.at)) {
-    finish(i, push, focus);
-    return;
-  }
-  const path = old ? old.path : pathFor(trip.at, i);
-  const start = old ? old.value : 0;
-  const same = i === path.from || i === path.to;
-  const end = same ? Number(i === path.to) : Number(start >= .5);
-  const next = same ? null : pathFor(end ? path.to : path.from, i);
-  const first = Math.abs(end - start) * path.ms;
-  const duration = first + (next ? next.ms : 0);
-  if (duration < 1) {
-    finish(i, push, focus);
-    return;
-  }
-  const run = trip.run = { path, start, end, next, duration, value: start, goal: i, push, focus };
-  const copy = lettering(run);
-  if (!old) pose(Math.min(path.from, path.to));
-  stagePath(path);
-  paint(path, start);
-  const begin = performance.now();
-  function frameAt(now) {
-    const elapsed = clamp(now - begin, 0, duration);
-    if (next && elapsed >= first) {
-      if (run.path !== next) {
-        run.path = next;
-        pose(Math.min(next.from, next.to));
-        stagePath(next);
-      }
-      run.value = (elapsed - first) / next.ms;
-    } else {
-      run.value = mix(start, end, elapsed / first);
-    }
-    paint(run.path, run.value);
-    copy(elapsed);
-    if (elapsed >= duration) finish(i, run.push, run.focus);
-    else trip.frame = requestAnimationFrame(frameAt);
-  }
-  trip.frame = requestAnimationFrame(frameAt);
-}
-function jump(i, push = true, focus = false) {
-  if (i < 0 || !data[i]) return;
-  if (modal.open) modal.close();
-  if (i === trip.target) {
-    if (trip.run) {
-      trip.run.push = push;
-      trip.run.focus ||= focus;
-    }
-    return;
-  }
-  trip.target = i;
-  prepare(i);
-  if (!motion.matches && (i === 1 || trip.at === 1 || trip.run)) ready('aerial');
-  // Decode must never cancel a frame. Re-route from the last painted pose
-  // synchronously, including history traversal during a running shot.
-  ride(i, push, focus);
-}
-const blocked = () => modal.open;
-function step(delta, focus = false) {
-  jump(clamp(trip.target + delta, 0, 2), true, focus);
-}
-function restore() {
-  const i = route();
-  if (i < 0) return;
-  if (trip.at !== -1) return jump(i, false);
-  trip.target = i;
-  prepare(i);
-  // Health starts at the CSS origin. Let the browser lay it out once
-  // before reading geometry. Deep links need their offset immediately.
-  if (i !== 0) measure();
-  finish(i, false, false);
-}
-addEventListener('popstate', restore);
-addEventListener('hashchange', restore);
-addEventListener('pageshow', e => {
-  if (e.persisted) restore();
-});
-motion.addEventListener('change', () => {
-  if (motion.matches) {
-    stopLight();
-    const run = trip.run;
-    if (run) {
-      cancelAnimationFrame(trip.frame);
-      finish(run.goal, run.push, run.focus);
-    }
-  } else neighbours(trip.at);
-});
-function reframe() {
-  if (trip.at < 0) return;
-  measure();
-  const run = trip.run;
-  if (run) {
-    pose(Math.min(run.path.from, run.path.to));
-    paint(run.path, run.value);
-  }
-  else pose(trip.at);
-}
-addEventListener('resize', () => {
-  if (w) reframe();
-  for (const id of decoding.keys()) ready(id);
-});
-// Only these two images use the source dimensions to set their lens limits.
-for (const id of ['portrait', 'sphere']) images.get(id).addEventListener('load', () => {
-  if (w) reframe();
-});
-document.addEventListener('click', (e) => {
-  const link = e.target.closest('a,button');
-  if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (link.classList.contains('mobile-menu')) {
-    showBox('Project Altiora', sections(true));
-  } else if (link.dataset.list) {
-    e.preventDefault();
-    const s = data.find((item) => item.id === link.dataset.list);
-    showBox(
-      s.title,
-      programmes[s.id].map((p) => pageLink(p.url, text(p.title) + ne)).join(''),
-    );
-  } else if (link.dataset.to != null) {
-    e.preventDefault();
-    jump(Number(link.dataset.to), true, e.detail === 0 || !!link.closest('.directions,dialog'));
-  }
-});
-addEventListener('keydown', (e) => {
-  if (
-    e.ctrlKey ||
-    e.metaKey ||
-    e.altKey ||
-    e.defaultPrevented ||
-    blocked() ||
-    e.target.closest('input,select,textarea,button,[contenteditable=true]')
-  )
-    return;
-  const keys = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
-  const delta = e.key === ' ' && !e.target.closest('a') ? (e.shiftKey ? -1 : 1) : keys[e.key];
-  if (delta || e.key === 'Home' || e.key === 'End') {
-    e.preventDefault();
-    if (e.repeat) return;
-    if (delta) step(delta, true);
-    else jump(e.key === 'Home' ? 0 : 2, true, true);
-  }
-});
-
-// A wheel transaction owns a single step. Fresh intent is a reversal,
-// a new burst after silence or renewed acceleration following a decaying tail.
-// No timer blocks clicks, touch, keys or a second distinct wheel gesture.
-const wheel = { time: -Infinity, dir: 0, sum: 0, spent: false, peak: 0, last: 0 };
-frame.addEventListener(
-  'wheel',
-  (e) => {
-    if (e.ctrlKey || e.metaKey || e.defaultPrevented || blocked()) return;
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-    const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
-    if (!delta) return;
-    const dir = Math.sign(delta),
-      value = Math.abs(delta),
-      gap = e.timeStamp - wheel.time;
-    const changed = dir !== wheel.dir;
-    const renewed = wheel.last < wheel.peak * 0.45 && value > Math.max(12, wheel.last * 2.5);
-    if (changed || gap > 145 || renewed || (gap > 75 && value >= 48 && value >= wheel.last)) {
-      wheel.sum = 0;
-      wheel.spent = false;
-      wheel.peak = 0;
-    }
-    wheel.dir = dir;
-    wheel.time = e.timeStamp;
-    wheel.last = value;
-    wheel.peak = Math.max(wheel.peak, value);
-    if (wheel.spent) return;
-    wheel.sum += value;
-    if (wheel.sum >= (e.deltaMode ? 16 : 25)) {
-      wheel.spent = true;
-      step(dir);
-    }
-  },
-  { passive: true },
-);
-
-let touch;
-frame.addEventListener(
-  'touchstart',
-  (e) => {
-    touch = !blocked() && e.touches.length === 1 ? e.touches[0] : null;
-  },
-  { passive: true },
-);
-frame.addEventListener(
-  'touchcancel',
-  () => {
-    touch = null;
-  },
-  { passive: true },
-);
-frame.addEventListener(
-  'touchmove',
-  (e) => {
-    if (!touch || e.touches.length !== 1 || blocked()) {
-      touch = null;
-      return;
-    }
-    const x = touch.clientX - e.touches[0].clientX,
-      y = touch.clientY - e.touches[0].clientY;
-    const d = Math.abs(x) > Math.abs(y) ? x : y;
-    if (Math.abs(d) < 36) return;
-    touch = null;
-    step(Math.sign(d));
-  },
-  { passive: true },
-);
-
-restore();
-
-
-})();
-</script></body><!-- Night map from vasturiano/three-globe. Font and map notices
-MIT License
-
-Copyright (c) 2019 Vasco Asturiano
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="./" data-scene="hero"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="">Project Altiora</a>
+  <nav class="nav" aria-label="Main"><a href="#health" data-scene="health"><i data-sector="health"></i>Health</a><a href="#knowledge" data-scene="knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="#opportunity" data-scene="opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="programmes/" data-page="programmes">What we do</a><a href="team/" data-page="team">Team</a><a href="start/" data-page="start">Start here</a></nav>
+  <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
+    <nav class="menu-box" aria-label="Menu"><a href="#health" data-scene="health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
+  </details>
+</header>
+<main id="main" tabindex="-1">
+<div class="reel">
+  <div class="stage">
+    <section class="scene hero" aria-labelledby="hero-title">
+      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="assets/still-hero-wide.65aab60573.webp"><img src="assets/still-hero-tall.72ccfb488b.webp" alt="" fetchpriority="high"></picture>
+      <div class="words">
+        <h1 id="hero-title"><span>Project <em>Altiora</em></span></h1>
+        <p>A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.</p>
+        <p class="by">A youth-led project by Yale Young Global Scholars</p>
+      </div>
+      <a class="onward" href="#health" data-scene="health" aria-label="Health"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
+    </section>
+    <section class="scene health" id="health" aria-labelledby="health-title">
+      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="assets/still-health-wide.d56726304e.webp"><img src="assets/still-health-tall.fc59c242a9.webp" alt="" loading="lazy" decoding="async"></picture>
+      <div class="words">
+        <h2 id="health-title">Health</h2>
+        <p class="ask"><span>Should the same illness</span> <span>mean <em>different futures?</em></span></p>
+        <p class="more">Advancing health literacy through cancer education, biomedical innovation and mental health advocacy, while addressing the inequalities that shape how individuals experience illness and access care.</p>
+        <div class="ways"><a class="button" href="programmes/#health">Explore our programmes</a><a class="link" href="help/">Find local help</a></div>
+      </div>
+    </section>
+    <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
+      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="assets/still-knowledge-wide.cb53eb5331.webp"><img src="assets/still-knowledge-tall.e7c054b430.webp" alt="" loading="lazy" decoding="async"></picture>
+      <div class="words">
+        <h2 id="knowledge-title">Knowledge</h2>
+        <p class="ask"><span>What if knowledge</span> <span><em>knew no borders?</em></span></p>
+        <p class="more">Expanding access to financial, digital, and AI education, equipping individuals with the knowledge and skills to navigate an increasingly complex world.</p>
+        <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">Explore the programme</a></div>
+      </div>
+    </section>
+    <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
+      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="assets/still-opportunity-wide.55360df311.webp"><img src="assets/still-opportunity-tall.d078cb721d.webp" alt="" loading="lazy" decoding="async"></picture>
+      <div class="words">
+        <h2 id="opportunity-title">Opportunity</h2>
+        <p class="ask"><span>What could <em>you become?</em></span></p>
+        <p class="more">Connecting young people with resources, networks and opportunities to ensure that their potential is not limited by their circumstances.</p>
+        <div class="ways"><a class="button" href="opportunities/">Discover your next opportunity</a><a class="link" href="programmes/youth-innovation-entrepreneurship/">Our programme</a></div>
+      </div>
+    </section>
+    <canvas class="picture" aria-hidden="true"></canvas>
+  </div>
+</div>
+<div class="page">
+  <section class="letter" aria-labelledby="letter-title">
+    <div class="cover">
+      <h2 id="letter-title">Letter from the <em>founder</em></h2>
+      <div class="photo"><span class="blank" aria-hidden="true"></span></div>
+    </div>
+    <div class="sheet">
+      <span class="stamp" aria-hidden="true"><img src="assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></span>
+      <p class="opening">Project Altiora began with a question I found myself continuously returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</p>
+      <div class="lines"><p>Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.</p><p>What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.</p><p>That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards greater things,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.</p><p>Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.</p></div>
+      <p class="farewell">Towards higher, always.</p>
+      <p class="sign"><b>Neyhandah Weekes,</b> <span>Founder</span></p>
+    </div>
+  </section>
+  <section class="work" data-part="programmes" aria-labelledby="work-title">
+    <h2 id="work-title"><a href="programmes/">What we do</a></h2>
+    <ul class="cards"><li><a class="card" href="programmes/global-health-literacy/"><img src="assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Global Health Literacy &amp; Engagement</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Mental Health &amp; Psychological Wellbeing</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>Financial &amp; Digital&nbsp;Literacy</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>Youth Innovation &amp;&nbsp;Entrepreneurship</h3></a></li></ul>
+    <div class="rows">
+      <a class="row" href="opportunities/"><h3>Discover your next opportunity</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Programmes, scholarships, competitions, internships, courses and volunteering, with costs spelled out.</p></a>
+      <a class="row" href="help/"><h3>Find local help</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Checked services and official directories by country. Nothing you pick is saved or sent.</p></a>
+    </div>
+  </section>
+  <section class="reach" aria-labelledby="reach-title">
+    <h2 id="reach-title">Our global reach</h2>
+    <svg class="globe" viewBox="-504 -504 1008 1008" aria-hidden="true"><path class="grid" d="M-197 460l11 4l12 5l13 4l14 3l15 4l15 3l15 2l16 3l17 1l17 2l17 1l18 1l17 0l17 0l18-1l17-1l17-2l17-1l16-3l15-2l15-3l15-4l14-3l13-4l12-5l11-4M-328 378l10 7l12 8l13 7l14 7l16 7l17 6l19 6l19 5l21 5l21 4l22 4l23 3l24 2l23 2l25 2l24 1l25 0l25 0l24-1l25-2l23-2l24-2l23-3l22-4l21-4l21-5l19-5l19-6l17-6l16-7l14-7l13-7l12-8l10-7M-420 271l8 10l11 10l12 9l14 10l16 8l18 9l19 8l21 7l23 7l23 7l26 6l26 5l27 5l28 4l29 3l29 2l30 2l30 1l30 1l30-1l30-1l30-2l29-2l29-3l28-4l27-5l26-5l26-6l23-7l23-7l21-7l19-8l18-9l16-8l14-10l12-9l11-10l8-10M-480 139l4 11l7 12l10 11l11 11l14 11l16 10l18 10l19 9l22 9l24 9l25 8l26 7l28 6l29 6l31 5l31 5l32 3l33 3l33 2l33 1l34 1l34-1l33-1l33-2l33-3l32-3l31-5l31-5l29-6l28-6l26-7l25-8l24-9l22-9l19-9l18-10l16-10l14-11l11-11l10-11l7-12l4-11M-500 6l3 12l5 12l7 12l9 12l12 11l15 11l16 11l18 10l21 10l22 9l25 9l26 8l27 7l29 7l30 6l32 5l32 5l33 4l34 3l34 2l35 1l35 0l35 0l35-1l34-2l34-3l33-4l32-5l32-5l30-6l29-7l27-7l26-8l25-9l22-9l21-10l18-10l16-11l15-11l12-11l9-12l7-12l5-12l3-12M-480-139l-3 12l0 11l3 12l4 12l7 11l10 11l11 11l14 11l16 10l18 10l19 10l22 9l24 8l25 8l26 7l28 7l29 5l31 6l31 4l32 4l33 2l33 2l33 2l34 0l34 0l33-2l33-2l33-2l32-4l31-4l31-6l29-5l28-7l26-7l25-8l24-8l22-9l19-10l18-10l16-10l14-11l11-11l10-11l7-11l4-12l3-12l0-11l-3-12M-426-261l-5 11l-2 10l0 11l2 10l5 11l6 10l8 10l11 10l12 9l14 10l16 8l18 9l19 8l21 7l23 7l23 7l26 6l26 5l27 5l28 4l29 3l29 2l30 2l30 1l30 1l30-1l30-1l30-2l29-2l29-3l28-4l27-5l26-5l26-6l23-7l23-7l21-7l19-8l18-9l16-8l14-10l12-9l11-10l8-10l6-10l5-11l2-10l0-11l-2-10l-5-11M-328-378l-8 8l-7 9l-5 8l-4 9l-1 8l0 9l1 8l4 9l5 8l7 8l8 8l10 8l12 8l13 7l14 7l16 6l17 7l19 5l19 5l21 5l21 5l22 3l23 4l24 2l23 2l25 2l24 1l25 0l25 0l24-1l25-2l23-2l24-2l23-4l22-3l21-5l21-5l19-5l19-5l17-7l16-6l14-7l13-7l12-8l10-8l8-8l7-8l5-8l4-9l1-8l0-9l-1-8l-4-9l-5-8l-7-9l-8-8M-197-460l-10 5l-10 6l-8 5l-7 5l-6 6l-5 6l-3 6l-3 6l-1 6l0 6l1 6l3 6l3 6l5 6l6 5l7 6l8 5l10 5l10 5l11 5l12 4l13 4l14 4l15 3l15 3l15 3l16 2l17 2l17 2l17 1l18 0l17 0l17 0l18 0l17-1l17-2l17-2l16-2l15-3l15-3l15-3l14-4l13-4l12-4l11-5l10-5l10-5l8-5l7-6l6-5l5-6l3-6l3-6l1-6l0-6l-1-6l-3-6l-3-6l-5-6l-6-6l-7-5l-8-5l-10-6l-10-5M0-498l-9 0l-9 1l-9 0l-9 1l-8 1l-9 1l-8 1l-8 2l-7 2l-7 2l-7 2l-6 2l-6 2l-5 3l-5 3l-4 2l-4 3l-3 3l-3 3l-1 3l-2 3l0 3l0 4l0 3l2 3l1 3l3 3l3 3l4 3l4 2l5 3l5 3l6 2l6 2l7 2l7 2l7 2l8 2l8 1l9 1l8 1l9 1l9 0l9 1l9 0l9 0l9-1l9 0l9-1l8-1l9-1l8-1l8-2l7-2l7-2l7-2l6-2l6-2l5-3l5-3l4-2l4-3l3-3l3-3l1-3l2-3l0-3l0-4l0-3l-2-3l-1-3l-3-3l-3-3l-4-3l-4-2l-5-3l-5-3l-6-2l-6-2l-7-2l-7-2l-7-2l-8-2l-8-1l-9-1l-8-1l-9-1l-9 0l-9-1l-9 0M23 499l4-1l4-3l4-6l4-9l4-10l3-13l3-16l3-17l3-19l2-22l3-23l2-25l1-27l1-28l1-29l1-31l0-32l0-33l0-33l-1-34l-1-35l-1-35l-1-34l-2-35l-3-35l-2-34l-3-33l-3-33l-3-32l-3-31l-4-29l-4-29l-4-26l-4-26l-4-23l-5-21l-4-20l-5-18l-4-15l-5-13M78 494l12-5l12-6l11-10l11-11l10-14l9-15l9-18l7-20l8-22l6-24l5-25l5-27l4-28l2-30l2-31l1-32l0-33l-1-33l-2-34l-2-34l-4-35l-5-34l-5-35l-6-34l-8-34l-7-33l-9-32l-9-31l-10-30l-11-29l-11-28l-12-26l-12-24l-12-23l-13-21l-13-19l-13-16l-14-15l-13-12M143 479l19-9l17-10l17-12l16-15l15-17l14-19l12-21l11-23l10-24l9-26l7-28l6-28l5-30l3-31l1-32l0-33l-1-34l-3-33l-5-34l-6-34l-7-34l-9-34l-10-34l-11-32l-12-33l-14-31l-15-30l-16-29l-17-28l-17-26l-19-25l-19-23l-20-21l-20-19l-21-17l-21-15l-21-13l-21-11M211 453l23-12l21-14l21-17l19-18l18-20l16-23l15-23l13-26l11-27l10-28l8-29l5-31l4-31l2-33l0-32l-2-33l-4-34l-5-33l-8-34l-10-33l-11-33l-13-32l-15-32l-16-31l-18-30l-19-28l-21-28l-21-26l-23-24l-24-23l-25-21l-26-19l-26-17l-27-15l-28-13l-27-11l-28-8M321 383l23-20l20-22l19-24l17-25l16-27l13-28l11-29l9-31l6-31l5-31l2-33l0-32l-2-33l-5-33l-6-33l-9-33l-11-33l-13-31l-16-31l-17-31l-19-29l-20-28l-23-27l-24-25l-25-24l-27-22l-28-20l-29-19l-30-16l-31-15l-31-12l-32-10l-32-8l-32-6M472 166l9-31l7-32l5-32l3-32l0-33l-3-33l-5-33l-7-32l-9-32l-12-31l-14-31l-17-29l-18-29l-20-27l-23-26l-24-25l-25-23l-28-21l-28-20l-30-18l-31-15l-32-14l-33-12l-34-9l-34-7l-34-5l-35-3M471-167l-12-30l-14-29l-16-28l-18-27l-20-26l-23-24l-24-22l-25-21l-28-19l-28-17l-30-15l-31-13l-33-11l-32-8l-34-7l-34-4l-34-1l-35 0M321-384l-24-18l-26-17l-26-14l-28-12l-29-11l-30-8l-31-5l-31-4l-32-1l-32 1l-32 4M210-454l-24-10l-25-7l-26-6l-26-3l-27-1l-27 2l-27 4l-28 6M123-484l-19-4l-20-1l-21 2l-21 3l-21 7l-21 8M65-496l-13 1l-12 3l-14 5l-13 8l-13 10M22-500l-4 2l-5 4l-4 6l-5 8l-4 11M-23-499l5 1l4 4l5 6l4 8l5 11M-66-495l13 0l13 3l13 5l14 8l13 10M-124-484l20-4l20-1l21 2l21 3l21 7l21 8M-211-453l24-10l25-8l26-6l26-3l27-1l28 2l27 4l28 6M-321-383l24-19l25-16l27-15l28-12l29-10l30-8l31-6l31-3l32-2l32 2l32 3M-472-166l12-30l14-30l17-28l18-27l20-25l23-24l24-23l25-21l28-19l28-17l30-15l31-13l32-10l33-9l34-6l34-5l34-1l35 0M-471 167l-10-31l-7-32l-5-32l-2-33l0-32l2-33l5-33l7-32l10-32l12-31l14-31l16-30l18-28l20-28l23-26l24-24l25-24l28-21l28-20l30-17l31-16l33-14l32-12l34-9l34-7l34-5l35-3M-321 384l-22-21l-21-22l-19-23l-17-26l-15-26l-13-28l-11-30l-9-30l-7-31l-4-32l-2-32l0-33l2-33l4-33l7-33l9-33l11-32l13-32l15-31l17-30l19-29l21-28l22-27l24-25l26-24l26-22l28-21l29-18l30-17l31-14l31-13l32-10l32-8l32-6M-210 454l-23-12l-22-15l-20-16l-19-19l-18-20l-16-22l-15-24l-13-25l-11-27l-10-28l-7-30l-6-30l-4-32l-2-32l0-33l2-33l4-33l6-34l7-33l10-34l11-33l13-32l15-32l16-30l18-30l19-29l20-27l22-26l23-25l24-22l25-21l26-20l26-17l27-15l27-13l27-10l28-9M-142 479l-19-8l-17-11l-17-12l-16-15l-15-17l-13-19l-13-21l-11-22l-10-25l-8-26l-8-27l-5-29l-5-30l-3-31l-1-32l0-33l1-33l3-34l5-34l5-34l8-34l8-34l10-33l11-33l13-32l13-31l15-31l16-29l17-27l17-27l19-24l19-23l19-22l20-19l21-17l21-15l21-13l21-11M-77 494l-12-5l-12-6l-11-9l-10-12l-10-13l-9-16l-9-18l-8-20l-7-22l-6-23l-5-26l-5-27l-4-28l-2-30l-2-31l-1-31l0-33l1-34l2-34l2-34l4-35l5-34l5-35l6-34l7-33l8-33l9-33l9-31l10-30l10-29l11-28l12-26l12-24l12-23l13-21l12-18l14-17l13-15l13-12M-22 500l-4-2l-4-3l-4-6l-4-9l-3-10l-4-13l-3-15l-3-18l-2-19l-3-22l-2-23l-2-25l-1-27l-1-28l-1-29l-1-31l0-32l0-33l0-33l1-34l1-35l1-34l1-35l2-35l2-35l3-34l2-33l3-33l3-32l4-31l3-29l4-29l4-26l4-26l4-23l4-21l5-20l4-18l5-15l4-13"/><path d="M-76-474l-1 2l-3 1l-4-3M-113-263l-6 2l-4-1l-13 0l-4 1l-6-2M-210-440l-3 0l-1 1M189-201l-3-1l-2-6l-8-3l-6-7l-1-2l2-1l0-6l6-1l1-1l-1-7l-2-3l-2-1l-9 1l-8 6l-2 5l-5 4l-2 7l7 7l2 6l20 17M462-88l-2 2l0 7l-2 1l-2 0l-2-11l-4-8l-5-8l-5-5l-7-11l-1-1l-2 0M-43-156l2-1l1-2M-100-474l11 1l5-1M-99-479l0 2l-1 3M-75-474l9 0l6 4l1 2l-2 3l-5 3M487 11l2-1l1-1M-186-447l2-2l4-3M146-463l-2-4l-4-3l-12-2l-4-3M147-394l2 5M-331-314l1-3M-329-353l-3 0l-8 4M-115-472l-3 3l0 4M-3-426l-3 1l-4 7l-2 1l-3-2l-3-7l-1-3l2-2l13-1M-47-293l0 3M7-150l3 0l1-3l-5-6l-1-4l-2-4l0-3M-172-452l-4 0l-1 1M490 8l-2-5l-2-15l-2-7l0-4M412 18l-1-3l1-5l2-3l0-2l-2-10l0-12l-4-15l-1-6l5-9l1-3l0-5l4-15l1-10l4-11l0-5l-1-7l4-6l1-3l3-3l0-6M416 19l-4-1M-116-313l1-5M-128-463l4 0l6-2M-231-423l0-4M-320-352l-1-1l-1-3M-169-423l-3 3l-11 2l-12 6l-7 6l-11 7l-15 16l0 2l0 3l-1 4l1 2l1 0l3 0l11-6l5-5l9-2l13-7l5-1l10 1l6-1l12-4l14 2l14-3l2-2l1-1M-40-159l-2-2M-40-159l3-1l1-3l0-2l-3-3l2-3l2-1l5 0l0-1l-2-3l-7-4l-4-5l-4-1l-6-7l-3-6l-5-5l-1-5l1-4l4-3l3 0l2 4l5 1l4 9l2 3l18 11l4 5l-1 7l0 5l3 2l8 14l3 10l2 2l4 3l4 1l0-1l0-5l2-5M491 8l2-4l-1-16l-2-5l-2-4l-4-2M465-157l-1-3l0-7l-2-7M465-157l3 2l1 4l-1 3M465-157l-1 1l1 6l1 2M-319-352l0-1l0-3l-1 0l-2 0M86-67l0 4l6 9l12 16l0 8l12 10l2 6l0 6l1 5l5 12l8 6l4 7l3 7l4 5l14 8l11 10l5 2M108-476l4 1l1 2M97-230l-5 2M479-35l-1 2l1 6l1 2l3 1M-186-444l-8 6l-11 2l-5-4M-136-269l-4 0M85-135l-3 2M-488-76l1 8l-3 16l1 13l0 18l1 6l4 6l4 12l2 13l1 15l1 10l0 4l-1 3l0 3l4 6l2 7M490 65l-1-19l-4-19l-2-4l-2-5l-5-8l0-4l2-3l3 0l5 8M-259-400l-4 1M40-180l-3-4l-3-7l5-10l1-7l1-1l3 0l7-14l4 0l3 2l7 1l1 2l-3 3l0 1l4 2l1 4l1 1l5-1l6-4l1-2M-359-320l10 1l3-1l2-2l0-3M-247-403l-8 4M-219-418l-5 2l-2-1M461-92l1 4M-68-487l-8 3M-343-326l5-2M488-61l1-3l-1-15M41-179l2 0M-171-452l-2 3l-4 1M477-70l-1 6l-1 1M84-453l14 0l3 2l5-1l4 0M-128-464l1-7M-352-327l-4 1M-233-420l4 4M128-419l5 1M151-391l2 3l0 3l-3-1l-1-3M-139-467l-1 4l-1 4l-6 2l-3 3l-7 3l-13 10l-6 3l-6 1l-7 7l-5 3l-2 3l-3 1l-6 1l-2-1M43-178l0 2l-1 3l-3 0l-6 0M141-452l0-8M490-49l-2-12M110-393l2-1l11 1l2-1M-309-345l10-3l7-6l3-6l5-5l2-5l6-10l6-3l13-12l2-4M491 16l1-6M-140-269l-5 3l-1 3M-210-440l2-4l8-4l4-2l5 0l4 3M3-422l-2 0l-2 0l-1-5M63-364l-1-5l-4-3l-13-5l-9-1l-6-3l-4 0l-5-5l-4-1l-10 0l-5 4l-5 1l-6 2l-15 11l-20 19l-8 5l-12 5l-6 5l-4 13l-1 8l3 3l4 1l6-1l7-5l2 0l2 3l4 19M-43-161l-3-8l-5-6l-6-5l-5-1l-2-2l-11-12l-1-8l-8-4l-15 8l-12-3l-8 1l-2 2l-3 8l-6 4l-8 1l-7 8l-3 4l-1 6l-3 3l-3 4l-5 2l-4 4l-3 1l-14-2l-3 2l-5 3M-89-462l-1 2l-3 0l-4-1l-1-2M124-410l3 1l8 8l7 3l5 4M479-36l-4-26M193-194l6 0l1-3l-7-6l-2 0l-2 2M-66-454l1-3M127-418l-3 4M113-473l3 0l7-1M81-215l7 0M-171-452l1-3M468-140l3-2M93-72l0-4l1-6M93-72l4 1l3 3l14 18l2 6l3 3l4 2l4 4l5 7l1 8l2 5l5 6l4 3l6 5l3 7l4 5l5 4l4 5l2 7l0 7l5 12l1 8M93-72l-4 3l-3 1M483-24l1-3l-1-5l0-2l-3-1M-352-328l-1-1l-3 1M-159-428l3-2l4-4l6-2l24-12l2-2l1-5l1-2l5-2l5 0l5-4M76-85l5 11l5 6M-315-338l-2 11l-5 7l-5 2l-3 1M-127-472l-6 1l-3 2M176-187l-1 3l0 8l-1 5l4 6l2 2l4 0l7 3l10 0l6-4l1-1l-1-3l-2-4l-2-7l-1-1l-4-2l-1-4l-3-2l-1-1l-1-4M-305-388l6-3l15-11l2-1M-112-474l11 0M462-88l2 1l6 17l3 5l2 2M-86-182l0-2M-207-423l2-3l3-2M123-413l1 2M10-130l6 1M-359-320l0-3l3-3M-48-154l-1-1l-17 0l-1 1l0 2l0 2l4 2l12 5l1-1l1-6l1-3M-126-472l1-1l10-1M146-463l-5 2M-328-353l3 4M-86-483l0 4l2 2M-86-181l-5 1l-1 1l-1 12l1 2l5-1l2-1l2-9l-2-5M-139-468l-2 0l-7 1l-12 4l-6 3l-4 5M-227-418l0-1l0-1M-83-477l1 0l3-1M-51-447l-2-2l-1-1M-56-292l2 4l2 2M-67-462l-16-1l-6 1M-120-402l3 1l3-1l2-2l2-5l5-1l2-3l6-1l3-2l4-1l3-3l5-2l2-5l6-1l8-6l7-4l2-1l11-2l1-2l-1-3M93-144l-7-1l-4 4l-8 2l-4 0l-6-4l-5 1l-4 3l-3 1l-8-4l-7 0l-5-8l-4-4l1-6l-2-5l2-5M121-478l2 3M107-476l-5-4M53-349l0-3l2-2l7 1l2 0l-1-5l1-5M53-349l-3 0l-3-1l-3-8l-3-4M-234-412l1-1l4-3M-351-327l6 0M-76-484l-4-2l-4 1l-2 1M-47-447l-4 0M-116-313l4 1l0 1l-1 4l-5 5M-115-318l-5-2l-5 5l-5 6l-1 13l0 2l4 3l1 4l-2 3l-6 0l-2 1l-1 2l-1 4l-3 2l-1 1l2 4M-138-468l2-1M-102-483l-6 1l-5 7M487-61l-2-1l-1-1l-3-7l-4-1M466-147l0 6l1 1M-113-464l-5-1M-423 255l-2-3l1-3l8 0M-44-154l-3 0M376-320l12 15l5 5M-214-438l-7 0l-4 2l-2 4l-4 4M-416 249l1-2l-1-6l-1-10l-2-6l0-6l-3-15l-4-13l0-2l3-7l1-6l5-8l1-4l0-10l-4-17l-1-3l-8-7l-7-13l-5-9l-6-5l-8-9l-4-2l-1-6l-1-5l-7-12l-3-1M-322-356l-4 0l-2 2M214-63l1-5l2-1l2 1l1 5l1 6l3 3l14-3l2-1l8-16l2-1M-234-420l-6 4l-3 4l-14 8l-2 4M-344-327l1-5l4-6l6-6l8-4M-46-447l2-2l1-3l-4-3l-7-2l-11 0M-103-464l-3-1l-6 1M91-396l-1-2l-3-1l-5-5l-2-12l1-4l3-4l0-2l-1-2l-3 0l-3 3l-3 3l-3 5l4 15l3 5l4 1l3 2l6-1M114-453l-3 1M-309-345l-2-2l-6 1l-3-3M172 63l2-3l0-5M-98-463l-4 0M-98-463l2-1l3-1l4 3M-281-403l1-3l9-7M76-454l1 2l4 0l2-1M-384-311l6-5l4-2l4-2l5-6l3-2l6 0M74-369l-2 0l-2-2l-1-5M108-475l1 2l4 0M-325-344l1-3l-1-1M8-316l-3 2l-1 2l1 2l4 3l-1 7l-1 1l-2 0l-4-4l-4 1l-3 5l0 11l-5 2l-3 3l-3 0l-4-2l-3-1l-18 7l-8-5M-315-338l4-4l2-3M-112-263l0-5l3-3l1-3l-4-4l-1-9l-2-4l-1-7l-2-3M-180-452l0-2l2-2l5-1l3 2M81-215l-5-3l0-2l0-2l5-3l4-1l5-2l2 0M-43-161l-1 5M-223-424l-4 3M471-142l-1-4l-2-2M-330-318l-1-5l-2-5l1-2l6-5l7-3l3 0M243 429l-2 1l-8 4M63-363l-8 2l-10-2l-3 1M-281-403l4-1l5-2l19-12l7-2l6-4l9-3M-120-402l2-5M3-170l4 1l4 0l0-1l0-5l4-1l8 0l3 4l2 1M-177-451l0 3M476-74l1 3M-219-418l-3-3M147-463l5 2l3 0M-125-402l0-1l3 2M468-139l1 5l9 16l6 18M-321-349l-3 0M487 11l1 4l2 1M493 34l0-10l-2-8M125-394l-1-2l-10-7l-5-10l0-1l2-1l6 1M250-75l0-4M250-75l4 8l4 5l3 1l10 1l10 9l0 3l-2 6l-2 4l-1 4l-3 3l-1 2l0 4l1 6l-6 5l-2 6l-4 2l-2 2l0 4l-1 2l-5 1l-13 9l-1 6l-2 3l-5 3l-11 5l-6 8l-6 1l-5 5l-10 3l-7 6l-6 2l-6 1M43-179l15 0l10-7l4-2l10 0l13 4l9 2l7-1l5-1l6-3l1-3l-1-5l-3-2l-8-4l-11-7l-8-3l-4-4M-226-418l4-3M-51-286l1 4M65-363l4-2l5 0l0-1l0-2M-65-457l-1-2l-1-2M-79-478l3 3M-79-478l3-5M214-63l-4-3l-2-7l-5-3l-2-3l-4-2l-6-10l-2-4l-1-4l3-1l2-2l9 0l13 16l7 2l8 5l8 1l2-1l8-6l3-1l2 1l4 8l2 1l24-1l3 0l19-8l6-3l4 0l5 4l4 5l5 2l8 4l1 2l1 5l7 6l3 1l2-1l5-5l1-1l2 1l2 5l2 8l10 24l8 12l6 16l7 11l6 15l4 5l2 0l1-1l2-6l3-5M67-377l2 1M76-455l2-1l3 0l2 2M214-63l2 4M-48-293l-4 0M9-316l15 0l3-2l1-2l-2-2l-3-1l-7 1l-8 3M416 19l0 9l2 8l2 4l2 1l2-1l2-4l0-9l-3-8l-4-6l-1 0l-2 1l0 4M-3-427l-1-4M133-391l-8-3M29-171l3-2M-230-423l3 2M123-410l-4-1l-2-3M-57-294l-3 1l-2 2l0 7l5 4l5-1l2-1M-136-468l4 3l4 2M-2-427l2-2l5 0l1-2l0-1l-3-2l-3 0l-3 1l-1 1M88-215l3-2l2-4l0-2l-1-5M40-179l-5 2l-2 3M81-133l-5 0l-4 3l0 3l3 1l4-2l3-2l0-2M17-129l1-2l2 0l2 1l1 1M147-394l3 1l1 2M140-451l-3 2l-3-1l-6-3l-6-3l-5 0l-2 3M-177-447l-3 2l-6 1M-99-480l5-2l7-1M172 64l4 3l5 5l2 1l2 0l17-6l13-7l7-2l7-3l4-4l1 0l1 2l0 9l-5 23l-5 14l-9 19l-12 17l-26 24l-10 11l-3 6l-6 5l-3 3l-2 2l-6 14l-4 4l-4 8l0 5l5 4l0 2l-1 4l-1 6l5 10l3 4l1 2l-1 23l1 6l-1 3l-5 7l-5 5l-16 7l-10 8l-14 10l-1 2l0 3l3 4l2 6l-2 12l-3 2l-18 9l-1 1l-1 7l-4 9l-2 2l-7 5l-7 7l-4 3l-16 10l-16 5l-24 0l-18 4l-9-3l-3-2l-1-12l-13-15l-7-5l-4-5l-8-19l-2-12l-8-9l-7-12l-6-7l-2-4l-1-5l0-6l4-12l3-7l7-8l1-7l0-3l-7-12l0-2l2-2l0-4l-4-10l-4-6l-4-10l-6-8l-14-15l-6-10l4-12l1-8l3-10l0-3l-2-5l-5-3l-3-5l-2-2l-10 1l-4 1l-6-1l-5-5l-2-7l-7-6l-10-1l-14 1l-25 6l-19-6l-11-1l-13 3l-6-1l-6-5l-12-13l-4-6l-8-9l-4-5l0-8l-4-8l-4-6l-2-7l-8-8l-2-6l0-8l1-4l-3-11l3-2l4-5l1-7l3-4l1-5l4-21l-1-4l-2-4l2-6l5-6l2-5l3-4l9-7l3-7l3-4l3-2l3-1l6-7l3-2l8-1l14-9l3-3l1-10l7-11l6-5l13-5l9-11l2-1M-223-424l1 3M-112-262l-1 3l-2 3l-13 3l-4 0l-3 4l-9-2l-4 1l-2 1l0 4l5 5l3 3l3 10l-6 15l-3 4l-2 0l-12-1l-20-7l-7 2l-3 2l0 5l-2 6l-1 4l-1 4l-4 7l-4 3l-2 4l0 3l2 2l0 2l-2 8l1 1l2 1l5-1l3 2l2 2l0 3l2 5M189-201l1 4l2 3M-47-289l6 0l4-5l5 1l1-1l2-4l4-12l5-3l3-4l0-3l-5-9l4-8l11-8l3-3l0-3l2-3l2-2l3-1l5 1l2 1l1 2l-11 9l-5 6l1 13l1 1l5 5l6 0M-51-286l4-3M110-392l0 4M-54-445l3-1M-219-418l6-3l6-2M471-142l2 4M-82-145l-2-1l-1-3l-3-1l-11 3l-8-3l-4 0l-6 2l-8-2l-19 0l-6 2l-6 3l-7 1l-7 2l-14-3l-5-6M-472-146l-2 8M-231-423l-2 2M76-369l0-6l-3-2l-3 1M-102-483l3 3M-255-399l-4-1M-214-438l0 5l-1 2l-5 4l-2 1l-1 1M93-144l3 6l-1 4l1 7l-4 14l-3 12l-3 5l-4 0l-7-1l-4 1l-3-3l-5 0l-5 1l-7 4l-3 0l-16-4l-10 0l-4-3l-6-1l-5-2l-4-3l-10-2l-4 2l-6 4l-2 4l1 7l-3 3l-4 1l-12-5l-11-4l-2-2l-2-5l-3-2l-11-4l-7-1l-8-4l-2-4l-3-1l-1-3l0-2l4-3l1-3l1-4l-1-5l1-5M-52-293l-3 1M-52-293l-2-3l-2 0M17-129l2 2l3 0l1-1M32-436l4-1l1-1M77-369l6 0l1-5l9-9l2 0l2 2l2-1l11-5M-86-185l-2-1l0-5l2-3l3-1l1 1l0 3l-1 3l-2 3M117-415l4 0l2 1M-114-472l1 2l0 5M-112-263l6 0l7-2l9-11l5-2l5 0l3-1l4 0l3 0l1-2l0-5l0-8l2-5l2-3l9-2l-1 7M-169-424l3-4l5-1l2 1M110-451l1 2l3 3l1 3l0 4l1 4l6 6l-1 5l6 5M176 304l1 3l-1 4l-6 8l-3 3l-2 7l1 7l0 4l0 3l2 1l7 2l3-1l12-5l4-6l20-38l4-10l2-4l1-5l5-5l-1-15l-3-6l-1 0l-2 0l-1 2l-2 5l-2 3l-4 2l-3 6l-11 10l-16 7l-5 9M-134-376l4 1l5-1l3 1l0 1l-1 4l-1 4l-7 3l-14 2l-3-1l-5-4l0-1l2-3l0-3l3-1l-1-4l2-1l4-1l2 1l2 3M-159-276l10-2l6-5l2-5l4-5l-1-3l-1-2l-4 0l-13 6l-2 8l-4 4l-1 1l1 2"/><circle r="500"/></svg>
+  </section>
+  <section class="team" data-part="team" aria-labelledby="team-title">
+    <h2 id="team-title"><a href="team/">Team</a></h2>
+    <p>The scholars and what each one works on.</p>
+    <div class="orbs" aria-hidden="true"><img src="assets/orb1.6aa715f7ca.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb2.408523e56d.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb3.f798a7a8c4.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb4.63b0bfb25c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb6.5d9148538c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb7.41a3cb50e5.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
+  </section>
+</div>
+</main>
+<footer class="foot">
+  <div class="foot-top"><p class="foot-brand"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="" loading="lazy">Project Altiora</p><p class="motto">Ad altiora, towards higher</p></div>
+  <p class="aff">A youth-led project by Yale Young Global Scholars</p>
+  <p class="disc">Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</p>
+</footer>
+<script src="assets/film.24ea295540.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+</body>
+<!-- Font notices
 
 Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 
@@ -1197,6 +455,13 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+La Belle Aurore, the hand in the founder's letter, reduced to Latin letters.
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+as printed above.
 
 
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)

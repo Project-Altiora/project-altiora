@@ -7,10 +7,11 @@
                                   only accept a single file (the other pages are not included)
     python3 build.py --out DIR    write the site into DIR instead of beside this file
 
-src/home.html       the home page (V6): styles, the cinematic journey and its navigation
+src/home.html       the home page (V7): the layout of the scroll-led film and the page under it. Its words
+                    are in content/home.json, its styles and film code in src/journey/
 src/data/           the four programmes (programmes.json, from the official pillar proposals)
-src/media/          fonts, the logo, the home page's pictures (home/) and smaller copies of them for
-                    the other pages (pages/)
+src/media/          fonts, the logo, the film's picture layers and settled frames (home/film/) and the
+                    pictures the other pages use (pages/)
 altiora/, static/   every other page, in the same design: What we do and the programme pages
                     (programmes/), Start here, Team, About, the finders and the forms
 content/            everything the other pages show: opportunities, local help, contact details,
@@ -79,68 +80,50 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-HOME_PICTURES = ('portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere') + tuple('sphere%d' % i for i in range(1, 10))
+FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb') + tuple('earth%d' % i for i in range(7))
+STILLS = ('hero', 'health', 'knowledge', 'opportunity')
+WIDE = '(min-aspect-ratio: 9/10)'
 
 
-def picture_tiers(asset, folder):
-    """Index only supplied exports. Keep the original as the small-screen fallback."""
-    from altiora.images import _webp
-    tiers = {}
-    if asset.inline or not os.path.isdir(folder):
-        return tiers
-    for filename in sorted(os.listdir(folder)):
-        if not filename.endswith('.webp'):
-            continue
-        name, _, suffix = filename[:-5].rpartition('-')
-        if name not in HOME_PICTURES or not suffix.isdecimal():
-            raise SystemExit('Expected NAME-WIDTH.webp in home/tiers: ' + filename)
-        path = os.path.join(folder, filename)
-        with open(path, 'rb') as source:
-            w, h, _ = _webp(source.read())
-        ratio = 1 if name.startswith('sphere') else 941 / 1672
-        if str(w) != suffix or abs(w * ratio - h) > 1:
-            raise SystemExit('Wrong resolution or aspect ratio in home/tiers: ' + filename)
-        if name not in tiers:
-            with open(os.path.join(os.path.dirname(folder), name + '.webp'), 'rb') as source:
-                original, _, _ = _webp(source.read())
-            tiers[name] = {original: None}
-        if w in tiers[name]:
-            raise SystemExit('Duplicate resolution in home/tiers: ' + filename)
-        tiers[name][w] = asset(path)
-    return tiers
+def still(asset, media, name):
+    """One settled frame of the film: the first picture people see, and the whole home page for anyone who
+    asks for reduced motion, saves data or has no WebGL2."""
+    wide, tall = (asset(media('home', 'film', 'still-%s-%s.webp' % (name, shape))) for shape in ('wide', 'tall'))
+    when = 'fetchpriority="high"' if name == 'hero' else 'loading="lazy" decoding="async"'
+    return ('<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" %s></picture>'
+            % (WIDE, wide, tall, when))
 
 
 def build_home(asset, ctx):
-    """The home page, from src/home.html (V6): the morning-to-night pan across Health,
-    Knowledge and Opportunity. The directory, team and start page are generated routes.
+    """The home page (V7): src/home.html filled with the words in content/home.json, and the scroll-led film.
 
-    Resolve links from the same public catalogue used by the other pages."""
+    The film's code and pictures load after the first picture and text are on screen. docs/JOURNEY.md
+    explains how it is directed."""
+    from altiora import home
     media = lambda *p: os.path.join(SRC, 'media', *p)
-    # Compose the frontend before resolving the existing asset placeholders.
-    page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->',
-                  lambda match: read('journey', match[1]), read('home.html'))
-    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
+    page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
+    art = lambda n: asset(media('home', 'film', n + '.webp'))
+    lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
+            if not os.path.exists(media('home', 'film', n + '.webp'))]
+    if lost:
+        raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(n + '.webp' for n in lost))
+    page = home.render(ctx, page, art, asset)
+    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable', 'la-belle-aurore'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
-    page = page.replace('/*LOGO:mask*/', asset(media('home', 'logo-mask.svg')))
-    page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png')))
-    pics = {n: asset(media('home', n + '.webp')) for n in HOME_PICTURES}
-    missing = [n for n, u in pics.items() if not u]
-    if missing:
-        raise SystemExit('src/media/home/ is missing: ' + ', '.join(n + '.webp' for n in missing))
-    page = page.replace('/*PICS*/{}', json.dumps(pics, separators=(',', ':')))
-    tiers = picture_tiers(asset, media('home', 'tiers'))
-    page = page.replace('/*TIERS*/{}', json.dumps(tiers, separators=(',', ':')))
-    destinations = {m['id']: m['route'] for m in ctx['modules'] if m['on'] and m.get('route')}
-    programmes = {sector: [{'title': a['title'], 'url': 'programmes/' + a['slug'] + '/'}
-                            for a in ctx['areas'].values() if a['sector'] == sector] for sector in SECTORS}
-    links = {'routes': destinations, 'programmes': programmes}
-    payload = json.dumps(links, separators=(',', ':')).replace('<', r'\u003c')
-    page = re.sub(r'/\*LINKS\*/\s*\{\}', lambda _: payload, page)
-    # Never preload a fallback when the viewport may select a different export.
-    if asset.inline:
-        preload = []
-    else:
-        preload = ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high">' % pics[n] for n in ('portrait', 'ocean') if n not in tiers]
+    page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png'))).replace('/*LOGO:full*/', asset(media('logo', 'full-mark.png')))
+    page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
+    page = page.replace('<!--GLOBE-->', read('media', 'home', 'film', 'globe.svg').strip())
+    plates = json.loads(read('journey', 'plates.json'))
+    tidy = lambda x: json.dumps(x, separators=(',', ':'))
+    code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
+        tidy(plates['earth']), tidy(plates['stars']), tidy({n: art(n) for n in FILM}),
+        '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'journey.js')))
+    page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
+                        % asset.add_bytes('film.js', code.encode('utf-8')))
+    preload = []
+    if not asset.inline:
+        preload = ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high" media="%s">' % (art('still-hero-' + shape), when)
+                   for shape, when in (('wide', WIDE), ('tall', 'not all and ' + WIDE))]
         preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
                     for n in ('instrument-serif-regular', 'instrument-sans-variable', 'instrument-serif-italic')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))

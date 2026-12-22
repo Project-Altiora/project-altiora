@@ -1,7 +1,7 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
-import datetime, json, os, struct
+import datetime, json, os, re, struct
 
-from . import records as R
+from . import home, records as R
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on
 from .util import h, human_date, js_json, parse_date
 
@@ -177,11 +177,14 @@ def finder_page(ctx, assets, mode):
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
         t, ' checked' if mode == 'volunteer' and t == 'volunteering' else '', R.TYPE_PLURAL[t]) for t in R.OPP_TYPES if mode != 'volunteer' or t == 'volunteering')
-    title = 'Volunteer' if mode == 'volunteer' else 'Find opportunities'
+    title = 'Volunteer' if mode == 'volunteer' else ctx['mods']['opportunities']['title']
     lede = ('Remote and local roles, with the minimum age and who supervises shown for each. Roles for adults only are marked, never hidden in the small print.'
             if mode == 'volunteer' else
             'Programmes, scholarships, competitions, internships, courses and volunteering. Every cost is spelled out, and every listing links to the official page.')
-    if not shown:
+    if not shown and mode != 'volunteer':
+        cards = ('<div class="empty"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
+                 '<p>Check back as we continue to expand our directory.</p></div>')
+    elif not shown:
         cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here. '
                  'You can still use the official directories in <a href="%shelp/">Find local help</a>.</p></div>' % prefix)
     else:
@@ -195,7 +198,7 @@ def finder_page(ctx, assets, mode):
 <li><b>Start your own project.</b> %s</li></ul></div></div>''' % (
             'Use <a href="../start-a-project/">Start a local project</a> to plan one on a zero budget.' if on(ctx, 'planner')
             else 'A free planning tool is being checked by the team and will appear here.')
-    body = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity') + vol_paths + '''
+    body = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity', title_html=re.sub(r'(\w+)$', r'<em>\1</em>', h(title)) if mode != 'volunteer' else None) + vol_paths + '''
 <div class="wrap"><div class="finder">
 <form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
   <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
@@ -227,7 +230,7 @@ def finder_page(ctx, assets, mode):
   <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
-  <p class="small" style="margin-top:8px">Know an opening we should list, or found a mistake? <a href="%(pre)scorrections/">Tell us</a>.</p>
+  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome <a href="%(pre)scorrections/">suggestions and corrections</a>.</p>
 </div>
 </div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
@@ -291,7 +294,7 @@ def opp_detail(ctx, assets, r):
                    'unconfirmed': '<p class="notice warn" data-status-note><b>The next dates have not been announced.</b> Check the official page before you plan around it.</p>',
                    'upcoming': '<p class="notice warn" data-status-note><b>Applications are not open yet.</b> They open on %s.</p>' % human_date(dates.get('opens'))}.get(d['status'], '')
     review = '<p class="notice warn"><b>Waiting for review.</b> This listing is in the preview build only.</p>' if r.get('in_review') else ''
-    body = head(r['title'], h(r['summary']), crumbs=(('Home', '../../'), ('Find opportunities', '../'), (r['title'], '')),
+    body = head(r['title'], h(r['summary']), crumbs=(('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], '')),
                 eyebrow=R.TYPE_LABEL[r['type']]) + '''
 <div class="wrap"><div class="detail">
 <div>
@@ -405,7 +408,7 @@ def search_index(ctx):
 
 
 def start_page(ctx, assets):
-    tasks = [('opportunities', 'opportunity', 'Find opportunities', 'Programmes, scholarships, competitions and courses, with costs spelled out.'),
+    tasks = [('opportunities', 'opportunity', ctx['mods']['opportunities']['title'], 'Programmes, scholarships, competitions and courses, with costs spelled out.'),
              ('volunteer', 'opportunity', 'I want to volunteer', 'Remote roles and ways to help locally, with age rules shown.'),
              ('help', 'health', 'Find local help', 'Checked services and official directories. Nothing you choose is saved.'),
              ('learn', 'knowledge', 'Learn for free', 'Printable one-page guides you can use offline.'),
@@ -539,25 +542,51 @@ def member_extra(ctx, p):
     return out
 
 
-def team_page(ctx, assets, asset):
-    """The team page shows only the members who have sent a profile and had it approved."""
-    shown = [p for p in ctx['team'] if p.get('profile')]
-    cards = []
-    for p in shown:
-        photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
-        pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
-        if photo:
-            root = os.path.dirname(ctx['src'])
-            full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
-            pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
-                h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
-        cards.append('''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3>%(role)s</div></div>
+def member_card(ctx, asset, p, role=''):
+    photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
+    pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
+    if photo:
+        root = os.path.dirname(ctx['src'])
+        full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
+        pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
+            h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
+    role = role or p.get('role')
+    return '''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3>%(role)s</div></div>
 %(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
-            'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
-            'role': '<span class="member-role">%s</span>' % h(p['role']) if p.get('role') else '',
-            'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
-            'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
-            'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''})
+        'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
+        'role': '<span class="member-role">%s</span>' % h(role) if role else '',
+        'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
+        'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
+        'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''}
+
+
+def named_card(person):
+    return ('<div class="member named"><div class="member-top"><div class="avatar"><span aria-hidden="true">%s</span></div>'
+            '<div><h3 dir="auto">%s</h3>%s</div></div></div>') % (
+                h(person['name'][:1]), h(person['name']), '<span class="member-role">%s</span>' % h(person['role']) if person.get('role') else '')
+
+
+def team_group(title, cards, sid, dot=''):
+    return '<section class="section team-group" aria-labelledby="g-%s"><div class="wrap split"><h2 class="h2" id="g-%s">%s%s</h2><div class="team">%s</div></div></section>' % (
+        sid, sid, '<i data-sector="%s"></i>' % dot if dot else '', h(title), ''.join(cards))
+
+
+def team_page(ctx, assets, asset):
+    """The people named in content/team.json first, then everyone else with an approved profile, by programme."""
+    plan = ctx['team_plan']
+    shown = [p for p in ctx['team'] if p.get('profile')]
+    by_id = {p['id']: p for p in shown}
+    named = {person['member'] for g in plan['groups'] for person in g['people']}
+    groups = ''.join(team_group(g['title'], [
+        member_card(ctx, asset, by_id[x['member']], x.get('role', '')) if x['member'] in by_id else named_card(x) for x in g['people']], 'lead%d' % i)
+        for i, g in enumerate(plan['groups']))
+    topics = {}
+    for p in shown:
+        if p['id'] not in named:
+            topics.setdefault(next((f['programme'] for f in p.get('focus', []) if f.get('programme')), ''), []).append(member_card(ctx, asset, p))
+    groups += ''.join(team_group(a['title'], topics[k], a['slug'], a['sector']) for k, a in ctx['areas'].items() if k in topics)
+    if '' in topics:
+        groups += team_group('More of the team', topics[''], 'more')
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -570,21 +599,16 @@ def team_page(ctx, assets, asset):
 <source src="../%s" type="video/mp4">%s</video><details style="margin-top:10px"><summary>Read the transcript</summary><p class="prose">%s</p></details></div></div>''' % (
                 ' poster="../%s"' % h(poster) if poster else '', h(src),
                 '<track kind="captions" srclang="en" label="English" src="../%s" default>' % h(track) if track else '', h(c.get('transcript', '')))
-    count = len(shown)
-    if not count:
-        cards.append('<p class="muted" style="padding:24px 0">No profiles have been published yet.</p>')
-    if count == 1:
-        lede = '1 scholar from around the world works on Altiora&rsquo;s four programmes.'
-    elif count:
-        lede = '%d scholars from around the world work on Altiora&rsquo;s four programmes.' % count
-    else:
-        lede = 'Scholars from around the world work on Altiora&rsquo;s four programmes.'
-    body = head('The team', lede, title_html='The <em>team</em>',
-                crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + '<div class="wrap">%s<div class="team">%s</div><p class="small muted" style="margin-top:22px">Personal introductions appear once each scholar has written and approved their own. We do not publish contact details for team members; use the <a href="../contact/">contact page</a>.</p></div>' % (video, ''.join(cards))
+    note = plan['introductions']
+    contact = home.rich(plan['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
+    waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
+    lede = ' '.join(h(x) for x in plan['intro'])
+    body = head('Team', lede, title_html=home.rich(plan['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + groups + (
+        '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s<p>%s</p>' % (h(note['text']), waiting, contact), 'intros')
     scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description='The scholars behind Project Altiora.', active='team',
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(plan['intro']), active='team',
                                      scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 
@@ -630,14 +654,14 @@ def simple(ctx, assets, mid, title, lede, prose, eyebrow=''):
 
 def about_prose(ctx):
     return '''<h2 class="h3">What you can use today</h2>
-<ul><li><a href="../opportunities/">Find opportunities</a>: real listings from official providers, with every cost spelled out.</li>
+<ul><li><a href="../opportunities/">%s</a>: real listings from official providers, with every cost spelled out.</li>
 <li><a href="../help/">Find local help</a>: services and official directories we have checked.</li></ul>
 <h2 class="h3">How listings are checked</h2>
 <p>Every listing comes from the provider&rsquo;s own website. We record the page we read, quote it, and note the date. A listing shows &ldquo;checked by a team member&rdquo; only after a person on the team has opened the official page and confirmed it. Anything the provider does not say stays &ldquo;not stated&rdquo;; we never guess that something is free.</p>
 <p>We recheck each listing before its &ldquo;next check&rdquo; date and after its deadline. If you find a mistake, <a href="../corrections/">tell us</a>.</p>
 <h2 class="h3">What Altiora is not</h2>
 <p>%s</p>
-<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % h(ctx['site'].get('disclaimer', ''))
+<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % (h(ctx['mods']['opportunities']['title']), h(ctx['site'].get('disclaimer', '')))
 
 
 def about_built(ctx):
@@ -649,31 +673,29 @@ def about_built(ctx):
 <h2 class="h2" id="h-built">How Project Altiora is <em>built</em></h2>
 <p class="tier"><b>1</b>Why we exist</p>
 <p class="mission plain" style="margin-top:8px">Empowering young people through equitable access to health, knowledge and opportunity.</p>
-<p class="tier"><b>2</b>Our foundations <span aria-hidden="true">&middot;</span> <b>3</b>What we actually do</p>
+<p class="tier"><b>2</b>Our pillars <span aria-hidden="true">&middot;</span> <b>3</b>What we actually do</p>
 <div class="built">%s</div>
 <p style="margin-top:18px"><a class="textlink" href="../programmes/">What we do%s</a></p>
 </div></section>''' % (cols, ARROW_SVG)
 
 
-def about_letter():
-    """The letter from Neyhandah, in her words, from the old home page."""
+def about_letter(ctx):
+    letter = home.words(ctx)['letter']
     return '''<section class="section letter" aria-labelledby="letter-h"><div class="wrap split">
-<div><p class="eyebrow">A letter</p><h2 class="h2" id="letter-h" style="margin-top:12px">From Neyhandah</h2></div>
+<div><h2 class="h2" id="letter-h">%s</h2></div>
 <div>
-<p class="lead">Project Altiora began with a question I found myself continuously returning to: how much of a person&rsquo;s potential is determined not by their ability, but by what they have access to?</p>
-<p>Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.</p>
-<p>It is through their ideas, dedication, and willingness to believe in something that was once only an idea that Project Altiora has become what it is today. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.</p>
-<p>It is this shared ambition that makes the name <i>Altiora</i> particularly meaningful to me. Derived from Latin, it means &ldquo;towards greater things,&rdquo; embodying the belief that there is always more to learn, more to question, and more that we can contribute.</p>
-<p>And perhaps what makes that pursuit so beautiful is that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.</p>
-<p class="close">Towards greater things, always.</p>
-<p class="sign">Neyhandah Weekes, Project Altiora</p>
-</div></div></section>'''
+<p class="lead">%s</p>
+%s
+<p class="close">%s</p>
+<p class="sign">%s, %s</p>
+</div></div></section>''' % (home.rich(letter['title']), home.rich(letter['opening']), '\n'.join('<p>%s</p>' % home.rich(p) for p in letter['text']),
+                         home.rich(letter['close']), h(letter['name']), h(letter['role']))
 
 
 def about_page(ctx, assets):
     lede = 'A youth-led project for equitable access to health, knowledge and opportunity.'
     body = (head('About Altiora', lede, crumbs=(('Home', '../'), ('About Altiora', '')), eyebrow='About', title_html='About <em>Altiora</em>')
-            + about_built(ctx) + about_letter()
+            + about_built(ctx) + about_letter(ctx)
             + '<section class="section"><div class="wrap narrow prose">%s</div></section>' % about_prose(ctx))
     return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about')
 
@@ -689,7 +711,7 @@ def privacy_prose(ctx):
                                                      h(w['items'][-1])))
     return '''<p>This page says what the site keeps, where, and for how long. It covers this website only. The official sites we link to have their own policies.</p>
 <h2 class="h3">What stays on your device</h2>
-<ul><li><b>Saved and compared listings</b> in Find opportunities are kept in your browser&rsquo;s local storage on this device. They are never sent to us. Use &ldquo;Delete what this site saved&rdquo; on that page, or clear your browser&rsquo;s site data, to remove them.</li>
+<ul><li><b>Saved and compared listings</b> on the opportunities page are kept in your browser&rsquo;s local storage on this device. They are never sent to us. Use &ldquo;Delete what this site saved&rdquo; on that page, or clear your browser&rsquo;s site data, to remove them.</li>
 <li><b>Find local help</b> keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.</li>
 <li>The home page remembers nothing about you.</li></ul>
 <h2 class="h3">What we collect</h2>
@@ -738,11 +760,6 @@ def sitemap(ctx, routes):
 # ---------------------------------------------------------------- What we do and the four programme pages
 
 # The home page's words for each foundation (src/home.html, its Health, Knowledge and Opportunity views).
-SECTOR_WORDS = {
-    'health': ('How much can you tell', 'just by looking?', 'Pain, fatigue and anxiety can be hard to see. Learn how they can affect daily life and how to support someone you care about.'),
-    'knowledge': ('Who teaches you what', 'you’re expected to know?', 'How does interest build up? Who owns the photos you post? Explore the money, technology and legal questions that come up in everyday life.'),
-    'opportunity': ('Where do you start', 'without connections?', 'Find programmes open to you, learn what it takes to apply and explore ways to get your own idea off the ground.'),
-}
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
 
@@ -793,21 +810,23 @@ def programmes_index(ctx, assets):
     prefix = '../'
     groups = ''
     for k, label in SECTOR_LABEL.items():
-        tag, accent, words = SECTOR_WORDS[k]
+        words = home.words(ctx)[k]
         rows = ''.join(programme_row(a, prefix) for a in sector_programmes(ctx, k))
         tools = ''.join('<a class="btn" href="%s%s">%s%s</a>' % (prefix, h(m['route']), h(m['title']), NE_SVG)
                         for m in ctx['modules'] if m['on'] and m.get('route') and 'sector:' + k in m.get('home_links', []))
         groups += '''<section class="section" data-sector="%(k)s" id="%(k)s" aria-labelledby="h-%(k)s"><div class="wrap split">
 <div><p class="eyebrow">%(n)d programme%(s)s</p><h2 class="h2" id="h-%(k)s" style="margin-top:12px">%(label)s</h2>
-<p class="lede" style="font-size:clamp(17px,1.2vw,21px)">%(tag)s <em>%(accent)s</em> %(words)s</p>%(tools)s</div>
+<p class="h3" style="margin-top:clamp(10px,1.6vh,18px)">%(ask)s</p>
+<p class="lede" style="font-size:clamp(17px,1.2vw,21px);margin-top:12px">%(words)s</p>%(tools)s</div>
 <div class="rows">%(rows)s</div></div></section>''' % {
             'k': k, 'label': h(label), 'n': len(sector_programmes(ctx, k)), 's': '' if len(sector_programmes(ctx, k)) == 1 else 's',
-            'tag': h(tag), 'accent': h(accent), 'words': h(words), 'rows': rows,
+            'ask': home.rich(' '.join(words['question'])), 'words': home.rich(words['text']), 'rows': rows,
             'tools': '<div class="btns">%s</div>' % tools if tools else ''}
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <h1 class="page-title">What we <em>do</em></h1>
-<p class="lede">Explore our work in health, everyday skills and access to opportunities.</p>
+<p class="lede">Explore how our international community is addressing inequalities in health, knowledge and opportunity through four dedicated programmes.</p>
 <div class="rows" style="margin-top:clamp(22px,4vh,40px)">%(all)s</div></div></div>
+<section class="section"><div class="wrap"><p class="mission plain">Our three pillars guide four interconnected programmes, each addressing a distinct barrier to equitable access through specialised initiatives and international collaboration.</p></div></section>
 %(groups)s''' % {'art': art(assets, 'aerial', prefix, eager=True), 'crumb': crumbs_html((('Home', '../'), ('What we do', ''))),
                  'all': ''.join('<a class="row-link programme-link" href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
                      h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
@@ -830,13 +849,13 @@ def programme_page(ctx, assets, asset, a):
     route = programme_url(a, '')
     prefix = '../../'
     k = a['sector']
-    facts = [('Foundation', '<i></i>' + h(SECTOR_LABEL[k]))]
+    facts = [('Pillar', '<i></i>' + h(SECTOR_LABEL[k]))]
     if a.get('secondary'):
         facts.append(('Also serves', h(' and '.join(SECTOR_LABEL[s] for s in a['secondary']))))
     facts.append(('Flagship initiative', h(a['flagship'])))
     facts += [(t, h(v)) for t, v in a.get('extra', [])]
     initiatives = ''.join('''<div class="initiative"><h3><small>Initiative %s</small>%s</h3><div>%s%s%s</div></div>''' % (
-        ROMAN[i], h(x['name']), '<p class="intro">%s</p>' % h(x['intro']) if x.get('intro') else '', bullet_list(x['items']),
+        ROMAN[i], h(x['name']), '<p class="intro">%s</p>' % h(x['intro']) if x.get('intro') else '', bullet_list(x['items']) if x['items'] else '',
         '<p class="notice">%s</p>' % h(x['note']) if x.get('note') else '') for i, x in enumerate(a['initiatives']))
     extra = ''.join(psection(h(s['title']), ''.join([
         '<p>%s</p>' % h(s['intro']) if s.get('intro') else '', '<p>%s</p>' % h(s['lead']) if s.get('lead') else '',
@@ -867,6 +886,7 @@ def programme_page(ctx, assets, asset, a):
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <p class="eyebrow">%(sector)s</p>
 <h1 class="page-title">%(title)s</h1>
+<h2 class="eyebrow">Mission statement</h2>
 <p class="lede">%(mission)s</p>
 <dl class="facts">%(facts)s</dl></div></div>
 %(about)s%(who)s
@@ -874,7 +894,7 @@ def programme_page(ctx, assets, asset, a):
 %(extra)s
 <section class="section" aria-labelledby="h-steps"><div class="wrap"><h2 class="h2" id="h-steps" style="margin-bottom:clamp(20px,3vh,34px)">How it will happen</h2>%(steps)s</div></section>
 %(impact)s%(people)s%(apps)s%(needed)s
-<section class="section"><div class="wrap split"><div>%(care)s<p class="credit">From the official pillar proposal by %(credit)s.</p></div>
+<section class="section"><div class="wrap split"><div>%(care)s<p class="credit">The audience, plan and needs on this page come from the official proposal by %(credit)s.</p></div>
 <div><h2 class="h3">More programmes</h2><div class="rows" style="margin-top:12px">%(others)s</div></div></div></section>''' % {
         'art': art(assets, a.get('art', ''), prefix, eager=True), 'crumb': crumbs_html((('Home', prefix), ('What we do', prefix + 'programmes/'), (a['title'], ''))),
         'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']),
