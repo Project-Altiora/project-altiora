@@ -32,7 +32,7 @@ const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySel
 const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
 const record = (page) => page.evaluate(() => {
   window.path = [];
-  const tick = () => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity)]); requestAnimationFrame(tick); };
+  const tick = () => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity), performance.now()]); requestAnimationFrame(tick); };
   tick();
 });
 
@@ -62,6 +62,38 @@ const checks = {
     assert.deepEqual(page.errors, []);
   },
 
+  async hand(browser) {
+    const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
+    await page.goto(url + '#health');
+    await page.mouse.move(400, 300);
+    await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
+    await page.evaluate(() => {
+      window.ahead = 0;
+      let asked = 0;
+      const from = scrollY;
+      addEventListener('wheel', (e) => { asked += e.deltaY; }, { passive: true });
+      const tick = () => { ahead = Math.max(ahead, scrollY - from - asked); requestAnimationFrame(tick); };
+      tick();
+    });
+    for (let i = 0; i < 110; i++) {
+      page.mouse.wheel(0, 4);
+      await page.waitForTimeout(16);
+    }
+    assert.ok(await page.evaluate(() => ahead) < 12, 'the film ran ahead of a slow hand');
+    await page.waitForFunction((y) => Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .002, REST[2], { timeout: 9000 });
+
+    const cut = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const poor = await cut.newPage();
+    await poor.route('**/earth*', (r) => r.abort());
+    await poor.goto(url + '#knowledge');
+    await poor.waitForFunction(() => !document.documentElement.classList.contains('film'), null, { timeout: 45000 });
+    const last = poor.locator('.scene.opportunity .words');
+    await last.scrollIntoViewIfNeeded();
+    assert.ok(await last.isVisible() && await last.evaluate((e) => +getComputedStyle(e).opacity) === 1, 'words missing after a failed download');
+  },
+
   async travelling(browser) {
     for (const [i, name] of [[1, 'health'], [2, 'knowledge'], [3, 'opportunity']]) {
       const link = await open(browser, {}, '#' + name, false);
@@ -77,7 +109,8 @@ const checks = {
     const path = await page.evaluate(() => path), height = await page.evaluate(() => innerHeight);
     const steps = path.slice(1).map((p, i) => p[0] - path[i][0]);
     assert.ok(Math.max(...steps) <= 0, 'the way back turned round');
-    assert.ok(Math.max(...steps.map(Math.abs)) < height * .75, 'the way back jumped');
+    const speeds = steps.map((d, i) => Math.abs(d) / height / Math.max(16, path[i + 1][5] - path[i][5]) * 1000);
+    assert.ok(Math.max(...speeds) < 16, 'the way back jumped: ' + Math.max(...speeds).toFixed(1) + ' screens a second');
     assert.ok(path.every((p) => p[3] === 0), 'text of a passed scene showed');
     assert.equal(await page.evaluate(() => location.hash), '#health');
     await page.goBack();

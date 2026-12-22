@@ -68,7 +68,7 @@ function direct(width, clear) {
   const heroX = track([0, heroSun[0]], [1, neck[0]]), heroY = track([0, heroSun[1] - 6], [1, neck[1]]), sink = track([0, 839], [1, shore]);
 
   const shrink = track([0, 0], [.08, .03], [.3, 1.05], [.62, 3.55], [.74, 4.9]);
-  const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1]]);
+  const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
   const ridge = track([0, baseX + 30 * bust], [.7, summit[0]], [1, peak[0]]);
   const depth = track([0, 195], [.13, 274], [.3, 330], [.55, 285], [1, 285]);
   const follow = track([0, 0], [.34, 1]), leave = track([.66, 0], [1, 1]);
@@ -84,7 +84,7 @@ function direct(width, clear) {
   const foot = track([.12, 1500], [.22, 990], [.3, 850], [.44, 706], [.57, 678]);
   const sunX = track([0, morning[0]], [.4, at(tall ? width * .76 : 965, .55)], [.62, at(tall ? width * .66 : 1181, .6)]);
   const sunY = track([0, morning[1]], [.24, tall ? 590 : 575], [.46, 646], [.6, 650]);
-  const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.02, -60], [.2, 1640], [.4, 2600]);
+  const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.012, -60], [.075, 560], [.15, 1080], [.2, 1500], [.4, 2600]);
   const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
   const rise = track([.2, .7], [.46, 1], [.78, 1.25]);
   const spreadDeck = track([.2, 1.34], [.5, 1.08], [.6, 1], [.8, .84]);
@@ -140,7 +140,7 @@ function direct(width, clear) {
       uSea: [0, below, 0, 0],
       uPeak: [px(t), py(t), Math.exp(scale(t)), 0],
       uLight: [1 + t, 0, 0, Math.min(foot(t), py(t) + 690 * Math.exp(scale(t)))],
-      uBank: [bankTop(t), bankEnd(t), t > .02 && t < .42 ? 1 : 0, part(t)],
+      uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: 0,
     };
@@ -361,7 +361,7 @@ vec4 rock(vec2 f){
   if(uLight.x<1.||uPeak.w>0.||far>0.){
     float away=distance(f,uSun);
     float shade=min(1.,uPeak.w*6.);
-    shade=1.5*uPeak.w*smoothstep(900.,0.,s.x-far)+.9*shade*smoothstep(170.,0.,s.x-far)+.7*smoothstep(0.,260.,far);
+    shade=1.5*uPeak.w*smoothstep(900.,0.,s.x-far)+.6*shade*smoothstep(460.,0.,s.x-far)+.7*smoothstep(0.,260.,far);
     float g=smoothstep(0.,.85,uLight.x*2.7-away/1050.-(1.-luma(k))*.5-(uPeak.w>0.?shade:0.));
     vec3 dark=mix(INK,k*vec3(.36,.35,.44)+INK*.5,smoothstep(.30,.95,uLight.x-away/3600.));
     if(uLight.y>0.)dark+=uSunTint*vec3(.9,.42,.16)*uLight.y*(1.-textureLod(tMountain,t,max(lods.y,0.)+4.).a)*exp(-away/260.);
@@ -378,14 +378,15 @@ vec4 rock(vec2 f){
 #ifdef PERSON
 vec4 person(vec2 f){
   vec2 s=(f-uPerson.xy)/uPerson.z/vec2(790,950);
+  float cloth=uLight.z*smoothstep(.80,.96,s.y);
   if(s.y>1.)s.y=max(.998,s.y-.4);
   if(uPerson.w<=0.||s!=clamp(s,0.,1.))return vec4(0);
   vec4 m=textureLod(tPerson,s,max(lods.z-.3,0.));
   if(m.a<=0.)return vec4(0);
-  vec3 k=m.rgb*mix(1.,.55,uLight.z);
+  vec3 k=mix(m.rgb*mix(1.,.55,uLight.z),INK*m.a,cloth);
   if(uLight.z>0.&&uPerson.z>.16){
     float soft=textureLod(tPerson,s,max(lods.z,0.)+4.).a;
-    k+=m.a*(1.-soft)*uSunTint*vec3(1.,.50,.20)*uLight.z*1.5*smoothstep(.16,.42,uPerson.z)*exp(-distance(f,uSun)/(90.+260.*uPerson.z));
+    k+=m.a*(1.-soft)*(1.-cloth)*uSunTint*vec3(1.,.50,.20)*uLight.z*1.5*smoothstep(.16,.42,uPerson.z)*exp(-distance(f,uSun)/(90.+260.*uPerson.z));
   }
   return vec4(k,m.a)*uPerson.w;
 }
@@ -771,16 +772,24 @@ const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
 const REST = [0, 1.35, 3.35, 6], COVER = 6.25, HOLD = .2, FADE = .16;
 const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
-const place = track([0, 0], [HOLD, .03], [REST[1] - HOLD, .97], [REST[1], 1], [REST[1] + HOLD, 1.025], [REST[2] - HOLD, 1.975], [REST[2], 2], [REST[2] + HOLD, 2.02], [REST[3] - HOLD, 2.985], [REST[3], 3], [COVER, 3]);
+const place = track(
+  [0, 0], [HOLD, .03],
+  [0.358, 0.2014], [0.517, 0.4055], [0.675, 0.5846], [0.833, 0.7525], [0.992, 0.8785],
+  [REST[1] - HOLD, .97], [REST[1], 1], [REST[1] + HOLD, 1.025],
+  [1.71, 1.0918], [1.87, 1.1717], [2.03, 1.3186], [2.19, 1.473], [2.35, 1.5944], [2.51, 1.7327], [2.67, 1.8081], [2.83, 1.8744], [2.99, 1.9306],
+  [REST[2] - HOLD, 1.975], [REST[2], 2], [REST[2] + HOLD, 2.02],
+  [3.691, 2.0742], [3.831, 2.1192], [3.972, 2.1689], [4.112, 2.2176], [4.253, 2.2611], [4.394, 2.3155], [4.534, 2.4378], [4.675, 2.553], [4.816, 2.633], [4.956, 2.6969], [5.097, 2.7558], [5.237, 2.8146], [5.378, 2.8649], [5.519, 2.913], [5.659, 2.9526],
+  [REST[3] - HOLD, 2.985], [REST[3], 3], [COVER, 3]);
+const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1], [1.1, 1.1244], [1.2, 1.221], [1.3, 1.3747], [1.4, 1.494], [1.5, 1.6], [1.6, 1.7241], [1.7, 1.7935], [1.8, 1.8519], [1.9, 1.9137], [2, 2], [2.1, 2.1292], [2.2, 2.2032], [2.3, 2.2672], [2.4, 2.3799], [2.5, 2.5558], [2.6, 2.6658], [2.7, 2.7515], [2.8, 2.8342], [2.9, 2.9067], [3, 3]);
 const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
 const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
 const menu = document.querySelector('.menu');
 
-function unplace(p) {
-  let a = 0, b = REST[3];
+function undo(f, value) {
+  let a = 0, b = 6;
   for (let i = 0; i < 26; i++) {
     const m = (a + b) / 2;
-    if (place(m) < p) a = m;
+    if (f(m) < value) a = m;
     else b = m;
   }
   return (a + b) / 2;
@@ -839,8 +848,8 @@ function stills() {
 function play() {
   let film, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
   let shown = 0, speed = 0, drive = null, way = 1, drawn = -1, frame = 0, last = 0, rested = 0, touching = false, lens = false, dead = false;
-  let wanted = false, armed = false, live = false;
-  let tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
+  let wanted = false, armed = false, live = false, coasting = false, pace = 0, seen = 0, push = { at: 0, last: 0, by: 0, peak: 0, falls: 0 };
+  let lost = 0, tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
   const still = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
 
   const real = () => clamp((scrollY - top) / V, 0, COVER + 1);
@@ -900,9 +909,10 @@ function play() {
   function paint(p, dt) {
     const s = pose(p), below = (COVER + 1 - real()) * V, edge = glass.y + glass.height;
     const dark = s.tone && below > edge - glass.height * .5 ? 1 : 0;
-    if (dark !== (root.dataset.tone === 'dark' ? 1 : 0)) dark ? (root.dataset.tone = 'dark') : delete root.dataset.tone;
-    tone = clamp(tone + Math.sign(dark - tone) * dt / 240, Math.min(tone, dark), Math.max(tone, dark));
     const see = live && below > edge + 70;
+    tone = see ? clamp(tone + Math.sign(dark - tone) * dt / 240, Math.min(tone, dark), Math.max(tone, dark)) : dark;
+    const night = tone > (dark ? .3 : .42);
+    if (night !== (root.dataset.tone === 'dark')) night ? (root.dataset.tone = 'dark') : delete root.dataset.tone;
     if (see !== lens) (lens = see) ? (root.dataset.glass = 'lens') : delete root.dataset.glass;
     if (!live || below <= 0) return tone !== dark;
     size();
@@ -922,6 +932,8 @@ function play() {
     last = now;
     const before = shown;
     let target = real(), busy = false;
+    if (dt) pace = mix(pace, (target - seen) / dt * 1000, .3);
+    seen = target;
     if (drive) {
       const t = (now - drive.start) / 1000;
       if (drive.path) {
@@ -968,7 +980,9 @@ function play() {
       scene = now_;
       note();
     }
-    if (!busy && !touching && now - rested > 90) {
+    const fading = coasting && !drive && !touching && Math.abs(pace) < .45 && now - push.at > 40;
+    if (fading && settle(now)) coasting = false;
+    else if (!busy && !touching && now - rested > 70) {
       if (!settle(now)) {
         if (!sharp) {
           sharp = true;
@@ -990,8 +1004,8 @@ function play() {
   }
 
   function glide(end, now) {
-    const pull = 3.7, a = shown - end;
-    drive = { end, pull, a, b: clamp(speed, -4, 4) + pull * a, start: now };
+    const pull = 3.4, a = shown - end, toward = -Math.sign(a);
+    drive = { end, pull, a, b: toward * clamp(speed * toward, .5, 4) + pull * a, start: now };
   }
 
   function settle(now) {
@@ -1019,28 +1033,24 @@ function play() {
       legs.push([.3 + .22 * Math.min(y0 - REST[3], 3), (u) => mix(y0, REST[3], u * u * (3 - 2 * u))]);
       from = REST[3];
     }
-    const a = place(from), b = to, dir = Math.sign(b - a), stops = [a];
+    const a = undo(flow, place(from)), b = to, dir = Math.sign(b - a), stops = [a];
     for (let i = dir > 0 ? Math.floor(a) + 1 : Math.ceil(a) - 1; dir * (b - i) > 0; i += dir) if (Math.abs(i - a) > .04) stops.push(i);
-    if (dir && Math.abs(b - a) > 1e-4) {
+    if (Math.abs(b - a) > 1e-4) {
       stops.push(b);
-      const n = stops.length - 1, haste = [1, .72, .62][n - 1] || .62;
-      for (let i = 0; i < n; i++) {
-        const p0 = stops[i], p1 = stops[i + 1], pass = [i > 0, i < n - 1];
-        const time = [1.15, 1.75, 2.2][Math.min(2, Math.floor(Math.min(p0, p1) + .02))] * Math.max(.3, Math.abs(p1 - p0)) * haste;
-        const k = .6;
-        legs.push([time, (u) => {
-          const v = pass[0] && pass[1] ? (u < .5 ? .5 * (2 * u) ** k : 1 - .5 * (2 - 2 * u) ** k) : pass[0] ? u ** k : pass[1] ? 1 - (1 - u) ** k : u;
-          const p = mix(p0, p1, v);
-          return p === b ? REST[to] : unplace(p);
-        }]);
+      const haste = [1, .72, .62][stops.length - 2] || .62, marks = [0];
+      for (let i = 1; i < stops.length; i++) {
+        const low = Math.min(stops[i - 1], stops[i]);
+        marks[i] = marks[i - 1] + [1.15, 1.75, 2.2][Math.min(2, Math.floor(low + .02))] * Math.max(.3, Math.abs(stops[i] - stops[i - 1])) * haste;
       }
+      const course = track(...marks.map((t, i) => [t, stops[i]])), length = marks[marks.length - 1];
+      legs.push([length, (u) => (u >= 1 ? REST[to] : undo(place, flow(course(u * length))))]);
     }
     const time = legs.reduce((s, l) => s + l[0], 0);
     drive = {
       to, from: nearest(y0), start: performance.now(), time,
       path: (u) => {
         if (u >= 1) return REST[to];
-        let t = mix(u, u * u * (3 - 2 * u), .55) * time;
+        let t = u * time;
         for (const [length, at] of legs) {
           if (t < length) return at(t / length);
           t -= length;
@@ -1069,21 +1079,35 @@ function play() {
     was = y;
     wake();
   }, { passive: true });
-  addEventListener('wheel', yieldTo, { passive: true });
+  addEventListener('wheel', (e) => {
+    const by = e.deltaY * (e.deltaMode ? 30 : 1), now = performance.now(), size = Math.abs(by);
+    const fresh = now - push.last > 120 || by * push.by < 0 || size > Math.abs(push.by) || (size === Math.abs(push.by) && size >= 40);
+    if (fresh) push = { at: now, last: now, by, peak: size, falls: 0 };
+    else push = { ...push, last: now, by, falls: push.falls + (size < Math.abs(push.by)) };
+    coasting = push.falls > 4 && size < push.peak * .5;
+    if (fresh) yieldTo();
+  }, { passive: true });
   addEventListener('touchstart', () => {
     touching = true;
+    coasting = false;
     yieldTo();
   }, { passive: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => {
     touching = e.touches.length > 0;
-    rested = performance.now();
+    coasting = !touching;
+    rested = push.at = performance.now();
     wake();
   }, { passive: true });
   addEventListener('keydown', (e) => {
-    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) yieldTo();
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) {
+      coasting = false;
+      yieldTo();
+    }
   });
   addEventListener('pointerdown', (e) => {
-    if (e.target === root) yieldTo();
+    if (e.target !== root) return;
+    coasting = false;
+    yieldTo();
   });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-scene]');
@@ -1118,7 +1142,7 @@ function play() {
     cancelAnimationFrame(frame);
     const i = scene;
     root.classList.remove('film', 'playing');
-    for (const k of ['scene', 'tone', 'glass']) delete root.dataset[k];
+    for (const k of ['scene', 'tone', 'glass', 'lost']) delete root.dataset[k];
     all('.words,.onward').forEach((el) => (el.style.opacity = ''));
     if (i && !part) scenes[i].scrollIntoView();
     stills();
@@ -1134,7 +1158,7 @@ function play() {
     paint(reach(place(Math.min(shown, COVER))), 16);
     canvas.classList.add('shown');
     setTimeout(() => {
-      if (live) delete root.dataset.scene;
+      if (live) delete root.dataset.scene, delete root.dataset.lost;
       wake();
     }, 320);
     wake();
@@ -1176,10 +1200,15 @@ function play() {
     film = null;
     live = armed = false;
     root.dataset.scene = NAMES[scene];
+    root.dataset.lost = '';
     canvas.classList.remove('shown');
+    lost = setTimeout(giveUp, 4000);
     wake();
   });
-  canvas.addEventListener('webglcontextrestored', open);
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(lost);
+    open();
+  });
 
   measure();
   const wish = hash(), kind = (performance.getEntriesByType('navigation')[0] || {}).type;

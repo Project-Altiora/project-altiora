@@ -23,6 +23,8 @@ The home page is one continuous film, led by scrolling, with four places where i
 
 Position `p` runs from 0 to 3: hero 0, Health 1, Knowledge 2, Opportunity 3. `story.js` receives `p` and nothing else that changes while the page is open, so keep it that way: no clocks and no randomness. The page is measured in screen heights. `REST` in `journey.js` gives the four resting places (0, 1.35, 3.35 and 6 screens) and `place()` turns screens into `p`.
 
+`place()` is not a straight line. Between two resting places it gives each part of the film scroll distance in proportion to how much the picture changes there, measured frame by frame at 1440 by 900 and 390 by 844. Without that, the climb lingers inside the cloud and then bursts out of it. `flow` is the same measurement written against `p`, and header travel uses it. If you change what happens in a shot, the pace changes with it: scroll through at an even speed, look for a place that lingers or rushes, and move the keys of both tracks there.
+
 | Shot | `p` | What happens |
 |---|---|---|
 | `shore` | 0 to 1 | The camera comes in from the empty sea to the person. |
@@ -42,11 +44,11 @@ Things that hold it together:
 
 ## Scrolling
 
-The film follows the page with 85 ms of damping (45 ms under a finger). When scrolling stops between two scenes, the page carries on in the same direction and comes to rest at the next one. A wheel, touch, scroll key or the scrollbar takes over at once. Header links travel through the film, forwards or backwards, and do not stop at or show the text of the scenes they pass. Back, forward and links such as `/#knowledge` work the same way.
+The film follows the page with 85 ms of damping (45 ms under a finger). When scrolling stops between two scenes, the page carries on in the same direction and comes to rest at the next one. After a flick it takes over while the push is still dying away, so the picture never stalls first. It only does that once the push has fallen steadily to under half its peak, because a slow, careful hand must never be overruled. A wheel, touch, scroll key or the scrollbar takes over at once. Header links travel through the film, forwards or backwards, and do not stop at or show the text of the scenes they pass. Back, forward and links such as `/#knowledge` work the same way.
 
 ## Loading
 
-The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film's layers load and are prepared out of sight, the nearest shot first. The film replaces the still when the visitor first moves, scrolls, touches or tabs. If a later shot has not arrived, the film waits at its edge instead of skipping. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness.
+The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film's layers load and are prepared out of sight, the nearest shot first. The film replaces the still when the visitor first moves, scrolls, touches or tabs. If a later shot has not arrived, the film waits at its edge instead of skipping. If a download fails or the graphics are lost for more than four seconds, the page falls back to the stills. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness.
 
 Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page as four stills with their text, one under the other. Keep that version complete.
 
@@ -57,4 +59,4 @@ Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page 
 - **Any other layer, or the direction:** run `node tools/stills.js` too, or the still will jump when the film replaces it. It needs Playwright. The site and the build do not.
 - **Sharper pictures:** the layers come from a 1920 by 1080 film, so they cannot be sharper than that on a large or dense screen. A larger export of the same framing can replace a layer. Keep its proportions, since `film.js` places layers in 1920 by 1080 units.
 
-Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still, that the page settles, travel by header, history, keyboard, reduced motion, no JavaScript and no WebGL.
+Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still, that the page settles, that a slow hand is not overruled, travel by header, history, keyboard, reduced motion, no JavaScript and no WebGL.

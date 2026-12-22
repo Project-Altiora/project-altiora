@@ -177,7 +177,7 @@ vec4 rock(vec2 f){
   if(uLight.x<1.||uPeak.w>0.||far>0.){
     float away=distance(f,uSun);
     float shade=min(1.,uPeak.w*6.);
-    shade=1.5*uPeak.w*smoothstep(900.,0.,s.x-far)+.9*shade*smoothstep(170.,0.,s.x-far)+.7*smoothstep(0.,260.,far);
+    shade=1.5*uPeak.w*smoothstep(900.,0.,s.x-far)+.6*shade*smoothstep(460.,0.,s.x-far)+.7*smoothstep(0.,260.,far);
     float g=smoothstep(0.,.85,uLight.x*2.7-away/1050.-(1.-luma(k))*.5-(uPeak.w>0.?shade:0.));
     vec3 dark=mix(INK,k*vec3(.36,.35,.44)+INK*.5,smoothstep(.30,.95,uLight.x-away/3600.));
     if(uLight.y>0.)dark+=uSunTint*vec3(.9,.42,.16)*uLight.y*(1.-textureLod(tMountain,t,max(lods.y,0.)+4.).a)*exp(-away/260.);
@@ -194,14 +194,15 @@ vec4 rock(vec2 f){
 #ifdef PERSON
 vec4 person(vec2 f){
   vec2 s=(f-uPerson.xy)/uPerson.z/vec2(790,950);
+  float cloth=uLight.z*smoothstep(.80,.96,s.y);
   if(s.y>1.)s.y=max(.998,s.y-.4);
   if(uPerson.w<=0.||s!=clamp(s,0.,1.))return vec4(0);
   vec4 m=textureLod(tPerson,s,max(lods.z-.3,0.));
   if(m.a<=0.)return vec4(0);
-  vec3 k=m.rgb*mix(1.,.55,uLight.z);
+  vec3 k=mix(m.rgb*mix(1.,.55,uLight.z),INK*m.a,cloth);
   if(uLight.z>0.&&uPerson.z>.16){
     float soft=textureLod(tPerson,s,max(lods.z,0.)+4.).a;
-    k+=m.a*(1.-soft)*uSunTint*vec3(1.,.50,.20)*uLight.z*1.5*smoothstep(.16,.42,uPerson.z)*exp(-distance(f,uSun)/(90.+260.*uPerson.z));
+    k+=m.a*(1.-soft)*(1.-cloth)*uSunTint*vec3(1.,.50,.20)*uLight.z*1.5*smoothstep(.16,.42,uPerson.z)*exp(-distance(f,uSun)/(90.+260.*uPerson.z));
   }
   return vec4(k,m.a)*uPerson.w;
 }

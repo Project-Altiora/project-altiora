@@ -66,7 +66,7 @@ function direct(width, clear) {
   const heroX = track([0, heroSun[0]], [1, neck[0]]), heroY = track([0, heroSun[1] - 6], [1, neck[1]]), sink = track([0, 839], [1, shore]);
 
   const shrink = track([0, 0], [.08, .03], [.3, 1.05], [.62, 3.55], [.74, 4.9]);
-  const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1]]);
+  const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
   const ridge = track([0, baseX + 30 * bust], [.7, summit[0]], [1, peak[0]]);
   const depth = track([0, 195], [.13, 274], [.3, 330], [.55, 285], [1, 285]);
   const follow = track([0, 0], [.34, 1]), leave = track([.66, 0], [1, 1]);
@@ -82,7 +82,7 @@ function direct(width, clear) {
   const foot = track([.12, 1500], [.22, 990], [.3, 850], [.44, 706], [.57, 678]);
   const sunX = track([0, morning[0]], [.4, at(tall ? width * .76 : 965, .55)], [.62, at(tall ? width * .66 : 1181, .6)]);
   const sunY = track([0, morning[1]], [.24, tall ? 590 : 575], [.46, 646], [.6, 650]);
-  const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.02, -60], [.2, 1640], [.4, 2600]);
+  const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.012, -60], [.075, 560], [.15, 1080], [.2, 1500], [.4, 2600]);
   const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
   const rise = track([.2, .7], [.46, 1], [.78, 1.25]);
   const spreadDeck = track([.2, 1.34], [.5, 1.08], [.6, 1], [.8, .84]);
@@ -138,7 +138,7 @@ function direct(width, clear) {
       uSea: [0, below, 0, 0],
       uPeak: [px(t), py(t), Math.exp(scale(t)), 0],
       uLight: [1 + t, 0, 0, Math.min(foot(t), py(t) + 690 * Math.exp(scale(t)))],
-      uBank: [bankTop(t), bankEnd(t), t > .02 && t < .42 ? 1 : 0, part(t)],
+      uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: 0,
     };

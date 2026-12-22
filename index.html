@@ -50,11 +50,10 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 
 .bar{position:fixed;z-index:20;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y);height:var(--bar-h);
  padding:0 calc(24*var(--w)) 0 calc(36*var(--w));display:flex;align-items:center;justify-content:space-between;gap:16px;
- color:var(--ink);transition:color .24s}
+ color:var(--ink)}
 .bar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;
  background:rgb(255 246 235/.66);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);
- box-shadow:inset 0 0 0 1px rgb(255 255 255/.55),inset 0 1px 1px rgb(255 255 255/.8),0 8px 26px rgb(66 28 44/.10);
- transition:opacity .24s,background-color .24s}
+ box-shadow:inset 0 0 0 1px rgb(255 255 255/.55),inset 0 1px 1px rgb(255 255 255/.8),0 8px 26px rgb(66 28 44/.10)}
 [data-tone="dark"] .bar{color:var(--cream)}
 [data-tone="dark"] .bar::before{background:rgb(26 17 24/.66);box-shadow:inset 0 0 0 1px rgb(255 235 230/.17)}
 [data-glass="lens"] .bar::before{opacity:0}
@@ -100,7 +99,7 @@ em{font-style:italic;color:var(--accent)}
 .knowledge .label,.opportunity .label{margin-bottom:calc(24*var(--u))}
 .knowledge .words h2+p{font-size:clamp(15.5px,24.2*var(--u),33px);margin-top:calc(29*var(--u))}
 .knowledge .ways{margin-top:calc(28*var(--u))}
-.knowledge .words h2+p{max-width:26.2em}.opportunity .words h2+p{max-width:27em}
+.knowledge .words h2+p{max-width:24em}.opportunity .words h2+p{max-width:27em}
 .hero .words p{font-size:clamp(15.5px,24.7*var(--u),33px);margin-top:calc(42*var(--u))}
 .hero .words .by{font-size:clamp(13.5px,19.2*var(--u),25px);font-weight:520;letter-spacing:.008em;margin-top:calc(32*var(--u));color:#5f3a42}
 .button,.link{font-size:clamp(15px,21.4*var(--u),28px);letter-spacing:-.014em;white-space:nowrap}
@@ -214,7 +213,7 @@ em{font-style:italic;color:var(--accent)}
  .scene{height:100svh;min-height:600px}
  .scene .still img{object-position:50% 100%}
  .hero .still img{object-position:64.27% 50%}
- .film[data-scene] .scene:not(.hero) .still{display:none}
+ .film[data-scene]:not([data-lost]) .scene:not(.hero) .still{display:none}
  .film[data-scene]:not([data-scene="hero"]) .picture.shown{animation:arrive .3s linear}
 }
 @keyframes arrive{from{opacity:0}}
@@ -330,7 +329,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="aff">A youth-led project by Yale Young Global Scholars</p>
   <p class="disc">Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</p>
 </footer>
-<script src="assets/film.f3a98671f2.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="assets/film.9fb4ce520e.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 
