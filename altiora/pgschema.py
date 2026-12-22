@@ -194,4 +194,12 @@ alter table altiora_listings add constraint altiora_listings_origin_check
   check (origin in ('file', 'member', 'ai-import', 'input'));
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA)]
+V6_TEAM_PLACES = """
+create table altiora_team_places (
+  member_id text primary key references altiora_members (id) on delete cascade,
+  place integer not null check (place > 0),
+  shown boolean not null
+);
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES)]

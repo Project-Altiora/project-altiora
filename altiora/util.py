@@ -1,5 +1,5 @@
 """Small helpers shared by the generator, the forms server and the editor tools."""
-import datetime, html, json, os, re
+import datetime, html, json, os, re, unicodedata
 
 try:
     from zoneinfo import ZoneInfo
@@ -29,6 +29,10 @@ def dump_json(path, data):
 def js_json(data):
     """JSON that is safe to place inside a <script> element."""
     return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('<!--', '<\\!--')
+
+
+def same_name(name):
+    return ' '.join(unicodedata.normalize('NFKC', str(name or '')).casefold().split())
 
 
 SLUG_RE = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')

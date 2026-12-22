@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/account-extra.9cbafba647.css">
-<link rel="stylesheet" href="../../assets/site.acc8529364.css">
+<link rel="stylesheet" href="../../assets/account-extra.4e09c75cf6.css">
+<link rel="stylesheet" href="../../assets/site.daa12a631c.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -33,7 +33,7 @@
 <div id="state" class="notice" role="status">Loading&hellip;</div>
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
 <div id="area" hidden>
- <nav class="admin-tabs btns" aria-label="Admin area"><a class="btn small" href="#members">Members</a><a class="btn small" href="#answers">Waiting answers</a><a class="btn small" href="#input">Input</a><a class="btn small" href="#files">Listing files</a><a class="btn small" href="../editor/">Editors' queue</a></nav>
+ <nav class="admin-tabs btns" aria-label="Admin area"><a class="btn small" href="#members">Members</a><a class="btn small" href="#team">Team page</a><a class="btn small" href="#answers">Waiting answers</a><a class="btn small" href="#input">Input</a><a class="btn small" href="#files">Listing files</a><a class="btn small" href="../editor/">Editors' queue</a></nav>
  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
 
  <section id="members" class="admin-section" aria-labelledby="members-h">
@@ -58,6 +58,18 @@
    <div id="prog-rows" class="listing-rows"></div>
    <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="prog-add">Add a programme</button></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save programmes</button><button type="button" class="btn" id="prog-cancel">Cancel</button></div>
+  </form>
+ </section>
+
+ <section id="team" class="admin-section" aria-labelledby="team-h" hidden>
+  <h2 id="team-h">Team page</h2>
+  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out, then save. New profiles join at the end.</p>
+  <p class="small muted">Two profiles with the same name count as one person, so only one of them is shown. If they are two people, press Show on the other one.</p>
+  <form id="team-form" class="form-card">
+   <ol id="team-shown" class="team-list"></ol>
+   <div id="team-out-box"><h3>Not shown</h3><ul id="team-out" class="team-list"></ul></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save the team page</button></div>
+   <p id="team-note" class="small" role="status"></p>
   </form>
  </section>
 
@@ -129,6 +141,6 @@
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.e4615e47cf.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.9851e0cf7c.js" defer></script>
 </body>
 </html>

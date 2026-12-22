@@ -8,7 +8,7 @@ if (!executablePath) process.exit(77);
 const [, , url, only] = process.argv;
 const copy = JSON.parse(fs.readFileSync(__dirname + '/../content/home.json', 'utf8'));
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
-const REST = [0, 1.35, 3.35, 6];
+const REST = [0, 1.35, 3.35, 6, 7.25];
 const plain = (s) => s.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
 
 async function open(browser, options = {}, path = '', film = true) {
@@ -23,6 +23,20 @@ async function open(browser, options = {}, path = '', film = true) {
   if (film) await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
   return page;
 }
+const quick = async (browser, path = '', options = {}) => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 640 }, ...options });
+  const page = await context.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
+  await page.goto(url + path);
+  if (!options.hasTouch) await page.mouse.move(400, 300);
+  await page.evaluate(() => dispatchEvent(new Event('pointermove')));
+  await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  return page;
+};
 const place = (page) => page.evaluate(() => scrollY / document.querySelector('.stage').offsetHeight);
 const at = (page, i, timeout = 20000) => page.waitForFunction(([y, i]) => {
   const words = [...document.querySelectorAll('.scene .words')].map((w) => +(w.style.opacity || 1));
@@ -30,6 +44,33 @@ const at = (page, i, timeout = 20000) => page.waitForFunction(([y, i]) => {
 }, [REST[i], i], { timeout });
 const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.scene .words *')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10); })));
 const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
+const spin = async (page, by, n, gap = 16) => {
+  const sent = [];
+  for (let i = 0; i < n; i++) {
+    sent.push(page.mouse.wheel(0, by));
+    await page.waitForTimeout(gap);
+  }
+  await Promise.all(sent);
+};
+const flick = async (page, peak, fade) => {
+  const way = Math.sign(peak), sizes = [.02, .1, .3, .6, .9, 1].map((v) => v * Math.abs(peak));
+  while (sizes[sizes.length - 1] > 1) sizes.push(sizes[sizes.length - 1] * fade);
+  const sent = [];
+  for (const v of sizes) {
+    sent.push(page.mouse.wheel(0, way * Math.max(1, Math.round(v))));
+    await page.waitForTimeout(16);
+  }
+  await Promise.all(sent);
+};
+const stays = async (page, i, what) => {
+  const words = i < 4 ? i : 3;
+  await page.waitForFunction(([y, i]) => Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .003 && +document.querySelectorAll('.scene .words')[i].style.opacity === 1, [REST[i], words], { timeout: 6000 })
+    .catch(async () => assert.fail(`${what} should end at stage ${i}, not ${(await place(page)).toFixed(2)} screens down`));
+  for (let n = 0; n < 6; n++) {
+    await page.waitForTimeout(150);
+    assert.ok(Math.abs(await place(page) - REST[i]) < .003, `${what} went on past stage ${i} to ${(await place(page)).toFixed(2)} screens`);
+  }
+};
 const look = async (page) => {
   const shot = (await page.locator('.stage').screenshot()).toString('base64');
   return page.evaluate(async (data) => {
@@ -75,27 +116,180 @@ const checks = {
     assert.deepEqual(page.errors, []);
   },
 
-  async hand(browser) {
-    const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
-    const page = await context.newPage();
-    await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
-    await page.goto(url + '#health');
-    await page.mouse.move(400, 300);
-    await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
-    await page.evaluate(() => {
-      window.ahead = 0;
-      let asked = 0;
-      const from = scrollY;
-      addEventListener('wheel', (e) => { asked += e.deltaY; }, { passive: true });
-      const tick = () => { ahead = Math.max(ahead, scrollY - from - asked); requestAnimationFrame(tick); };
-      tick();
-    });
-    for (let i = 0; i < 110; i++) {
-      page.mouse.wheel(0, 4);
-      await page.waitForTimeout(16);
+  async locked(browser) {
+    const page = await quick(browser);
+    await spin(page, 600, 60);
+    await stays(page, 1, 'a hard spin');
+    await flick(page, 90, .97);
+    await stays(page, 2, 'a flick with a long tail');
+    await wheel(page, 4, 1);
+    await stays(page, 3, 'one small notch');
+    await flick(page, -120, .97);
+    await stays(page, 2, 'a hard flick back');
+    for (let i = 0; i < 9; i++) {
+      await wheel(page, -100, 1);
+      await page.waitForTimeout(70);
     }
-    assert.ok(await page.evaluate(() => ahead) < 12, 'the film ran ahead of a slow hand');
-    await page.waitForFunction((y) => Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .002, REST[2], { timeout: 9000 });
+    await stays(page, 1, 'a wheel turned steadily back');
+    for (let i = 0; i < 5; i++) {
+      await wheel(page, 100, 1);
+      await page.waitForTimeout(400);
+    }
+    await stays(page, 2, 'a wheel turned one slow notch after another');
+    await wheel(page, -100, 1);
+    await stays(page, 1, 'a notch back');
+    await page.evaluate(() => {
+      window.zoomed = null;
+      addEventListener('wheel', (e) => { zoomed = e.defaultPrevented; }, { passive: true });
+      dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, cancelable: true, bubbles: true }));
+    });
+    assert.equal(await page.evaluate(() => zoomed), false, 'zooming with the wheel is blocked');
+    await stays(page, 1, 'zooming');
+    assert.deepEqual(page.errors, []);
+  },
+
+  async through(browser) {
+    const page = await quick(browser, '#opportunity');
+    await spin(page, 600, 50);
+    await stays(page, 4, 'a hard spin at Opportunity');
+    await wheel(page, 100, 3);
+    await page.waitForTimeout(500);
+    const inside = await place(page);
+    assert.ok(inside > REST[4] + .1, 'the letter does not scroll by itself');
+    await wheel(page, 100, 6);
+    await page.waitForTimeout(500);
+    assert.ok(await place(page) > inside + .3, 'the page under the film is not free');
+    await spin(page, -600, 40);
+    await stays(page, 3, 'a hard spin up from inside the page');
+    await flick(page, 60, .95);
+    await stays(page, 4, 'a flick down from Opportunity');
+    await wheel(page, -100, 1);
+    await stays(page, 3, 'one notch up from the letter');
+    assert.deepEqual(page.errors, []);
+  },
+
+  async outside(browser) {
+    const own = await chromium.launch({ executablePath, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      const page = await quick(own, '#knowledge');
+      const by = (screens) => page.evaluate((n) => scrollBy(0, n * innerHeight), screens);
+      await by(1);
+      await stays(page, 3, 'a helper that scrolls one page on');
+      await by(-1);
+      await stays(page, 2, 'a helper that scrolls one page back');
+      await by(.05);
+      await stays(page, 2, 'a slip');
+      const { edge, thumb } = await page.evaluate(() => ({ edge: (innerWidth + document.documentElement.clientWidth) / 2, thumb: (scrollY + innerHeight / 2) / document.documentElement.scrollHeight * innerHeight }));
+      assert.ok(edge < 1100, 'no scrollbar to drag');
+      await page.mouse.move(edge, thumb);
+      await page.mouse.down();
+      await page.mouse.move(edge, thumb - 28, { steps: 6 });
+      await page.waitForTimeout(700);
+      const dragged = await place(page);
+      assert.ok(dragged < REST[2] - .3, 'the scrollbar does not move the film');
+      await page.waitForTimeout(300);
+      assert.ok(Math.abs(await place(page) - dragged) < .003, 'the film pulls the scrollbar away from the hand');
+      await page.mouse.up();
+      await page.mouse.move(400, 300);
+      await stays(page, 1, 'letting go of the scrollbar');
+      await page.keyboard.press('End');
+      await page.waitForTimeout(400);
+      assert.ok(await place(page) > REST[4] + .5, 'End does not reach the end of the page');
+      await page.keyboard.press('Home');
+      await stays(page, 0, 'Home');
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await own.close();
+    }
+  },
+
+  async pace(browser) {
+    const page = await quick(browser, '#health');
+    await record(page);
+    const trip = async (start, i) => {
+      await page.evaluate(() => { path = []; });
+      await start();
+      await at(page, i);
+      await page.waitForTimeout(200);
+      const path = await page.evaluate(() => path);
+      const first = path.findIndex((p) => p[0] !== path[0][0]), last = path.findIndex((p) => p[0] === path[path.length - 1][0]);
+      const waits = path.slice(first + 3, last - 3).filter((p, k, all) => k && all[k - 1][0] === p[0]).length;
+      return { time: path[last][5] - path[first][5], waits };
+    };
+    const tab = await trip(() => page.locator('.nav a[data-scene="knowledge"]').click(), 2);
+    await page.locator('.nav a[data-scene="health"]').click();
+    await at(page, 1);
+    await page.waitForTimeout(700);
+    const hand = await trip(async () => { for (let i = 0; i < 5; i++) await wheel(page, 100, 1), await page.waitForTimeout(260); }, 2);
+    assert.ok(Math.abs(hand.time - tab.time) < 220, `the wheel takes ${hand.time | 0} ms and a tab ${tab.time | 0} ms`);
+    assert.ok(hand.waits < 4, 'the picture stands still on the way: ' + hand.waits);
+    await page.locator('.nav a[data-scene="opportunity"]').click();
+    await at(page, 3);
+    const back = await trip(() => page.locator('.nav a[data-scene="health"]').click(), 1);
+    assert.ok(back.time < 1650, `Opportunity to Health takes ${back.time | 0} ms`);
+    await page.locator('.nav a[data-scene="opportunity"]').click();
+    await at(page, 3);
+    const one = await trip(() => wheel(page, -100, 1), 2);
+    assert.ok(one.time < back.time, `one stage back takes ${one.time | 0} ms, two take ${back.time | 0} ms`);
+    assert.deepEqual(page.errors, []);
+  },
+
+  async swiping(browser) {
+    const page = await quick(browser, '', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const finger = await page.context().newCDPSession(page);
+    const swipe = async (from, to, pause = 0) => {
+      const touch = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 195, y }] });
+      await touch('touchStart', from);
+      for (let i = 1; i <= 8; i++) {
+        await touch('touchMove', from + (to - from) * i / 8);
+        await page.waitForTimeout(14);
+      }
+      if (pause) await page.waitForTimeout(pause);
+      await touch('touchEnd');
+    };
+    await swipe(760, 120);
+    await stays(page, 1, 'a long swipe');
+    await swipe(500, 430, 2400);
+    await stays(page, 2, 'a short swipe with the finger left down');
+    await swipe(200, 700);
+    await stays(page, 1, 'a swipe back');
+    await page.locator('.scene.health .ways a').first().evaluate((a) => a.addEventListener('click', (e) => { e.preventDefault(); window.tapped = true; }));
+    await page.locator('.scene.health .ways a').first().tap();
+    assert.ok(await page.evaluate(() => window.tapped), 'a tap on a button is lost');
+    for (const i of [2, 3, 4]) {
+      await swipe(700, 300);
+      await stays(page, i, 'swiping on');
+    }
+    await swipe(300, 700);
+    await stays(page, 3, 'a swipe down on the letter');
+    await swipe(700, 300);
+    await stays(page, 4, 'back to the letter');
+    await swipe(700, 200);
+    await page.waitForTimeout(900);
+    assert.ok(await place(page) > REST[4] + .1, 'the letter does not scroll under a finger');
+    assert.deepEqual(page.errors, []);
+  },
+
+  async waiting(browser) {
+    const slow = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await slow.newPage();
+    let open = () => {};
+    const gate = new Promise((go) => { open = go; });
+    await page.route(/\/(person|mountain|deck|earth\d|clouda|cloudb|aerial|sky[^/]*)\.[0-9a-f]+\.webp/, async (r) => { await gate; await r.continue(); });
+    await page.goto(url);
+    await page.mouse.move(640, 400);
+    for (const i of [1, 2, 3]) {
+      await wheel(page, 100, 3);
+      await page.waitForFunction((n) => {
+        const scene = document.querySelector('.scene.' + n), image = scene.querySelector('.still img');
+        return +scene.querySelector('.words').style.opacity === 1 && image.checkVisibility() && image.naturalWidth > 0;
+      }, NAMES[i], { timeout: 4000 });
+      await page.waitForTimeout(800);
+    }
+    open();
+    await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
+    assert.ok(Math.abs(await place(page) - REST[3]) < .002, 'the film took over somewhere else');
+    await slow.close();
 
     const cut = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const poor = await cut.newPage();
@@ -137,9 +331,8 @@ const checks = {
     await at(page, 1);
     await page.locator('.nav a[data-scene="opportunity"]').click();
     await page.waitForTimeout(700);
-    await wheel(page, -40, 1);
-    const held = await place(page);
-    assert.ok(held > REST[1] && held < REST[3], 'the wheel does not take over a trip');
+    await wheel(page, -40, 3);
+    await at(page, 3);
     await page.locator('.brand').click();
     await at(page, 0);
     assert.equal(await page.evaluate(() => location.hash), '');
@@ -155,8 +348,19 @@ const checks = {
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('Home');
     await at(page, 0);
-    await page.keyboard.press('PageDown');
-    await at(page, 1);
+    for (const [key, i] of [['PageDown', 1], ['Space', 2], ['ArrowDown', 3], ['Shift+Space', 2], ['PageUp', 1], ['ArrowUp', 0], ['ArrowDown', 1]]) {
+      await page.keyboard.press(key);
+      await at(page, i);
+    }
+    await page.keyboard.down('ArrowDown');
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.down('ArrowDown');
+      await page.waitForTimeout(40);
+    }
+    await page.keyboard.up('ArrowDown');
+    await at(page, 2);
+    await page.waitForTimeout(600);
+    await at(page, 2);
     assert.equal(await page.locator('h1').count(), 1);
     const small = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await small.locator('.menu summary').tap();
@@ -167,6 +371,64 @@ const checks = {
     await at(small, 2);
     assert.equal(await small.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual([...page.errors, ...small.errors], []);
+  },
+
+  async fits(browser) {
+    const page = await quick(browser, '#health', { viewport: { width: 667, height: 331 }, hasTouch: true });
+    const wrong = [];
+    if (await page.evaluate(() => document.querySelector('.stage').scrollTop)) wrong.push('a link to a stage scrolls the picture under the header');
+    for (const [width, height] of [[667, 331], [844, 340], [320, 568], [390, 664], [820, 1180], [1024, 768], [1366, 650], [1440, 790], [1920, 950]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const { bar, found } = await page.evaluate(() => {
+        const top = document.querySelector('.stage').getBoundingClientRect().top;
+        return {
+          bar: document.querySelector('.bar').getBoundingClientRect().bottom,
+          found: [...document.querySelectorAll('.scene')].map((scene) => {
+            const parts = [...scene.querySelectorAll('.words > *')].map((e) => e.getBoundingClientRect());
+            return [parts[0].top - top, Math.max(...[...scene.querySelectorAll('.words > *,.ways > *')].map((e) => e.getBoundingClientRect().bottom)) - top];
+          }),
+        };
+      });
+      found.forEach(([start, end], i) => {
+        const where = `${NAMES[i]} at ${width} by ${height}`;
+        if (start < bar + 8) wrong.push(`${where} starts ${Math.round(start - bar)} px below the header`);
+        if (end > height - 4) wrong.push(`${where} ends ${Math.round(end - height)} px below the screen`);
+        if (i === 1 && width / height > 1.5 && height > 500 && end > .71 * height) wrong.push(`${where} crosses the horizon`);
+      });
+    }
+    assert.deepEqual(wrong, []);
+    assert.deepEqual(page.errors, []);
+  },
+
+  async people(browser) {
+    const page = await quick(browser);
+    await page.evaluate(() => document.querySelector('.roster').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    const list = page.locator('.roster'), rows = list.locator('a'), box = await list.boundingBox();
+    const state = () => page.evaluate(() => { const r = document.querySelector('.roster'); return { list: r.scrollTop, room: r.scrollHeight - r.clientHeight, page: scrollY }; });
+    const start = await state();
+    assert.ok(start.room > 200 && box.height < 640, 'the team is not a scroll: ' + JSON.stringify([start, box]));
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await wheel(page, 60, 2);
+    await page.waitForTimeout(400);
+    const inside = await state();
+    assert.ok(inside.list > 60 && inside.page === start.page, 'the wheel does not scroll the list: ' + JSON.stringify(inside));
+    await wheel(page, 400, 8);
+    await page.waitForTimeout(1200);
+    const end = await state();
+    assert.ok(end.list > end.room - 2, 'the list does not reach its end: ' + JSON.stringify(end));
+    assert.ok(end.page > start.page + 100, 'the page does not go on after the end of the list: ' + JSON.stringify([start, end]));
+    const names = await rows.allInnerTexts();
+    assert.equal(names[0], 'Synthetic Founder');
+    assert.equal(new Set(names).size, names.length);
+    await rows.nth(0).focus();
+    await page.waitForFunction(() => document.querySelector('.roster').scrollTop < 2);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('dialog.profile[open]');
+    assert.equal(await page.locator('#profile-title').innerText(), names[1]);
+    assert.deepEqual(page.errors, []);
   },
 
   async quiet(browser) {
@@ -191,6 +453,10 @@ const checks = {
     for (const name of NAMES) for (const line of said((copy.scenes || copy)[name])) if (/ /.test(line)) assert.ok(text.includes(plain(line)), line);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('film')), false);
+    const faces = await page.evaluate(() => ['.brand', '.farewell', '.sign b', '.sign span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily));
+    await flat.goto(url + 'about/');
+    faces.push(...await flat.evaluate(() => ['.letter .close', '.letter .sign b', '.letter .sign span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily)));
+    assert.equal(new Set(faces.map((f) => f.split(',')[0])).size, 1, 'the letter is not signed in the typeface of the name: ' + faces.join(' / '));
     assert.deepEqual([...page.errors, ...none.errors], []);
   },
 };

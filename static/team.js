@@ -32,7 +32,7 @@
     name.id = 'profile-title';
     name.textContent = article.querySelector('h3').textContent;
     parts.push(avatar, name);
-    for (const p of article.querySelectorAll('.member-role, p, .review')) parts.push(p.cloneNode(true));
+    for (const p of article.querySelectorAll('p, .review')) parts.push(p.cloneNode(true));
     box.replaceChildren(...parts);
     current = i;
     if (!drawer.open) {

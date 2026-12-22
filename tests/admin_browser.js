@@ -109,6 +109,8 @@ async function step(name, fn) {
       await page.waitForSelector('#pending .listing-row', { timeout: 15000 });
       await page.waitForSelector('#stats-box h3', { timeout: 15000 });
       await page.waitForFunction(() => [...document.querySelectorAll('#waiting img.answer-pic')].some(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize().width;
+      if (wide > 0) throw new Error('the page is ' + wide + ' px wider than the screen');
       await shot(page, 'admin-area');
       await axe(page, 'admin-area');
     });
@@ -141,6 +143,44 @@ async function step(name, fn) {
       await shot(page, 'admin-programmes');
       await axe(page, 'admin-programmes');
       await page.click('#prog-cancel');
+    });
+
+    await step('keyboard: arrange the team page', async () => {
+      const ids = list => page.$$eval('#' + list + ' li', rows => rows.map(r => r.dataset.id));
+      const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(what + ': ' + JSON.stringify(got) + ' instead of ' + JSON.stringify(want)); };
+      const says = text => page.waitForFunction(t => document.getElementById('team-note').textContent.includes(t), text, { timeout: 60000 });
+      const open = async () => { await page.goto('about:blank'); await page.goto(cfg.base + '/account/admin/#team'); await page.waitForSelector('#team:not([hidden]) #team-shown li', { timeout: 15000 }); };
+      await open();
+      const first = await ids('team-shown'), last = first[first.length - 1];
+      same(await ids('team-out'), [cfg.team.double], 'the double');
+      if (!(await page.textContent('#team-out li')).includes(cfg.team.instead)) throw new Error('the double does not name the card shown in its place');
+      await page.focus('#team-shown li:last-child select');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowUp');
+      const moved = [...first.slice(0, -3), last, ...first.slice(-3, -1)];
+      same(await ids('team-shown'), moved, 'two places up');
+      await says('Not saved yet');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      same(await ids('team-out'), [cfg.team.double, last], 'left out');
+      await page.keyboard.press('Enter');
+      same(await ids('team-shown'), first, 'shown again, at the end');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await shot(page, 'admin-team');
+      await axe(page, 'admin-team');
+      await tabTo(page, byText('Save the team page'), 'Save the team page', 60);
+      await page.keyboard.press('Enter');
+      await says('Team page saved');
+      await open();
+      same(await ids('team-shown'), first.slice(0, -1), 'the saved order');
+      same(await ids('team-out'), [cfg.team.double, last], 'the saved people left out');
+      const site = await ctx.newPage();
+      for (const [address, row] of [['/team/', '.member'], ['/', '.roster li a']]) {
+        await site.goto(cfg.base + address);
+        same(await site.$$eval(row, rows => rows.map(r => r.id || r.hash.slice(1))), first.slice(0, -1), 'the public list at ' + address);
+      }
+      await site.close();
     });
 
     await step('picture editor on a waiting answer', async () => {

@@ -751,7 +751,7 @@ def R_validate(test, rec):
 
 
 # ====================================================================================== schema
-SHIPPED = {1: '570ec08d3e58e5e8', 2: 'e197c0ec34815400', 3: '0ff5c04101d3627b', 4: '2ab746bf782e7d98'}
+SHIPPED = {1: '570ec08d3e58e5e8', 2: 'e197c0ec34815400', 3: '0ff5c04101d3627b', 4: '2ab746bf782e7d98', 5: '1c977c4f60d131db'}
 
 
 @unittest.skipUnless(T.TEST_DB, 'set ALTIORA_TEST_DATABASE_URL to run the schema upgrade test')
@@ -761,9 +761,14 @@ class Schema(unittest.TestCase):
         from altiora import pgschema, pgstore
         got = {v: hashlib.sha256(sql.encode()).hexdigest()[:16] for v, sql in pgstore.MIGRATIONS + pgschema.MIGRATIONS if v in SHIPPED}
         self.assertEqual(got, SHIPPED)
-        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5])
+        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6])
 
-    def test_a_database_from_todays_main_upgrades_and_keeps_its_data(self):
+    def test_an_older_database_upgrades_and_keeps_its_data(self):
+        for version in (4, 5):
+            with self.subTest(version=version):
+                self.upgrade_from(version)
+
+    def upgrade_from(self, version):
         import psycopg
         from altiora import pgschema, pgstore
         name = T.new_schema()
@@ -771,7 +776,7 @@ class Schema(unittest.TestCase):
             opts = '-c search_path=%s' % name
             with psycopg.connect(T.TEST_DB, autocommit=True, options=opts) as c:
                 c.execute('create table altiora_schema_version (version integer primary key, applied timestamptz not null default now())')
-                for v, sql in pgstore.MIGRATIONS + [m for m in pgschema.MIGRATIONS if m[0] <= 4]:
+                for v, sql in pgstore.MIGRATIONS + [m for m in pgschema.MIGRATIONS if m[0] <= version]:
                     c.execute(sql)
                     c.execute('insert into altiora_schema_version (version) values (%s)', (v,))
                 c.execute("insert into altiora_settings values ('server-secret', 'kept-secret')")
@@ -782,7 +787,7 @@ class Schema(unittest.TestCase):
                 c.execute("insert into altiora_notifications (account_id, kind) values ('ney', 'queue_waiting')")
             from altiora.pgstore import PgStore
             st = PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 5)
+            self.assertEqual(st.schema_version(), 6)
             self.assertEqual(st.secret, b'kept-secret')
             self.assertEqual(st.get_member('ney')['name'], 'Synthetic')
             self.assertEqual(st.get_account('ney')['role'], 'editor')
@@ -791,9 +796,10 @@ class Schema(unittest.TestCase):
             self.assertEqual(st.unread('ney'), 1)
             self.assertEqual(st.drafts('ney'), [])
             self.assertEqual(st.pending_members(), [])
+            self.assertEqual(st.team_places(), {})
             st.put_listing('synthetic-input', {'id': 'synthetic-input', 'status': 'review'}, 'input', 'test', 'imported')
             PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 5)
+            self.assertEqual(st.schema_version(), 6)
         finally:
             T.drop_schema(name)
 

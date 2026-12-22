@@ -205,7 +205,7 @@ class Refuses(unittest.TestCase):
             self.assertIn('Synthetic Newcomer', card)
             self.assertIn('A synthetic statement from a member added at review.', card)
             self.assertNotIn('programme', card)
-            self.assertIn('More of the team', team)
+            self.assertEqual(team.count('<div class="team">'), 1)
             self.assertNotIn('Each card shows the programmes', team)
         finally:
             tc.cleanup()
@@ -235,12 +235,6 @@ class Refuses(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertNotIn('class="member"', team)
-            plan = json.load(open(os.path.join(REPO, 'content', 'team.json'), encoding='utf-8'))
-            order = [team.index('>%s</h2>' % g['title']) for g in plan['groups']]
-            self.assertEqual(order, sorted(order))
-            for person in (x for g in plan['groups'] for x in g['people']):
-                self.assertIn('<h3 dir="auto">%s</h3>' % person['name'], team)
-                self.assertIn(person['role'], team)
             self.assertIn('Introductions appear here once', team)
             save(tc.path('members', 'kimberly.json'), {'id': 'kimberly', 'status': 'published', 'name': 'Kimberly', 'statement': 'A synthetic statement.'})
             save(tc.path('members', 'synthetic-two.json'), {'id': 'synthetic-two', 'status': 'published', 'name': 'Synthetic Two', 'bio': 'A synthetic bio.',
@@ -250,9 +244,7 @@ class Refuses(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertEqual(team.count('<article class="member"'), 2)
-            heads, topic = team.index('id="g-lead2"'), team.index('id="g-mental-health-wellbeing"')
-            self.assertTrue(heads < team.index('id="kimberly"') < topic < team.index('id="synthetic-two"'))
-            self.assertIn('Head of Marketing', team[team.index('id="kimberly"'):topic])
+            self.assertLess(team.index('id="kimberly"'), team.index('id="synthetic-two"'))
             self.assertNotIn('Introductions appear here once', team)
             self.assertNotIn('Synthetic Waiting', team)
             self.assertNotIn('programme</p>', team)

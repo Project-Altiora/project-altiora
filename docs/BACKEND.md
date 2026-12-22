@@ -103,7 +103,10 @@ are off.
 Change 5 adds `altiora_listing_drafts` (a member's unfinished listings) and `altiora_pending_members` (members waiting
 from an import), and lets a listing's origin be `input` (the Input button). Both tables stay empty while the
 listing-drafts and input modules are off. Tested: a database made by the code before it upgrades and keeps its data
-(`tests/test_admin_area.py`, `Schema`), and the shipped changes 1 to 4 are fingerprinted so an edit to one fails the tests.
+(`tests/test_admin_area.py`, `Schema`), and the shipped changes 1 to 5 are fingerprinted so an edit to one fails the tests.
+
+Change 6 adds `altiora_team_places`: who is on the team page, in which order, and who is left out. It stays empty until
+an admin saves an order, and a row goes when its member card goes.
 
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
@@ -138,7 +141,9 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
   Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and hiding a
   profile or one of its parts or restoring earlier words.
-- **Team page:** activities and the links a member chose show on their card. With the module on, each card also
+- **Team page:** every published profile once, without a role, in the order saved in the admin area; `arrange()` in
+  `altiora/team.py` decides it for the Team page, the team scroll on the home page and the admin area alike. Activities
+  and the links a member chose show on their card. With the module on, each card also
   gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
   the page). Listing pages keep their existing "Report something out of date" link to the corrections page.
 - **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
@@ -196,17 +201,17 @@ editors' queue) or delete it. The build only ever sees `contact_open: true`, nev
 Built on 20 December 2026 for the project lead's brief and switched on the same day (`content/modules.json`): `admin-area`,
 `listing-drafts` and `input` (which needs the admin area). The build writes `admin_area`, `listing_drafts` and `input`
 into `.altiora-build.json`; with a module off its addresses answer 404 (tested). Code: `altiora/manage.py` (the API and
-its role table), `altiora/pg_manage.py` (the two new tables), `altiora/tables.py` (reading files, the Google fetch),
+its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora/tables.py` (reading files, the Google fetch),
 `altiora/importer.py` (columns to fields, plain-word problems), `static/account-admin.js`, `static/account-listings.js`.
 
 **One admin area** (`/account/admin/`). Editors and admins do all their work signed in, with two-step sign-in on. Every
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
 without two-step sign-in, an editor and an admin. Editors: waiting answers from the shared link (with the picture
-editor), decided answers, the roster, programmes, site statistics, the Input button with a file. Admins also: add a
-member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members waiting from an
-import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend themselves, change
-their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays where it is and
-links to the admin area.
+editor), decided answers, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
+team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members
+waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
+themselves, change their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays
+where it is and links to the admin area.
 
 **Switching the admin area on retires** the review page (`/admin/` sends visitors to `/account/admin/`), its password
 (every `/api/admin/` address answers 410) and the shared profile link: no new link can be made (`tools/forms.py
@@ -227,6 +232,14 @@ three or nothing). The link is shown once and only its fingerprint is stored. Th
 `altiora_members`) is not on the team page until the member writes their profile and ticks the consent box.
 Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`). The
 roster shows every card with its profile, picture, account and two-step state and its next step.
+
+**Team page** (`GET` and `POST /api/manage/team`, admins only). The list shows who is on the team page, in order, and who
+is not and why; saving sends `{"shown": [ids], "left_out": [ids]}`, replaces the whole order in one transaction, writes
+`team-arranged` to the audit log and rebuilds the site. Only published profiles that no editor hid can be on it. A
+profile nobody has placed yet goes after the placed ones, except the founder's (the name under the letter in
+`content/home.json`, or an id made from it, with or without a number such as `-2`), which goes first. Profiles with the same name count as one
+person: a placed one wins, then the newest approved, then one with a picture. Both show only when an admin chose both.
+Tests: `tests/test_team.py` and, in a browser, `tests/test_admin_browser.py`.
 
 **Listing drafts.** Anyone signed in starts a listing by pasting the provider's page address: the draft starts with it
 as the page checked and the place to apply. Nothing is fetched from it. The form has five sections (what it is, who can

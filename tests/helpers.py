@@ -42,6 +42,13 @@ def save(path, data):
         json.dump(data, f, ensure_ascii=False, indent=1)
 
 
+def sign_as(content, name):
+    path = os.path.join(content, 'home.json')
+    copy = load(path)
+    copy['letter']['name'] = name
+    save(path, copy)
+
+
 class TempContent:
     """A throwaway copy of content/ plus an output folder."""
 

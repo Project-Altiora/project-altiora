@@ -10,7 +10,7 @@ answers only while its module is on (content/modules.json): admin-area, listing-
     GET  /api/manage/roster                GET  /api/manage/pending                     POST /api/manage/pending/<id>/...
     POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
     GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
-    POST /api/manage/input/preview | check | import
+    POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order)
   Anyone signed in (listing drafts)
     GET  /api/drafts                       POST /api/drafts      GET|POST /api/drafts/<id>   POST /api/drafts/<id>/submit | delete
 """
@@ -173,6 +173,25 @@ def programmes(app, acc, mid, body):
     app.store.put_member(mid, dict(old, focus=focus), {}, by=by(acc), action='programmes')
     ok, msg = app.rebuild()
     return 200, {'ok': True, 'focus': focus, 'message': 'Programmes saved. The site was updated.' if ok else msg}
+
+
+def team(app):
+    shown, doubles = app.team()
+    on = {c['id'] for c in shown}
+    rest = sorted((c for c in app.live_cards() if c['id'] not in on), key=lambda c: (c['team'] or {}).get('place', 0))
+    return 200, {'people': [{'id': c['id'], 'name': c['name'], 'shown': c['id'] in on, 'double': doubles.get(c['id'])} for c in shown + rest]}
+
+
+def save_team(app, acc, body):
+    shown, left_out = body.get('shown'), body.get('left_out')
+    listed = shown + left_out if isinstance(shown, list) and isinstance(left_out, list) else [None]
+    if not all(isinstance(mid, str) for mid in listed) or len(set(listed)) != len(listed):
+        return 422, {'error': 'Send each person once, shown or left out.'}
+    if set(listed) - {p['id'] for p in team(app)[1]['people']}:
+        return 409, {'error': 'Someone on this list no longer has a published profile. Reload the page and try again.'}
+    app.store.save_team(shown, left_out, by(acc))
+    ok, msg = app.rebuild()
+    return 200, {'ok': True, 'message': 'Team page saved. The site was updated.' if ok else msg}
 
 
 def add_card(app, acc, name, focus, role='member', pending_id=None):
@@ -523,6 +542,8 @@ ROUTES = [
     ('POST', r'^/api/manage/accounts$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.account_create(app, b, by(acc))),
     ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', 'admin', 'admin_area',
      lambda app, acc, h, m, b: own_account_guard(acc, m.group(1), m.group(2)) or api.account_action(app, m.group(1), m.group(2), b, by(acc))),
+    ('GET', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: team(app)),
+    ('POST', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: save_team(app, acc, b)),
     ('GET', r'^/api/manage/pending$', 'admin', 'admin_area', lambda app, acc, h, m, b: pending(app, acc)),
     ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject)$', 'admin', 'admin_area',
      lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2))),

@@ -400,7 +400,7 @@ def admin_page(ctx, assets):
     progs = ''.join('<label class="check"><input type="checkbox" name="programme" value="%s"> %s</label>' % (
         h(k), h(a.get('title') or k)) for k, a in sorted(ctx['areas'].items()))
     editor = picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
-    sections = [('members', 'Members'), ('answers', 'Waiting answers')]
+    sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers')]
     if input_on(ctx):
         sections.append(('input', 'Input'))
     if on(ctx, 'analytics'):
@@ -464,6 +464,18 @@ def admin_page(ctx, assets):
    <div id="prog-rows" class="listing-rows"></div>
    <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="prog-add">Add a programme</button></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save programmes</button><button type="button" class="btn" id="prog-cancel">Cancel</button></div>
+  </form>
+ </section>
+
+ <section id="team" class="admin-section" aria-labelledby="team-h" hidden>
+  <h2 id="team-h">Team page</h2>
+  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out, then save. New profiles join at the end.</p>
+  <p class="small muted">Two profiles with the same name count as one person, so only one of them is shown. If they are two people, press Show on the other one.</p>
+  <form id="team-form" class="form-card">
+   <ol id="team-shown" class="team-list"></ol>
+   <div id="team-out-box"><h3>Not shown</h3><ul id="team-out" class="team-list"></ul></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save the team page</button></div>
+   <p id="team-note" class="small" role="status"></p>
   </form>
  </section>
 

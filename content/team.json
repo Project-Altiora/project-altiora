@@ -1,25 +1,7 @@
 {
- "_about": "How the Team page is organised. groups are shown in this order. Each person has the name to show, their role, and member: the id of their member card. When that member's profile is published, their own name, picture, statement and introduction take its place beside their role by themselves. Everyone else with a published profile is listed after these groups, by the programme they chose first. Add a person here only when the project lead asks.",
+ "_about": "The words on the Team page. Nobody is named here: the people are the approved profiles in the database, and an admin sets who appears and in which order under Your account, Admin area, Team page.",
  "headline": "Across borders, *towards higher things*",
  "intro": ["Meet the young people behind Project Altiora.", "Across borders, cultures and disciplines, our team brings together diverse perspectives and a shared commitment to creating meaningful change."],
  "introductions": {"title": "Personal introductions", "text": "Each member shares their own story, interests and motivations for being part of Altiora."},
- "enquiries": "For enquiries regarding our team, please visit our *contact page*.",
- "groups": [
-  {"title": "Founder", "people": [
-   {"member": "ney", "name": "Neyhandah", "role": ""}
-  ]},
-  {"title": "Executive", "people": [
-   {"member": "kole", "name": "Kole", "role": "Director of Operations"},
-   {"member": "simon", "name": "Simon", "role": "Director of Development"},
-   {"member": "sophia", "name": "Sophia", "role": "Director of Programs"},
-   {"member": "neer", "name": "Neer", "role": "Director of Innovation"},
-   {"member": "maven", "name": "Maven", "role": "Director of Marketing"}
-  ]},
-  {"title": "Heads", "people": [
-   {"member": "jerry", "name": "Jerry Zi", "role": "Head of Opportunities"},
-   {"member": "mohamed", "name": "Mohamed", "role": "Head of Technology"},
-   {"member": "kimberly", "name": "Kimberly Koo", "role": "Head of Marketing"},
-   {"member": "nidhi", "name": "Nidhi", "role": "Head of Public Relations"}
-  ]}
- ]
+ "enquiries": "For enquiries regarding our team, please visit our *contact page*."
 }
