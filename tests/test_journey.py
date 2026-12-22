@@ -1,41 +1,84 @@
-"""Picture delivery at build time and the journey in a real browser when available."""
+"""The V7 home page: its words, links and pictures in the built file, and the film in a real browser when available."""
+import html
 import http.server
+import json
 import os
-from pathlib import Path
+import re
 import shutil
 import subprocess
-import tempfile
 import threading
 import unittest
 
-from build import Assets, picture_tiers
-from tests.helpers import REPO, TempContent, fixture
+from tests.helpers import REPO, TempContent
+
+SCENES = ('hero', 'health', 'knowledge', 'opportunity')
+LINKS = {
+    'health': [('Explore our programmes', 'programmes/#health'), ('Find local help', 'help/')],
+    'knowledge': [('Explore the programme', 'programmes/financial-digital-literacy/')],
+    'opportunity': [('Find opportunities', 'opportunities/'), ('Our programme', 'programmes/youth-innovation-entrepreneurship/')],
+}
 
 
-class Exports(unittest.TestCase):
-    def test_tiers_use_real_dimensions_and_fingerprinted_urls(self):
-        with tempfile.TemporaryDirectory() as temp:
-            home = Path(temp)
-            tiers = home / 'tiers'
-            tiers.mkdir()
-            assets = Assets(str(home))
-            # Only a throwaway catalogue needs these square test images.
-            (home / 'sphere9.webp').write_bytes(fixture('avatar-128-exif.webp'))
-            large = tiers / 'sphere9-512.webp'
-            large.write_bytes(fixture('avatar-512-exif.webp'))
-            result = picture_tiers(assets, str(tiers))
-            self.assertEqual(set(result), {'sphere9'})
-            self.assertIsNone(result['sphere9'][128])
-            url = result['sphere9'][512]
-            self.assertRegex(url, r'^assets/sphere9-512\.[a-f0-9]{10}\.webp$')
-            self.assertEqual((home / url).read_bytes(), large.read_bytes())
-            large.rename(tiers / 'sphere9-2048.webp')
-            with self.assertRaisesRegex(SystemExit, 'Wrong resolution'):
-                picture_tiers(assets, str(tiers))
+def words(markup):
+    markup = re.sub(r'<(script|style|svg)\b.*?</\1>', ' ', markup, flags=re.S)
+    text = html.unescape(re.sub(r'<[^>]+>', ' ', markup))
+    return re.sub(r'\s+([?.,])', r'\1', re.sub(r'\s+', ' ', text)).strip()
 
 
-class Journey(unittest.TestCase):
-    def test_directed_navigation(self):
+class HomePage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.site = TempContent()
+        cls.addClassCleanup(cls.site.cleanup)
+        result = cls.site.build()
+        if result.returncode:
+            raise AssertionError(result.stdout + result.stderr)
+        with open(os.path.join(cls.site.out, 'index.html'), encoding='utf-8') as f:
+            cls.page = f.read()
+        with open(os.path.join(REPO, 'content', 'home.json'), encoding='utf-8') as f:
+            cls.copy = json.load(f)
+        cls.scenes = {n: re.search(r'<section class="scene %s".*?</section>' % n, cls.page, re.S).group(0) for n in SCENES}
+
+    def test_every_scene_says_what_the_copy_file_says(self):
+        for name, scene in self.scenes.items():
+            said, copy = words(scene), self.copy[name]
+            self.assertIn(' '.join(copy['title']).replace('*', ''), said)
+            self.assertIn(copy['text'], said)
+        self.assertEqual(self.page.count('<h1'), 1)
+
+    def test_buttons_lead_to_pages_that_exist(self):
+        for name, expected in LINKS.items():
+            found = [(words(label), href) for href, label in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', self.scenes[name], re.S)]
+            self.assertEqual(found, expected)
+        for href in re.findall(r'<a [^>]*href="([^"]+)"', self.page):
+            path, _, mark = href.partition('#')
+            if re.match(r'[a-z]+:', href):
+                self.assertRegex(href, r'^(mailto:|https://)')
+            elif path and path not in ('./', '/'):
+                target = os.path.join(self.site.out, path.lstrip('/'), 'index.html' if path.endswith('/') else '')
+                self.assertTrue(os.path.exists(target.rstrip('/')), href)
+            elif mark:
+                self.assertIn('id="%s"' % mark, self.page)
+
+    def test_no_word_is_drawn_into_a_picture(self):
+        for name, scene in self.scenes.items():
+            for alt in re.findall(r'<img[^>]*\balt="([^"]*)"', scene):
+                self.assertEqual(alt, '', name)
+
+    def test_the_film_waits_for_the_first_picture(self):
+        head = self.page.split('</head>')[0]
+        self.assertEqual(len(re.findall(r'<link rel="preload"[^>]*as="image"', head)), 2)
+        self.assertRegex(self.page, r'<script src="assets/film\.[0-9a-f]{10}\.js" defer')
+        for name in ('person', 'mountain', 'deck', 'earth0'):
+            self.assertNotRegex(self.page, r'assets/%s\.[0-9a-f]{10}\.webp' % name)
+
+    def test_the_hair_is_one_replaceable_file(self):
+        folder = os.path.join(REPO, 'src', 'media', 'home', 'film')
+        self.assertEqual([n for n in os.listdir(folder) if 'person' in n or 'hair' in n], ['person.webp'])
+
+
+class Film(unittest.TestCase):
+    def test_in_a_browser(self):
         if not shutil.which('node'):
             self.skipTest('Node.js is needed for the browser checks')
         site = TempContent()
@@ -52,12 +95,19 @@ class Journey(unittest.TestCase):
 
         with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
+            base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
             try:
-                p = subprocess.run(['node', os.path.join(REPO, 'tests', 'journey_browser.js'),
-                                    'http://127.0.0.1:%d/' % server.server_port],
-                                   capture_output=True, text=True, cwd=REPO, timeout=80)
+                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet')):
+                    runs = [(n, subprocess.Popen(base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in pair]
+                    for name, run in runs:
+                        try:
+                            said = run.communicate(timeout=120)[0]
+                        except subprocess.TimeoutExpired:
+                            run.kill()
+                            said = run.communicate()[0] + '\ntimed out'
+                        with self.subTest(name):
+                            if run.returncode == 77:
+                                self.skipTest('Playwright and Chromium are needed for the browser checks')
+                            self.assertEqual(run.returncode, 0, said)
             finally:
                 server.shutdown()
-        if p.returncode == 77:
-            self.skipTest('Playwright and Chromium are needed for the browser checks')
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)

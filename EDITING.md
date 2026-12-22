@@ -16,7 +16,8 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 
 | Path | What it is |
 |---|---|
-| `src/home.html`, `src/journey/`, `src/media/home/` | The home page and its pictures: the journey across Health, Knowledge and Opportunity. `content.js` holds its words and timing, `coast.css` its layout, `navigation.js` and `camera.js` its movement. What we do, Team and Start here are their own pages. Keep the design as it is. |
+| `content/home.json` | The words on the home page, scene by scene. `*Asterisks*` mark italics. |
+| `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). Every sentence comes from the official pillar proposals; change the words here, keep them faithful to the proposals, and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |

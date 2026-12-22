@@ -88,21 +88,14 @@ class Production(unittest.TestCase):
         html = self.files['index.html']
         self.assertIn('<title>Project Altiora · From morning to night</title>', html)
         self.assertNotIn('base64', html)
-        self.assertNotIn('first-paint.', html)
-        tiers = json.loads(re.search(r'const tiers=(\{.*?\});', html).group(1))
-        self.assertIn("art('aerial')", html)
-        self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/', html))
-        pics = json.loads(re.search(r'const pics=(\{.*?\});', html).group(1))
-        self.assertEqual(sorted(pics), sorted(['portrait', 'ocean', 'tower', 'aerial', 'start', 'sphere'] + ['sphere%d' % i for i in range(1, 10)]))
-        for key, choices in tiers.items():
-            self.assertIn(key, pics)
-            self.assertEqual(list(choices.values()).count(None), 1)
-            for width, url in choices.items():
-                if url is not None:
-                    self.assertTrue(url.startswith('assets/%s-%s.' % (key, width)))
-                    self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
-        for url in pics.values():
-            self.assertRegex(url, r'^assets/[a-z0-9]+\.[0-9a-f]{10}\.webp$')
+        self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/|<!--[A-Z]+(:[a-z]+)?-->|\{\{', html))
+        film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
+        with open(os.path.join(self.tc.out, film), encoding='utf-8') as f:
+            code = f.read()
+        media = json.loads(re.search(r'MEDIA=(\{.*?\});', code).group(1))
+        self.assertIn('person', media)
+        for url in list(media.values()) + re.findall(r'(?:src|srcset)="(assets/[^"]+)"', html):
+            self.assertRegex(url, r'^assets/[a-z0-9-]+\.[0-9a-f]{10}\.[a-z0-9]+$')
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
         for url in re.findall(r'url\((assets/[^)]+)\)', html):
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)

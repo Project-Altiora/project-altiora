@@ -1,0 +1,461 @@
+const root = document.documentElement;
+const all = (q, from = document) => [...from.querySelectorAll(q)];
+const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
+const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
+const REST = [0, 1.35, 3.35, 6], COVER = 6.25, HOLD = .2, FADE = .16;
+const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
+const place = track([0, 0], [HOLD, .03], [REST[1] - HOLD, .97], [REST[1], 1], [REST[1] + HOLD, 1.025], [REST[2] - HOLD, 1.975], [REST[2], 2], [REST[2] + HOLD, 2.02], [REST[3] - HOLD, 2.985], [REST[3], 3], [COVER, 3]);
+const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
+const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
+const menu = document.querySelector('.menu');
+
+function unplace(p) {
+  let a = 0, b = REST[3];
+  for (let i = 0; i < 26; i++) {
+    const m = (a + b) / 2;
+    if (place(m) < p) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+}
+
+function here(name) {
+  for (const a of all('.nav a,.menu-box a')) {
+    const on = a.dataset.scene === name || a.dataset.page === name;
+    a.classList.toggle('here', on);
+    if (a.dataset.scene) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  }
+}
+
+let part = '', scene = 0, noted;
+function note() {
+  const name = part || NAMES[scene];
+  if (name !== noted) here(noted = name);
+}
+function watchParts() {
+  const seen = new Set();
+  const eye = new IntersectionObserver((list) => {
+    for (const e of list) seen[e.isIntersecting ? 'add' : 'delete'](e.target);
+    const last = [...seen].pop();
+    part = last ? last.dataset.part || 'other' : '';
+    note();
+  }, { rootMargin: '-45% 0px -54% 0px' });
+  all('.page section').forEach((s) => eye.observe(s));
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click', (e) => {
+  if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
+});
+addEventListener('pageshow', () => (menu.open = false));
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => location.reload());
+
+function stills() {
+  const eye = new IntersectionObserver((list) => {
+    for (const e of list) if (e.isIntersecting) scene = scenes.indexOf(e.target);
+    note();
+  }, { rootMargin: '-45% 0px -54% 0px' });
+  scenes.forEach((s) => eye.observe(s));
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-scene="hero"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    scrollTo(0, 0);
+  });
+}
+
+function play() {
+  let film, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
+  let shown = 0, speed = 0, drive = null, way = 1, drawn = -1, frame = 0, last = 0, rested = 0, touching = false, lens = false, dead = false;
+  let wanted = false, armed = false, live = false;
+  let tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
+  const still = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
+
+  const real = () => clamp((scrollY - top) / V, 0, COVER + 1);
+  const nearest = (y) => (y < (REST[0] + REST[1]) / 2 ? 0 : y < (REST[1] + REST[2]) / 2 ? 1 : y < (REST[2] + REST[3]) / 2 ? 2 : 3);
+  const put = (y) => scrollTo(0, Math.round(top + y * V));
+
+  function measure() {
+    top = stage.parentNode.offsetTop;
+    V = stage.offsetHeight;
+    W = stage.offsetWidth;
+    const b = bar.getBoundingClientRect();
+    glass = { x: b.left, y: b.top, width: b.width, height: b.height };
+    const clear = {};
+    NAMES.forEach((n, i) => {
+      const box = scenes[i].querySelector('.words');
+      clear[n] = (box.offsetTop + box.offsetHeight) / V * 1080;
+    });
+    pose = direct(W * 1080 / V, clear);
+    painted = '';
+  }
+
+  function size() {
+    const ratio = Math.min(devicePixelRatio || 1, W < V ? 2 : 1350 / V, 2) * (sharp ? 1 : quality);
+    const w = Math.round(W * ratio), h = Math.round(V * ratio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function reach(p) {
+    if (!film) return still;
+    let q = drawn < 0 ? still : drawn;
+    const on = (x) => film.ready.has(SHOTS.find((s) => x < s[2] || s[2] === 3)[0]);
+    if (p > q) {
+      for (const [name, a, b] of SHOTS) if (b > q && a < p && !film.ready.has(name)) return Math.max(q, a - 1e-4);
+    } else {
+      for (const [name, a, b] of [...SHOTS].reverse()) if (a < q && b > p && !film.ready.has(name)) return Math.min(q, b);
+    }
+    return on(p) ? p : q;
+  }
+
+  function lettering(y, p, at) {
+    NAMES.forEach((n, i) => {
+      const d = i === 3 && y > REST[3] ? 0 : Math.abs(y - REST[i]);
+      let o = 1 - ramp(d, HOLD, HOLD + FADE);
+      if (drive && drive.path && i !== drive.to && i !== drive.from) o = 0;
+      if (Math.abs(at - p) > .04) o = 0;
+      o = Math.round(o * 250) / 250;
+      if (words[i] === o) return;
+      words[i] = o;
+      for (const el of all('.words,.onward', scenes[i])) el.style.opacity = o;
+      scenes[i].classList.toggle('on', o > .5);
+    });
+  }
+
+  function paint(p, dt) {
+    const s = pose(p), below = (COVER + 1 - real()) * V, edge = glass.y + glass.height;
+    const dark = s.tone && below > edge - glass.height * .5 ? 1 : 0;
+    if (dark !== (root.dataset.tone === 'dark' ? 1 : 0)) dark ? (root.dataset.tone = 'dark') : delete root.dataset.tone;
+    tone = clamp(tone + Math.sign(dark - tone) * dt / 240, Math.min(tone, dark), Math.max(tone, dark));
+    const see = live && below > edge + 70;
+    if (see !== lens) (lens = see) ? (root.dataset.glass = 'lens') : delete root.dataset.glass;
+    if (!live || below <= 0) return tone !== dark;
+    size();
+    const key = p.toFixed(5) + tone.toFixed(3) + canvas.width + 'x' + canvas.height;
+    if (key !== painted || film.queue.length) {
+      painted = key;
+      const t = tone * tone * (3 - 2 * tone);
+      const blend = (a, b) => a.map((v, i) => mix(v, b[i], t));
+      film.draw(s, { width: W, height: V }, { ...glass, tint: blend(LIGHT.tint, NIGHT.tint), edge: blend(LIGHT.edge, NIGHT.edge) });
+      drawn = p;
+    }
+    return tone !== dark || film.queue.length > 0;
+  }
+
+  function step(now) {
+    const gap = now - last, dt = Math.min(gap, 50);
+    last = now;
+    const before = shown;
+    let target = real(), busy = false;
+    if (drive) {
+      const t = (now - drive.start) / 1000;
+      if (drive.path) {
+        const u = clamp(t / drive.time);
+        shown = drive.path(u);
+        if (u === 1) drive = null;
+      } else {
+        const fall = Math.exp(-drive.pull * t);
+        shown = drive.end + (drive.a + drive.b * t) * fall;
+        if (Math.abs(shown - drive.end) * V < .6 && t > .1) {
+          shown = drive.end;
+          drive = null;
+        }
+      }
+      put(shown);
+      rested = now;
+      busy = true;
+    } else {
+      const away = target - shown;
+      if (Math.abs(away) * V < .5) shown = target;
+      else {
+        const most = 5.5 * dt / 1000;
+        shown += clamp(away * (1 - Math.exp(-dt / (touching ? 45 : 85))), -most, most);
+        busy = true;
+      }
+    }
+    speed = dt ? (shown - before) / dt * 1000 : 0;
+    const y = Math.min(shown, COVER), p = place(y), at = reach(p);
+    if (at !== p) busy = true;
+    const moving = Math.abs(shown - before) * V > .2;
+    if (moving && sharp && quality < 1) sharp = false;
+    if (moving && gap < 400) {
+      slow = mix(slow, gap, .14);
+      if (slow > 21 && quality > .5) {
+        quality = Math.max(.5, quality * .82);
+        sharp = false;
+        slow = 15;
+      }
+    }
+    lettering(y, p, at);
+    if (paint(at, dt)) busy = true;
+    const now_ = drive && drive.path ? drive.to : nearest(y);
+    if (now_ !== scene) {
+      scene = now_;
+      note();
+    }
+    if (!busy && !touching && now - rested > 90) {
+      if (!settle(now)) {
+        if (!sharp) {
+          sharp = true;
+          painted = '';
+          paint(at, dt);
+        }
+        address();
+        frame = 0;
+        return;
+      }
+    }
+    frame = requestAnimationFrame(step);
+  }
+
+  function wake() {
+    if (frame || dead) return;
+    last = performance.now();
+    frame = requestAnimationFrame(step);
+  }
+
+  function glide(end, now) {
+    const pull = 3.7, a = shown - end;
+    drive = { end, pull, a, b: clamp(speed, -4, 4) + pull * a, start: now };
+  }
+
+  function settle(now) {
+    for (let i = 0; i < 3; i++) {
+      if (shown > REST[i] + HOLD && shown < REST[i + 1] - HOLD) {
+        glide(REST[way > 0 ? i + 1 : i], now);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function address() {
+    if (shown > REST[3] + HOLD) return;
+    const want = scene ? '#' + NAMES[scene] : '';
+    if (Math.abs(shown - REST[scene]) <= HOLD + .001 && location.hash !== want) history.replaceState(history.state, '', want || location.pathname + location.search);
+  }
+
+  function travel(to, push) {
+    const y0 = drive ? shown : real(), legs = [];
+    if (push) history.pushState(null, '', to ? '#' + NAMES[to] : location.pathname + location.search);
+    if (Math.abs(y0 - REST[to]) * V < 1) return;
+    let from = y0;
+    if (y0 > REST[3]) {
+      legs.push([.3 + .22 * Math.min(y0 - REST[3], 3), (u) => mix(y0, REST[3], u * u * (3 - 2 * u))]);
+      from = REST[3];
+    }
+    const a = place(from), b = to, dir = Math.sign(b - a), stops = [a];
+    for (let i = dir > 0 ? Math.floor(a) + 1 : Math.ceil(a) - 1; dir * (b - i) > 0; i += dir) if (Math.abs(i - a) > .04) stops.push(i);
+    if (dir && Math.abs(b - a) > 1e-4) {
+      stops.push(b);
+      const n = stops.length - 1, haste = [1, .72, .62][n - 1] || .62;
+      for (let i = 0; i < n; i++) {
+        const p0 = stops[i], p1 = stops[i + 1], pass = [i > 0, i < n - 1];
+        const time = [1.15, 1.75, 2.2][Math.min(2, Math.floor(Math.min(p0, p1) + .02))] * Math.max(.3, Math.abs(p1 - p0)) * haste;
+        const k = .6;
+        legs.push([time, (u) => {
+          const v = pass[0] && pass[1] ? (u < .5 ? .5 * (2 * u) ** k : 1 - .5 * (2 - 2 * u) ** k) : pass[0] ? u ** k : pass[1] ? 1 - (1 - u) ** k : u;
+          const p = mix(p0, p1, v);
+          return p === b ? REST[to] : unplace(p);
+        }]);
+      }
+    }
+    const time = legs.reduce((s, l) => s + l[0], 0);
+    drive = {
+      to, from: nearest(y0), start: performance.now(), time,
+      path: (u) => {
+        if (u >= 1) return REST[to];
+        let t = mix(u, u * u * (3 - 2 * u), .55) * time;
+        for (const [length, at] of legs) {
+          if (t < length) return at(t / length);
+          t -= length;
+        }
+        return REST[to];
+      },
+    };
+    way = Math.sign(REST[to] - y0) || 1;
+    wake();
+  }
+
+  function yieldTo() {
+    if (!drive) return;
+    drive = null;
+    rested = performance.now();
+    wake();
+  }
+
+  let was = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (!drive) {
+      if (y !== was) way = Math.sign(y - was);
+      rested = performance.now();
+    }
+    was = y;
+    wake();
+  }, { passive: true });
+  addEventListener('wheel', yieldTo, { passive: true });
+  addEventListener('touchstart', () => {
+    touching = true;
+    yieldTo();
+  }, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => {
+    touching = e.touches.length > 0;
+    rested = performance.now();
+    wake();
+  }, { passive: true });
+  addEventListener('keydown', (e) => {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) yieldTo();
+  });
+  addEventListener('pointerdown', (e) => {
+    if (e.target === root) yieldTo();
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-scene]');
+    if (!a || dead || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    travel(NAMES.indexOf(a.dataset.scene), true);
+  });
+  document.addEventListener('focusin', (e) => {
+    const s = e.target.closest('.scene');
+    if (!s || dead) return;
+    const i = scenes.indexOf(s);
+    if (!(drive && drive.to === i) && (words[i] < .5 || Math.abs(real() - REST[i]) > HOLD + FADE)) travel(i, false);
+  });
+  const hash = () => Math.max(0, NAMES.indexOf(location.hash.replace(/^#\/?/, '')));
+  for (const n of ['popstate', 'hashchange']) addEventListener(n, () => {
+    if (!dead && !(drive && drive.to === hash()) && nearest(real()) !== hash()) travel(hash(), false);
+  });
+  addEventListener('resize', () => {
+    if (dead) return;
+    const y = drive ? shown : real(), w = W, v = V;
+    measure();
+    if (Math.abs(V - v) > 1 && y <= COVER) {
+      put(y);
+      shown = y;
+    }
+    if (W !== w || V !== v) wake();
+  });
+
+  function giveUp() {
+    if (dead) return;
+    dead = true;
+    cancelAnimationFrame(frame);
+    const i = scene;
+    root.classList.remove('film', 'playing');
+    for (const k of ['scene', 'tone', 'glass']) delete root.dataset[k];
+    all('.words,.onward').forEach((el) => (el.style.opacity = ''));
+    if (i && !part) scenes[i].scrollIntoView();
+    stills();
+  }
+
+  const load = (made, [name, a, b]) => made.load(name, [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
+
+  function reveal() {
+    if (!armed || live || !wanted) return;
+    live = true;
+    film.start();
+    painted = '';
+    paint(reach(place(Math.min(shown, COVER))), 16);
+    canvas.classList.add('shown');
+    setTimeout(() => {
+      if (live) delete root.dataset.scene;
+      wake();
+    }, 320);
+    wake();
+  }
+  function want() {
+    wanted = true;
+    begin();
+    reveal();
+  }
+
+  async function open() {
+    if (film || dead) return;
+    try {
+      const made = createFilm(canvas, MEDIA, STARS, PLATES);
+      const now_ = () => SHOTS.findIndex((s) => place(Math.min(real(), COVER)) < s[2] || s[2] === 3);
+      const first = now_();
+      await load(made, SHOTS[first]);
+      film = made;
+      sharp = true;
+      drawn = -1;
+      size();
+      film.draw(pose(place(Math.min(real(), COVER))), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
+      await made.finished();
+      if (film !== made) return;
+      armed = true;
+      reveal();
+      for (;;) {
+        const i = now_(), rest = SHOTS.map((s, j) => j).filter((j) => !made.ready.has(SHOTS[j][0])).sort((a, b) => Math.abs(a - i) - (a > i) * .5 - Math.abs(b - i) + (b > i) * .5);
+        if (!rest.length || film !== made) break;
+        await load(made, SHOTS[rest[0]]);
+        wake();
+      }
+    } catch (e) {
+      if (!canvas.getContext('webgl2') || !canvas.getContext('webgl2').isContextLost()) giveUp();
+    }
+  }
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    film = null;
+    live = armed = false;
+    root.dataset.scene = NAMES[scene];
+    canvas.classList.remove('shown');
+    wake();
+  });
+  canvas.addEventListener('webglcontextrestored', open);
+
+  measure();
+  const wish = hash(), kind = (performance.getEntriesByType('navigation')[0] || {}).type;
+  if (wish && !(kind === 'reload' && scrollY > top)) put(REST[wish]);
+  shown = real();
+  if (nearest(shown) !== still || shown > REST[3] + HOLD) root.dataset.scene = NAMES[nearest(shown)];
+  root.classList.add('playing');
+  tone = root.dataset.tone === 'dark' ? 1 : 0;
+  wake();
+  document.fonts.ready.then(() => {
+    measure();
+    wake();
+  });
+  let asked = false;
+  const begin = () => {
+    if (asked) return;
+    asked = true;
+    open();
+  };
+  for (const n of ['wheel', 'touchstart', 'keydown', 'pointermove', 'pointerdown', 'scroll', 'focusin']) addEventListener(n, want, { once: true, passive: true });
+  if (shown > .001) wanted = true;
+  const loaded = new Promise((go) => (document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true })));
+  const firstPaint = new Promise((go) => {
+    setTimeout(go, 3000);
+    try {
+      new PerformanceObserver((list, eye) => {
+        eye.disconnect();
+        go();
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+      if (!PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')) requestAnimationFrame(() => setTimeout(go, 100));
+    } catch {
+      setTimeout(go, 100);
+    }
+  });
+  Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
+  addEventListener('load', () => {
+    if (!drive && kind === 'reload') {
+      shown = real();
+      wake();
+    }
+  }, { once: true });
+}
+
+watchParts();
+note();
+root.classList.contains('film') ? play() : stills();
