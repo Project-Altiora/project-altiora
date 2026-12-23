@@ -235,7 +235,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in (['arabic.js'] if scripts else []) + list(scripts))
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return arabic.mark(TEMPLATE % {
         'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
@@ -348,7 +348,7 @@ def input_on(ctx):
 
 
 OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'admin-accounts.js': admin_area_on,
-                    'admin-site.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'),
+                    'admin-site.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'), 'password.js': lambda ctx: on(ctx, 'accounts'),
                     'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
                     'picture-desk.js': lambda ctx: on(ctx, 'accounts'), 'member-desk.js': lambda ctx: on(ctx, 'accounts'),
                     'stats.js': lambda ctx: on(ctx, 'analytics'),

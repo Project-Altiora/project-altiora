@@ -114,6 +114,10 @@ label{font-weight:540}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .field .link-btn{align-self:flex-start;text-align:start}
 .field small{font-weight:450;color:var(--muted);font-size:14px}
+.secret{display:flex;gap:8px}
+.secret input{flex:1;min-width:0}
+.secret input::-ms-reveal{display:none}
+.secret .btn{flex:none;min-width:5em}
 input[type=text],input[type=search],input[type=number],input[type=email],input[type=url],input[type=password],select,textarea{width:100%;min-height:48px;padding:10px 14px;
   border:1px solid var(--field);border-radius:8px;background:var(--paper);font-size:16px;color:var(--ink)}
 textarea{min-height:120px;resize:vertical;line-height:1.5}

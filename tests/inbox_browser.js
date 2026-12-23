@@ -148,7 +148,7 @@ async function signIn(page, user, secret) {
 
         await page.goto(cfg.base + '/admin/');
         await page.fill('#pw', cfg.admin);
-        await page.click('#login button');
+        await page.locator('#login').getByRole('button', { name: 'Open', exact: true }).click();
         await page.waitForSelector('#stats table', { timeout: 15000 });
         await page.locator('#stats-box').screenshot({ path: cfg.shots + '/admin-statistics-dashboard-' + tag + '.png' });
         await axe(page, 'admin-dashboard-' + tag);

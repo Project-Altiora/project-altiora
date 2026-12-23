@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="stylesheet" href="../../assets/site.8358037297.css">
+<link rel="stylesheet" href="../../assets/site.20474da2d9.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -34,8 +34,8 @@
 <form id="setup" class="form-card" novalidate hidden>
  <div id="summary" class="notice bad" tabindex="-1" hidden></div>
  <p>Your username is <b id="username"></b>.</p>
- <div class="field" data-field="password"><label for="a-password">New password</label><p class="small muted" id="a-password-help">At least 12 characters. A short sentence you will remember works well.</p><input type="password" id="a-password" name="password" maxlength="200" aria-describedby="a-password-help a-password-err" autocomplete="new-password"><p class="field-error" id="a-password-err" data-error-for="password" hidden></p></div>
- <div class="field" data-field="repeat"><label for="a-repeat">The same password again</label><input type="password" id="a-repeat" name="repeat" maxlength="200" aria-describedby="a-repeat-err" autocomplete="new-password"><p class="field-error" id="a-repeat-err" data-error-for="repeat" hidden></p></div>
+ <div class="field" data-field="password"><label for="a-password">New password</label><p class="small muted" id="a-password-help">At least 12 characters. A short sentence you will remember works well.</p><input type="password" id="a-password" name="password" maxlength="200" aria-describedby="a-password-help a-password-err" autocomplete="new-password" dir="auto" data-secret="new password"><p class="field-error" id="a-password-err" data-error-for="password" hidden></p></div>
+ <div class="field" data-field="repeat"><label for="a-repeat">The same password again</label><input type="password" id="a-repeat" name="repeat" maxlength="200" aria-describedby="a-repeat-err" autocomplete="new-password" dir="auto" data-secret="repeated password"><p class="field-error" id="a-repeat-err" data-error-for="repeat" hidden></p></div>
  <p class="small muted">By setting your password you agree to the <a href="../../terms/">terms</a>. The <a href="../../privacy/">privacy policy</a> says what we keep about members.</p>
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Set my password</button></div>
 </form>
@@ -59,6 +59,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.o
 m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"page":"setup","root":"../../api/","api":"../../api/account/"}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/desk.3cda0e39e9.js" defer></script><script src="../../assets/account.2f03ec1200.js" defer></script>
+<script type="application/json" id="page-data">{"page":"setup","root":"../../api/","api":"../../api/account/"}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/password.9f82747446.js" defer></script><script src="../../assets/desk.843e68df29.js" defer></script><script src="../../assets/account.2f03ec1200.js" defer></script>
 </body>
 </html>

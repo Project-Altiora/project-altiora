@@ -48,6 +48,7 @@
     var name = field('user', 'Username', 'text', 'username'), pass = field('pass', 'Password', 'password', 'current-password');
     if(who) name[1].value = who;
     [h, el('p', 'You were signed out. What you typed is still on this page. Sign in and it will be sent.'), err, name[0], pass[0]].forEach(function(x){ f.appendChild(x); });
+    window.AltioraPassword(pass[1]);
     var row = el('div', null, 'btns'); row.appendChild(go); row.appendChild(no); f.appendChild(row); box.appendChild(f); document.body.appendChild(box);
     asking = new Promise(function(done){
       function close(ok){ asking = null; box.close(); box.remove(); if(back && back.isConnected) back.focus(); done(ok); }

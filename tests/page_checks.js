@@ -114,6 +114,7 @@ async function names(page) {
     if (!name) { found.push('has no name: a ' + role + ' ' + url); continue; }
     const key = role + ' "' + name + '"' + (about ? ', ' + about : ''); (seen[key] = seen[key] || []).push(url.replace(/#.*/, ''));
   }
+  for (const id of await page.evaluate(() => [...document.querySelectorAll('input[type=password]')].filter((e) => !e.parentElement.querySelector('button')).map((e) => e.id))) found.push('has no button that shows the password: ' + id);
   for (const k in seen) if (seen[k].length > 1 && (!seen[k][0] || new Set(seen[k]).size > 1)) found.push('is there ' + seen[k].length + ' times with nothing to tell them apart: ' + k);
   return found;
 }

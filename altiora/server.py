@@ -661,6 +661,8 @@ def make_handler(app):
                 return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.js'), 'text/javascript; charset=utf-8')
             if path == '/admin/avatar.js':
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.js'), 'text/javascript; charset=utf-8')
+            if path == '/admin/password.js':
+                return self.static_file(os.path.join(HERE, 'static', 'password.js'), 'text/javascript; charset=utf-8')
             if path == '/admin/avatar.css':
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.css'), 'text/css; charset=utf-8')
             if path in ADMIN_FONTS:   # the site's own typefaces, so the review page looks like the site

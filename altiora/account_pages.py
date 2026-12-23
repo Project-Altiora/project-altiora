@@ -22,8 +22,9 @@ def text_field(name, label, kind='text', hint='', maxlength=None, rows=None, aut
     if rows:
         ctl = '<textarea id="%s" name="%s" rows="%d" dir="auto"%s%s></textarea>' % (fid, name, rows, mx, desc)
     else:
-        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s>' % (
-            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind == 'text' else '')
+        secret = ' data-secret="%s"' % h({'repeat': 'repeated password'}.get(name, label.lower())) if kind == 'password' else ''
+        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s%s>' % (
+            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind in ('text', 'password') else '', secret)
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s<p class="field-error" id="%s-err" data-error-for="%s" hidden></p></div>' % (
         name, fid, h(label), star, hint_html, ctl, fid, name)
 

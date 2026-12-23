@@ -15,7 +15,7 @@
 <link rel="preload" href="../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="stylesheet" href="../assets/account-extra.563369a248.css">
-<link rel="stylesheet" href="../assets/site.8358037297.css">
+<link rel="stylesheet" href="../assets/site.20474da2d9.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -36,7 +36,7 @@
 <form id="signin" class="form-card" novalidate hidden>
  <div id="signin-summary" class="notice bad" tabindex="-1" hidden></div>
  <div class="field" data-field="username"><label for="a-username">Username</label><input type="text" id="a-username" name="username" aria-describedby="a-username-err" autocomplete="username" dir="auto"><p class="field-error" id="a-username-err" data-error-for="username" hidden></p></div>
- <div class="field" data-field="password"><label for="a-password">Password</label><input type="password" id="a-password" name="password" maxlength="200" aria-describedby="a-password-err" autocomplete="current-password"><p class="field-error" id="a-password-err" data-error-for="password" hidden></p></div>
+ <div class="field" data-field="password"><label for="a-password">Password</label><input type="password" id="a-password" name="password" maxlength="200" aria-describedby="a-password-err" autocomplete="current-password" dir="auto" data-secret="password"><p class="field-error" id="a-password-err" data-error-for="password" hidden></p></div>
  <div id="code-field" hidden><div class="field" data-field="code"><label for="a-code">Six-digit code from your authenticator app</label><input type="text" id="a-code" name="code" maxlength="6" aria-describedby="a-code-err" autocomplete="one-time-code" dir="auto"><p class="field-error" id="a-code-err" data-error-for="code" hidden></p></div></div>
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Sign in</button></div>
  <p class="small muted">No password yet, or forgot it? Ask the team for a setup link. It works once.</p>
@@ -106,8 +106,8 @@
  <form id="password" class="form-card" novalidate style="margin-top:28px">
   <h2>Password</h2>
   <div id="password-summary" class="notice bad" tabindex="-1" hidden></div>
-  <div class="field" data-field="current"><label for="a-current">Current password</label><input type="password" id="a-current" name="current" maxlength="200" aria-describedby="a-current-err" autocomplete="current-password"><p class="field-error" id="a-current-err" data-error-for="current" hidden></p></div>
-  <div class="field" data-field="new"><label for="a-new">New password</label><p class="small muted" id="a-new-help">At least 12 characters.</p><input type="password" id="a-new" name="new" maxlength="200" aria-describedby="a-new-help a-new-err" autocomplete="new-password"><p class="field-error" id="a-new-err" data-error-for="new" hidden></p></div>
+  <div class="field" data-field="current"><label for="a-current">Current password</label><input type="password" id="a-current" name="current" maxlength="200" aria-describedby="a-current-err" autocomplete="current-password" dir="auto" data-secret="current password"><p class="field-error" id="a-current-err" data-error-for="current" hidden></p></div>
+  <div class="field" data-field="new"><label for="a-new">New password</label><p class="small muted" id="a-new-help">At least 12 characters.</p><input type="password" id="a-new" name="new" maxlength="200" aria-describedby="a-new-help a-new-err" autocomplete="new-password" dir="auto" data-secret="new password"><p class="field-error" id="a-new-err" data-error-for="new" hidden></p></div>
   <div class="btns" style="margin-top:0"><button type="submit" class="btn">Change password</button></div>
   <div id="password-done" class="notice ok" tabindex="-1" hidden></div>
  </form>
@@ -147,6 +147,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.o
 m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"page":"account","root":"../api/","api":"../api/account/"}</script><script src="../assets/arabic.bcaf69730c.js" defer></script><script src="../assets/desk.3cda0e39e9.js" defer></script><script src="../assets/account.2f03ec1200.js" defer></script><script src="../assets/avatar.d15e36f05b.js" defer></script>
+<script type="application/json" id="page-data">{"page":"account","root":"../api/","api":"../api/account/"}</script><script src="../assets/arabic.bcaf69730c.js" defer></script><script src="../assets/password.9f82747446.js" defer></script><script src="../assets/desk.843e68df29.js" defer></script><script src="../assets/account.2f03ec1200.js" defer></script><script src="../assets/avatar.d15e36f05b.js" defer></script>
 </body>
 </html>
