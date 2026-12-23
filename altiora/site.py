@@ -32,6 +32,21 @@ def public_forms(forms):
             and f.get('status') == 'published']
 
 
+def load_modules(content_dir, preview=False, enable=()):
+    modules = sorted(load_json(os.path.join(content_dir, 'modules.json'))['modules'], key=lambda m: m.get('order', 999))
+    env_enable = [x for x in os.environ.get('ALTIORA_ENABLE', '').split(',') if x]
+    for m in modules:
+        m['on'] = (m.get('enabled') or m['id'] in enable or m['id'] in env_enable) and _visible(m.get('status'), preview or m['id'] in enable or m['id'] in env_enable)
+    return modules, {m['id']: m for m in modules}
+
+
+def listing_context(content_dir, preview=False):
+    modules, mods = load_modules(content_dir, preview)
+    countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
+    return {'modules': modules, 'mods': dict(mods, corrections={'on': False}), 'countries': countries, 'cmap': {c['code']: c for c in countries},
+            'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
+
+
 def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     """Read and check everything in content/. Raises ContentError listing every problem found. without: records to
     leave out, as opportunities/<file>, help/<file> or members/<file>."""
@@ -39,11 +54,7 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     now = R.noon(day) if today else datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     problems = []
     site = load_json(os.path.join(content_dir, 'site.json'))
-    modules = sorted(load_json(os.path.join(content_dir, 'modules.json'))['modules'], key=lambda m: m.get('order', 999))
-    env_enable = [x for x in os.environ.get('ALTIORA_ENABLE', '').split(',') if x]
-    for m in modules:
-        m['on'] = (m.get('enabled') or m['id'] in enable or m['id'] in env_enable) and _visible(m.get('status'), preview or m['id'] in enable or m['id'] in env_enable)
-    mods = {m['id']: m for m in modules}
+    modules, mods = load_modules(content_dir, preview, enable)
     countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
     cmap = {c['code']: c for c in countries}
     legacy = load_json(os.path.join(content_dir, 'legacy-routes.json'))['routes']

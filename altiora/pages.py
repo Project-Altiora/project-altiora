@@ -250,7 +250,15 @@ def finder_page(ctx, assets, mode):
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
 
-def cost_rows(r):
+def plain(key, value, missing=False):
+    return value
+
+
+def small(text):
+    return '<br><span class="small">%s</span>' % h(text) if text else ''
+
+
+def cost_rows(r, show=plain):
     rows = []
     for k in R.COST_KEYS:
         c = (r.get('costs') or {}).get(k) or {}
@@ -260,42 +268,47 @@ def cost_rows(r):
         if st == 'required' and money(c):
             word += ': ' + money(c)
         tone = {'none': 'ok', 'covered': 'ok', 'required': 'bad', 'unknown': 'warn', 'not-applicable': ''}[st]
-        rows.append('<tr><th scope="row">%s</th><td><span class="badge %s">%s</span>%s</td></tr>' % (
-            R.COST_LABEL[k], tone, h(word), '<br><span class="small">%s</span>' % h(c['notes']) if c.get('notes') else ''))
+        rows.append('<tr><th scope="row">%s</th><td>%s</td></tr>' % (R.COST_LABEL[k], show(
+            'costs.' + k, '<span class="badge %s">%s</span>%s' % (tone, h(word), small(c.get('notes'))), st == 'unknown')))
     return ''.join(rows)
 
 
-def opp_detail(ctx, assets, r):
-    route = 'opportunities/%s/' % r['id']
+ROLE_ROWS = (('Organised by', 'organizer'), ('What you do', 'tasks'), ('Supervision', 'supervision'), ('Permission needed', 'permission'),
+             ('Time', 'schedule'), ('Access needs', 'access_needs'))
+
+
+def listing_head(ctx, r, crumbs=(), show=plain):
+    return head(r['title'], show('summary', h(r['summary']), not r['summary']), crumbs=crumbs, eyebrow=R.TYPE_LABEL[r['type']],
+                title_html=show('title', h(r['title']), not r['title']))
+
+
+def listing_body(ctx, r, show=plain):
+    """The listing as its public page lays it out. show(key, html, missing) sees every value on the page on its way out: the public
+    page leaves each as it is, and the listing editor (listing_desk.py) marks it, so both come from this one template."""
     d = r['derived']
     dates = r.get('dates') or {}
     f = r.get('funding') or {}
     fw = r.get('fee_waiver') or {}
     checks = r.get('checks') or {}
-    ics = ''
-    if d['deadline_utc']:
-        ics = '<a class="btn small" href="deadline.ics" download>Add the deadline to my calendar</a>'
+    a = r.get('audience') or {}
+    res, nat = r.get('residence') or {}, r.get('nationality') or {}
+    ics = '<a class="btn small" href="deadline.ics" download>Add the deadline to my calendar</a>' if d['deadline_utc'] else ''
     funding_word = {'full': 'Fully funded', 'partial': 'Partly funded', 'none': 'No funding', 'unknown': 'Not stated'}[f.get('type', 'unknown')]
     covers = ', '.join(f.get('covers') or [])
     paid = {'upfront': 'paid before you need it', 'direct': 'paid directly by the programme', 'reimbursement': 'paid back after you spend it',
             'unknown': ''}.get(f.get('paid_as') or 'unknown', '')
     waiver = {'yes': 'Yes', 'conditional': 'If you qualify', 'no': 'No', 'unknown': 'Not stated', 'not-applicable': 'No fee to waive'}[fw.get('available', 'unknown')]
-    vol = ''
     v = r.get('volunteer')
-    if v:
-        vol = '<div class="panel"><h2>The role</h2><table class="kv"><tbody>%s</tbody></table></div>' % ''.join(
-            '<tr><th scope="row">%s</th><td>%s</td></tr>' % (k, h(v.get(f2) or 'not stated')) for k, f2 in
-            (('Organised by', 'organizer'), ('What you do', 'tasks'), ('Supervision', 'supervision'), ('Permission needed', 'permission'),
-             ('Time', 'schedule'), ('Access needs', 'access_needs')))
+    vol = '<div class="panel"><h2>The role</h2><table class="kv"><tbody>%s</tbody></table></div>' % ''.join(
+        '<tr><th scope="row">%s</th><td>%s</td></tr>' % (label, show('volunteer.' + k, h(v.get(k) or 'not stated'), not v.get(k)))
+        for label, k in ROLE_ROWS) if v else ''
     minor_note = ''
-    a = r.get('audience') or {}
     if a.get('age_min') and a['age_min'] >= 18:
         minor_note = '<p class="notice warn"><b>For adults only.</b> You must be %d or over. Under 18? %s</p>' % (
             a['age_min'], 'See <a href="../../volunteer/">volunteering</a> for other routes%s.' % (
                 ' or plan your own with <a href="../../start-a-project/">Start a local project</a>' if on(ctx, 'planner') else ''))
-    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h(e.get('fact', '').capitalize()), h(e.get('quote', '')), ext(e.get('url'), 'source'))
+    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h((e.get('fact') or '').capitalize()), h(e.get('quote') or ''), ext(e.get('url'), 'source'))
                        for e in r.get('evidence') or [])
-    evidence = '<ul class="evidence">%s</ul>' % evidence if evidence else ''
     human = checks.get('human_checked_on')
     check_line = ('Checked by a team member on %s.' % human_date(human)) if human else \
         'Checked against the official website on %s. Not yet checked by a team member.' % human_date(checks.get('research_checked_on'))
@@ -303,8 +316,12 @@ def opp_detail(ctx, assets, r):
                    'unconfirmed': '<p class="notice warn" data-status-note><b>The next dates have not been announced.</b> Check the official page before you plan around it.</p>',
                    'upcoming': '<p class="notice warn" data-status-note><b>Applications are not open yet.</b> They open on %s.</p>' % human_date(dates.get('opens'))}.get(d['status'], '')
     review = '<p class="notice warn"><b>Waiting for review.</b> This listing is in the preview build only.</p>' if r.get('in_review') else ''
-    body = head(r['title'], h(r['summary']), crumbs=(('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], '')),
-                eyebrow=R.TYPE_LABEL[r['type']]) + '''
+    nat_word = h({'any': 'Any', 'list': names(ctx, nat.get('countries') or []), 'unknown': 'Not stated separately',
+                  'same-as-residence': 'Same as where you live'}.get(nat.get('mode'), 'Not stated'))
+    money_word = h(funding_word) + (h(' (covers %s)' % covers) if covers else '') + (
+        h(', ' + paid) if paid and f.get('type') in ('full', 'partial') else '') + small(f.get('notes'))
+    opens, starts = human_date(dates.get('opens')), human_date(dates.get('starts'))
+    return '''
 <div class="wrap"><div class="detail">
 <div>
   <div class="opp-top" style="margin-bottom:18px">%(badges)s</div>
@@ -313,9 +330,9 @@ def opp_detail(ctx, assets, r):
   <p class="small muted" style="margin-top:10px">You apply on %(prov)s&rsquo;s own website. Altiora does not take applications or fees.</p>
   <h2 class="h3" style="margin-top:40px">Who can apply</h2>
   <table class="kv"><tbody>
-   <tr><th scope="row">Where you live</th><td>%(who)s%(resnote)s</td></tr>
+   <tr><th scope="row">Where you live</th><td>%(who)s</td></tr>
    <tr><th scope="row">Citizenship</th><td>%(nat)s</td></tr>
-   <tr><th scope="row">Age</th><td>%(age)s%(agenote)s</td></tr>
+   <tr><th scope="row">Age</th><td>%(age)s</td></tr>
    <tr><th scope="row">Where it happens</th><td>%(where)s</td></tr>
    <tr><th scope="row">Time it takes</th><td>%(commit)s</td></tr>
    <tr><th scope="row">Languages</th><td>%(langs)s</td></tr>
@@ -323,13 +340,13 @@ def opp_detail(ctx, assets, r):
   </tbody></table>
   <h2 class="h3" style="margin-top:40px">What it costs</h2>
   <table class="kv"><tbody>%(costs)s
-   <tr><th scope="row">Funding</th><td>%(funding)s%(covers)s%(paid)s%(fnote)s</td></tr>
-   <tr><th scope="row">Fee waiver</th><td>%(waiver)s%(wnote)s</td></tr>
+   <tr><th scope="row">Funding</th><td>%(funding)s</td></tr>
+   <tr><th scope="row">Fee waiver</th><td>%(waiver)s</td></tr>
   </tbody></table>
   <p class="small muted" style="margin-top:10px">&ldquo;Not stated&rdquo; means the official page does not say. Ask the provider before you rely on it being free.</p>
   <h2 class="h3" style="margin-top:40px">Dates</h2>
   <table class="kv"><tbody>
-   <tr><th scope="row">Deadline</th><td><span data-deadline>%(deadline)s</span><span class="small" data-local-time></span></td></tr>
+   <tr><th scope="row">Deadline</th><td>%(deadline)s</td></tr>
    <tr><th scope="row">Opens</th><td>%(opens)s</td></tr>
    <tr><th scope="row">Starts</th><td>%(starts)s</td></tr>
    <tr><th scope="row">Notes</th><td>%(dnotes)s</td></tr>
@@ -342,21 +359,32 @@ def opp_detail(ctx, assets, r):
    <p class="small" style="margin-top:12px">Next check due by %(next)s.%(tell)s</p></div>
 </aside>
 </div></div>''' % {
-        'badges': badges(r, ctx), 'review': review, 'status_note': status_note, 'minor': minor_note,
-        'apply': ext(r['apply_url'], 'Go to the official application ' + ARROW, 'btn solid'), 'ics': ics, 'prov': h(r['provider']['name']),
-        'who': h(who_line(ctx, r)), 'resnote': '<br><span class="small">%s</span>' % h(r['residence']['notes']) if (r.get('residence') or {}).get('notes') else '',
-        'nat': h({'any': 'Any', 'list': names(ctx, (r.get('nationality') or {}).get('countries') or []), 'unknown': 'Not stated separately',
-                  'same-as-residence': 'Same as where you live'}.get((r.get('nationality') or {}).get('mode'), 'Not stated'))
-               + ('<br><span class="small">%s</span>' % h(r['nationality']['notes']) if (r.get('nationality') or {}).get('notes') else ''),
-        'age': h(age_line(r)), 'agenote': '<br><span class="small">%s</span>' % h(a['notes']) if a.get('notes') else '',
-        'where': h(where_line(ctx, r)), 'commit': h(r.get('commitment') or 'Not stated'),
-        'langs': h(', '.join(r.get('languages') or []) or 'Not stated'), 'access': h(r.get('accessibility') or 'Not stated'),
-        'costs': cost_rows(r), 'funding': h(funding_word), 'covers': h(' (covers %s)' % covers) if covers else '',
-        'paid': h(', ' + paid) if paid and f.get('type') in ('full', 'partial') else '', 'fnote': '<br><span class="small">%s</span>' % h(f['notes']) if f.get('notes') else '',
-        'waiver': h(waiver), 'wnote': '<br><span class="small">%s</span>' % h(fw['notes']) if fw.get('notes') else '',
-        'deadline': h(deadline_text(r)), 'opens': h(human_date(dates.get('opens')) or 'Not stated'), 'starts': h(human_date(dates.get('starts')) or 'Not stated'),
-        'dnotes': h(dates.get('notes') or '—'), 'vol': vol, 'provlink': ext(r['provider'].get('url') or r['source_url'], h(r['provider']['name'])),
-        'check': h(check_line), 'evidence': evidence, 'next': h(human_date(checks.get('next_check_by')) or 'not set'), 'tell': can_tell(ctx, ' <a href="../../corrections/?ref=%s">Report something out of date</a>' % h(r['id']))}
+        'badges': show('type', badges(r, ctx)), 'review': review, 'status_note': status_note, 'minor': minor_note,
+        'apply': show('apply_url', ext(r['apply_url'], 'Go to the official application ' + ARROW, 'btn solid')), 'ics': ics, 'prov': h(r['provider']['name']),
+        'who': show('residence', h(who_line(ctx, r)) + small(res.get('notes')), res.get('mode') not in ('any', 'list')),
+        'nat': show('nationality', nat_word + small(nat.get('notes')), nat.get('mode') not in ('any', 'list', 'same-as-residence')),
+        'age': show('audience', h(age_line(r)) + small(a.get('notes')), not a.get('age_min') and not a.get('age_max')),
+        'where': show('location', h(where_line(ctx, r)), r.get('format') != 'online' and not (r.get('location') or {}).get('countries')),
+        'commit': show('commitment', h(r.get('commitment') or 'Not stated'), not r.get('commitment')),
+        'langs': show('languages', h(', '.join(r.get('languages') or []) or 'Not stated'), not r.get('languages')),
+        'access': show('accessibility', h(r.get('accessibility') or 'Not stated'), not r.get('accessibility')),
+        'costs': cost_rows(r, show), 'funding': show('funding', money_word, f.get('type', 'unknown') == 'unknown'),
+        'waiver': show('fee_waiver', h(waiver) + small(fw.get('notes')), fw.get('available', 'unknown') == 'unknown'),
+        'deadline': show('deadline', '<span data-deadline>%s</span><span class="small" data-local-time></span>' % h(deadline_text(r)),
+                         not dates.get('deadline') and not dates.get('rolling')),
+        'opens': show('opens', h(opens or 'Not stated'), not opens), 'starts': show('starts', h(starts or 'Not stated'), not starts),
+        'dnotes': show('dates.notes', h(dates.get('notes') or '—'), not dates.get('notes')),
+        'vol': vol, 'provlink': show('provider', ext(r['provider'].get('url') or r['source_url'], h(r['provider']['name'])), not r['provider'].get('name')),
+        'check': h(check_line), 'evidence': show('evidence', '<ul class="evidence">%s</ul>' % evidence if evidence else '', not evidence),
+        'next': show('next_check_by', h(human_date(checks.get('next_check_by')) or 'not set'), not checks.get('next_check_by')),
+        'tell': can_tell(ctx, ' <a href="../../corrections/?ref=%s">Report something out of date</a>' % h(r['id']))}
+
+
+def opp_detail(ctx, assets, r):
+    route = 'opportunities/%s/' % r['id']
+    d = r['derived']
+    dates = r.get('dates') or {}
+    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], ''))) + listing_body(ctx, r)
     data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
             'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
     return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,
