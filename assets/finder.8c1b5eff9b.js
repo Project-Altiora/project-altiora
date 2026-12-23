@@ -17,15 +17,14 @@
 
   /* ---- storage that never breaks the page ---- */
   var store = (function(){
-    var ok = false;
-    try { localStorage.setItem('altiora-test','1'); localStorage.removeItem('altiora-test'); ok = true; } catch(e) {}
-    var mem = {};
-    return {
-      ok: ok,
-      get: function(k){ try { return JSON.parse((ok ? localStorage.getItem(k) : mem[k]) || 'null'); } catch(e) { return null; } },
-      set: function(k, v){ var s = JSON.stringify(v); if(ok){ try { localStorage.setItem(k, s); return; } catch(e) {} } mem[k] = s; },
-      del: function(k){ if(ok){ try { localStorage.removeItem(k); } catch(e) {} } delete mem[k]; }
+    /* nothing is written until the visitor presses Save (the cookies page says so) */
+    var mem = {}, me = {
+      ok: true,
+      get: function(k){ var s = mem[k]; try { if(s === undefined) s = localStorage.getItem(k); } catch(e) { me.ok = false; } try { return JSON.parse(s || 'null'); } catch(e) { return null; } },
+      set: function(k, v){ var s = JSON.stringify(v); try { localStorage.setItem(k, s); delete mem[k]; me.ok = true; } catch(e) { me.ok = false; mem[k] = s; } },
+      del: function(k){ delete mem[k]; try { localStorage.removeItem(k); } catch(e) {} }
     };
+    return me;
   })();
   var KEY = 'altiora-saved';
   var saved = (store.get(KEY) || []).filter(function(id){ return byId[id]; });
@@ -57,9 +56,11 @@
     [].forEach.call(form.querySelectorAll('[name=cost]'), function(c){ c.checked = st.cost.indexOf(c.value) > -1; });
     form.elements.open.checked = !!st.open; if(sortEl) sortEl.value = st.sort || '';
   }
+  /* Age and country are personal, so they never go into the page address, which is sent to the server when the page
+     is opened again. They are kept in this tab's history entry instead, so Back and reload still find them. */
   function fromUrl(){
-    var p = new URLSearchParams(location.search);
-    var st = { q: p.get('q') || '', live: p.get('live') || '', age: parseInt(p.get('age'), 10) || null, where: p.get('where') || '',
+    var p = new URLSearchParams(location.search), own = (history.state && history.state.altiora) || {};
+    var st = { q: p.get('q') || '', live: p.get('live') || own.live || '', age: parseInt(p.get('age'), 10) || own.age || null, where: p.get('where') || '',
       type: p.getAll('type'), cost: p.getAll('cost'), open: p.get('open') === '1', sort: p.get('sort') || '' };
     if(D.mode === 'volunteer') st.type = ['volunteering'];
     if(st.live && !countryName[st.live]) st.live = '';
@@ -68,11 +69,12 @@
   function toUrl(st){
     var p = new URLSearchParams(location.search);
     ['q','live','age','where','type','cost','open','sort'].forEach(function(k){p.delete(k)});
-    if(st.q) p.set('q', st.q); if(st.live) p.set('live', st.live); if(st.age) p.set('age', st.age);
+    if(st.q) p.set('q', st.q);
     if(st.where) p.set('where', st.where); st.type.forEach(function(t){ p.append('type', t); });
     st.cost.forEach(function(c){ p.append('cost', c); }); if(st.open) p.set('open', '1'); if(st.sort) p.set('sort', st.sort);
     var s = p.toString();
-    try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch(e) {}
+    var state = Object.assign({}, history.state, {altiora: {live: st.live, age: st.age}});
+    try { history.replaceState(state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch(e) {}
   }
 
   /* ---- one listing against the filters: a yes or no, the reasons it fits, and what stopped it ---- */

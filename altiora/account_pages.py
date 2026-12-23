@@ -40,6 +40,7 @@ def setup_page(ctx, assets):
  <p>Your username is <b id="username"></b>.</p>
  %s
  %s
+ <p class="small muted">By setting your password you agree to the <a href="../../terms/">terms</a>. The <a href="../../privacy/">privacy policy</a> says what we keep about members.</p>
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Set my password</button></div>
 </form>
 <div id="done" class="notice ok" tabindex="-1" hidden>Your password is set. <a href="../">Sign in now</a>.</div>
@@ -70,6 +71,7 @@ def account_page(ctx, assets):
  <div id="code-field" hidden>%(code)s</div>
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Sign in</button></div>
  <p class="small muted">No password yet, or forgot it? Ask the team for a setup link. It works once.</p>
+ <p class="small muted">Signing in stores one cookie, which keeps you signed in for up to 30 days and tracks nothing. <a href="../cookies/">About cookies</a></p>
 </form>
 
 <div id="me" hidden>
@@ -94,7 +96,7 @@ def account_page(ctx, assets):
    <p class="field-error" data-error-for="links" hidden></p></fieldset>
   <div class="field" data-field="consent" id="consent-field" hidden><label class="check"><input type="checkbox" name="consent"> %(consent)s</label>
    <p class="field-error" data-error-for="consent" hidden></p></div>
-  <p class="small muted">Your words go live as soon as you save, unless a check asks an editor to look first.</p>
+  <p class="small muted">Your words go live as soon as you save, unless a check asks an editor to look first. Anyone can read them, so leave out your age, health and anything you would not tell a stranger. <a href="../privacy/#under-18">If you are under 18</a></p>
   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save my profile</button></div>
   <div id="profile-done" class="notice ok" tabindex="-1" hidden></div>
  </form>

@@ -19,7 +19,8 @@
       if(box.querySelector('form')) return;
       var f = document.createElement('form'), id = 'report-' + btn.getAttribute('data-report');
       f.className = 'report-form';
-      f.innerHTML = '<label for="' + id + '">What is wrong with this profile?</label><textarea id="' + id + '" rows="3" maxlength="500"></textarea>' +
+      f.innerHTML = '<label for="' + id + '">What is wrong with this profile?</label><textarea id="' + id + '" rows="3" maxlength="500" aria-describedby="' + id + '-note"></textarea>' +
+        '<p class="small muted" id="' + id + '-note">Write 10 to 500 characters. Only editors read this. Please leave out personal details. <a href="../privacy/">How we handle reports</a></p>' +
         '<div class="btns" style="margin-top:8px"><button type="submit" class="btn small solid">Send to the editors</button><button type="button" class="btn small" data-cancel>Cancel</button></div>';
       box.insertBefore(f, msg);
       f.querySelector('textarea').focus();

@@ -12,6 +12,7 @@
 "account/setup/index.html",
 "apple-touch-icon.png",
 "contact/index.html",
+"cookies/index.html",
 "corrections/index.html",
 "favicon.ico",
 "forms/member-profile/index.html",
@@ -28,6 +29,7 @@
 "sitemap.xml",
 "start/index.html",
 "team/index.html",
+"terms/index.html",
 "volunteer/index.html"
 ],
 "preview": false,

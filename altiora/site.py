@@ -107,7 +107,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'analytics_privacy': wording, 'legal': load_json(os.path.join(content_dir, 'legal.json')), 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -351,7 +351,7 @@ def build_pages(ctx, out, asset, extra=()):
     return written
 
 
-NO_ANALYTICS = 'The website has no analytics'
+NO_ANALYTICS = 'Altiora runs no statistics of its own'
 STATS_SCRIPT = re.compile(r'<script src="[^"]*assets/stats\.[0-9a-f]{10}\.js"')
 
 
@@ -362,7 +362,7 @@ def statistics_honesty(ctx, out, files):
     privacy = os.path.join(out, 'privacy', 'index.html')
     says_none = os.path.exists(privacy) and NO_ANALYTICS in open(privacy, encoding='utf-8').read()
     if counting and says_none:
-        problems.append('%d pages load the statistics script while the privacy page says the site has no analytics' % len(counting))
+        problems.append('%d pages load the statistics script while the privacy page says the site runs no statistics' % len(counting))
     if on(ctx, 'analytics') and len(counting) != len(pages):
         problems.append('statistics are on, but %d pages do not load the statistics script' % (len(pages) - len(counting)))
     if not on(ctx, 'analytics') and counting:

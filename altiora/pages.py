@@ -225,6 +225,7 @@ def finder_page(ctx, assets, mode):
   <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
   <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>
   <div id="suggest" class="suggest" hidden></div>
+  <h2 class="sr-only">Listings</h2>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
   <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
@@ -562,7 +563,7 @@ def team_page(ctx, assets, asset):
     """Everyone with an approved profile in one list, in the order altiora/team.py gives."""
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
-    people = '<div class="wrap"><div class="team">%s</div></div>' % ''.join(member_card(ctx, asset, p) for p in shown) if shown else ''
+    people = '<div class="wrap"><h2 class="sr-only">Team members</h2><div class="team">%s</div></div>' % ''.join(member_card(ctx, asset, p) for p in shown) if shown else ''
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -608,6 +609,9 @@ def contact_page(ctx, assets):
     else:
         where = ('<p class="notice warn"><b>Altiora has not published a contact address yet.</b> When it does, it will appear here and in the footer. '
                  'Until then, the templates below are ready to copy.</p>')
+    who = ('<div class="section" id="who"><h2 class="h3">Who runs this site</h2><p>%s is a youth-led project founded by %s.%s</p></div>' % (
+        h(ctx['site']['name']), h(home.words(ctx)['letter']['name']),
+        ' The people behind it are on the <a href="../team/">Team page</a>.' if on(ctx, 'team') else ''))
     soc = ''
     if socials:
         soc = '<div class="section"><h2 class="h3">Find us on</h2><ul class="routes">%s</ul></div>' % ''.join(
@@ -618,7 +622,7 @@ def contact_page(ctx, assets):
         'id': k, 't': h(t), 'body': h(b), 'mail': '<a class="btn small" href="mailto:%s?subject=%s">Open in my email app</a>' % (h(email), h(t)) if email else ''}
         for k, t, b in TEMPLATES)
     body = head('Contact', 'Questions, partnerships, volunteering, corrections and listing suggestions.', crumbs=(('Home', '../'), ('Contact', '')),
-                eyebrow='Get in touch') + '<div class="wrap narrow">%s%s<p class="small muted" style="margin-top:16px">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, soc, tpl)
+                eyebrow='Get in touch') + '<div class="wrap narrow">%s%s%s<p class="small muted" style="margin-top:16px">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, who, soc, tpl)
     return 'contact/index.html', layout(ctx, assets, 'contact/', 'Contact', body, description='How to reach Project Altiora.', scripts=['copy.js'], active='contact')
 
 
@@ -676,33 +680,43 @@ def about_page(ctx, assets):
     return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about')
 
 
-def privacy_prose(ctx):
-    logs = ('may keep standard access logs (such as IP address and the page requested) for security; we do not use them to '
-            'identify visitors.')
-    collect = 'The website has no analytics, no advertising trackers and no accounts. The server that hosts it ' + logs
-    w = ctx.get('analytics_privacy')
-    if on(ctx, 'analytics') and w:
-        collect = ('The website has no advertising trackers and no accounts. The server that hosts it %s</p>\n<h2 class="h3">%s</h2>\n'
-                   '<p>%s</p>\n<ul>%s</ul>\n<p>%s' % (logs, h(w['heading']), h(w['intro']), ''.join('<li>%s</li>' % h(i) for i in w['items'][:-1]),
-                                                     h(w['items'][-1])))
-    return '''<p>This page says what the site keeps, where, and for how long. It covers this website only. The official sites we link to have their own policies.</p>
-<h2 class="h3">What stays on your device</h2>
-<ul><li><b>Saved and compared listings</b> on the opportunities page are kept in your browser&rsquo;s local storage on this device. They are never sent to us. Use &ldquo;Delete what this site saved&rdquo; on that page, or clear your browser&rsquo;s site data, to remove them.</li>
-<li><b>Find local help</b> keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.</li>
-<li>The home page remembers nothing about you.</li></ul>
-<h2 class="h3">What we collect</h2>
-<p>%(collect)s</p>
-<h2 class="h3">Forms</h2>
-<p>Team members complete their profile through a link that the team shares only in its own group and that stops working after a set time. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
-<p>If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live.</p>
-<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>''' % {'collect': collect}
+LEGAL_PAGES = ('privacy', 'terms', 'cookies')
+
+
+def legal_text(ctx, text, prefix='../'):
+    """One piece of text from content/legal.json: **bold**, [words](page/) and the organisation's safety line."""
+    out = h(text.replace('{disclaimer}', ctx['site'].get('disclaimer', '')))
+    out = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', out)
+    built = {m['route'] for m in ctx['modules'] if m['on'] and m.get('route')}   # a page that is switched off gets no link
+    return re.sub(r'\[([^\]]+)\]\(([a-z-]+/)\)', lambda m: '<a href="%s%s">%s</a>' % (prefix, m[2], m[1]) if m[2] in built else m[1], out)
+
+
+def legal_prose(ctx, page):
+    """The Privacy, Terms or Cookies page from content/legal.json. While the site's own statistics are on, their
+    approved wording (content/analytics-privacy.json) takes the place of the section marked statistics."""
+    legal, out, w = ctx['legal'], [], ctx.get('analytics_privacy')
+    own = on(ctx, 'analytics') and w
+    cloudflare = bool(legal.get('cloudflare_measurement'))
+    for s in legal[page]['sections']:
+        if s.get('only') and (s['only'] == 'cloudflare') != cloudflare:
+            continue
+        title, body = s.get('heading'), s['body']
+        if s.get('slot') == 'statistics' and own:
+            title, body = w['heading'], [w['intro'], w['items'][:-1], w['items'][-1]]
+        if title:
+            out.append('<h2 class="h3"%s>%s</h2>' % (' id="%s"' % h(s['id']) if s.get('id') else '', h(title)))
+        for part in body:
+            out.append('<p>%s</p>' % legal_text(ctx, part) if isinstance(part, str) else
+                       '<ul>%s</ul>' % ''.join('<li>%s</li>' % legal_text(ctx, x) for x in part))
+    out.append('<p class="small muted">Last updated on %s.</p>' % h(human_date(legal['updated'])))
+    return '\n'.join(out)
 
 
 def accessibility_prose(ctx):
     return '''<p>We want everyone to be able to use Altiora, including people using a screen reader, a keyboard, a slow connection or an older phone.</p>
 <h2 class="h3">What we do</h2>
 <ul><li>Pages work without JavaScript; filters and saving need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
-<li>Text and controls meet WCAG 2.2 AA contrast, and tap targets are at least 44 pixels.</li>
+<li>Text and controls meet WCAG 2.2 AA contrast, and buttons and menu links are at least 44 pixels tall on a phone.</li>
 <li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
@@ -930,8 +944,10 @@ def all_pages(ctx, assets, asset, extra=()):
         add(contact_page(ctx, assets))
     if on(ctx, 'about'):
         add(about_page(ctx, assets))
-    if on(ctx, 'privacy'):
-        add(simple(ctx, assets, 'privacy', 'Privacy', 'What this site keeps, where, and for how long.', privacy_prose(ctx)))
+    for mid in LEGAL_PAGES:
+        if on(ctx, mid):
+            words = ctx['legal'][mid]
+            add(simple(ctx, assets, mid, words['title'], words['lede'], legal_prose(ctx, mid)))
     if on(ctx, 'accessibility'):
         add(simple(ctx, assets, 'accessibility', 'Accessibility', 'How we make the site work for everyone, and how to tell us when it does not.', accessibility_prose(ctx)))
     if on(ctx, 'corrections'):

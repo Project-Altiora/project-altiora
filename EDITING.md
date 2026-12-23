@@ -22,6 +22,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The mission, description and intended impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026; the rest comes from the official pillar proposals. Change the words here and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
+| `content/legal.json` | The words of the Privacy, Terms and Cookies pages ("The legal pages", below). |
 | `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
 | `content/help/` | One file per local help service or official directory. `_gaps.json` lists what is still missing. |
 | `content/members/` | On a laptop without a database only: approved member profiles and pictures, written by the server. On Railway they live in the database. Do not edit by hand. |
@@ -169,6 +170,20 @@ To try a switched-off module without changing the file:
 `content/site.json` holds the contact email, social accounts and similar details. Leave a value empty
 until it is real and checked. Empty values are not shown to visitors, and `tools/check.py` lists them.
 Never fill a slot with a guess, a placeholder address or an account you have not opened yourself.
+
+## The legal pages
+
+`content/legal.json` holds the words of the privacy policy (`/privacy/`), the terms (`/terms/`) and the cookies page
+(`/cookies/`). They describe what the code really does, so a change that makes the site keep something new, or stop
+keeping something, changes these words in the same commit. Set `updated` to the day of the change.
+
+- **Cloudflare Web Analytics** is a switch in the Cloudflare dashboard, not in this repository. While it is on,
+  Cloudflare adds its measuring script (`static.cloudflareinsights.com`) to every page, and the privacy and cookies
+  pages say so. After switching it off there, set `cloudflare_measurement` to `false`, build and commit.
+- **No cookie banner.** The only cookie is the members' sign-in cookie, and saved listings are stored only when a visitor
+  presses Save. Anything that is not strictly needed (advertising, embeds, other statistics) needs consent before it
+  loads, and that has to be built first.
+- **The contact address** (`contact.email` in `content/site.json`) is what people use to ask about their information.
 
 ## Members, accounts and the admin area
 

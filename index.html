@@ -184,6 +184,9 @@ em{font-style:italic;color:var(--accent)}
 .motto{font:italic 400 clamp(26px,56*var(--w),76px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
 .aff{margin-top:clamp(10px,16*var(--w),22px);font-size:clamp(14.5px,21*var(--w),29px);font-weight:500}
 .disc{margin-top:clamp(30px,60*var(--w),82px);padding-top:clamp(22px,34*var(--w),46px);border-top:1px solid rgb(255 236 220/.24);font-size:clamp(14px,20*var(--w),27px);line-height:1.6}
+.foot-links{display:flex;flex-wrap:wrap;gap:0 clamp(22px,34*var(--w),46px);margin-top:clamp(14px,22*var(--w),30px);font-size:clamp(14.5px,20*var(--w),27px);font-weight:500}
+.foot-links a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.foot-links a:hover{text-decoration:underline;text-underline-offset:.32em}
 
 @media (min-resolution:1.01dppx){:root{--density:1.25}}
 @media (min-resolution:1.26dppx){:root{--density:1.5}}
@@ -371,8 +374,9 @@ em{font-style:italic;color:var(--accent)}
 </main>
 <footer class="foot">
   <div class="foot-top"><p class="foot-brand"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="" loading="lazy">Project Altiora</p><p class="motto">Ad altiora, towards higher</p></div>
-  <p class="aff">Ad Altiora, Towards Higher.</p>
+  <p class="aff">A youth-led project by Yale Young Global Scholars</p>
   <p class="disc">Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</p>
+  <nav class="foot-links" aria-label="Site information"><a href="contact/">Contact</a><a href="accessibility/">Accessibility</a><a href="privacy/">Privacy</a><a href="terms/">Terms &amp; conditions</a><a href="cookies/">Cookies</a></nav>
 </footer>
 <script src="assets/film.50b71e0bb3.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>

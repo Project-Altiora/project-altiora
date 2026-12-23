@@ -40,6 +40,12 @@ def nav(ctx, arrows=False):
     return out
 
 
+def foot_links(ctx):
+    """The pages a visitor must be able to reach from anywhere: how to write to the team, and the legal pages."""
+    return ''.join('<a href="%s">%s</a>' % (h(ctx['mods'][m]['route']), h(ctx['mods'][m]['title']))
+                   for m in ('contact', 'accessibility', 'privacy', 'terms', 'cookies') if on(ctx, m))
+
+
 def cards(ctx, copy, art):
     out = ''
     for a in sorted(ctx['areas'].values(), key=lambda a: list(SECTOR_LABEL).index(a['sector'])):
@@ -81,7 +87,7 @@ def render(ctx, template, art, asset):
     flat.update({'letter.text': ''.join('<p>%s</p>' % rich(p) for p in copy['letter']['text']), 'letter.picture': photo(ctx, copy['letter'], asset),
                  'letter.stamp': '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb5')})
     flat.update({'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
-                 'team.people': people(ctx, art, asset)})
+                 'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 
     def fill(m):

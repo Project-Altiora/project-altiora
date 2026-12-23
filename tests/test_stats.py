@@ -38,7 +38,7 @@ class Build(unittest.TestCase):
         p = self.tc.build()
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         pages = self.pages()
-        self.assertIn('The website has no analytics', pages['privacy/index.html'])
+        self.assertIn('Altiora runs no statistics of its own', pages['privacy/index.html'])
         for rel, html in pages.items():
             self.assertNotIn('stats.', html, rel)
         self.assertFalse([n for n in os.listdir(os.path.join(self.tc.out, 'assets')) if n.startswith('stats.')])
@@ -48,7 +48,7 @@ class Build(unittest.TestCase):
         p = self.tc.build(env={'ALTIORA_ENABLE': 'analytics'})
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         pages = self.pages()
-        self.assertNotIn('The website has no analytics', pages['privacy/index.html'])
+        self.assertNotIn('Altiora runs no statistics of its own', pages['privacy/index.html'])
         self.assertIn('Site statistics', pages['privacy/index.html'])
         self.assertIn('Global Privacy Control', pages['privacy/index.html'])
         for rel, html in pages.items():
@@ -87,7 +87,7 @@ class Build(unittest.TestCase):
             f.write(html.replace('</body>', '<script src="../assets/stats.0123456789.js" defer></script></body>'))
         ctx = site.load(self.tc.content, os.path.join(REPO, 'src'), today=TODAY)
         problems = site.statistics_honesty(ctx, self.tc.out, ['team/index.html', 'privacy/index.html'])
-        self.assertTrue(any('privacy page says the site has no analytics' in p for p in problems), problems)
+        self.assertTrue(any('privacy page says the site runs no statistics' in p for p in problems), problems)
 
     def test_the_script_never_touches_cookies_storage_or_fingerprints(self):
         with open(os.path.join(REPO, 'static', 'stats.js'), encoding='utf-8') as f:
