@@ -270,7 +270,7 @@ class Store(_Members):
         with open(os.path.join(self._sub_dir(sid), fn), 'rb') as f:
             return fn.rsplit('.', 1)[1], f.read()
 
-    def set_status(self, sid, status, by='', member_id=None, expect=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None, reason=''):
         with self.lock:
             rec = self.get(sid)
             if expect and rec.get('status') != expect:
@@ -278,6 +278,7 @@ class Store(_Members):
             rec['status'] = status
             rec['decided'] = iso(now())
             rec['decided_by'] = by
+            rec['reason'] = reason
             if member_id:
                 rec['member_id'] = member_id
             dump_json(os.path.join(self._sub_dir(sid), 'record.json'), rec)

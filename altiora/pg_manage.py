@@ -105,6 +105,14 @@ class ManageMixin:
             return _row(PENDING_COLS, c.execute('select %s from altiora_pending_members where id = %%s' % PENDING_COLS,
                                                 (int(pid),)).fetchone())
 
+    def edit_pending_member(self, pid, name, focus, by):
+        with self._conn() as c:
+            n = c.execute("update altiora_pending_members set name = %s, focus = %s where id = %s and status = 'waiting'",
+                          (name, Jsonb(focus), int(pid))).rowcount
+        if n:
+            self.log('member-import-edited', id=int(pid), by=by)
+        return bool(n)
+
     def reject_pending_member(self, pid, by):
         with self._conn() as c:
             n = c.execute("update altiora_pending_members set status = 'rejected', decided_by = %s, decided_on = now() "

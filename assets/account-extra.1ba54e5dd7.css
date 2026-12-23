@@ -75,3 +75,22 @@
 .changes td{overflow-wrap:anywhere}
 @media (max-width:640px){.changes,.changes tbody,.changes tr,.changes th,.changes td{display:block;width:auto}.changes thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.changes tbody th{border:0;padding-bottom:0}.changes td{padding:4px 0}.changes td:not(:last-child){border:0}.changes td::before{content:attr(data-head) ": ";font-weight:600}}
 #input-preview>.notice{margin:12px 0}
+#card-desk{margin-top:18px}
+.member-desk h3{margin:0 0 4px}
+.member-desk h4{margin:0 0 8px}
+.member-desk .desk-part{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.member-desk .field{margin-top:18px}
+.member-desk .listing-rows{margin-top:14px}
+.part-list{list-style:none;margin:10px 0 0;padding:0}
+.part-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.part-list li:first-child{border-top:0}
+.part-list li>p{flex-basis:100%;margin:0;overflow-wrap:anywhere}
+.prog-row{display:grid;gap:6px}
+.prog-row .btn{justify-self:start;margin-top:4px}
+.own-pictures{display:flex;flex-wrap:wrap;gap:22px;margin:14px 0}
+.own-picture{margin:0;width:128px}
+.own-picture .answer-pic{width:96px;height:96px}
+.card-part{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.card-part h3{margin:0 0 6px;font-size:19px}
+.card-part summary{min-height:28px;cursor:pointer}
+.card-part .listing-row{margin-top:10px}

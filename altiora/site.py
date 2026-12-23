@@ -316,6 +316,7 @@ def input_on(ctx):
 
 OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'),
                     'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
+                    'picture-desk.js': lambda ctx: on(ctx, 'accounts'), 'member-desk.js': lambda ctx: on(ctx, 'accounts'),
                     'stats.js': lambda ctx: on(ctx, 'analytics'),
                     'contact.js': contact_requests_on,
                     'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}

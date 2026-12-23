@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/account-extra.36fd942d55.css">
+<link rel="stylesheet" href="../../assets/account-extra.1ba54e5dd7.css">
 <link rel="stylesheet" href="../../assets/site.7bef2219db.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -50,10 +50,11 @@
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
   </form>
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
-  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back; the member sees each change on their account page.</p>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
+  <div id="card-desk" hidden></div>
   <form id="prog-form" class="form-card" novalidate hidden>
    <h3 id="prog-title">Programmes</h3>
    <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
@@ -77,7 +78,7 @@
 
  <section id="answers" class="admin-section" aria-labelledby="answers-h">
   <h2 id="answers-h">Waiting answers</h2>
-  <p class="small muted">Answers sent through the shared profile link. Choose the card each one updates, check the picture, then approve. Nothing is public until you approve.</p>
+  <p class="small muted">Profile changes and pictures that wait for an editor, and answers to the site's forms. Read each one, check the picture, then approve it or do not publish it. Nothing here is public until you approve.</p>
   <div id="waiting" class="listing-rows"></div>
   <h3>Decided</h3>
   <div id="decided" class="listing-rows"></div>
@@ -156,6 +157,6 @@
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/desk.c8becff5c5.js" defer></script><script src="../../assets/listing-tools.567994fded.js" defer></script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.d327377c9b.js" defer></script><script src="../../assets/admin-listings.d3b3443939.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/desk.be478f4004.js" defer></script><script src="../../assets/listing-tools.567994fded.js" defer></script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/picture-desk.2afd1331d6.js" defer></script><script src="../../assets/member-desk.cce13bc895.js" defer></script><script src="../../assets/account-admin.dbde958031.js" defer></script><script src="../../assets/admin-listings.d3b3443939.js" defer></script>
 </body>
 </html>

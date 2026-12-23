@@ -42,7 +42,23 @@ class Order(unittest.TestCase):
         other = card('aaa', 'Aaa')
         for mid in ('synthetic', 'synthetic-2', 'synthetic-founder', 'synthetic-founder-3'):
             self.assertEqual(self.shown(other, card(mid, 'Nickname')), [mid, 'aaa'], mid)
-        self.assertEqual(self.shown(other, card('synthetic', 'Nickname'), card('synthetic-2', 'Synthetic', approved_on='2026-12-09')), ['synthetic-2', 'aaa'])
+        self.assertEqual(self.shown(other, card('synthetic', 'Nickname'), card('synthetic-2', 'Synthetic', approved_on='2026-12-09')), ['synthetic', 'aaa'])
+
+    def test_a_card_with_only_the_founders_first_name_or_initial_never_pushes_out_the_founders_own(self):
+        from altiora.team import arrange
+        at = lambda n, shown=True: {'team': {'place': n, 'shown': shown}}
+        newer = {'approved_on': '2026-12-09', 'photo': 'x'}
+        other = card('ccc', 'Ccc', **at(2))
+        for name in ('Synthetic', 'Synthetic F', 'Synthetic F.'):
+            for own in (card('zzz', FOUNDER), card('zzz', FOUNDER, **at(3)), card('synthetic', 'Synthetic'), card('synthetic-founder', 'S. Founder')):
+                shown, doubles = arrange([own, card('kkk-2', name, **newer), other], FOUNDER)
+                self.assertIn(own['id'], [c['id'] for c in shown], (own, name))
+                self.assertEqual(doubles, {'kkk-2': own['id']}, (own, name))
+                self.assertEqual(shown[0]['id'], 'ccc' if own.get('team') else own['id'])
+            shown, doubles = arrange([card('zzz', FOUNDER), card('kkk-2', name, **dict(newer, **at(1))), other], FOUNDER)
+            self.assertEqual(([c['id'] for c in shown], doubles), (['zzz', 'kkk-2', 'ccc'], {}), 'an admin put the other card on the page: both are shown')
+        shown, doubles = arrange([card('zzz', FOUNDER, **at(9, False)), card('kkk-2', 'Synthetic', **newer), other], FOUNDER)
+        self.assertEqual(([c['id'] for c in shown], doubles), (['ccc', 'kkk-2'], {}))
 
     def test_nobody_is_listed_twice(self):
         old, new = card('person', 'Synthetic Person'), card('person-2', 'synthetic  PERSON', approved_on='2026-12-09')
@@ -50,7 +66,7 @@ class Order(unittest.TestCase):
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-10'), new), ['person'])
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-09'), new), ['person-2'])
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-09', photo='x'), new), ['person'])
-        self.assertEqual(self.shown(card('founder', 'Synthetic Founder'), card('founder-2', 'Synthetic', approved_on='2026-12-09')), ['founder-2'])
+        self.assertEqual(self.shown(card('founder', 'Synthetic Founder'), card('founder-2', 'Synthetic', approved_on='2026-12-09')), ['founder'])
 
     def test_a_chosen_order_is_kept_and_new_people_join_at_the_end(self):
         at = lambda n: {'team': {'place': n, 'shown': True}}

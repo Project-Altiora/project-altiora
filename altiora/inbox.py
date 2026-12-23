@@ -4,6 +4,7 @@ import re
 from . import forms as F
 from . import safety as S
 from . import stats as T
+from .profile_desk import place
 from .util import load_json
 
 POLICY = {'screening': 'editors-first', 'per_connection_hour': 3, 'per_member_day': 10,
@@ -63,7 +64,7 @@ def queue(app, note):
 
 def contact_open(app, member_id):
     rec = app.store.get_member(member_id) or {}
-    if rec.get('status') != 'published' or rec.get('hidden') or 'contact' in (rec.get('hidden_fields') or []):
+    if place(app, member_id, rec) != 'page' or 'contact' in (rec.get('hidden_fields') or []):
         return False
     if not ((rec.get('contact') or {}).get('requests') is True):
         return False

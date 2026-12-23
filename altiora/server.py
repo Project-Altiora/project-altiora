@@ -50,6 +50,7 @@ from . import inbox
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
+from .profile_desk import approved, decide_reason
 from .store import Conflict, RateLimit, Taken, iso, now, open_store
 from .team import arrange, founder
 from .util import load_json, same_name
@@ -467,9 +468,9 @@ class App:
                                        replace_live=body.get('replace_live') is True, images=body.get('images'))
             except Refused as e:
                 return e.code, {'ok': False, 'message': e.message}
-            return (200 if ok else 500), {'ok': ok, 'message': msg}
+            return (200 if ok else 500), {'ok': ok, 'message': approved(self, dict(rec, member_id=rec.get('member_id')), (ok, msg))}
         if act == 'reject':
-            self.store.set_status(sid, 'rejected', by=by)
+            self.store.set_status(sid, 'rejected', by=by, reason=decide_reason(body))
             stats.form_step(self, None, self.funnel_of(rec), 'not-approved', visitor=False)
             inbox.decided(self, rec, False)
             return 200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'}

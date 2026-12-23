@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/account-extra.1ba54e5dd7.css">
 <link rel="stylesheet" href="../assets/site.7bef2219db.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -43,6 +44,8 @@
 
 <div id="me" hidden>
  <div id="two-step-needed" class="notice warn" hidden><b>Turn on two-step sign-in below.</b> Editors need it before they can use the editors' tools.</div>
+ <div id="to-do" class="notice" style="margin-bottom:28px" hidden></div>
+ <section id="card" class="form-card" aria-labelledby="card-h" style="margin-bottom:28px"><h2 id="card-h">Your card</h2><div id="card-state"></div></section>
  <form id="profile" class="form-card" novalidate>
   <h2>Your profile</h2>
   <div id="profile-summary" class="notice bad" tabindex="-1" hidden></div>
@@ -140,6 +143,6 @@
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"page":"account","api":"../api/account/"}</script><script src="../assets/account.1ae9bd08a5.js" defer></script><script src="../assets/avatar.8d9f86e04e.js" defer></script>
+<script type="application/json" id="page-data">{"page":"account","root":"../api/","api":"../api/account/"}</script><script src="../assets/desk.be478f4004.js" defer></script><script src="../assets/account.2f03ec1200.js" defer></script><script src="../assets/avatar.8d9f86e04e.js" defer></script>
 </body>
 </html>

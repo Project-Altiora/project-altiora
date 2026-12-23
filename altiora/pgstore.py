@@ -90,7 +90,7 @@ create table if not exists altiora_member_media (
 MIGRATIONS = [(1, SCHEMA)]
 
 INVITE_COLS = 'fingerprint, form, member_id, label, created, expires, revoked, revoked_on, uses, max_uses, last_used'
-SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by'
+SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by, reason'
 
 
 def _t(v):
@@ -346,18 +346,18 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             raise KeyError(name)
         return row[0], bytes(row[1])
 
-    def set_status(self, sid, status, by='', member_id=None, expect=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None, reason=''):
         with self._conn() as c:
-            self._set_status(c, sid, status, by, member_id, expect)
+            self._set_status(c, sid, status, by, member_id, expect, reason)
         rec = self.get(sid)
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
 
     @staticmethod
-    def _set_status(c, sid, status, by, member_id, expect):
-        n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '
+    def _set_status(c, sid, status, by, member_id, expect, reason=''):
+        n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, reason = %s, '
                       'member_id = coalesce(%s, member_id) where id = %s and (%s::text is null or status = %s)',
-                      (status, by, member_id, sid, expect, expect)).rowcount
+                      (status, by, reason, member_id, sid, expect, expect)).rowcount
         if not n:
             row = c.execute('select status from altiora_submissions where id = %s', (sid,)).fetchone()
             if not row:
@@ -421,6 +421,12 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         with self._conn() as c:
             return {i: r for i, r in c.execute('select id, record from altiora_members order by id').fetchall()}
 
+    def member_picture(self, member_id, key='photo'):
+        with self._conn() as c:
+            row = c.execute('select p.ext, p.data from altiora_members m join altiora_member_media p on p.member_id = m.id '
+                            'and p.filename = m.record ->> %s where m.id = %s', (key, member_id)).fetchone()
+        return (row[0], bytes(row[1])) if row else None
+
     def put_member(self, member_id, record, pictures, by='', action='saved'):
         """Save an approved profile. pictures: {'photo': (filename, ext, bytes), 'photo_small': ...}; a picture
         not given keeps the one already approved. Pictures the profile no longer uses are deleted. The record it
@@ -429,14 +435,14 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             with c.transaction():
                 return self._put_member(c, member_id, record, pictures, by=by, action=action)
 
-    def change_member(self, member_id, change, by, action, replaces_waiting_words=False):
+    def change_member(self, member_id, change, by, action, replaces_waiting_words=False, pictures=None):
         with self._conn() as c:
             with c.transaction():
                 row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
                 new = change(dict(row[0]) if row else {})
                 if action in WORDS_ACTIONS:
                     new['words_at'] = iso(now())
-                new = self._put_member(c, member_id, new, {}, by=by, action=action)
+                new = self._put_member(c, member_id, new, pictures or {}, by=by, action=action)
                 replaced = self._supersede(c, 'member-profile', member_id, 'words') if replaces_waiting_words else []
         for sid in replaced:
             self.log('decided', id=sid, status='replaced', by=by)
@@ -460,7 +466,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                       (member_id, Jsonb(old), action, by))
         new = dict(record)
         for key in ('photo', 'photo_small'):
-            if key in pictures:
+            if key in pictures and pictures[key] is None:
+                new.pop(key, None)
+            elif key in pictures:
                 fn, ext, data = pictures[key]
                 c.execute('insert into altiora_member_media (filename, member_id, ext, data) values (%s, %s, %s, %s) '
                           'on conflict (filename) do update set data = excluded.data', (fn, member_id, ext, data))

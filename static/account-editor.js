@@ -12,44 +12,53 @@
       render(r.j); state.hidden = true; $('queue').hidden = false;
     });
   }
-  function empty(box, text){ box.appendChild(el('p', text, 'muted')); }
   function render(q){
     var rep = $('reports'), pro = $('profiles'), lis = $('listings'), arc = $('archived'), sel = $('e-member');
-    rep.innerHTML = ''; pro.innerHTML = ''; lis.innerHTML = ''; arc.innerHTML = '';
     $('reports-part').hidden = !q.reports.length;
-    q.reports.forEach(function(x){
+    K.sync(rep, q.reports, function(x){
       var row = el('div', '', 'listing-row');
       row.appendChild(el('b', ({profile: 'Profile: ', listing: 'Listing: ', contact: 'Contact request: '}[x.kind] || '') + x.target));
       row.appendChild(el('p', x.reason, 'small'));
       var b = el('div', '', 'btns'); b.appendChild(button('Close the report', function(){ return act('editor/reports/' + x.id + '/close'); }));
-      row.appendChild(b); rep.appendChild(row);
-    });
-    if(!q.profiles_waiting.length) empty(pro, 'Nothing is waiting.');
-    q.profiles_waiting.forEach(function(s){
-      var row = el('div', '', 'listing-row'), v = s.values || {}, cur = s.current || {};
-      row.appendChild(el('b', s.shown_name + ' (' + s.member_id + ')'));
-      ['statement', 'bio'].forEach(function(k){
-        if(v[k] && v[k] !== cur[k]) row.appendChild(el('p', (k === 'statement' ? 'New statement: ' : 'New introduction: ') + v[k], 'small'));
-      });
-      if(v.activities && JSON.stringify(v.activities) !== JSON.stringify(cur.activities || [])) row.appendChild(el('p', 'Activities: ' + v.activities.join(', '), 'small'));
-      var links = ((v.contact || {}).links || []).filter(function(l){ return l.show; });
-      if(links.length) row.appendChild(el('p', 'Links: ' + links.map(function(l){ return l.url; }).join(', '), 'small'));
-      if(s.files && s.files.photo_full){
-        var img = el('img'); img.src = D.api + 'editor/submissions/' + s.id + '/file/photo_full'; img.alt = 'The new picture';
-        img.width = 160; img.height = 160; img.style.borderRadius = '50%'; row.appendChild(img);
-      }
-      var b = el('div', '', 'btns');
-      b.appendChild(button('Approve and publish', function(){ return act('editor/submissions/' + s.id + '/approve'); }, 'solid'));
-      b.appendChild(button('Do not publish', function(){ return act('editor/submissions/' + s.id + '/reject'); }));
-      row.appendChild(b); pro.appendChild(row);
-    });
-    if(!q.listings_waiting.length) empty(lis, 'No listings are waiting.');
-    q.listings_waiting.forEach(function(l){ lis.appendChild(listingRow(l, false)); });
-    if(!q.listings_archived.length) empty(arc, 'No listings are archived.');
-    q.listings_archived.forEach(function(l){ arc.appendChild(listingRow(l, true)); });
+      row.appendChild(b); return row;
+    }, 'No reports.');
+    K.sync(pro, q.profiles_waiting, profileRow, 'Nothing is waiting.');
+    K.sync(lis, q.listings_waiting, function(l){ return listingRow(l, false); }, 'No listings are waiting.');
+    K.sync(arc, q.listings_archived, function(l){ return listingRow(l, true); }, 'No listings are archived.');
     var keep = sel.value; sel.innerHTML = '';
     q.cards.forEach(function(c){ var o = el('option', c.name + ' (' + c.id + ')'); o.value = c.id; sel.appendChild(o); });
     if(keep) sel.value = keep;
+  }
+
+  function same(a, b){ return JSON.stringify(a || '') === JSON.stringify(b || ''); }
+  function profileRow(s){
+    var row = el('div', '', 'listing-row answer'), left = el('div', '', 'answer-pic-box'), right = el('div'), v = s.values || {}, cur = s.current || {}, about = 'p-' + s.id;
+    var title = el('p'), t = K.own(s.shown_name), say = el('p', '', 'small'), pic = null, b = el('div', '', 'btns');
+    row.setAttribute('data-submission', s.id); t.id = about; title.appendChild(t); title.appendChild(document.createTextNode(' (' + s.member_id + '), sent ' + K.when(s.received))); right.appendChild(title);
+    say.setAttribute('role', 'status'); say.setAttribute('data-row-msg', '');
+    [['name', 'name'], ['statement', 'statement'], ['bio', 'introduction'], ['activities', 'activities']].forEach(function(f){
+      var next = v[f[0]], old = cur[f[0]], text = function(x){ return Array.isArray(x) ? x.join(', ') : x || ''; };
+      if(next === undefined || same(next, old) || (!text(next) && !text(old))) return;
+      var p = el('p', null, 'small'); p.appendChild(el('b', 'New ' + f[1] + ': ')); p.appendChild(K.own(text(next) || '(empty)', 'span')); right.appendChild(p);
+      if(text(old)){ var was = el('p', null, 'small muted'); was.appendChild(document.createTextNode('On the card now: ')); was.appendChild(K.own(text(old), 'span')); right.appendChild(was); }
+    });
+    var links = ((v.contact || {}).links || []).filter(function(l){ return l.show; });
+    if(links.length){ var lp = el('p', null, 'small'); lp.appendChild(el('b', 'Links: ')); var u = el('span', links.map(function(l){ return l.url; }).join('  ')); u.dir = 'ltr'; lp.appendChild(u); right.appendChild(lp); }
+    if(s.files && s.files.photo_full) pic = window.AltioraPicture({id: s.id, waiting: true, files: s.files, path: 'editor/submissions/' + s.id + '/file/', box: row, left: left, about: about,
+      say: function(x, bad){ say.textContent = x; say.className = 'small' + (bad ? ' notice bad' : ''); }});
+    function done(r){ note(msg, r.j.message || 'Done.', 'ok'); msg.tabIndex = -1; return load().then(function(){ msg.focus(); }); }
+    b.appendChild(button('Approve and publish', function(){
+      if(pic && pic.editing()){ say.textContent = 'Finish the picture first: press Use this picture, or Cancel.'; pic.focus(); return null; }
+      return call('POST', 'editor/submissions/' + s.id + '/approve', pic && pic.pending() ? {images: pic.pending()} : {}).then(function(r){ if(r.code === 200) return done(r); say.textContent = K.said(r); return null; });
+    }, 'solid', about));
+    b.appendChild(button('Do not publish', function(){
+      K.ask({title: 'Do not publish this?', text: 'The card on the site stays as it is.', reason: {label: 'Reason, shown to the member on their account page'}, yes: 'Do not publish', no: 'Keep it waiting',
+        hide: [b], place: function(p){ b.before(p); }, run: function(why){ return call('POST', 'editor/submissions/' + s.id + '/reject', {reason: why}); }, done: done});
+    }, '', about));
+    right.appendChild(b); right.appendChild(say);
+    if(left.children.length) row.appendChild(left);
+    row.appendChild(right);
+    return row;
   }
 
   function told(text, tone){
@@ -82,26 +91,10 @@
     return row;
   }
 
-  var hide = $('hide');
-  [].forEach.call(hide.querySelectorAll('[data-act]'), function(b){
-    b.onclick = function(){
-      var who = $('e-member').value, field = $('e-field').value, what = b.getAttribute('data-act');
-      K.hold([b], what === 'history' ? history(who) : act('editor/profiles/' + who + '/' + what, field ? {field: field} : {}));
-    };
+  $('member-pick').addEventListener('submit', function(e){
+    e.preventDefault();
+    var go = this.querySelector('button'); if(go.disabled || !$('e-member').value) return;
+    K.hold([go], window.AltioraMember.open($('e-member').value, $('card-desk'), {changed: load, closed: function(){ $('e-member').focus(); }}));
   });
-  function history(who){
-    var box = $('history'); box.innerHTML = '';
-    return call('GET', 'editor/profiles/' + who + '/history').then(function(r){
-      if(r.code !== 200){ note(msg, K.said(r), 'bad'); return; }
-      if(!r.j.history.length){ empty(box, 'No earlier versions.'); return; }
-      r.j.history.forEach(function(x){
-        var row = el('div', '', 'listing-row');
-        row.appendChild(el('b', x.at.replace('T', ' ').slice(0, 16) + ' UTC'));
-        row.appendChild(el('p', x.record.statement || '', 'small'));
-        var b = el('div', '', 'btns'); b.appendChild(button('Restore these words', function(){ return act('editor/profiles/' + who + '/restore', {history_id: x.id}); }));
-        row.appendChild(b); box.appendChild(row);
-      });
-    });
-  }
   load();
 })();

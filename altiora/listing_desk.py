@@ -8,6 +8,7 @@ from . import listing_fields as F
 from . import pages as P
 from . import records as R
 from . import safety as S
+from .profile_desk import Names
 from .shapes import OPPORTUNITY, storable, typed
 from .site import listing_context
 from .util import h
@@ -105,17 +106,6 @@ def preview(app, acc, body):
         return 422, {'error': 'This listing holds something that cannot be shown. Undo your last change.'}
     record = {k: v for k, v in record.items() if not str(k).startswith('_')}
     return 200, dict(view(app, record, marks=body.get('marks') is not False), editor=api.is_editor(acc))
-
-
-class Names:
-    def __init__(self, app):
-        self.cards = {c['id']: c['name'] for c in app.cards()}
-
-    def of(self, by):
-        if (by or '').startswith('account:'):
-            mid = by.split(':', 1)[1]
-            return self.cards.get(mid, mid)
-        return {'import from content/opportunities': 'the listing files', 'daily check': 'the daily check', '': 'someone'}.get(by or '', by)
 
 
 def state(app, row, names, when=None):

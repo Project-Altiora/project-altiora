@@ -68,6 +68,8 @@
       r.insertCell().textContent = c.account ? yes(c.two_step) : '';
       r.insertCell().textContent = c.next_text;
       var cell = r.insertCell(), box = el('div', null, 'btns'); box.style.marginTop = '0';
+      var edit = button('Edit the card', function(){ return window.AltioraMember.open(c.id, $('card-desk'), {changed: function(){ loadRoster(); answers(); }, closed: function(){ var b = $('roster').querySelector('[data-card="' + c.id + '"]'); if(b) b.focus(); }}); });
+      edit.setAttribute('data-card', c.id); edit.setAttribute('aria-label', 'Edit the card of ' + c.name); box.appendChild(edit);
       box.appendChild(button('Programmes', function(){ editProgrammes(c, this); }));
       if(isAdmin()) accountButtons(c, box);
       cell.appendChild(box);
@@ -121,37 +123,51 @@
   });
 
   var progCard = null, progOpener = null;
-  function progRow(f){
-    var row = el('div', null, 'listing-row'), n = $('prog-rows').children.length + 1;
+  var rows = 0;
+  function progRow(f, list, add){
+    var row = el('div', null, 'listing-row prog-row'), n = ++rows;
     var sid = 'prog-p-' + n, iid = 'prog-i-' + n;
     var l1 = el('label', 'Programme'), sel = el('select'); l1.htmlFor = sid; sel.id = sid; sel.name = 'programme';
     roster.programmes.forEach(function(p){ var o = el('option', p.title); o.value = p.key; sel.appendChild(o); });
-    var l2 = el('label', 'Interest, in their words'), inp = el('input'); l2.htmlFor = iid; inp.id = iid; inp.name = 'interest'; inp.maxLength = 120; inp.dir = 'auto'; inp.autocomplete = 'off';
+    var l2 = el('label', 'Interest, in their words'), inp = el('input'); l2.htmlFor = iid; inp.id = iid; inp.type = 'text'; inp.name = 'interest'; inp.maxLength = 120; inp.dir = 'auto'; inp.autocomplete = 'off';
     var opt = el('small', ' Optional'); l2.appendChild(opt);
     if(f){ sel.value = f.programme; inp.value = f.interest || ''; row.dataset.foundation = f.foundation || ''; }
     [l1, sel, l2, inp].forEach(function(x){ row.appendChild(x); });
-    row.appendChild(button('Remove this programme', function(){ row.remove(); $('prog-add').focus(); }));
+    row.appendChild(button('Remove this programme', function(){ row.remove(); add.focus(); }));
     sel.addEventListener('change', function(){ row.dataset.foundation = ''; });
-    $('prog-rows').appendChild(row);
+    list.appendChild(row);
     return sel;
+  }
+  function progValues(list){
+    return [].map.call(list.children, function(row){
+      return {programme: row.querySelector('select').value, interest: row.querySelector('input').value, foundation: row.dataset.foundation || undefined};
+    });
+  }
+  function checked(path, body, place, done, bad){
+    return K.call('POST', path, body).then(function(r){
+      siteState();
+      if(r.code === 200) return done(r.j);
+      if(r.code !== 422 || !r.j.flags || !r.j.flags.length) return bad(K.said(r), r.j);
+      K.ask({title: 'The safety check stopped on this.', text: 'Read it again, and save it only if it is fine for everyone to see. Your name is kept with it in the log.', list: r.j.flags, yes: 'Save it anyway', no: 'Go back',
+        place: place, run: function(){ return K.call('POST', path, Object.assign({}, body, {accept_flags: r.j.flags})); }, done: function(x){ done(x.j); }});
+      return null;
+    });
   }
   function editProgrammes(c, opener){
     progCard = c; progOpener = opener;
     $('prog-title').textContent = 'Programmes for ' + c.name;
     $('prog-rows').innerHTML = '';
-    c.focus.forEach(progRow);
+    c.focus.forEach(function(f){ progRow(f, $('prog-rows'), $('prog-add')); });
     $('prog-form').hidden = false; $('prog-title').tabIndex = -1; $('prog-title').focus();
   }
-  $('prog-add').addEventListener('click', function(){ progRow(null).focus(); });
+  $('prog-add').addEventListener('click', function(){ progRow(null, $('prog-rows'), this).focus(); });
   $('prog-cancel').addEventListener('click', function(){ $('prog-form').hidden = true; if(progOpener) progOpener.focus(); });
   $('prog-form').addEventListener('submit', function(e){
     e.preventDefault();
-    var focus = [].map.call($('prog-rows').children, function(row){
-      return {programme: row.querySelector('select').value, interest: row.querySelector('input').value, foundation: row.dataset.foundation || undefined};
-    });
-    call('POST', 'manage/cards/' + progCard.id + '/programmes', {focus: focus}).then(function(j){
+    var save = this.querySelector('button[type=submit]'), row = save.parentNode; if(save.disabled) return;
+    K.hold([save], checked('manage/cards/' + progCard.id + '/programmes', {focus: progValues($('prog-rows'))}, function(p){ row.before(p); }, function(j){
       $('prog-form').hidden = true; msg(j.message); msgBox.focus(); loadRoster();
-    }).catch(function(err){ msg(err.message, true); msgBox.focus(); });
+    }, function(text){ msg(text, true); msgBox.focus(); }));
   });
 
   var team = null, teamChanged = false;
@@ -206,8 +222,8 @@
 
   function pending(){
     call('GET', 'manage/pending').then(function(j){
-      var box = $('pending'); box.innerHTML = ''; $('pending-box').hidden = !j.pending.length;
-      j.pending.forEach(function(p){
+      $('pending-box').hidden = !j.pending.length;
+      K.sync($('pending'), j.pending, function(p){
         var row = el('div', null, 'listing-row'), b = el('b', p.name); b.dir = 'auto'; row.appendChild(b);
         row.appendChild(el('p', 'Programmes: ' + (p.focus.length ? p.focus.map(function(f){ return roster ? progTitle(f.programme) : f.programme; }).join(', ') : 'none') + '. From ' + p.source + '.', 'small'));
         if(p.same_name.length) row.appendChild(el('p', 'A card with the same name exists (' + p.same_name.join(', ') + '). Check it is not the same person.', 'notice warn small'));
@@ -218,17 +234,32 @@
         btns.appendChild(button('Do not add', function(){
           call('POST', 'manage/pending/' + p.id + '/reject', {}).then(function(r){ msg(r.message); pending(); }).catch(function(e){ msg(e.message, true); });
         }));
-        row.appendChild(btns); box.appendChild(row);
-      });
+        btns.appendChild(button('Edit', function(){ editPending(p, row, btns); }));
+        row.appendChild(btns); return row;
+      }, '');
     }).catch(function(e){ msg(e.message, true); });
+  }
+  function editPending(p, row, btns){
+    var f = el('form'), w = el('div', null, 'field'), lab = el('label', 'Name to show'), name = el('input'), err = el('p', '', 'field-error'), list = el('div', null, 'listing-rows'), acts = el('div', null, 'btns');
+    lab.htmlFor = name.id = 'pending-name-' + p.id; name.type = 'text'; name.maxLength = 60; name.dir = 'auto'; name.autocomplete = 'off'; name.value = p.name; f.noValidate = true;
+    err.hidden = true; err.id = name.id + '-err'; name.setAttribute('aria-describedby', err.id); err.setAttribute('role', 'alert');
+    [lab, name, err].forEach(function(x){ w.appendChild(x); }); f.appendChild(w); f.appendChild(list);
+    var add = button('Add a programme', function(){ progRow(null, list, add).focus(); }), save = el('button', 'Save', 'btn small solid'); save.type = 'submit';
+    p.focus.forEach(function(x){ progRow(x, list, add); });
+    acts.appendChild(add); acts.appendChild(save); acts.appendChild(button('Cancel', function(){ f.remove(); btns.hidden = false; btns.lastChild.focus(); })); f.appendChild(acts);
+    f.addEventListener('submit', function(e){
+      e.preventDefault(); if(save.disabled) return; err.hidden = true; name.removeAttribute('aria-invalid');
+      K.hold([save], checked('manage/pending/' + p.id + '/edit', {name: name.value, focus: progValues(list)}, function(x){ acts.before(x); }, function(j){ msg(j.message); msgBox.focus(); pending(); },
+        function(text, j){ err.textContent = text; err.hidden = false; if(j.fields && j.fields.name){ name.setAttribute('aria-invalid', 'true'); name.focus(); } }));
+    });
+    btns.hidden = true; row.appendChild(f); name.focus();
   }
 
   function answers(){
     call('GET', 'manage/answers').then(function(j){
-      var w = $('waiting'), d = $('decided'); w.innerHTML = ''; d.innerHTML = '';
-      j.submissions.forEach(function(s){ (s.status === 'waiting' ? w : d).appendChild(answer(s, j.cards)); });
-      if(!w.children.length) w.appendChild(el('p', 'Nothing is waiting.', 'muted'));
-      if(!d.children.length) d.appendChild(el('p', 'Nothing decided yet.', 'muted'));
+      var make = function(s){ return answer(s, j.cards); }, waits = function(s){ return s.status === 'waiting'; };
+      K.sync($('waiting'), j.submissions.filter(waits), make, 'Nothing is waiting.');
+      K.sync($('decided'), j.submissions.filter(function(s){ return !waits(s); }), make, 'Nothing decided yet.');
     }).catch(function(e){ msg(e.message, true); });
   }
   function chooser(s, cards){
@@ -243,69 +274,10 @@
     box.appendChild(lab); box.appendChild(sel);
     return [box, sel];
   }
-  function blobOf(b64){
-    var t = atob(b64), u = new Uint8Array(t.length);
-    for(var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
-    return new Blob([u], {type: t.slice(0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'});
-  }
-  function shown(im, blob){ if(im.src) URL.revokeObjectURL(im.src); if(blob) im.src = URL.createObjectURL(blob); else im.removeAttribute('src'); }
-  function picture(s, box, left){
-    var full = el('img', null, 'answer-pic'), small = el('img', null, 'answer-pic small-copy'), copies = el('div', null, 'small muted'), sent = {}, st = {pending: null, editing: false};
-    var kept = s.status !== 'waiting' && s.picture_edited;
-    small.alt = ''; full.width = full.height = 128; small.width = small.height = 72;
-    copies.appendChild(small); copies.appendChild(document.createTextNode(' As on the team page'));
-    left.appendChild(full); left.appendChild(copies);
-    if(kept) left.appendChild(el('p', 'As the member sent it. The team page shows the edited picture. This copy is deleted with these answers.', 'small'));
-    var noteP = null, open = null, panel = null, ed = null, use = null;
-    function show(){
-      var p = st.pending;
-      shown(full, p ? blobOf(p.full) : sent.full); shown(small, p ? blobOf(p.small) : sent.small);
-      copies.hidden = kept || !(p || sent.small);
-      full.alt = p ? 'The edited picture, as it will be published' : 'Picture sent with this profile';
-      if(noteP){ noteP.textContent = p ? 'Edited. This is the picture that will be published.' : 'As the member sent it.'; noteP.className = 'small' + (p ? ' notice warn' : ''); open.textContent = p ? 'Edit again' : 'Edit picture'; }
-    }
-    var ready = Promise.all([call('GET', 'manage/answers/' + s.id + '/file/photo_full'), s.files.photo_small ? call('GET', 'manage/answers/' + s.id + '/file/photo_small') : null]).then(function(x){
-      sent.full = x[0]; sent.small = x[1]; show(); return x[0];
-    });
-    ready.catch(function(e){ msg(e.message, true); });
-    var tpl = $('picture-editor');
-    if(s.status !== 'waiting' || !tpl || !window.AltioraAvatar) return null;
-    noteP = el('p', 'As the member sent it.', 'small'); open = button('Edit picture', function(){
-      st.editing = true;
-      if(!panel) return build();
-      panel.hidden = false; ed.view(st.pending ? st.pending.view : {zoom: 1, x: 0, y: 0}); panel.querySelector('[data-crop]').focus();
-    });
-    left.appendChild(noteP); left.appendChild(open);
-    function close(){ panel.hidden = true; st.editing = false; show(); open.focus(); }
-    function build(){
-      panel = el('div', null, 'form-card picture-edit'); panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Edit the picture');
-      panel.appendChild(el('h4', 'Edit the picture'));
-      panel.appendChild(el('p', 'Drag the picture, or use the arrow keys, to move it inside the circle. Zoom goes up to 2 times, so the picture stays sharp. Back to the sent picture puts it back exactly as the member sent it. Nothing is saved until you approve.', 'small muted'));
-      var frag = tpl.content.cloneNode(true), root = frag.querySelector('[data-avatar]'), zoom = root.querySelector('[data-zoom]');
-      root.setAttribute('data-avatar', 'review-' + s.id); zoom.id = 'zoom-' + s.id; root.querySelector('.zoom label').htmlFor = zoom.id;
-      panel.appendChild(frag);
-      var btns = el('div', null, 'btns'), cancel = button('Cancel', close);
-      use = button('Use this picture', function(){
-        var v = ed.view();
-        if(v.zoom === 1 && v.x === 0 && v.y === 0){ st.pending = null; close(); msg('The picture will be published as the member sent it.'); return; }
-        panel.inert = true; msg('Preparing the picture\u2026');
-        ed.export().then(function(p){
-          if(!p) throw new Error('The picture is not ready yet. Try again in a moment.');
-          st.pending = {full: p.full, small: p.small, view: v}; panel.inert = false; close(); msg('Picture edited. Check it, then approve when you are ready.');
-        }).catch(function(e){ panel.inert = false; msg(e.message || 'The picture could not be prepared.', true); });
-      }, 'solid');
-      use.disabled = true; btns.appendChild(use); btns.appendChild(cancel); panel.appendChild(btns);
-      box.appendChild(panel);
-      ed = window.AltioraAvatar.attach(root);
-      ready.then(function(b){ ed.load(b, function(err){ if(!err){ use.disabled = false; if(st.pending) ed.view(st.pending.view); } }); });
-      panel.querySelector('[data-crop]').focus();
-    }
-    return {editing: function(){ return st.editing; }, pending: function(){ return st.pending ? {full: st.pending.full, small: st.pending.small} : null; }, focus: function(){ (use || open).focus(); }};
-  }
   var FIELD = {name: 'Name', statement: 'Statement', bio: 'Introduction', activities: 'Activities', contact: 'Contact'};
   function answer(s, cards){
     var box = el('div', null, 'listing-row answer'), left = el('div', null, 'answer-pic-box'), right = el('div'), pick = null, pic = null;
-    if(s.files && s.files.photo_full) pic = picture(s, box, left);
+    if(s.files && s.files.photo_full) pic = window.AltioraPicture({id: s.id, waiting: s.status === 'waiting', kept: s.status !== 'waiting' && s.picture_edited, files: s.files, path: 'manage/answers/' + s.id + '/file/', box: box, left: left, say: msg});
     right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.shown_name + ' (' + s.member_id + ')' : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
     if(s.needs_card && s.status === 'waiting'){
       var who = el('p', 'Says it is from: '), nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); right.appendChild(who);
@@ -325,6 +297,12 @@
         var b = button(a[0], function(){
           var body = {};
           if(a[1] === 'delete' && !confirm('Delete these answers and pictures for good?')) return;
+          if(a[1] === 'reject'){
+            K.ask({title: 'Do not publish this?', text: 'Nothing changes on the site.', reason: s.member_id ? {label: 'Reason, shown to the member on their account page'} : null, yes: 'Do not publish', no: 'Keep it waiting',
+              hide: [row], place: function(p){ row.before(p); }, run: function(why){ return K.call('POST', 'manage/answers/' + s.id + '/reject', {reason: why}); },
+              done: function(r){ msg(r.j.message); answers(); loadRoster(); }});
+            return;
+          }
           if(a[1] === 'approve' && pic && pic.editing()){ msg('Finish the picture first: press Use this picture, or Cancel.', true); pic.focus(); return; }
           if(a[1] === 'approve' && pic && pic.pending()) body.images = pic.pending();
           if(a[1] === 'approve' && pick){

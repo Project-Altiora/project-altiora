@@ -12,12 +12,15 @@ works as before. The pages that use this API come later (see docs/BACKEND.md, "P
     POST /api/account/sign-in | sign-out    GET /api/account/me
     POST /api/account/password              POST /api/account/two-step/start | confirm | off
     POST /api/account/profile               POST /api/account/photo
+    GET  /api/account/picture/current | waiting             the member's own pictures
     GET  /api/listings/mine | queue | <id>  POST /api/listings  POST /api/listings/<id>  POST /api/listings/<id>/verify
     GET  /api/listings/<id>/page | view     the listing drawn as its public page, with or without the editing marks
     POST /api/listings/preview              draws and checks a listing without saving it
   Editors and admins (signed in with two-step sign-in on)
     GET  /api/editor/queue                  GET  /api/editor/listings/<id>/history
-    POST /api/editor/profiles/<id>/hide | show | restore    POST /api/editor/listings/<id>/hide | archive | restore | release
+    GET  /api/editor/profiles/<id> | <id>/history | <id>/picture
+    POST /api/editor/profiles/<id>/edit | hide | show | restore | remove-picture
+    POST /api/editor/listings/<id>/hide | archive | restore | release
          (archive needs {"confirm": "<id>"}; restore brings any earlier version back waiting, never live)
     POST /api/editor/listings/archive-closed                every listed closed listing, or none
     POST /api/editor/submissions/<id>/approve | reject      POST /api/editor/reports/<id>/close
@@ -34,6 +37,7 @@ import urllib.parse
 
 from . import accounts as A
 from . import images as IMG
+from . import profile_desk as P
 from . import records as R
 from . import safety as S
 from . import stats as T
@@ -178,7 +182,7 @@ def route(app, h, method, path, body):
         rec = st.get_member(m.group(1)) or {}
         em = (rec.get('contact') or {}).get('email') or {}
         hidden = set(rec.get('hidden_fields') or [])
-        if rec.get('status') != 'published' or rec.get('hidden') or 'email' in hidden or not em.get('show'):
+        if P.place(app, m.group(1), rec) != 'page' or 'email' in hidden or not em.get('show'):
             return 404, {'error': 'No email address is shown for this member.'}, None
         T.server_event(app, h, 'email_shown', member=m.group(1))
         return 200, {'email': em['value']}, None
@@ -235,14 +239,16 @@ def account(app, h, method, path, body):
         st.end_session(session_token(h))
         return 200, {'ok': True}, cookie('')
     if path == '/api/account/me' and method == 'GET':
-        waiting = [s for s in st.submissions('member-profile', 'waiting') if s.get('member_id') == acc['member_id']]
-        prof = st.get_member(acc['member_id'])
-        return 200, {'account': A.public_account(acc), 'profile': prof,
-                     'waiting_for_review': bool(waiting), 'unread': st.unread(acc['id']),
+        prof, card = st.get_member(acc['member_id']), P.for_member(app, acc)
+        return 200, {'account': A.public_account(acc), 'profile': prof, 'waiting_for_review': bool(card['waiting']), 'card': card,
+                     'to_do': to_do(app, acc), 'listings': own_listings(app, acc), 'unread': st.unread(acc['id']),
                      'contact': {'on': I.contact_on(app),
                                  'requests': ((prof or {}).get('contact') or {}).get('requests') is True,
                                  'consent': st.contact_consented(acc['id'])},
                      'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, None
+    m = re.match(r'^/api/account/picture/(current|waiting)$', path)
+    if m and method == 'GET':
+        return show_picture(app, acc['member_id'], m.group(1)) + (None,)
     if path == '/api/account/inbox' and method == 'GET':
         return 200, inbox_items(app, acc), None
     if path == '/api/account/inbox/read' and method == 'POST':
@@ -304,6 +310,21 @@ def account(app, h, method, path, body):
         T.form_step(app, h, 'picture', 'waiting' if code == 200 else 'rejected', '' if code == 200 else 'image')
         return code, data, None
     return 404, {'error': 'Not found.'}, None
+
+
+def to_do(app, acc):
+    if not is_editor(acc):
+        return None
+    from .manage import admin_area_on, waiting_by_urgency
+    built = app.build_state()
+    return {'answers': sum(bool(s.get('member_id')) for s in app.store.submissions('member-profile', 'waiting')), 'listings': len(waiting_by_urgency(app)),
+            'members': len(app.store.pending_members('waiting')) if acc['role'] == 'admin' and admin_area_on(app) else 0,
+            'left_out': len({x['record'] for x in built['left_out']}), 'stopped': not built['updating']}
+
+
+def own_listings(app, acc):
+    from . import listing_desk
+    return {'taken_down': len(app.store.listings_taken_down(by(acc))), 'left_out': len(listing_desk.left_out(app, dict(acc, role='member')))}
 
 
 def inbox_items(app, acc):
@@ -411,16 +432,28 @@ def edit_profile(app, acc, body):
         return 404, {'error': 'Your profile card could not be found. Ask the team.'}
 
     def change(now):
+        if body.get('mark') is not None and P.mark(now) != body['mark']:
+            raise P.Stale
         day = datetime.date.today().isoformat()
         contact = dict(clean['contact'], requests=True) if (now.get('contact') or {}).get('requests') is True else clean['contact']
         return dict({'consent_recorded_on': day}, **dict(now, **dict(clean, contact=contact, id=mid, status='published', approved_on=day,
                                                                       approved_by=by(acc), edited_by_member=True)))
-    st.change_member(mid, change, by(acc), 'member-edit', replaces_waiting_words=True)
-    ok, msg = app.rebuild()
-    if ok:
-        shown = any(p['id'] == mid for p in app.team()[0])
-        msg = 'Saved. Your profile is updated on the site.' if shown else 'Saved. Your profile is not on the team page now. Ask an admin to add it.'
-    return 200, {'ok': True, 'live': ok, 'message': msg}
+    try:
+        new = st.change_member(mid, change, by(acc), 'member-edit', replaces_waiting_words=True)
+    except P.Stale:
+        return 409, {'error': 'An editor changed your profile while this page was open, so nothing was saved. Copy what you '
+                              'typed, then reload the page to see the change.'}
+    parts = P.changed_words(old, new) + [k for k in ('links', 'email') if (old.get('contact') or {}).get(k) != new['contact'].get(k)]
+    built = app.rebuild()
+    shown, msg = P.saved(app, mid, parts, built, reader='member')
+    return 200, {'ok': True, 'live': built[0], 'shown': shown, 'message': msg}
+
+
+def show_picture(app, mid, which):
+    got = P.picture(app, mid, which)
+    if not got:
+        return 404, {'error': 'No such picture.'}
+    raise Picture(*got)
 
 
 def send_photo(app, acc, body):
@@ -732,45 +765,39 @@ def editor(app, h, method, path, body):
         except (KeyError, OSError):
             return 404, {'error': 'No such picture.'}
         raise Picture(ext, data)
-    m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/history$', path)
+    m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)(?:/(history|picture))?$', path)
     if m and method == 'GET':
-        return 200, {'current': st.get_member(m.group(1)), 'history': st.member_history(m.group(1))[:20]}
+        mid, part = m.groups()
+        if part == 'history':
+            return P.history(app, mid)
+        if part == 'picture':
+            return show_picture(app, mid, 'current')
+        return P.for_editor(app, mid)
     m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/history$', path)
     if m and method == 'GET':
         cur = st.get_listing(m.group(1))
         if not cur:
             return 404, {'error': 'No such listing.'}
-        from .listing_desk import Names
-        names = Names(app)
+        names = P.Names(app)
         return 200, {'current': cur, 'history': [dict(x, by_name=names.of(x['by']), made_by_name=names.of(x['made_by']))
                                                  for x in st.listing_history(m.group(1))]}
     if method != 'POST':
         return 404, {'error': 'Not found.'}
-    m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/(hide|show|restore)$', path)
+    m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/(edit|hide|show|restore|remove-picture)$', path)
     if m:
         mid, act = m.groups()
-        rec = st.get_member(mid)
-        if not rec:
-            return 404, {'error': 'No such profile.'}
         field = body.get('field')
-        hist = {x['id']: x for x in st.member_history(mid)}.get(body.get('history_id')) if act == 'restore' else None
-        if act == 'restore' and not hist:
-            return 404, {'error': 'No such earlier version.'}
-        if act != 'restore' and field is not None and field not in HIDEABLE:
+        if act == 'edit':
+            return P.edit(app, by(acc), mid, body, accepted_flags(body))
+        if not st.get_member(mid):
+            return 404, {'error': 'No such profile.'}
+        if act == 'restore':
+            return P.restore(app, by(acc), mid, body, accepted_flags(body), RESTORED)
+        if act == 'remove-picture':
+            return P.remove_picture(app, by(acc), mid)
+        if field is not None and field not in HIDEABLE:
             return 422, {'error': 'Choose a field to hide: %s.' % ', '.join(HIDEABLE)}
-
-        def change(now):
-            if act == 'restore':
-                kept = {k: v for k, v in now.items() if k not in RESTORED}
-                return dict(kept, **{k: hist['record'][k] for k in RESTORED if k in hist['record']})
-            if field is None:
-                return dict(now, hidden=act == 'hide')
-            parts = {field, 'photo_small'} if field == 'photo' else {field}
-            hidden = set(now.get('hidden_fields') or [])
-            return dict(now, hidden_fields=sorted(hidden | parts if act == 'hide' else hidden - parts))
-        st.change_member(mid, change, by(acc), 'editor-' + act, replaces_waiting_words=act == 'restore')
-        ok, msg = app.rebuild()
-        return 200, {'ok': True, 'message': 'Done. The site was updated.' if ok else msg}
+        return P.show_or_hide(app, by(acc), mid, act, field)
     if path == '/api/editor/listings/archive-closed':
         return archive_closed(app, acc, body)
     m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/(hide|archive|restore|release)$', path)
@@ -829,7 +856,7 @@ def editor(app, h, method, path, body):
                          if _admin_area(app) else 'Answers from the shared link are reviewed on the review page, where a card is chosen.'}
         if act == 'reject':
             try:
-                st.set_status(sid, 'rejected', by=by(acc), expect='waiting')
+                st.set_status(sid, 'rejected', by=by(acc), expect='waiting', reason=P.decide_reason(body))
             except Conflict:
                 return 409, {'error': 'These answers were already decided.'}
             T.form_step(app, None, app.funnel_of(rec), 'not-approved', visitor=False)
@@ -837,10 +864,10 @@ def editor(app, h, method, path, body):
             return 200, {'ok': True, 'message': 'Not published. The live profile is unchanged.'}
         from .server import Refused
         try:
-            ok, msg = app.approve(sid, by=by(acc))
+            ok, msg = app.approve(sid, by=by(acc), images=body.get('images'))
         except Refused as e:
             return e.code, {'error': e.message}
-        return (200 if ok else 500), {'ok': ok, 'message': msg}
+        return (200 if ok else 500), {'ok': ok, 'message': P.approved(app, rec, (ok, msg))}
     m = re.match(r'^/api/editor/reports/([0-9]+)/close$', path)
     if m:
         return (200, {'ok': True}) if st.close_report(int(m.group(1)), by(acc)) else (404, {'error': 'No open report with that number.'})

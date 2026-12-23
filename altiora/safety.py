@@ -73,9 +73,10 @@ def screen(text, listing=False):
     return out + (['contains: %s' % ', '.join(words)] if words else [])
 
 
-def clean_profile(values):
-    """Check a member's own profile edit. Returns (clean, errors, flags): errors are refused with a message for
-    the field; flags are reasons the edit waits for an editor."""
+def clean_words(values, unfinished=False):
+    """Check a member's name, statement, introduction and activities. Returns (clean, errors, flags): errors are refused
+    with a message for the field; flags are reasons an editor must read the words first. unfinished: a card with no
+    profile on the site yet, which may still have an empty statement."""
     values = values if isinstance(values, dict) else {}
     out, errors, flags = {}, {}, []
 
@@ -91,7 +92,7 @@ def clean_profile(values):
         out[name] = v
 
     text('name', True, 1, 60)
-    text('statement', True, 20, 280)
+    text('statement', not unfinished, 20, 280)
     text('bio', False, 0, 600)
     acts = values.get('activities') or []
     if not isinstance(acts, list) or len(acts) > MAX_ACTIVITIES:
@@ -114,7 +115,13 @@ def clean_profile(values):
         flags += ['%s %s' % (name, why) for why in screen(joined)]
     if not any(AGE in f for f in flags) and AGE in reasons(' '.join([out['statement'], out['bio']] + out['activities'])):
         flags.append('the profile has %s' % AGE)
+    return out, errors, flags
 
+
+def clean_profile(values):
+    """Check a member's own profile edit: the words, then the email address and links only they can change."""
+    values = values if isinstance(values, dict) else {}
+    out, errors, flags = clean_words(values)
     contact = values.get('contact') if isinstance(values.get('contact'), dict) else {}
     em = contact.get('email') if isinstance(contact.get('email'), dict) else {}
     email = str(em.get('value') or '').strip()

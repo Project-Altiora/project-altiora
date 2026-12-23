@@ -234,23 +234,46 @@ programmes. It makes their card, their account and a setup link in one step. The
 send it to them privately (never in the group chat). It works once, for 7 days. With it they choose their own
 password, sign in, and write their profile themselves: name, statement, introduction and picture. Their card stays off
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
-appears in the Editors' queue (`/account/editor/`), with the picture editor to fix the crop before approving.
+appears in the Editors' queue (`/account/editor/`) and in the admin area under Waiting answers, both with **Edit
+picture** to fix the crop before approving.
+
+**Correcting a member's card.** Editors and admins open a card in two places: the Editors' queue, **A member's card**, or
+the admin area, Members, Roster, **Edit the card**. There you can:
+
+- correct their name, statement, introduction and activities. The same checks run as for the member's own edit. If the
+  safety check stops on something, you see what, and you can go back or save it anyway; your name is kept with it in the log.
+- remove their picture. It is deleted; the member can send a new one.
+- hide any part, or the whole card, and show it again. A hidden part stays hidden when the member edits it.
+- bring earlier words back. Only the words come back: today's programmes, email, links and hidden parts stay.
+
+Nobody but the member can change their email or links. A card whose member has not agreed to appear stays off the site
+whatever you save on it. If the member sent new words that still wait for a check, the card says so: decide those first,
+because saving replaces them. If someone else changed the card while you had it open, nothing is saved and you are asked
+to open it again.
+
+**What a member sees** on Your account, under **Your card**: whether the card is on the Team page (with a link to it),
+what waits for an editor, their picture now and the one waiting, the last decision with the reason if the editor wrote
+one (**Do not publish** asks for it, and it is optional), which parts an editor hid, and what the team changed, by whom
+and when. "Your profile is updated on the site" is said only when it is true for everything they changed.
 
 **The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team scroll on the home
 page, and in which order. Give each person a number (1 comes first) or press **Leave out**, then **Save the team page**.
 The site updates at once. A new profile joins at the end. Until an order is saved, the founder comes first (the name
 under the letter in `content/home.json`) and the others follow by their id. Two profiles with the same name count as one
 person, so only the newest approved one is shown and the other waits under Not shown. If they are two people, press
-**Show** on the other one and save.
+**Show** on the other one and save. A card named with only the founder's first name or an initial never takes the place of
+the founder's own card. A card that is not on the Team page (left out, hidden, or a second card with the same name) is not
+public at all: nobody can ask for its email.
 
 Every member card lives in the database; there is no hardcoded team list (the file `src/data/scholars.json` was removed
 on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
 the setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
 and write their profile. **Members waiting from an import** (the Input button) are approved one by one,
-which makes the card, the account and the link as Add a member does. Importing the same file again never adds anyone twice.
+which makes the card, the account and the link as Add a member does. **Edit** corrects a row's name or programmes first. Importing the same file again never adds anyone twice.
 
 **Programmes** for any card are edited in the browser (Members, Roster, Programmes) and kept on the card. A profile
-appears on a programme page only when its card lists that programme.
+appears on a programme page only when its card lists that programme. What you write as an interest goes through the same
+safety checks as a member's words.
 
 **A forgotten password or a lost phone:** in the Roster, make a new setup link, or turn off two-step sign-in for that
 member (they turn it on again). An admin cannot suspend themselves, change their own role or turn off their own
@@ -260,8 +283,8 @@ two-step sign-in, so another admin does it, or you use the command line below.
 on, and the consent line asks members under 18 to check with a parent or guardian first. The wording is a decision for
 the project lead.
 
-**Taking a profile down.** In the Editors' queue an editor can hide a whole profile or one part of it (statement,
-introduction, activities, links, email, picture) at once. When a member asks for their profile to be removed for good:
+**Taking a profile down.** Open the card (above) and hide the whole card, or one part of it (statement, introduction,
+activities, links, email, picture), at once. When a member asks for their profile to be removed for good:
 `DATABASE_URL='<the public address>' python3 tools/forms.py withdraw --member <id>`, then restart the site service on
 Railway (the site is rebuilt on every start). `python3 tools/forms.py purge` deletes stored answers older than each
 form's `retention_days`; the server also does this once a day by itself.

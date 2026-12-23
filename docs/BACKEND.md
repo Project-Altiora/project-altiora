@@ -102,8 +102,8 @@ the Reports part of the queue disappears once none is. The Report button on a co
 switched-off feature that uses the same table.
 
 **Editors** (signed in, two-step on) see the queue of waiting profile edits and pictures, waiting listings,
-archived listings and every earlier version of a listing; approve or reject waiting profile edits; hide a profile or one
-field (statement, bio, activities, links, email, photo); verify, hide, archive or restore listings. Members never see
+archived listings and every earlier version of a listing; approve or reject waiting profile edits; correct a member's
+words, remove their picture, hide the profile or one field (statement, bio, activities, links, email, photo); verify, hide, archive or restore listings. Members never see
 archived listings (except their own, in Your listings) or the history.
 
 ## Database changes
@@ -131,6 +131,10 @@ listing-drafts and input modules are off. Tested: a database made by the code be
 
 Change 6 adds `altiora_team_places`: who is on the team page, in which order, and who is left out. It stays empty until
 an admin saves an order, and a row goes when its member card goes.
+
+Change 7 adds the editor's hold to `altiora_listings` (`held_by`, `held_on`, `held_reason`) and holds the listings an editor
+had hidden before it. Change 8 adds `reason` to `altiora_submissions`: what an editor wrote when they did not publish an
+answer. Both only add columns with a default, so the code before them still runs against the same database.
 
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
@@ -200,8 +204,8 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   changes and pictures (approve or not), waiting listings (closing soonest first; read and verify each exactly as on
   Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; edit it; or archive,
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
-  Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and hiding a
-  profile or one of its parts or restoring earlier words.
+  Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and any member's
+  card. A list that reloads keeps the rows somebody is working on (`sync` in `static/desk.js`). See "A member's card" below.
 - **Team page:** every published profile once, without a role, in the order saved in the admin area; `arrange()` in
   `altiora/team.py` decides it for the Team page, the team scroll on the home page and the admin area alike. Activities
   and the links a member chose show on their card. With the module on, a card
@@ -267,7 +271,7 @@ its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora
 
 **One admin area** (`/account/admin/`). Editors and admins do all their work signed in, with two-step sign-in on. Every
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
-without two-step sign-in, an editor and an admin. Editors: waiting answers from the shared link (with the picture
+without two-step sign-in, an editor and an admin. Editors: waiting answers (with the picture
 editor), decided answers, all listings, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
 team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members
 waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
@@ -300,7 +304,29 @@ is not and why; saving sends `{"shown": [ids], "left_out": [ids]}`, replaces the
 profile nobody has placed yet goes after the placed ones, except the founder's (the name under the letter in
 `content/home.json`, or an id made from it, with or without a number such as `-2`), which goes first. Profiles with the same name count as one
 person: a placed one wins, then the newest approved, then one with a picture. Both show only when an admin chose both.
+Several cards can look like the founder's. The own card is, in this order: the one with the full name, the one whose id is
+the founder's name without a number, with a number, then one with only the first name or an initial. A lower one never
+takes its place (`founder_rank`).
 Tests: `tests/test_team.py` and, in a browser, `tests/test_admin_browser.py`.
+
+**A member's card** (`altiora/profile_desk.py`, `static/member-desk.js`, on the Editors' queue and in the admin area alike):
+
+- `GET /api/editor/profiles/<id>`: the words, where the card shows (`page`, `hidden`, `left-out`, `double` or `none`), the hidden
+  parts, what waits, and `mark`, a fingerprint of the words. The email address is never sent, only whether it is shown.
+- `POST /api/editor/profiles/<id>/edit` with `values`, `mark` and `waiting` (the ids of the waiting words the editor saw): the
+  member's own checks (`safety.clean_words`). A flag answers 422 with `flags`; sending the same list back as `accept_flags`
+  saves past it and records it. A different `mark`, or words that arrived meanwhile, answers 409. It changes the four words
+  only and never the status, the consent, the email or the links.
+- `POST /api/editor/profiles/<id>/remove-picture`, `hide`, `show`, `restore` (words only, checked again), and
+  `GET .../history` and `.../picture`. Each writes to `altiora_member_history` and to the audit log under the editor's name.
+- `POST /api/editor/submissions/<id>/approve` takes `images`, the crop made in the picture editor (`static/picture-desk.js`);
+  `reject` takes `reason`, which the member sees.
+- `GET /api/account/me` answers `card` (what the member sees under Your card, made from the history and the answers),
+  `to_do` (waiting counts, editors only) and `listings` (the member's own that came off the site or were left out).
+  `POST /api/account/profile` takes `mark`, so a page opened before an editor's correction cannot undo it.
+- `GET /api/profile/<id>/email` answers only for a card that is on the Team page.
+
+Tests: `tests/test_member_cards.py` (database and browser), `tests/test_team.py`.
 
 **The listing page.** `altiora/pages.py` draws a listing with `listing_head` and `listing_body`, for the public page and for
 the editing page alike, so the two cannot drift. Each value goes through one function, `show(part, html, missing)`: the

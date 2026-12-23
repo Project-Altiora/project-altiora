@@ -7,7 +7,7 @@ answers only while its module is on (content/modules.json): admin-area, listing-
   Editors and admins                     Admins only
     GET  /api/manage/answers               POST /api/manage/members                     (one-step add)
     POST /api/manage/answers/<id>/...      POST /api/manage/accounts                    POST /api/manage/accounts/<id>/...
-    GET  /api/manage/roster                GET  /api/manage/pending                     POST /api/manage/pending/<id>/...
+    GET  /api/manage/roster                GET  /api/manage/pending                     POST /api/manage/pending/<id>/approve | reject | edit
     POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
     GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
     POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order)
@@ -25,7 +25,9 @@ from . import accounts as A
 from . import api
 from . import importer as M
 from . import listing_desk as desk
+from . import profile_desk as P
 from . import records as R
+from . import safety as S
 from . import stats as T
 from . import tables as X
 from .shapes import OPPORTUNITY, storable, typed
@@ -161,8 +163,25 @@ def clean_focus(items):
         interest = ' '.join(str(it.get('interest') or '').split())
         if len(interest) > 120:
             return None, 'Keep each interest under 120 characters.'
+        why = S.contact_in_text(interest)
+        if why:
+            return None, 'An interest contains %s.' % why
         out.append({'foundation': sector, 'interest': interest, 'programme': key})
     return out, None
+
+
+def focus_flags(focus):
+    flags = []
+    for f in focus:
+        text = f['interest']
+        flags += ['the interest "%s" %s' % (text, why) for why in (['may contain a street address'] if S.address_in_text(text) else []) + S.screen(text)]
+    return flags
+
+
+def stopped(flags, body):
+    if set(flags) <= set(api.accepted_flags(body)):
+        return None
+    return 422, {'error': P.FLAGGED, 'flags': flags}
 
 
 def programmes(app, acc, mid, body):
@@ -171,10 +190,12 @@ def programmes(app, acc, mid, body):
     focus, problem = clean_focus(body.get('focus'))
     if problem:
         return 422, {'error': problem}
-    old = app.store.get_member(mid) or {'id': mid}
-    app.store.put_member(mid, dict(old, focus=focus), {}, by=by(acc), action='programmes')
-    ok, msg = app.rebuild()
-    return 200, {'ok': True, 'focus': focus, 'message': 'Programmes saved. The site was updated.' if ok else msg}
+    flags = focus_flags(focus)
+    if stopped(flags, body):
+        return stopped(flags, body)
+    app.store.change_member(mid, lambda now: dict(dict({'id': mid}, **now), focus=focus), by(acc), 'programmes')
+    app.store.log('programmes-saved', member=mid, by=by(acc), count=len(focus), **({'flags_accepted': flags} if flags else {}))
+    return 200, {'ok': True, 'focus': focus, 'message': P.saved(app, mid, [], app.rebuild(), done='Programmes saved.')[1]}
 
 
 def team(app):
@@ -219,13 +240,30 @@ def new_member(app, acc, body):
     focus, problem = clean_focus(body.get('programmes') or [])
     if problem:
         return 422, {'error': problem, 'fields': {'programmes': problem}}
+    if stopped(focus_flags(focus), body):
+        return stopped(focus_flags(focus), body)
     role = body.get('role') or 'member'
     if role not in A.ROLES:
         return 422, {'error': 'Role must be member, editor or admin.'}
     return add_card(app, acc, name, focus, role)
 
 
-def pending(app, acc, pid=None, act=None):
+def pending_edit(app, acc, row, body):
+    name = ' '.join(str(body.get('name') or '').split())
+    if not name or len(name) > M.MAX_NAME:
+        return 422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}}
+    focus, problem = clean_focus(body.get('focus') or [])
+    if problem:
+        return 422, {'error': problem}
+    flags = focus_flags(focus)
+    if stopped(flags, body):
+        return stopped(flags, body)
+    if not app.store.edit_pending_member(row['id'], name, focus, by(acc)):
+        return 409, {'error': 'This member was already decided. Reload the page.'}
+    return 200, {'ok': True, 'name': name, 'message': 'Saved. %s still waits for your approval.' % name}
+
+
+def pending(app, acc, pid=None, act=None, body=None):
     st = app.store
     if pid is None:
         cards = app.cards()
@@ -237,6 +275,8 @@ def pending(app, acc, pid=None, act=None):
     row = st.get_pending_member(pid)
     if not row or row['status'] != 'waiting':
         return 409, {'error': 'This member was already decided. Reload the page.'}
+    if act == 'edit':
+        return pending_edit(app, acc, row, body or {})
     if act == 'reject':
         st.reject_pending_member(pid, by(acc))
         return 200, {'ok': True, 'message': 'Not added. Nothing was made.'}
@@ -625,8 +665,8 @@ ROUTES = [
     ('GET', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: team(app)),
     ('POST', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: save_team(app, acc, b)),
     ('GET', r'^/api/manage/pending$', 'admin', 'admin_area', lambda app, acc, h, m, b: pending(app, acc)),
-    ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject)$', 'admin', 'admin_area',
-     lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2))),
+    ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject|edit)$', 'admin', 'admin_area',
+     lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2), b)),
     ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.answer_import(app)),
     ('POST', r'^/api/manage/input/preview$', 'editor', 'input', lambda app, acc, h, m, b: input_preview(app, acc, b)),
     ('POST', r'^/api/manage/input/check$', 'editor', 'input', lambda app, acc, h, m, b: input_check(app, acc, b)),

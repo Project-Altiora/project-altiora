@@ -110,9 +110,21 @@
     o.place(panel); q.focus();
     return panel;
   }
+  function sync(box, items, make, empty){
+    var had = {}, at = null;
+    [].slice.call(box.children).forEach(function(x){ if(x.deskKey) had[x.deskKey] = x; else x.remove(); });
+    items.forEach(function(x){
+      var key = JSON.stringify(x), row = had[key]; delete had[key];
+      if(!row){ row = make(x); row.deskKey = key; }
+      if((at ? at.nextSibling : box.firstChild) !== row) box.insertBefore(row, at ? at.nextSibling : box.firstChild);
+      at = row;
+    });
+    Object.keys(had).forEach(function(k){ had[k].remove(); });
+    if(!items.length) box.appendChild(el('p', empty, 'muted'));
+  }
   function said(r){ var j = r.j || {}; return (j.error || j.message || ODD) + (j.problems && j.problems.length ? ' ' + j.problems.join(' ') : ''); }
   function signInFirst(state, href){ state.className = 'notice warn'; state.hidden = false; state.innerHTML = 'Please <a href="' + href + '">sign in</a> first.'; }
 
   window.AltioraDesk = {data: D, $: $, el: el, own: own, note: note, when: when, day: day, plural: plural, call: call, hold: hold, button: button, buttons: buttons,
-    ask: ask, said: said, signInFirst: signInFirst, OFFLINE: OFFLINE, ODD: ODD};
+    ask: ask, sync: sync, said: said, signInFirst: signInFirst, OFFLINE: OFFLINE, ODD: ODD};
 })();

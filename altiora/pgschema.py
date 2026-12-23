@@ -215,5 +215,9 @@ update altiora_listings l set held_by = coalesce(nullif(h.by, ''), 'an editor'),
       and (later.status = 'published' or later.action = 'editor-restore'));
 """
 
+V8_DECISION_REASONS = """
+alter table altiora_submissions add column reason text not null default '' check (length(reason) <= 300);
+"""
+
 MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES),
-              (7, V7_LISTING_HOLDS)]
+              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS)]

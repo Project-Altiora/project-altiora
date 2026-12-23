@@ -762,7 +762,7 @@ class Schema(unittest.TestCase):
         from altiora import pgschema, pgstore
         got = {v: hashlib.sha256(sql.encode()).hexdigest()[:16] for v, sql in pgstore.MIGRATIONS + pgschema.MIGRATIONS if v in SHIPPED}
         self.assertEqual(got, SHIPPED)
-        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_an_older_database_upgrades_and_keeps_its_data(self):
         for version in (4, 5):
@@ -788,7 +788,7 @@ class Schema(unittest.TestCase):
                 c.execute("insert into altiora_notifications (account_id, kind) values ('ney', 'queue_waiting')")
             from altiora.pgstore import PgStore
             st = PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 7)
+            self.assertEqual(st.schema_version(), 8)
             self.assertEqual(st.secret, b'kept-secret')
             self.assertEqual(st.get_member('ney')['name'], 'Synthetic')
             self.assertEqual(st.get_account('ney')['role'], 'editor')
@@ -800,7 +800,7 @@ class Schema(unittest.TestCase):
             self.assertEqual(st.team_places(), {})
             st.put_listing('synthetic-input', {'id': 'synthetic-input', 'status': 'review'}, 'input', 'test', 'imported')
             PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 7)
+            self.assertEqual(st.schema_version(), 8)
         finally:
             T.drop_schema(name)
 

@@ -46,8 +46,8 @@ def setup_page(ctx, assets):
 </div>''' % (text_field('password', 'New password', 'password', 'At least 12 characters. A short sentence you will remember works well.',
                         200, autocomplete='new-password'),
              text_field('repeat', 'The same password again', 'password', '', 200, autocomplete='new-password'))
-    return route + 'index.html', layout(ctx, assets, route, 'Choose your password', body, scripts=['account.js'],
-                                         data={'page': 'setup', 'api': '../../api/account/'}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, 'Choose your password', body, scripts=['desk.js', 'account.js'],
+                                         data={'page': 'setup', 'root': '../../api/', 'api': '../../api/account/'}, noindex=True)
 
 
 def account_page(ctx, assets):
@@ -74,6 +74,8 @@ def account_page(ctx, assets):
 
 <div id="me" hidden>
  <div id="two-step-needed" class="notice warn" hidden><b>Turn on two-step sign-in below.</b> Editors need it before they can use the editors' tools.</div>
+ <div id="to-do" class="notice" style="margin-bottom:28px" hidden></div>
+ <section id="card" class="form-card" aria-labelledby="card-h" style="margin-bottom:28px"><h2 id="card-h">Your card</h2><div id="card-state"></div></section>
  <form id="profile" class="form-card" novalidate>
   <h2>Your profile</h2>
   <div id="profile-summary" class="notice bad" tabindex="-1" hidden></div>
@@ -152,8 +154,8 @@ def account_page(ctx, assets):
                                'help': 'A clear picture of you, or anything that represents you. Location and camera details are removed.'}),
         'newcode': text_field('totp', 'The six-digit code your app shows now', 'text', '', 6, autocomplete='one-time-code'),
     }
-    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['account.js', 'avatar.js'] + more_script(ctx),
-                                         data={'page': 'account', 'api': '../api/account/'}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['desk.js', 'account.js', 'avatar.js'] + more_script(ctx), head_extra=extra_css(assets, 1),
+                                         data={'page': 'account', 'root': '../api/', 'api': '../api/account/'}, noindex=True)
 
 
 def more_script(ctx):
@@ -401,6 +403,13 @@ def drafts_listings_body(parts):
 </div>''' % {'nav': nav, 'sections': sections, 'as_shown': AS_SHOWN}
 
 
+def picture_template():
+    return '''
+<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
+%s <p class="small" data-status aria-live="polite"></p>
+</div></template>''' % picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
+
+
 def editor_page(ctx, assets):
     route = 'account/editor/'
     body = head("Editors' queue", 'Waiting profile changes and pictures, and listings that wait for a check.',
@@ -418,24 +427,21 @@ def editor_page(ctx, assets):
  <h2 style="margin-top:28px" id="archived-h">Archived listings</h2>
  <p class="small muted">Off the site and off the waiting list. A listing you bring back, or an earlier version of it, waits for a member to verify it before it goes live.</p>
  <div id="archived" class="listing-rows"></div>%(contacts)s
- <h2 style="margin-top:28px">Hide or restore a profile</h2>
- <form id="hide" class="form-card" novalidate>
+ <h2 style="margin-top:28px" id="card-h">A member's card</h2>
+ <p class="small muted">Correct a member's words, remove their picture, hide a part of the card, or bring earlier words back. The member sees each change on their account page.</p>
+ <form id="member-pick" class="form-card" novalidate>
   <div class="field"><label for="e-member">Member</label><select id="e-member" name="member"></select></div>
-  <div class="field"><label for="e-field">What to hide</label><select id="e-field" name="field">
-   <option value="">The whole profile</option><option value="statement">Statement</option><option value="bio">Introduction</option>
-   <option value="activities">Activities</option><option value="links">Links</option><option value="email">Email</option><option value="photo">Picture</option>%(contact_opt)s</select></div>
-  <div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="hide">Hide</button><button type="button" class="btn" data-act="show">Show again</button><button type="button" class="btn" data-act="history">Earlier versions</button></div>
-  <div id="history" class="listing-rows"></div>
+  <div class="btns" style="margin-top:0"><button type="submit" class="btn">Open the card</button></div>
  </form>
+ <div id="card-desk" hidden></div>
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
 %(admin)s</div>''' % {'admin': '<div class="btns"><a class="btn" href="../admin/">Admin area</a></div>' if admin_area_on(ctx) else '', 'contacts': '''
  <h2 style="margin-top:28px">Contact requests waiting</h2>
  <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
- <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else '',
-             'contact_opt': '<option value="contact">Contact requests</option>' if contact_requests_on(ctx) else ''}
-    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['desk.js', 'listing-tools.js', 'account-editor.js'] + more_script(ctx),
-                                         head_extra=extra_css(assets, 2), data={'api': '../../api/'}, noindex=True)
+ <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else ''}
+    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'account-editor.js'] + more_script(ctx),
+                                         head_extra=extra_css(assets, 2), data={'api': '../../api/', 'contact_requests': contact_requests_on(ctx)}, noindex=True)
 
 
 def admin_page(ctx, assets):
@@ -443,7 +449,6 @@ def admin_page(ctx, assets):
     route = 'account/admin/'
     progs = ''.join('<label class="check"><input type="checkbox" name="programme" value="%s"> %s</label>' % (
         h(k), h(a.get('title') or k)) for k, a in sorted(ctx['areas'].items()))
-    editor = picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
     sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers'), ('listings', 'All listings')]
     if input_on(ctx):
         sections.append(('input', 'Input'))
@@ -501,10 +506,11 @@ def admin_page(ctx, assets):
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
   </form>
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
-  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back; the member sees each change on their account page.</p>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
+  <div id="card-desk" hidden></div>
   <form id="prog-form" class="form-card" novalidate hidden>
    <h3 id="prog-title">Programmes</h3>
    <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
@@ -528,7 +534,7 @@ def admin_page(ctx, assets):
 
  <section id="answers" class="admin-section" aria-labelledby="answers-h">
   <h2 id="answers-h">Waiting answers</h2>
-  <p class="small muted">Answers sent through the shared profile link. Choose the card each one updates, check the picture, then approve. Nothing is public until you approve.</p>
+  <p class="small muted">Profile changes and pictures that wait for an editor, and answers to the site's forms. Read each one, check the picture, then approve it or do not publish it. Nothing here is public until you approve.</p>
   <div id="waiting" class="listing-rows"></div>
   <h3>Decided</h3>
   <div id="decided" class="listing-rows"></div>
@@ -555,12 +561,9 @@ def admin_page(ctx, assets):
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>
 </div>
-</div>
-<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
-%(editor)s <p class="small" data-status aria-live="polite"></p>
-</div></template>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html, 'editor': editor}
-    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body, scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
-                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics')}, noindex=True)
+</div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html}
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
+                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx)}, noindex=True)
 
 
 def pages(ctx, assets):

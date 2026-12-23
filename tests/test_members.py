@@ -245,7 +245,7 @@ class Profiles(Base):
     def test_the_email_is_never_written_for_the_build_and_shows_only_on_request(self):
         self.account('kimberly')
         s = self.sign_in('kimberly')[2]
-        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values()}, session=s)
+        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(name='Synthetic Kimberly')}, session=s)
         folder, cleanup = self.app.store.materialize(self.tc.content)
         try:
             text = ''.join(open(os.path.join(dp, f), encoding='utf-8', errors='ignore').read()
@@ -256,7 +256,7 @@ class Profiles(Base):
             cleanup()
         st, j, _ = self.call('GET', '/api/profile/kimberly/email')
         self.assertEqual((st, j['email']), (200, 'synthetic.member@example.org'))
-        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(contact={'email': {
+        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(name='Synthetic Kimberly', contact={'email': {
             'value': 'synthetic.member@example.org', 'show': False, 'mine': True}})}, session=s)
         self.assertEqual(self.call('GET', '/api/profile/kimberly/email')[0], 404)
 
