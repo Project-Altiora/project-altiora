@@ -43,6 +43,7 @@
       if(['editor', 'admin'].indexOf(me.role) < 0){ note(state, 'Only editors and admins can use the admin area.', 'warn'); return; }
       if(!me.totp_on){ state.className = 'notice warn'; state.innerHTML = 'Turn on two-step sign-in on <a href="../">Your account</a> first. Editors and admins need it.'; return; }
       state.hidden = true; $('area').hidden = false;
+      if(window.AltioraAllListings) window.AltioraAllListings.load();
       $('add-member').hidden = $('team').hidden = document.querySelector('.admin-tabs [href="#team"]').hidden = !isAdmin();
       if(D.input){ $('input').hidden = false; $('google-field').hidden = !isAdmin(); }
       if(D.stats){ $('stats').hidden = false; stats(); }
@@ -405,8 +406,9 @@
   $('import-files').addEventListener('click', function(){
     var b = this; b.disabled = true;
     call('POST', 'manage/listings/import-files', {}).then(function(j){
+      if(window.AltioraAllListings) window.AltioraAllListings.load();
       note($('files-msg'), j.imported.length + ' listings brought in, waiting for a member to verify them.' + (j.already_there.length ? ' ' + j.already_there.length + ' were already there and were left alone.' : ''), 'ok');
-    }).catch(function(e){ note($('files-msg'), e.message, 'bad'); }).then(function(){ b.disabled = false; });
+    }).catch(function(e){ note($('files-msg'), e.message + (((e.body || {}).problems) || []).map(function(p){ return ' ' + p + '.'; }).join(''), 'bad'); }).then(function(){ b.disabled = false; });
   });
 
   var preview = null;

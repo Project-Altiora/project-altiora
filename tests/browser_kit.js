@@ -35,8 +35,8 @@ async function visit(browser, { width, session, allowed = [], options = {}, name
       await page.screenshot({ path: path.join(cfg.shots, what + '-' + tag + '.png') });
     },
     async step(what, fn) {
-      try { await fn(); out.steps.push(tag + ' ' + what); }
-      catch (e) { out.problems.push(tag + ' ' + what + ': ' + String(e).slice(0, 900)); }
+      try { await fn(); out.steps.push(tag + ' ' + what); return true; }
+      catch (e) { out.problems.push(tag + ' ' + what + ': ' + String(e).slice(0, 900)); return false; }
     },
     async fits(what) {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

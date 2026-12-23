@@ -10,8 +10,8 @@ COST = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'M
 CODES = 'Country codes, for example EG, QA, MA.'
 
 
-def f(path, label, kind='text', hint='', options=None, most=None):
-    return {k: v for k, v in {'path': path, 'label': label, 'kind': kind, 'hint': hint, 'options': options, 'max': most}.items() if v}
+def f(path, label, kind='text', hint='', options=None, most=None, none=False):
+    return {k: v for k, v in {'path': path, 'label': label, 'kind': kind, 'hint': hint, 'options': options, 'max': most, 'none': none}.items() if v}
 
 
 def notes(path):
@@ -35,7 +35,7 @@ PARTS = {
         f('location.countries', 'Countries', 'codes', CODES + ' Leave empty for online.'), f('location.city', 'City')]),
     'commitment': ('Time it takes', [f('commitment', 'Time it takes', most=300)]),
     'languages': ('Languages', [f('languages', 'Languages', 'list', 'One on each line.')]),
-    'accessibility': ('Accessibility', [f('accessibility', 'Accessibility', 'area', most=600)]),
+    'accessibility': ('Accessibility', [f('accessibility', 'Accessibility', 'area', most=600, none=True)]),
     'funding': ('Funding', [
         f('funding.type', 'Funding', 'choice', options=[('unknown', 'Not stated'), ('none', 'None'), ('partial', 'Some'), ('full', 'Full')]),
         f('funding.covers', 'What it covers', 'list', 'One on each line.'),
@@ -50,7 +50,7 @@ PARTS = {
     'opens': ('Opens', [f('dates.opens', 'Opens', 'date')]),
     'starts': ('Starts', [f('dates.starts', 'Starts', 'date')]),
     'dates.notes': ('Notes about the dates', [f('dates.notes', 'Notes about the dates', 'area', most=600)]),
-    'provider': ('Run by', [f('provider.name', 'Provider', most=160), f('provider.url', "Provider's website", 'url')]),
+    'provider': ('Run by', [f('provider.name', 'Provider', most=160), f('provider.url', "Provider's website", 'url', none=True)]),
     'evidence': ('Evidence', [f('evidence', 'Evidence', 'evidence', "The exact words from the provider's page for the deadline, the costs and who can apply. At least one is needed.")]),
 }
 for _k in R.COST_KEYS:

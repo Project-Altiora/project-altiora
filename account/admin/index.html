@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/account-extra.e15cfdc8b6.css">
+<link rel="stylesheet" href="../../assets/account-extra.009492b67e.css">
 <link rel="stylesheet" href="../../assets/site.7bef2219db.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -33,7 +33,7 @@
 <div id="state" class="notice" role="status">Loading&hellip;</div>
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
 <div id="area" hidden>
- <nav class="admin-tabs btns" aria-label="Admin area"><a class="btn small" href="#members">Members</a><a class="btn small" href="#team">Team page</a><a class="btn small" href="#answers">Waiting answers</a><a class="btn small" href="#input">Input</a><a class="btn small" href="#files">Listing files</a><a class="btn small" href="../editor/">Editors' queue</a></nav>
+ <nav class="admin-tabs btns" aria-label="Admin area"><a class="btn small" href="#members">Members</a><a class="btn small" href="#team">Team page</a><a class="btn small" href="#answers">Waiting answers</a><a class="btn small" href="#listings">All listings</a><a class="btn small" href="#input">Input</a><a class="btn small" href="#files">Listing files</a><a class="btn small" href="../editor/">Editors' queue</a></nav>
  <div id="site-stopped" class="notice bad" role="alert" hidden></div>
  <div id="site-left-out" class="notice warn" role="status" hidden></div>
  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
@@ -82,6 +82,19 @@
   <h3>Decided</h3>
   <div id="decided" class="listing-rows"></div>
  </section>
+ <section id="listings" class="admin-section" aria-labelledby="listings-h">
+  <h2 id="listings-h">All listings</h2>
+  <p>Every listing that is not archived: on the site, waiting for a check, taken off by an editor, or closed. Open one to read it as visitors see it and change any part of it.</p>
+  <p id="only-files" class="notice warn" hidden></p>
+  <form id="all-form" class="map-grid" role="search" aria-label="All listings">
+   <div class="field"><label for="all-find">Find by title</label><input type="search" id="all-find" dir="auto" autocomplete="off"></div>
+   <div class="field"><label for="all-state">Show</label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
+  </form>
+  <p id="all-count" class="small muted" role="status"></p>
+  <div id="all-closed" hidden><button type="button" class="btn small" id="archive-closed">Archive all closed listings</button></div>
+  <div id="all-msg" class="notice" role="status" tabindex="-1" hidden></div>
+  <div id="all-listings" class="listing-rows"></div>
+ </section>
 
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
   <h2 id="input-h">Input</h2>
@@ -104,8 +117,8 @@
  </section>
  <section id="files" class="admin-section" aria-labelledby="files-h">
   <h2 id="files-h">Listing files</h2>
-  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone, so pressing it again changes nothing.</p>
-  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit and verify listings on <a href="../listings/">Listings</a>.</p>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Every file is checked first: if one has a problem, nothing is brought in and each problem is named. Files already copied are left alone, so pressing it again changes nothing.</p>
+  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit them under All listings.</p>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>
@@ -142,6 +155,6 @@
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.a1dfd17eb6.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/desk.c8becff5c5.js" defer></script><script src="../../assets/listing-tools.567994fded.js" defer></script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.f98b041264.js" defer></script><script src="../../assets/admin-listings.d3b3443939.js" defer></script>
 </body>
 </html>

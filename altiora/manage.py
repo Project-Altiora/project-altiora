@@ -477,8 +477,10 @@ def drafts(app, h, method, path, body):
     if path == '/api/drafts':
         if method == 'GET':
             checks, deadlines = soon(app)
+            down = set(st.listings_taken_down(by(acc)))
             return 200, {'drafts': [draft_view(app, d) for d in st.drafts(acc['id'])],
-                         'waiting': waiting_by_urgency(app), 'checks_due': checks, 'deadlines_soon': deadlines,
+                         'waiting': [desk.for_reader(r, acc) for r in waiting_by_urgency(app)],
+                         'taken_down': [x for x in desk.own(app, acc) if x['id'] in down], 'left_out': desk.left_out(app, acc), 'checks_due': checks, 'deadlines_soon': deadlines,
                          'soon_days': SOON_DAYS}
         address = str(body.get('address') or '').strip()
         if not R.is_url(address) or len(address) > 500:
@@ -509,7 +511,8 @@ def drafts(app, h, method, path, body):
         rec = {k: v for k, v in draft_record(d['record'], acc['id']).items() if k != 'id'}
         try:
             code, data = api.listings(app, h, 'POST', '/api/listings',
-                                      {'record': rec, 'verify': body.get('verify') is True, 'confirm': body.get('confirm') is True})
+                                      {'record': rec, 'verify': body.get('verify') is True, 'confirm': body.get('confirm') is True,
+                                       'accept_flags': body.get('accept_flags')})
         except api.Stop as e:
             code, data = e.code, e.data
         if code == 200:

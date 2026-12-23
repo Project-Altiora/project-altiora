@@ -292,20 +292,57 @@ def listings_page(ctx, assets):
  <h3>Evidence</h3>
  <p class="small muted">Copy the exact words from the provider's page for the deadline, the costs and who can apply. At least one is needed.</p>
  %(evidence)s
- <label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label>
- <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save</button><button type="button" class="btn" id="cancel">Cancel</button></div>
+ %(as_shown)s
+ <div class="btns" style="margin-top:0" id="send-row"><button type="submit" class="btn solid">Save</button><button type="button" class="btn" id="cancel">Close</button></div>
 </form>
 <div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
-</div>''' % parts
-    return route + 'index.html', layout(ctx, assets, route, 'Listings', body, scripts=['account-listings.js'],
-                                         head_extra=extra_css(assets, 2) if drafts_on(ctx) else '',
+</div>''' % dict(parts, as_shown=AS_SHOWN)
+    return route + 'index.html', layout(ctx, assets, route, 'Listings', body, scripts=['desk.js', 'listing-tools.js', 'account-listings.js'],
+                                         head_extra=extra_css(assets, 2),
                                          data={'api': '../../api/', 'opp_types': R.TYPE_LABEL, 'drafts': drafts_on(ctx)}, noindex=True)
+
+
+def listing_page(ctx, assets):
+    route = 'account/listings/edit/'
+    body = head('A listing', 'The listing as visitors see it. Check it against the provider\u2019s own page, and change what is wrong where it stands.',
+                crumbs=(('Home', '../../../'), ('Your account', '../../'), ('Listings', '../'), ('A listing', '')), eyebrow='Members') + '''
+<div class="wrap">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="desk" hidden>
+ <div id="bar" class="desk-bar"></div>
+ <p id="provider"></p>
+ <section class="listing-page" id="view" aria-label="The listing as visitors see it"></section>
+ <section class="form-card" id="hidden-part" aria-labelledby="hidden-h" hidden>
+  <h2 id="hidden-h">Not shown on the site</h2>
+  <div id="hidden-fields" class="field-group"></div>
+ </section>
+ <section class="form-card" id="save-box" aria-labelledby="save-h">
+  <h2 id="save-h">Save</h2>
+  <div id="save-notes"></div>
+  <div id="tick-box"><label class="check"><input type="checkbox" id="tick"> I opened the provider's own page today, and it says what this listing says. Publish it.</label></div>
+  <p id="what-happens" class="notice" role="status"></p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn solid" id="save">Save</button><button type="button" class="btn" id="close">Close</button></div>
+  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
+ </section>
+</div>
+</div>'''
+    return route + 'index.html', layout(ctx, assets, route, 'A listing', body, scripts=['desk.js', 'listing-tools.js', 'listing-editor.js'],
+                                         head_extra=extra_css(assets, 3), data={'root': '../../../api/'}, noindex=True)
 
 
 def extra_css(assets, depth):
     return '<link rel="stylesheet" href="%s%s">\n' % ('../' * depth, assets['account-extra.css'])
 
 
+AS_SHOWN = '''<div><div class="btns" style="margin-top:0"><button type="button" class="btn" id="show-it">See it as it will appear</button></div>
+ <p class="small muted" style="margin-top:8px">To publish it yourself, look at it as it will appear, compare it with the provider's own page, and tick the box under it. Without the tick it waits until any member verifies it.</p></div>
+ <div id="as-shown" hidden>
+  <h3 id="as-shown-h" tabindex="-1">As it will appear on the site</h3>
+  <div id="as-shown-view" class="listing-page"></div>
+  <div id="as-shown-notes" class="field-group"></div>
+  <div id="verify-box"><label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label></div>
+ </div>'''
 SECTION_TITLES = [('what', 'What it is'), ('who', 'Who can apply'), ('dates', 'Dates'), ('costs', 'Costs and money'), ('evidence', 'Evidence')]
 
 
@@ -334,11 +371,19 @@ def drafts_listings_body(parts):
   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Start</button></div>
  </form>
  <h2 style="margin-top:28px">Needs you</h2>
+ <div id="left-part" hidden><h3>On the list, but missing from the site</h3>
+ <p class="small muted">These are published, but the site had to leave them, or a part of them, out. Open each one and put right what it names.</p>
+ <div id="left" class="listing-rows"></div></div>
+ <div id="taken-part" hidden><h3>Your listings the daily check took off the site</h3>
+ <p class="small muted">Their deadline passed, or nobody checked them for 90 days. Read each one against the provider's page to put it back.</p>
+ <div id="taken" class="listing-rows"></div></div>
  <h3>Your drafts</h3><div id="drafts" class="listing-rows"></div>
  <h3>Waiting for a member to verify</h3>
  <p class="small muted">Open the provider's own page. If it says what the listing says, verify it and it goes live.</p>
  <div id="queue" class="listing-rows"></div>
- <h3>90-day checks due</h3><div id="checks" class="listing-rows"></div>
+ <h3>90-day checks due</h3>
+ <p class="small muted">These are on the site now. Read each one against the provider's page and verify it again before its date, or it comes off the site.</p>
+ <div id="checks" class="listing-rows"></div>
  <h3>Deadlines in the next 14 days</h3><div id="deadlines" class="listing-rows"></div>
  <h2 style="margin-top:28px">Your listings</h2><div id="mine" class="listing-rows"></div>
 </div>
@@ -349,12 +394,11 @@ def drafts_listings_body(parts):
  <nav aria-label="Sections"><ol class="section-nav">%(nav)s</ol></nav>
  %(sections)s
  <p id="autosave" class="small muted" role="status"></p>
- <label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label>
- <p class="small muted">Without the tick it waits until any member verifies it.</p>
- <div class="btns" style="margin-top:0"><button type="submit" class="btn solid" id="send">Send the listing</button><button type="button" class="btn" id="save-draft">Save the draft</button><button type="button" class="btn" id="cancel">Close</button></div>
+ %(as_shown)s
+ <div class="btns" style="margin-top:0" id="send-row"><button type="submit" class="btn solid" id="send">Send the listing</button><button type="button" class="btn" id="save-draft">Save the draft</button><button type="button" class="btn" id="cancel">Close</button></div>
 </form>
 <div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
-</div>''' % {'nav': nav, 'sections': sections}
+</div>''' % {'nav': nav, 'sections': sections, 'as_shown': AS_SHOWN}
 
 
 def editor_page(ctx, assets):
@@ -368,7 +412,7 @@ def editor_page(ctx, assets):
  <section id="reports-part" aria-labelledby="reports-h" style="margin-bottom:28px" hidden><h2 id="reports-h">Reports</h2><div id="reports" class="listing-rows"></div></section>
  <h2>Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
  <h2 style="margin-top:28px" id="listings-h">Listings waiting</h2>
- <p class="small muted">Open the provider's own page. If it says what the listing says, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings.</p>
+ <p class="small muted">Read each listing as it will appear and compare it with the provider's own page. If they agree, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings. Listings an editor took off the site are under All listings in the admin area.</p>
  <div id="listings-msg" role="status"></div>
  <div id="listings" class="listing-rows"></div>
  <h2 style="margin-top:28px" id="archived-h">Archived listings</h2>
@@ -390,8 +434,8 @@ def editor_page(ctx, assets):
  <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
  <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else '',
              'contact_opt': '<option value="contact">Contact requests</option>' if contact_requests_on(ctx) else ''}
-    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['account-editor.js'] + more_script(ctx),
-                                         data={'api': '../../api/'}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['desk.js', 'listing-tools.js', 'account-editor.js'] + more_script(ctx),
+                                         head_extra=extra_css(assets, 2), data={'api': '../../api/'}, noindex=True)
 
 
 def admin_page(ctx, assets):
@@ -400,7 +444,7 @@ def admin_page(ctx, assets):
     progs = ''.join('<label class="check"><input type="checkbox" name="programme" value="%s"> %s</label>' % (
         h(k), h(a.get('title') or k)) for k, a in sorted(ctx['areas'].items()))
     editor = picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
-    sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers')]
+    sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers'), ('listings', 'All listings')]
     if input_on(ctx):
         sections.append(('input', 'Input'))
     if on(ctx, 'analytics'):
@@ -488,11 +532,24 @@ def admin_page(ctx, assets):
   <h3>Decided</h3>
   <div id="decided" class="listing-rows"></div>
  </section>
+ <section id="listings" class="admin-section" aria-labelledby="listings-h">
+  <h2 id="listings-h">All listings</h2>
+  <p>Every listing that is not archived: on the site, waiting for a check, taken off by an editor, or closed. Open one to read it as visitors see it and change any part of it.</p>
+  <p id="only-files" class="notice warn" hidden></p>
+  <form id="all-form" class="map-grid" role="search" aria-label="All listings">
+   <div class="field"><label for="all-find">Find by title</label><input type="search" id="all-find" dir="auto" autocomplete="off"></div>
+   <div class="field"><label for="all-state">Show</label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
+  </form>
+  <p id="all-count" class="small muted" role="status"></p>
+  <div id="all-closed" hidden><button type="button" class="btn small" id="archive-closed">Archive all closed listings</button></div>
+  <div id="all-msg" class="notice" role="status" tabindex="-1" hidden></div>
+  <div id="all-listings" class="listing-rows"></div>
+ </section>
 %(input)s%(stats)s
  <section id="files" class="admin-section" aria-labelledby="files-h">
   <h2 id="files-h">Listing files</h2>
-  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone, so pressing it again changes nothing.</p>
-  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit and verify listings on <a href="../listings/">Listings</a>.</p>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Every file is checked first: if one has a problem, nothing is brought in and each problem is named. Files already copied are left alone, so pressing it again changes nothing.</p>
+  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit them under All listings.</p>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>
@@ -501,14 +558,14 @@ def admin_page(ctx, assets):
 <template id="picture-editor"><div class="avatar-editor" data-avatar="review">
 %(editor)s <p class="small" data-status aria-live="polite"></p>
 </div></template>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html, 'editor': editor}
-    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body, scripts=['avatar.js', 'account-admin.js'], head_extra=extra_css(assets, 2),
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body, scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
                                          data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics')}, noindex=True)
 
 
 def pages(ctx, assets):
     if not on(ctx, 'accounts'):
         return []
-    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), editor_page(ctx, assets)] + (
+    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), listing_page(ctx, assets), editor_page(ctx, assets)] + (
         [inbox_page(ctx, assets)] if inbox_on(ctx) else []) + ([admin_page(ctx, assets)] if admin_area_on(ctx) else []) + (
         templates() if input_on(ctx) else [])
 

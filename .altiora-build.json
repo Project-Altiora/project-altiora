@@ -8,6 +8,7 @@
 "account/admin/opportunities-template.csv",
 "account/editor/index.html",
 "account/index.html",
+"account/listings/edit/index.html",
 "account/listings/index.html",
 "account/setup/index.html",
 "apple-touch-icon.png",

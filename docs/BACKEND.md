@@ -191,11 +191,14 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   (name, statement, introduction, activities, email with the "my own address" and "show" boxes, up to 4 links,
   the consent box the first time), send a new picture with the existing picture editor (an editor approves it),
   change your password, turn on two-step sign-in, sign out.
-- **Listings** (`/account/listings/`): your listings, add or edit one (the same fields and rules as the files),
-  publish it with the "I opened the provider's page today" box, and verify listings waiting for a member.
+- **Listings** (`/account/listings/`): your listings, add one, and verify listings waiting for a member. **Read it, then
+  verify** fetches `GET /api/listings/<id>/view` (the listing as its public page) and only then shows the tick. Needs you
+  also shows the listings of yours the daily check took off the site, and published ones the build left out.
+- **A listing** (`/account/listings/edit/#<id>`): the listing as its public page, each value edited where it appears. See
+  "The listing page" below.
 - **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): waiting profile
-  changes and pictures (approve or not), waiting listings (closing soonest first; verify each with the same tick as
-  Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; or archive,
+  changes and pictures (approve or not), waiting listings (closing soonest first; read and verify each exactly as on
+  Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; edit it; or archive,
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
   Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and hiding a
   profile or one of its parts or restoring earlier words.
@@ -265,7 +268,7 @@ its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora
 **One admin area** (`/account/admin/`). Editors and admins do all their work signed in, with two-step sign-in on. Every
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
 without two-step sign-in, an editor and an admin. Editors: waiting answers from the shared link (with the picture
-editor), decided answers, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
+editor), decided answers, all listings, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
 team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members
 waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
 themselves, change their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays
@@ -299,11 +302,32 @@ profile nobody has placed yet goes after the placed ones, except the founder's (
 person: a placed one wins, then the newest approved, then one with a picture. Both show only when an admin chose both.
 Tests: `tests/test_team.py` and, in a browser, `tests/test_admin_browser.py`.
 
+**The listing page.** `altiora/pages.py` draws a listing with `listing_head` and `listing_body`, for the public page and for
+the editing page alike, so the two cannot drift. Each value goes through one function, `show(part, html, missing)`: the
+public page passes it through unchanged, and `altiora/listing_desk.py` wraps it in a marker that names its part and says
+when it is missing. `altiora/listing_fields.py` lists which fields each part edits and which are not shown on the site; a
+test compares that list with every field in the listing files. The addresses:
+
+- `GET /api/listings/<id>/page`: the marked page, the record, the parts, the problems (each at its part) and the flags. The
+  parts are sent only to someone who may edit the listing.
+- `GET /api/listings/<id>/view`: the same page without markers, for reading before a verify.
+- `POST /api/listings/preview` with a record: draws it and checks it, and saves nothing.
+- `GET /api/manage/listings` (editors): every listing that is not archived, with its state, next check, missing values,
+  problems and whether the build left it out.
+
+The browser (`static/listing-editor.js`) keeps the record it was given and changes only the fields somebody edits, so
+opening and saving leaves everything else as it was. Editor notes are taken out of what the server sends to anyone but an
+editor and the listing's author. `static/desk.js` holds what every listing page shares: plain messages when the connection
+fails or the answer is not JSON, buttons switched off while they run, the confirmation box, and a sign-in box when the
+session ends that sends the waiting change again, so nothing typed is lost. `static/listing-tools.js` holds the reading
+box, Hide, Archive, Release and Earlier versions. Tests: `tests/test_listing_rules.py`, `tests/test_listing_editor_browser.py`.
+
 **Listing drafts.** Anyone signed in starts a listing by pasting the provider's page address: the draft starts with it
 as the page checked and the place to apply. Nothing is fetched from it. The form has five sections (what it is, who can
 apply, dates, costs, evidence), done in any order; every change is saved to the draft, and the draft can be resumed
 later. Each section says what is still missing, from `records.validate_opportunity` itself. Sending it uses the same
-code as before: with "I opened the provider's page today" ticked it goes live, without it it waits for any member.
+code as before: with "I opened the provider's page today" ticked it goes live, without it it waits for any member. The
+tick appears under the listing as it will appear, and goes away again when something is changed.
 Needs you: your drafts, listings waiting to be verified (closing soonest first), 90-day checks due and deadlines in
 the next 14 days (to the exact instant, as the site counts Closing soon).
 

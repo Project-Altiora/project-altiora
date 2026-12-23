@@ -41,6 +41,13 @@ class ListingsMixin:
                 '(%%s::text is null or added_by = %%s) order by id' % LISTING_COLS,
                 (status, status, added_by, added_by)).fetchall()]
 
+    def listings_taken_down(self, added_by):
+        with self._conn() as c:
+            return [r[0] for r in c.execute(
+                "select l.id from altiora_listings l join lateral (select action from altiora_listing_history h where h.listing_id = l.id "
+                "order by h.id desc limit 1) last on true where l.added_by = %s and l.status = 'review' and l.held_by is null "
+                "and last.action = 'hidden-by-check' order by l.id", (added_by,)).fetchall()]
+
     def get_listing(self, listing_id):
         with self._conn() as c:
             return _listing(c.execute('select %s from altiora_listings where id = %%s' % LISTING_COLS,

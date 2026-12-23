@@ -314,7 +314,9 @@ def input_on(ctx):
     return on(ctx, 'input') and admin_area_on(ctx)
 
 
-OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on,'stats.js': lambda ctx: on(ctx, 'analytics'),
+OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'),
+                    'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
+                    'stats.js': lambda ctx: on(ctx, 'analytics'),
                     'contact.js': contact_requests_on,
                     'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}
 
@@ -342,7 +344,7 @@ def static_assets(ctx, asset):
             if n.endswith('.webp'):
                 a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
     a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
-    if admin_area_on(ctx) or drafts_on(ctx):
+    if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):

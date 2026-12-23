@@ -13,10 +13,13 @@ works as before. The pages that use this API come later (see docs/BACKEND.md, "P
     POST /api/account/password              POST /api/account/two-step/start | confirm | off
     POST /api/account/profile               POST /api/account/photo
     GET  /api/listings/mine | queue | <id>  POST /api/listings  POST /api/listings/<id>  POST /api/listings/<id>/verify
+    GET  /api/listings/<id>/page | view     the listing drawn as its public page, with or without the editing marks
+    POST /api/listings/preview              draws and checks a listing without saving it
   Editors and admins (signed in with two-step sign-in on)
     GET  /api/editor/queue                  GET  /api/editor/listings/<id>/history
-    POST /api/editor/profiles/<id>/hide | show | restore    POST /api/editor/listings/<id>/hide | archive | restore
+    POST /api/editor/profiles/<id>/hide | show | restore    POST /api/editor/listings/<id>/hide | archive | restore | release
          (archive needs {"confirm": "<id>"}; restore brings any earlier version back waiting, never live)
+    POST /api/editor/listings/archive-closed                every listed closed listing, or none
     POST /api/editor/submissions/<id>/approve | reject      POST /api/editor/reports/<id>/close
   Review password (X-Admin-Token), as the rest of /api/admin/
     GET  /api/admin/accounts                POST /api/admin/accounts
@@ -582,19 +585,18 @@ def listings_inner(app, h, acc, method, path, body):
     st = app.store
     if method == 'GET':
         if path == '/api/listings/mine':
-            names = desk.Names(app)
-            return 200, {'listings': [desk.state(app, x, names) for x in st.listings(added_by=by(acc))]}
-        m = re.match(r'^/api/listings/([a-z0-9-]+)/page$', path)
+            return 200, {'listings': desk.own(app, acc)}
+        m = re.match(r'^/api/listings/([a-z0-9-]+)/(page|view)$', path)
         if m:
-            return desk.page(app, acc, m.group(1))
+            return desk.page(app, acc, m.group(1), marks=m.group(2) == 'page')
         if path == '/api/listings/queue':
-            return 200, {'listings': [x for x in st.listings(status='review') if not x['held_by']]}
+            return 200, {'listings': [desk.for_reader(x, acc) for x in st.listings(status='review') if not x['held_by']]}
         m = re.match(r'^/api/listings/([a-z0-9-]+)$', path)
         if m:
             got = st.get_listing(m.group(1))
             if got and got['status'] == 'archived' and got['added_by'] != by(acc) and not is_editor(acc):
                 got = None
-            return (200, {'listing': got}) if got else (404, {'error': 'No such listing.'})
+            return (200, {'listing': desk.for_reader(got, acc)}) if got else (404, {'error': 'No such listing.'})
         return 404, {'error': 'Not found.'}
     if path == '/api/listings':
         verify = body.get('verify') is True

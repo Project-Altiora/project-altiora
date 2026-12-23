@@ -40,7 +40,8 @@ Every listing starts waiting for a check and is not on the public site until a p
 **Opportunities live in the database.** Since the admin area was switched on (December 2026), the opportunity
 listings are kept in the site's database, not in the files. An admin brings the files in once: the admin area
 (`/account/admin/`), section Listing files, **Bring the listing files in** (or `python3 tools/members.py import-files`
-from your own computer; "Running it on Railway", step 7). Pressing it again changes nothing. From then on the
+from your own computer; "Running it on Railway", step 7). Every file is checked first: if one has a
+problem, nothing is brought in and each problem is named. Pressing it again changes nothing. From then on the
 database copy is the one that counts: the site shows it, and a change to a file in `content/opportunities/` with
 the same id no longer reaches the site. A listing whose database copy is broken is left off the site rather than
 falling back to the file.
@@ -49,22 +50,48 @@ falling back to the file.
 
 1. Sign in on Your account and open **Listings** (`/account/listings/`). **Needs you** lists the listings waiting to
    be verified, closing soonest first, with a Closing soon or Closed mark beside each deadline. Editors and admins see
-   the same list, with the same tick, in the Editors' queue (`/account/editor/`), Listings waiting.
-2. Open the provider's page yourself. Check that it still says what the listing says: who can apply, the deadline and
-   its time zone, and every cost. Fix the listing if anything changed.
-3. Tick "I opened this page today and it says what the listing says" and press **Verify and publish**. Today's date
-   and your account are recorded (never shown on the site) and the next check is set at most 90 days ahead. The site
-   is rebuilt at once.
+   the same list in the Editors' queue (`/account/editor/`), Listings waiting.
+2. Press **Read it, then verify**. The listing opens as it will appear on the site, with every quote and link it rests on.
+3. Open the provider's page yourself. Check that it still says what the listing says: who can apply, the deadline and
+   its time zone, and every cost. If anything changed, press **Edit** and put it right.
+4. Tick "I opened this page today and it says what the listing says" and press **Verify and publish**. Today's date
+   and your account are recorded (never shown on the site) and the next check is set to 90 days ahead, or to the deadline
+   if that is sooner. The site is rebuilt at once.
 
-**Archiving and bringing a listing back.** In the Editors' queue, **Archive** takes a waiting listing off the list and
-the site; it asks first and names the listing, and nothing changes until you press the button with its name.
-**Archived listings**, further down the queue, shows every archived listing with **Bring back to waiting**, and
+A listing on the site whose 90-day check is coming up is under **90-day checks due** on the same page, with **Read it,
+then verify again**. A closed listing has no Verify: put in the new deadline when the provider announces it, or archive it.
+
+**To correct a listing.** Editors and admins open **All listings** in the admin area (`/account/admin/`), find it by title
+and press **Open**. Members press **Edit** beside their own listings. The page shows the listing as visitors see it, with
+**Edit** beside each value:
+
+- values visitors see as "Not stated" or a dash are outlined, marked **Missing** and counted at the top. Fill one in only
+  if the provider's page says it;
+- a mistake that stops the listing from being saved is named beside the value and at the top;
+- interests, the end date, the date and method of the research check and the editor notes are under **Not shown on the
+  site**. Editor notes are seen only by editors and the member who added the listing;
+- nothing is saved until you press the button at the bottom, and the line above it says what will happen. **A live listing
+  saved without the tick comes off the site** until someone verifies it;
+- if somebody else changed the listing while you had it open, nothing is saved and the page offers to reload it;
+- if the word and link checks flagged something, an editor can read what was flagged, tick that it can be published, and
+  publish it. The log keeps the words and the editor's name.
+
+**All listings** also shows each listing's state, its next check and how many values are missing, and has:
+
+- **Hide**: takes a listing off the site until an editor presses **Release**. Nobody can verify it before that, the member
+  who added it included. The reason you give is shown to that member;
+- **Archive**, and one button that archives every closed listing after showing you which;
+- **Earlier versions**: who wrote each version and when, and what it differs in.
+
+**Archiving and bringing a listing back.** **Archive**, in the Editors' queue and in All listings, takes a listing off
+the lists and the site; it asks first and names the listing, and nothing changes until you press the button with its name.
+**Archived listings**, further down the Editors' queue, shows every archived listing with **Bring back to waiting**, and
 **Earlier versions** shows every version kept, each with **Bring back version** and the number. Whatever you bring back
 waits: a member opens the provider's page and verifies it before it goes live again. Only editors and admins with
 two-step sign-in see archived listings and earlier versions.
 
-To add one, paste the provider's page address into **Start a listing** on the same page and fill the five sections,
-or import a table with the Input button in the admin area. The server checks every listing by the same rules as the
+To add one, paste the provider's page address into **Start a listing** on the Listings page and fill the five sections.
+**See it as it will appear** shows the finished listing, and the tick that publishes it is under it. Or import a table with the Input button in the admin area. The server checks every listing by the same rules as the
 files (`altiora/records.py`) and hides a published one when its deadline passes or its 90-day check is overdue.
 
 **Local help** is still published from the files:
