@@ -188,12 +188,6 @@ class Server(unittest.TestCase):
         st, body, _ = self.req('GET', '/healthz')
         self.assertEqual((st, body), (200, b'ok'))
 
-    def test_the_data_folder_cannot_be_inside_the_site(self):
-        if self.backend != 'folder':
-            self.skipTest('no folder with the database store')
-        with self.assertRaises(SystemExit):
-            App(self.tc.out, os.path.join(self.tc.out, 'data'), self.tc.content)
-
     # ---------------------------------------------------------------- the shared link
     def test_the_shared_link_opens_the_form_for_anyone_who_has_it(self):
         st, j, _ = self.req('GET', '/api/forms/member-profile')
@@ -696,30 +690,6 @@ class Server(unittest.TestCase):
             self.assertEqual(st, 400)
         self.assertEqual(self.req('GET', '/api/forms/member-profile', headers={'Authorization': 'Bearer ' + new})[0], 200)
 
-    # ---------------------------------------------------------------- a restart loses nothing
-    def test_a_restart_keeps_links_answers_and_profiles(self):
-        if self.backend != 'database':
-            self.skipTest('the folder store keeps its folder; the database store is the one that must survive a new server')
-        token, h = self.shared()
-        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Nidhi'), headers=h)[0], 200)
-        stamp = self.stamp(30)
-        fresh = self.make_app(admin_token=ADMIN, preview=True, build=False)   # a new server, as after a redeploy
-        self.assertEqual(fresh.secret, self.app.secret)
-        self.assertIsNotNone(fresh.started_age(stamp))
-        inv, why = fresh.store.check_invite(token, 'member-profile')
-        self.assertEqual((inv['member_id'], why), (None, None))
-        sub = [s for s in fresh.store.submissions('member-profile', 'waiting') if s['values']['name'] == 'Synthetic Nidhi'][0]
-        ext, data = fresh.store.file(sub['id'], 'photo_full')
-        self.assertEqual(ext, 'webp')
-        fresh.approve(sub['id'], member_id='nidhi')
-        content, cleanup = fresh.store.materialize(self.tc.content)
-        try:
-            m = load(os.path.join(content, 'members', 'nidhi.json'))
-            self.assertTrue(os.path.isabs(m['photo']) and os.path.exists(m['photo']))
-        finally:
-            cleanup()
-        self.assertFalse(os.path.exists(content))
-
 
 class Proxy(unittest.TestCase):
     """Only the host's proxy may say who the visitor is."""
@@ -757,6 +727,36 @@ class NoStore(unittest.TestCase):
 @unittest.skipUnless(TEST_DB, 'set ALTIORA_TEST_DATABASE_URL to run the server tests against PostgreSQL')
 class ServerOnDatabase(Server):
     backend = 'database'
+
+    def test_a_restart_keeps_links_answers_and_profiles(self):
+        token, h = self.shared()
+        self.assertEqual(self.req('POST', '/api/forms/member-profile', self.profile_body('Synthetic Nidhi'), headers=h)[0], 200)
+        stamp = self.stamp(30)
+        fresh = self.make_app(admin_token=ADMIN, preview=True, build=False)   # a new server, as after a redeploy
+        self.assertEqual(fresh.secret, self.app.secret)
+        self.assertIsNotNone(fresh.started_age(stamp))
+        inv, why = fresh.store.check_invite(token, 'member-profile')
+        self.assertEqual((inv['member_id'], why), (None, None))
+        sub = [s for s in fresh.store.submissions('member-profile', 'waiting') if s['values']['name'] == 'Synthetic Nidhi'][0]
+        ext, data = fresh.store.file(sub['id'], 'photo_full')
+        self.assertEqual(ext, 'webp')
+        fresh.approve(sub['id'], member_id='nidhi')
+        content, cleanup = fresh.store.materialize(self.tc.content)
+        try:
+            m = load(os.path.join(content, 'members', 'nidhi.json'))
+            self.assertTrue(os.path.isabs(m['photo']) and os.path.exists(m['photo']))
+        finally:
+            cleanup()
+        self.assertFalse(os.path.exists(content))
+
+
+class DataFolder(unittest.TestCase):
+
+    def test_the_data_folder_cannot_be_inside_the_site(self):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        with self.assertRaises(SystemExit):
+            App(tc.out, os.path.join(tc.out, 'data'), tc.content)
 
 
 if __name__ == '__main__':

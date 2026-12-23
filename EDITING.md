@@ -118,8 +118,20 @@ database copies; Needs you and the server's daily check cover those. It lists:
 `python3 tools/check.py --links` also opens every address in the records once and lists any that fail
 or now go somewhere else. Some official sites refuse automated readers; open those by hand.
 
-`.github/workflows/content-check.yml` runs the same check every Monday once the repository is on
-GitHub. It never deploys or changes anything.
+### What GitHub checks by itself
+
+`.github/workflows/content-check.yml` runs on every pull request, on everything that reaches `main` (a direct push
+too) and every Monday. It never deploys or changes anything. It fails when:
+
+- a committed page is not exactly what its source builds, for example because a built page was edited by hand. To see
+  which one, run `python3 tools/same_as_build.py`; to fix it, make the change in the source, run `python3 build.py`
+  and commit what it writes;
+- `python3 tools/check.py` finds something that must be fixed;
+- a test fails, or a test is skipped. It runs all of them with PostgreSQL and a browser, on the site's Python version.
+
+A failed check after a direct push to `main` can only report: the change is already there. To stop it from getting
+there, switch on a branch rule in GitHub: **Settings, Rules, Rulesets, New branch ruleset**, for `main`, with
+**Require a pull request before merging** and **Require status checks to pass** (choose both checks of "Content check").
 
 ## Switching pages and tools on and off
 
