@@ -164,6 +164,9 @@ em{font-style:italic;color:var(--accent)}
 .foot-brand img{width:auto;height:clamp(50px,81*var(--w),110px)}
 .motto{font:italic 400 clamp(26px,56*var(--w),76px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
 .disc{margin-top:clamp(30px,60*var(--w),82px);padding-top:clamp(22px,34*var(--w),46px);border-top:1px solid rgb(255 236 220/.24);font-size:clamp(14px,20*var(--w),27px);line-height:1.6}
+.foot-links{display:flex;flex-wrap:wrap;gap:0 clamp(22px,34*var(--w),46px);margin-top:clamp(14px,22*var(--w),30px);font-size:clamp(14.5px,20*var(--w),27px);font-weight:500}
+.foot-links a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.foot-links a:hover{text-decoration:underline;text-underline-offset:.32em}
 
 @media (min-resolution:1.01dppx){:root{--density:1.25}}
 @media (min-resolution:1.26dppx){:root{--density:1.5}}

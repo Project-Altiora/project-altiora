@@ -17,15 +17,14 @@
 
   /* ---- storage that never breaks the page ---- */
   var store = (function(){
-    var ok = false;
-    try { localStorage.setItem('altiora-test','1'); localStorage.removeItem('altiora-test'); ok = true; } catch(e) {}
-    var mem = {};
-    return {
-      ok: ok,
-      get: function(k){ try { return JSON.parse((ok ? localStorage.getItem(k) : mem[k]) || 'null'); } catch(e) { return null; } },
-      set: function(k, v){ var s = JSON.stringify(v); if(ok){ try { localStorage.setItem(k, s); return; } catch(e) {} } mem[k] = s; },
-      del: function(k){ if(ok){ try { localStorage.removeItem(k); } catch(e) {} } delete mem[k]; }
+    /* nothing is written until the visitor presses Save (the cookies page says so) */
+    var mem = {}, me = {
+      ok: true,
+      get: function(k){ var s = mem[k]; try { if(s === undefined) s = localStorage.getItem(k); } catch(e) { me.ok = false; } try { return JSON.parse(s || 'null'); } catch(e) { return null; } },
+      set: function(k, v){ var s = JSON.stringify(v); try { localStorage.setItem(k, s); delete mem[k]; me.ok = true; } catch(e) { me.ok = false; mem[k] = s; } },
+      del: function(k){ delete mem[k]; try { localStorage.removeItem(k); } catch(e) {} }
     };
+    return me;
   })();
   var KEY = 'altiora-saved';
   var saved = (store.get(KEY) || []).filter(function(id){ return byId[id]; });

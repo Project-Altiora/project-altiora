@@ -1,0 +1,117 @@
+"""The legal pages: they exist, every page leads to them, and what they say matches what the code does."""
+import datetime
+import os
+import re
+import shutil
+import subprocess
+import unittest
+
+from altiora import accounts, api
+from tests.helpers import REPO, TempContent, load, save
+from tests.test_review_editor import browser_missing
+
+LEGAL = ('privacy', 'terms', 'cookies')
+
+
+def source(*parts):
+    with open(os.path.join(REPO, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
+class LegalPages(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tc = TempContent()
+        cls.addClassCleanup(cls.tc.cleanup)
+        p = cls.tc.build()
+        if p.returncode:
+            raise AssertionError(p.stdout + p.stderr)
+        cls.files = cls.tc.read_all()
+
+    def test_every_page_links_to_the_three_legal_pages(self):
+        for rel, page in self.files.items():
+            if rel.endswith('.html'):
+                for name in LEGAL:
+                    self.assertRegex(page, r'href="(\.\./)*/?%s/"' % name, rel)
+
+    def test_no_markup_is_left_in_the_words_and_every_section_has_text(self):
+        for name in LEGAL:
+            main = re.search(r'<main.*?</main>', self.files[name + '/index.html'], re.S).group(0)
+            for left in ('**', '](', '{', '&lt;'):
+                self.assertNotIn(left, main, name)
+            self.assertNotRegex(main, r'<(p|li)>\s*</')
+            self.assertIn('Last updated on', main)
+
+    def test_the_cookies_page_names_everything_the_scripts_store(self):
+        page = self.files['cookies/index.html']
+        self.assertIn(api.COOKIE, page)
+        self.assertIn('up to %d days' % accounts.SESSION_DAYS, page)
+        keys = set()
+        for fn in os.listdir(os.path.join(REPO, 'static')):
+            js = source('static', fn)
+            if re.search(r'(local|session)Storage', js):
+                keys |= {k.rstrip('-') for k in re.findall(r"KEY = '(altiora-[a-z-]+)'", js)}
+        self.assertEqual(keys, {'altiora-saved', 'altiora-setup', 'altiora-form'})
+        for k in keys:
+            self.assertIn(k, page)
+
+    def test_the_privacy_page_gives_the_real_periods(self):
+        page = self.files['privacy/index.html']
+        self.assertIn("interval '30 days'", source('altiora', 'pg_accounts.py'))
+        self.assertIn('deleted after about 30 days', page)
+        self.assertIn('deleted after %d days' % load(self.tc.path('forms/member-profile.json'))['retention_days'], page)
+
+    def test_the_cloudflare_switch_changes_both_pages(self):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        self.assertIn('Cloudflare Web Analytics', self.files['privacy/index.html'])
+        legal = load(tc.path('legal.json'))
+        legal['cloudflare_measurement'] = False
+        save(tc.path('legal.json'), legal)
+        p = tc.build()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        files = tc.read_all()
+        self.assertNotIn('Cloudflare Web Analytics', files['privacy/index.html'])
+        self.assertIn('Altiora runs no statistics of its own', files['privacy/index.html'])
+        self.assertNotIn('measures how pages load', files['cookies/index.html'])
+
+    def test_the_date_is_a_real_day(self):
+        datetime.date.fromisoformat(load(self.tc.path('legal.json'))['updated'])
+
+    def test_the_forms_say_what_happens_before_anything_is_sent(self):
+        self.assertIn('you agree to the <a href="../../terms/">terms</a>', self.files['account/setup/index.html'])
+        self.assertIn('Signing in stores one cookie', self.files['account/index.html'])
+        self.assertIn('href="../privacy/#under-18"', self.files['account/index.html'])
+        self.assertIn('id="under-18"', self.files['privacy/index.html'])
+
+    def test_headings_never_skip_a_level(self):
+        for rel, page in self.files.items():
+            if not rel.endswith('.html') or rel.startswith('account/'):
+                continue
+            levels = [int(x) for x in re.findall(r'<h([1-6])\b', re.sub(r'<dialog.*?</dialog>', '', page, flags=re.S))]
+            for a, b in zip(levels, levels[1:]):
+                self.assertLessEqual(b, a + 1, '%s: h%d then h%d' % (rel, a, b))
+
+
+class Filters(unittest.TestCase):
+    """In a browser: a visitor's age and country never reach the page address, nothing is stored before Save, and the
+    buttons on a team card can be pressed (the button that opens the card once covered them)."""
+
+    def test_filters_storage_and_the_buttons_on_a_team_card(self):
+        chrome = shutil.which('google-chrome') or shutil.which('chromium') or ''
+        if browser_missing():
+            self.skipTest(browser_missing())
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        tc.publish('opportunities', 'harvard-cs50x')
+        save(tc.path('members', 'synthetic.json'), {
+            'id': 'synthetic', 'name': 'Synthetic Person', 'status': 'published', 'statement': 'A synthetic statement for the test.',
+            'links': [{'url': 'https://github.com/synthetic', 'kind': 'GitHub'}], 'email_shown': True})
+        p = tc.build()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        r = subprocess.run(['node', os.path.join(REPO, 'tests', 'filters_browser.js'), tc.out, chrome], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()
