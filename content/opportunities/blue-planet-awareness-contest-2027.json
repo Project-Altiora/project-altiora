@@ -1,0 +1,122 @@
+{
+ "id": "blue-planet-awareness-contest-2027",
+ "status": "review",
+ "title": "Blue Planet Awareness Contest 2027 (Bow Seat)",
+ "provider": {
+  "name": "Bow Seat Ocean Awareness Programs",
+  "url": "https://bowseat.org/"
+ },
+ "type": "competition",
+ "summary": "A creative contest about the ocean for students aged 11 to 18 worldwide. There is no entry fee.",
+ "interests": [
+  "arts",
+  "writing",
+  "environment"
+ ],
+ "audience": {
+  "age_min": 11,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Students worldwide."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One entry, alone or as a group",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-06-07",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“There is no fee to enter the Contest.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://bowseat.org/programs/blue-planet-awareness-contest/rules-eligibility/",
+ "source_url": "https://bowseat.org/programs/blue-planet-awareness-contest/rules-eligibility/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There is no fee to enter the Contest.",
+   "url": "https://bowseat.org/programs/blue-planet-awareness-contest/rules-eligibility/"
+  },
+  {
+   "fact": "who",
+   "quote": "open to students ages 11-18 who are enrolled in middle school or high school (or the homeschool equivalent) worldwide",
+   "url": "https://bowseat.org/programs/blue-planet-awareness-contest/rules-eligibility/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "All submissions must be received by June 7, 2027, at 11:59 PM Eastern Time (ET)",
+   "url": "https://bowseat.org/programs/blue-planet-awareness-contest/rules-eligibility/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Bow Seat Ocean Awareness Programs. An adult sponsor’s contact details are needed. AI-made work is not allowed. Prize: Cash awards (see the official page). Deadline: 7 Jun 2027, 23:59 New York time."
+}

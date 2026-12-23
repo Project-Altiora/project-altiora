@@ -1,0 +1,132 @@
+{
+ "id": "technovation-challenge-2027",
+ "status": "review",
+ "title": "Technovation Challenge 2027",
+ "provider": {
+  "name": "Technovation",
+  "url": "https://technovationchallenge.org/"
+ },
+ "type": "competition",
+ "summary": "A free team competition, up to age 18, to build an app or AI project for a real problem. There is a girls’ track and a new co-ed track.",
+ "interests": [
+  "technology",
+  "business",
+  "leadership"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Girls’ track and co-ed track, up to age 18."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "The page names no country limit, but does not say “any country” either."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A team project between registration and 5 May 2027",
+ "dates": {
+  "opens": "2026-10-12",
+  "deadline": {
+   "date": "2027-03-11",
+   "time": "23:59",
+   "tz": "UTC"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Register by 11 March 2027. Submit by 5 May 2027, 17:00 Los Angeles time."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Every Technovation program and all of our curriculum are always free for students and families”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "unknown",
+   "notes": "Girls’ track finalists pitch at a World Summit."
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A computer or phone with internet."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Awards and educational scholarships for top teams."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://technovationchallenge.org/competition/",
+ "source_url": "https://technovationchallenge.org/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Every Technovation program and all of our curriculum are always free for students and families",
+   "url": "https://technovationchallenge.org/"
+  },
+  {
+   "fact": "who",
+   "quote": "Judges will select 15 Finalist teams from around the world.",
+   "url": "https://technovationchallenge.org/competition/"
+  },
+  {
+   "fact": "ages",
+   "quote": "the Technovation Challenge competition is not open to participants above the age of 18",
+   "url": "https://technovationchallenge.org/competition/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Registration Deadline (Students and Mentors): March 11, 2027 at 23:59 UTC.",
+   "url": "https://technovationchallenge.org/competition/"
+  },
+  {
+   "fact": "deadline for the entry",
+   "quote": "All teams must submit by May 5, 2027 5pm PDT",
+   "url": "https://technovationchallenge.org/competition/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Technovation (a charity). Prize: Awards and scholarships. Deadline: Register by 11 Mar 2027, 23:59 UTC, then submit by 5 May 2027, 17:00 Los Angeles time."
+}

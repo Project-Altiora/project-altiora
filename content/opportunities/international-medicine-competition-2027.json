@@ -1,0 +1,128 @@
+{
+ "id": "international-medicine-competition-2027",
+ "status": "review",
+ "title": "International Medicine Competition (IMedC) 2027",
+ "provider": {
+  "name": "International Medicine Competition",
+  "url": "https://imedc.org/en/"
+ },
+ "type": "competition",
+ "summary": "An online medicine contest for high school and university students. The first round is free; the semi-final costs 15 EUR.",
+ "interests": [
+  "health",
+  "science"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary",
+   "undergraduate",
+   "graduate"
+  ],
+  "notes": "High school and university students from all countries."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Five problems at home, then an online exam if you qualify",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-02-07",
+   "time": "23:59",
+   "tz": "UTC"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“IMedC is free to enter for all students from around the world.”"
+  },
+  "participation": {
+   "status": "required",
+   "amount": 15,
+   "currency": "EUR",
+   "notes": "The first round is free. The semi-final costs 15 EUR; financial aid is available."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "2,500 USD in prizes and awards."
+ },
+ "fee_waiver": {
+  "available": "conditional",
+  "notes": "The first round is free. The semi-final costs 15 EUR; financial aid is available."
+ },
+ "apply_url": "https://imedc.org/en/",
+ "source_url": "https://imedc.org/en/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "IMedC is free to enter for all students from around the world.",
+   "url": "https://imedc.org/en/"
+  },
+  {
+   "fact": "later cost",
+   "quote": "have to cover the registration costs of 15 EUR",
+   "url": "https://imedc.org/en/"
+  },
+  {
+   "fact": "who",
+   "quote": "Current high school and university students from all grades and countries are eligible to participate",
+   "url": "https://imedc.org/en/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Submission deadline: Sunday, 7 February 2027, 23:59 UTC",
+   "url": "https://imedc.org/en/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: IMedC. Prize: $2,500 in prizes and awards. Deadline: 7 Feb 2027, 23:59 UTC."
+}

@@ -1,0 +1,128 @@
+{
+ "id": "international-astronomy-astrophysics-competition-2027",
+ "status": "review",
+ "title": "International Astronomy and Astrophysics Competition (IAAC) 2027",
+ "provider": {
+  "name": "International Astronomy and Astrophysics Competition",
+  "url": "https://iaac.space/en/"
+ },
+ "type": "competition",
+ "summary": "An online astronomy contest for students in all countries. The first round is free; the pre-final costs 13 EUR.",
+ "interests": [
+  "science",
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary",
+   "undergraduate",
+   "graduate"
+  ],
+  "notes": "Students from all countries."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A set of problems at home, then online exams if you qualify",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-03-14",
+   "time": "23:59",
+   "tz": "UTC"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“The IAAC competition is free to enter for all students from around the world.”"
+  },
+  "participation": {
+   "status": "required",
+   "amount": 13,
+   "currency": "EUR",
+   "notes": "The first round is free. The pre-final costs 13 EUR; financial aid is available."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Certificates, cash prizes and telescopes."
+ },
+ "fee_waiver": {
+  "available": "conditional",
+  "notes": "The first round is free. The pre-final costs 13 EUR; financial aid is available."
+ },
+ "apply_url": "https://iaac.space/en/",
+ "source_url": "https://iaac.space/en/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "The IAAC competition is free to enter for all students from around the world.",
+   "url": "https://iaac.space/en/"
+  },
+  {
+   "fact": "later cost",
+   "quote": "have to cover the registration costs of 13 EUR",
+   "url": "https://iaac.space/en/"
+  },
+  {
+   "fact": "who",
+   "quote": "enables students from all countries to test their skills in astronomy and astrophysics",
+   "url": "https://iaac.space/en/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "The submission deadline is Sunday, 14 March 2027 , 23:59 UTC+0.",
+   "url": "https://iaac.space/en/rounds"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: IAAC. Prize: Certificates, cash prizes and telescopes. Deadline: 14 Mar 2027, 23:59 UTC."
+}

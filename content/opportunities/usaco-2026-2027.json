@@ -1,0 +1,127 @@
+{
+ "id": "usaco-2026-2027",
+ "status": "review",
+ "title": "USA Computing Olympiad (USACO)",
+ "provider": {
+  "name": "USA Computing Olympiad",
+  "url": "https://usaco.org/"
+ },
+ "type": "competition",
+ "summary": "Free online coding contests that anyone can enter. Only students from the USA can become finalists. Contests run in January and February 2027.",
+ "interests": [
+  "technology",
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "Anyone; only US students can be finalists."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Usually four hours in a row for each contest",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": "2027-01-08",
+  "ends": "2027-02-22",
+  "notes": "Three online contests: 8–11 January, 29 January–1 February and 19–22 February 2027. The highest level (platinum) starts at a fixed time and needs pre-registration by 2 January for the first contest."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Participation is free and open to all.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A computer with internet."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://usaco.org/",
+ "source_url": "https://usaco.org/index.php?page=details",
+ "evidence": [
+  {
+   "fact": "cost and who",
+   "quote": "Participation is free and open to all.",
+   "url": "https://usaco.org/index.php?page=details"
+  },
+  {
+   "fact": "dates",
+   "quote": "Jan 8-11: First Contest",
+   "url": "https://usaco.org/"
+  },
+  {
+   "fact": "dates",
+   "quote": "Jan 29-Feb 1: Second Contest",
+   "url": "https://usaco.org/"
+  },
+  {
+   "fact": "dates",
+   "quote": "Feb 19-22: Third Contest",
+   "url": "https://usaco.org/"
+  },
+  {
+   "fact": "limit",
+   "quote": "countries other than the USA are not eligible to be USACO finalists",
+   "url": "https://usaco.org/index.php?page=details"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: USA Computing Olympiad. Prize: Moving up a level; the training camp is for US students. Deadline: Contests: 8–11 Jan, 29 Jan–1 Feb and 19–22 Feb 2027. The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 22 February 2027."
+}

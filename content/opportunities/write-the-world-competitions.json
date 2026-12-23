@@ -1,0 +1,118 @@
+{
+ "id": "write-the-world-competitions",
+ "status": "review",
+ "title": "Write the World Competitions",
+ "provider": {
+  "name": "Write the World",
+  "url": "https://writetheworld.org/"
+ },
+ "type": "competition",
+ "summary": "Free monthly writing competitions for teens aged 13 to 19, with a different kind of writing each time.",
+ "interests": [
+  "writing"
+ ],
+ "audience": {
+  "age_min": 13,
+  "age_max": 19,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Teen writers around the world."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "The page names no country limit, but does not say “any country” either."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [
+  "en"
+ ],
+ "accessibility": null,
+ "commitment": "One short piece of writing",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": true,
+  "starts": null,
+  "ends": null,
+  "notes": "A new competition each month. The January 2027 one is Opinion Journalism."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Write the World's free monthly competitions for teen writers (ages 13-19)”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Cash prizes."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://writetheworld.org/competitions",
+ "source_url": "https://writetheworld.org/competitions",
+ "evidence": [
+  {
+   "fact": "cost and ages",
+   "quote": "Write the World's free monthly competitions for teen writers (ages 13-19)",
+   "url": "https://writetheworld.org/competitions"
+  },
+  {
+   "fact": "who",
+   "quote": "share their work with peers from around the globe",
+   "url": "https://writetheworld.org/competitions"
+  },
+  {
+   "fact": "dates",
+   "quote": "Opinion Journalism Competition 2027",
+   "url": "https://writetheworld.org/competitions"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Write the World. Prize: Cash prizes. Deadline: Opinion Journalism opens January 2027; closing date not given yet."
+}

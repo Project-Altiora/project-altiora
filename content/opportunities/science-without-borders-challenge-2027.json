@@ -1,0 +1,122 @@
+{
+ "id": "science-without-borders-challenge-2027",
+ "status": "review",
+ "title": "Science Without Borders Challenge 2027",
+ "provider": {
+  "name": "Khaled bin Sultan Living Oceans Foundation",
+  "url": "https://www.livingoceansfoundation.org/"
+ },
+ "type": "competition",
+ "summary": "A free art contest about the ocean for school students aged 11 to 19 from any country.",
+ "interests": [
+  "arts",
+  "environment",
+  "science"
+ ],
+ "audience": {
+  "age_min": 11,
+  "age_max": 19,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "School students from any country."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One artwork",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-03-01",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“The Challenge is free to enter, open to primary and secondary school students 11-19 years old from any country in the world”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Scholarships of $500, $350 and $200."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.livingoceansfoundation.org/science-without-borders-challenge/",
+ "source_url": "https://www.livingoceansfoundation.org/science-without-borders-challenge/",
+ "evidence": [
+  {
+   "fact": "cost and who",
+   "quote": "The Challenge is free to enter, open to primary and secondary school students 11-19 years old from any country in the world",
+   "url": "https://www.livingoceansfoundation.org/science-without-borders-challenge/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Monday, March 1, 2027 at 11:59 pm Eastern",
+   "url": "https://www.livingoceansfoundation.org/science-without-borders-challenge/"
+  },
+  {
+   "fact": "later cost",
+   "quote": "semi-finalists will be required to send us the original artwork",
+   "url": "https://www.livingoceansfoundation.org/science-without-borders-challenge/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Khaled bin Sultan Living Oceans Foundation. Prize: $500, $350 and $200 scholarships. Deadline: 1 Mar 2027, 23:59 New York time."
+}

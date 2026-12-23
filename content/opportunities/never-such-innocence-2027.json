@@ -1,0 +1,127 @@
+{
+ "id": "never-such-innocence-2027",
+ "status": "review",
+ "title": "Never Such Innocence International Competition",
+ "provider": {
+  "name": "Never Such Innocence",
+  "url": "https://www.neversuchinnocence.com/"
+ },
+ "type": "competition",
+ "summary": "A competition for ages 9 to 18: write a poem, make art or film something about war and conflict. There is no entry fee. Closes 26 February 2027.",
+ "interests": [
+  "writing",
+  "arts"
+ ],
+ "audience": {
+  "age_min": 9,
+  "age_max": 18,
+  "stages": [
+   "any"
+  ],
+  "notes": "Ages 9–18; the page names no country limit."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "The page names no country limit, but does not say “any country” either."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One piece in each category: poetry, art and short film",
+ "dates": {
+  "opens": "2026-09-28",
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Closes 26 February 2027. The page gives no time of day."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“There is no entry fee.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Winners are published in a digital booklet and get a prize pack."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.neversuchinnocence.com/international-competition",
+ "source_url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There is no entry fee.",
+   "url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules"
+  },
+  {
+   "fact": "who",
+   "quote": "send your voice across borders and inspire others around the world",
+   "url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules"
+  },
+  {
+   "fact": "ages",
+   "quote": "Age 9-11; age 11-14; age 14-16; and age 16-18.",
+   "url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules"
+  },
+  {
+   "fact": "deadline",
+   "quote": "The competition deadline is 26th February 2027",
+   "url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules"
+  },
+  {
+   "fact": "language",
+   "quote": "Poems may be written in any language.",
+   "url": "https://www.neversuchinnocence.com/programmes/conversations-on-conflict/international-competition/full-competition-rules"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Never Such Innocence (a UK charity). An adult must send the entry for anyone aged 15 or under. Poems can be in any language. Prize: Published in a digital booklet, and a prize pack. Deadline: 26 Feb 2027 (time not given). The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 26 February 2027."
+}

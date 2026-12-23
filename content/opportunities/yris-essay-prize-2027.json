@@ -1,0 +1,122 @@
+{
+ "id": "yris-essay-prize-2027",
+ "status": "review",
+ "title": "Yale Review of International Studies Essay Prize",
+ "provider": {
+  "name": "Yale Review of International Studies",
+  "url": "https://highschoolessaycomp.org/"
+ },
+ "type": "competition",
+ "summary": "A free essay prize on international affairs for high school students in any country. Essays are 1,000 to 1,500 words.",
+ "interests": [
+  "writing",
+  "policy",
+  "law"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "High school students in any country."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One essay of 1,000 to 1,500 words",
+ "dates": {
+  "opens": "2026-11-15",
+  "deadline": {
+   "date": "2027-01-31",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Registration, submission and both writing workshops are free, and there are no fees at any stage.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "none",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Top prize: $500 cash and a scholarship toward the Lumiere Research Scholars Program, a paid course."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://highschoolessaycomp.org/",
+ "source_url": "https://highschoolessaycomp.org/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Registration, submission and both writing workshops are free, and there are no fees at any stage.",
+   "url": "https://highschoolessaycomp.org/"
+  },
+  {
+   "fact": "who",
+   "quote": "Any student, in any country, who is enrolled in high school on Jan 31, 2027.",
+   "url": "https://highschoolessaycomp.org/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Both open on Nov 15, 2026 and close on Jan 31, 2027 at 11:59 PM ET.",
+   "url": "https://highschoolessaycomp.org/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Yale Review of International Studies, with Lumiere Education (a company that sells research courses). Entries by 27 Dec 2026 add $100 to any scholarship won. Prize: $500 cash, plus a scholarship toward a paid Lumiere course. Deadline: 31 Jan 2027, 23:59 New York time."
+}

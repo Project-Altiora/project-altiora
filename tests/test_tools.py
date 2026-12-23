@@ -94,7 +94,9 @@ class Check(unittest.TestCase):
         import json
         p = run('check.py', '--content', self.tc.content, '--today', TODAY, '--json')
         rep = json.loads(p.stdout)
-        self.assertEqual(rep['counts']['opportunities'], {'review': 14})
+        import glob
+        files = glob.glob(os.path.join(self.tc.content, 'opportunities', '*.json'))
+        self.assertEqual(rep['counts']['opportunities'], {'review': len(files)})
 
 
 class FormsTool(unittest.TestCase):

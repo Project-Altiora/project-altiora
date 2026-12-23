@@ -1,0 +1,116 @@
+{
+ "id": "horizon-academic-essay-prize-2027",
+ "status": "review",
+ "title": "Horizon Academic Essay Prize 2027",
+ "provider": {
+  "name": "Horizon Academic",
+  "url": "https://horizoninspires.com/"
+ },
+ "type": "competition",
+ "summary": "An essay prize for high school students in any country. Registering is free until 17 January 2027, then costs $5.",
+ "interests": [
+  "writing",
+  "policy"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "High school students from any country."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One essay",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-01-17",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Free registration ends 17 January 2027. Registering between then and 24 January costs $5."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Register for free until 23:59 Eastern Time on January 17, 2027. Late registration is $5 until January 24, 2027.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "Registering after 17 January 2027 costs $5."
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Cash awards of $1,000, $500 and $250, and scholarships toward the organiser’s own paid research course."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://horizoninspires.com/essay-prize/",
+ "source_url": "https://horizoninspires.com/essay-prize/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Register for free until 23:59 Eastern Time on January 17, 2027. Late registration is $5 until January 24, 2027.",
+   "url": "https://horizoninspires.com/essay-prize/"
+  },
+  {
+   "fact": "who",
+   "quote": "The competition is open to all students from any country who will be enrolled in high school (as of February 1, 2027).",
+   "url": "https://horizoninspires.com/essay-prize/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Horizon Academic (a company that sells research courses). Prize: $1,000, $500 and $250 cash, plus part-scholarships to the organiser’s paid course. Deadline: Register by 17 Jan 2027, 23:59 New York time."
+}

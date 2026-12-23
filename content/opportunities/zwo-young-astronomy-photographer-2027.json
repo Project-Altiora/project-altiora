@@ -1,0 +1,126 @@
+{
+ "id": "zwo-young-astronomy-photographer-2027",
+ "status": "review",
+ "title": "ZWO Young Astronomy Photographer of the Year",
+ "provider": {
+  "name": "Royal Museums Greenwich",
+  "url": "https://www.rmg.co.uk/"
+ },
+ "type": "competition",
+ "summary": "The free young section, for ages 15 and under, of a contest for photos of the night sky.",
+ "interests": [
+  "arts",
+  "science"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 15,
+  "stages": [
+   "any"
+  ],
+  "notes": "Anyone aged 15 or under."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One or more photographs",
+ "dates": {
+  "opens": "2027-01-04",
+  "deadline": {
+   "date": "2027-03-01",
+   "time": "12:00",
+   "tz": "Europe/London"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Entry is free to the Young Competition.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A camera or telescope that can photograph the sky."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition",
+ "source_url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition/rules",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Entry is free to the Young Competition.",
+   "url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition/rules"
+  },
+  {
+   "fact": "who",
+   "quote": "The ZWO Astronomy Photographer of the Year competition is open to anyone except those involved in its organisation",
+   "url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition/rules"
+  },
+  {
+   "fact": "ages",
+   "quote": "Entrants to the Young Competition must be aged 15 or under on the Closing Date of the competition.",
+   "url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition/rules"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Entries to the ZWO Astronomy Photographer of the Year 19 Young competition open on Monday 04 January 2027 and must be received by midday (GMT) on Monday 01 March 2027",
+   "url": "https://www.rmg.co.uk/whats-on/astronomy-photographer-year/competition/rules"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Royal Observatory Greenwich. Opens 4 Jan. A parent or guardian must agree. Ages 16 and over pay £10 in the main contest. Prize: See the official page. Deadline: 1 Mar 2027, 12:00 noon London time."
+}
