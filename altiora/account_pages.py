@@ -521,7 +521,7 @@ def admin_page(ctx, assets):
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
   <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does. You can check the username first.</p><div id="approve-all" class="btns" style="margin-top:0" hidden><button type="button" class="btn small solid">Approve all of them</button></div><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back; the member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back. The member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
   <div id="everyone" hidden></div>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
   <div id="card-desk" hidden></div>

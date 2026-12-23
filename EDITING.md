@@ -165,10 +165,29 @@ database copies; Needs you and the server's daily check cover those. It lists:
   published records whose check is overdue. It exits with an error when this list is not empty.
 - **To look at soon:** deadlines and checks due in the next 14 days (`--soon 21` for three weeks).
 - **Waiting for an editor.**
-- **Setup list:** empty slots such as the contact email, social accounts and the team video.
+- **Sentences over 25 words**, with the page and the first words of each.
+- **Text above the reading level**, once a level is set (below).
+- **Setup list:** empty slots such as the contact email, social accounts, the reading level and the team video.
 
 `python3 tools/check.py --links` also opens every address in the records once and lists any that fail
 or now go somewhere else. Some official sites refuse automated readers; open those by hand.
+
+### Long sentences and hard text
+
+This part of the check is for whoever decides the words. It changes no text, never makes the check fail and never stops a
+build. It reads the pages that are built, so run `python3 build.py` first. The admin area's Site settings says which file
+holds which words. To read pages that are switched off, build them into a folder
+(`ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`) and run `python3 tools/check.py --site /tmp/altiora`.
+
+**The level is the project lead's decision and is not set.** To set it, write a whole number in `reading_level` in
+`content/site.json`; the check then names every text above it. The number is about the years at school a reader needs. It
+comes from a formula for English (the Automated Readability Index: longer words and longer sentences make it higher), so it is a
+hint, not a judgement: it cannot tell whether a text is clear. For comparison, the W3C's strictest rule (WCAG 3.1.5, level
+AAA) asks for a simpler version of any text that needs more than lower secondary education, seven to nine years at school.
+
+What it reads: all the text between two headings, when it has 40 words or more; shorter text gives no useful number.
+Capitalised names inside a sentence do not count towards the level. It leaves out long quotations such as a listing's evidence, text in
+other languages, and words a script writes after the page has opened.
 
 ### What GitHub checks by itself
 

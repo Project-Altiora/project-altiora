@@ -12,6 +12,8 @@
  "socials": [],
  "_socials_example": {"network": "Instagram", "handle": "@example", "url": "https://www.instagram.com/example/", "checked_on": "2027-01-01"},
  "languages": [{"code": "en", "name": "English", "dir": "ltr"}],
+ "reading_level": null,
+ "_reading_level": "The highest reading level a text on the site may have before python3 tools/check.py names it, as a whole number: about the years at school a reader needs. null: no level is set and no text is compared with one. It changes no text and stops no build. The project lead decides.",
  "review_before_publish": true,
  "_review_before_publish": "true: member profiles and anything sent through a form wait for an editor before they appear on the site. false: an approved form's answers go live on the next build without a review step. Changing this is a decision for the project lead."
 }
