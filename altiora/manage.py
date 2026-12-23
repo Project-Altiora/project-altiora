@@ -13,6 +13,7 @@ answers only while its module is on (content/modules.json): admin-area, listing-
                                            POST /api/manage/members/username            (a suggestion)
                                            POST /api/manage/log | site/rebuild | sign-out-everyone
     POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
+    GET  /api/manage/settings (read only)
     GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
     POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order)
   Anyone signed in (listing drafts)
@@ -33,6 +34,7 @@ from . import listing_desk as desk
 from . import profile_desk as P
 from . import records as R
 from . import safety as S
+from . import site_settings
 from . import stats as T
 from . import tables as X
 from .shapes import OPPORTUNITY, storable, typed
@@ -648,6 +650,7 @@ ROUTES = [
      lambda app, acc, h, m, b: programmes(app, acc, m.group(1), b)),
     ('GET', r'^/api/manage/listings$', 'editor', 'admin_area', lambda app, acc, h, m, b: desk.everything(app)),
     ('GET', r'^/api/manage/site$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, app.build_state())),
+    ('GET', r'^/api/manage/settings$', 'editor', 'admin_area', lambda app, acc, h, m, b: site_settings.answer(app)),
     ('GET', r'^/api/manage/stats$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: (200, dict(T.dashboard(app.store), on=True) if T.is_on(app) else {'on': False})),
     ('GET', r'^/api/manage/stats/csv$', 'editor', 'admin_area', lambda app, acc, h, m, b: stats_csv(app)),

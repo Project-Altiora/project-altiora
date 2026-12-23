@@ -26,7 +26,21 @@
   }
   form.addEventListener('submit', function(e){ e.preventDefault(); load(); });
   $('log-more').addEventListener('click', function(){ var n = list.children.length; load(true).then(function(){ var x = list.children[n]; if(x){ x.tabIndex = -1; x.focus(); } }); });
-  window.AltioraSite = {start: function(after){
+  function fact(name, lines){
+    var li = el('li'); li.appendChild(el('b', name)); lines.forEach(function(x){ if(x) li.appendChild(el('p', x)); }); return li;
+  }
+  function settings(){
+    return K.hold([$('settings-again').firstChild], K.call('GET', 'manage/settings')).then(function(r){
+      var ok = r.code === 200, err = $('settings-err'); err.hidden = ok; $('settings-again').hidden = ok; $('settings-box').hidden = !ok;
+      if(!ok){ err.textContent = K.said(r); return; }
+      ['modules-on', 'modules-off', 'organisation', 'wording'].forEach(function(id){ $(id).innerHTML = ''; });
+      r.j.modules.forEach(function(m){ $(m.on ? 'modules-on' : 'modules-off').appendChild(fact(m.title, [m.on ? m.summary : m.why, m.on ? m.why : '', (m.route ? 'Address: /' + m.route + '. ' : '') + 'Looked after by the ' + m.owner + '.'])); });
+      r.j.organisation.forEach(function(o){ $('organisation').appendChild(el('dt', o.what)); $('organisation').appendChild(el('dd', o.value)); });
+      r.j.wording.forEach(function(w){ $('wording').appendChild(fact(w.what, ['Shown on: ' + w.seen + '.', w.file ? 'File: ' + w.file + (w.part ? ', under ' + w.part : '') + '.' : 'Kept in: ' + w.place, 'Decided by ' + w.decides + '.'])); });
+    });
+  }
+  $('settings-again').firstChild.addEventListener('click', settings);
+  window.AltioraSite = {settings: settings, start: function(after){
     $('site').hidden = $('audit').hidden = false;
     tool('rebuild-now', {title: 'Rebuild the site now?', text: 'Every page is made again from the newest records. Visitors keep seeing the site as it is until the new one has passed every check.', yes: 'Rebuild', path: 'manage/site/rebuild', after: after});
     tool('sign-out-all', {title: 'Sign everyone out on every device?', text: 'Every member, editor and admin must sign in again. Only this browser stays signed in. Text somebody is typing now stays on their page.', yes: 'Sign everyone out', path: 'manage/sign-out-everyone'});

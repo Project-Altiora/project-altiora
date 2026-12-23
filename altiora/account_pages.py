@@ -211,7 +211,7 @@ def inbox_page(ctx, assets):
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
 </div>'''
-    return route + 'index.html', layout(ctx, assets, route, 'Inbox', body, scripts=['account-more.js'],
+    return route + 'index.html', layout(ctx, assets, route, 'Inbox', body, scripts=['desk.js', 'account-more.js'],
                                          data={'page': 'inbox', 'api': '../../api/'}, noindex=True)
 
 
@@ -455,7 +455,7 @@ def admin_page(ctx, assets):
     if on(ctx, 'analytics'):
         sections.append(('stats', 'Site statistics'))
     sections.append(('files', 'Listing files'))
-    sections += [('site', 'Site'), ('audit', 'Audit log')]
+    sections += [('settings', 'Site settings'), ('site', 'Site'), ('audit', 'Audit log')]
     tabs = ''.join('<a class="btn small" href="#%s">%s</a>' % (k, h(t)) for k, t in sections)
     input_html = '''
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
@@ -566,6 +566,21 @@ def admin_page(ctx, assets):
   <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit them under All listings.</p>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
+ </section>
+
+ <section id="settings" class="admin-section" aria-labelledby="settings-h">
+  <h2 id="settings-h">Site settings</h2>
+  <p>What is switched on, the organisation details, and which file holds each piece of the site's wording. This page only shows them. To change one, change its file and publish the site again: EDITING.md says how.</p>
+  <p id="settings-err" class="field-error" role="alert" hidden></p>
+  <div id="settings-box" hidden>
+   <h3>Pages and tools that are on</h3><ul id="modules-on" class="facts"></ul>
+   <h3>Pages and tools that are off</h3><ul id="modules-off" class="facts"></ul>
+   <p class="small muted">Switched on and off in content/modules.json. The project lead decides.</p>
+   <h3>Organisation details</h3><dl id="organisation" class="row-values"></dl>
+   <p class="small muted">Kept in content/site.json. The project lead decides.</p>
+   <h3>Who decides the words</h3><ul id="wording" class="facts"></ul>
+  </div>
+  <div class="btns" style="margin-top:0" id="settings-again" hidden><button type="button" class="btn small">Try again</button></div>
  </section>
 
  <section id="site" class="admin-section" aria-labelledby="site-h" hidden>

@@ -1,18 +1,6 @@
 (function(){
-  var D = JSON.parse(document.getElementById('page-data').textContent);
-  var $ = function(id){ return document.getElementById(id); };
-  var base = D.page === 'account' ? D.api.replace(/account\/$/, '') : D.api;
-  function call(method, path, body){
-    return fetch(base + path, {method: method, cache: 'no-store', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-      body: body === undefined ? undefined : JSON.stringify(body)}).then(function(r){
-      var ct = r.headers.get('Content-Type') || '';
-      if(ct.indexOf('application/json') < 0) throw new Error('no-server');
-      return r.json().then(function(j){ return {code: r.status, j: j}; });
-    });
-  }
-  function note(e, text, tone){ e.className = 'notice' + (tone ? ' ' + tone : ''); e.textContent = text; e.hidden = false; }
+  var K = window.AltioraDesk, D = K.data, $ = K.$, call = K.call, note = K.note, button = K.button;
   function el(tag, text, cls){ var e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; return e; }
-  function button(text, fn, cls){ var b = el('button', text, 'btn small' + (cls ? ' ' + cls : '')); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function day(iso){ return (iso || '').slice(0, 10); }
   function table(caption, head, rows){
     var wrap = el('div', '', 'table-wrap'), t = el('table', '', 'compare'), c = el('caption', caption, 'sr-only'), tr = el('tr');
@@ -38,7 +26,7 @@
     var state = $('state'), list = $('items'), msg = $('msg');
     call('GET', 'account/inbox').then(function(r){
       if(r.code === 401){ state.innerHTML = 'Please <a href="../">sign in</a> first.'; state.className = 'notice warn'; return; }
-      if(r.code !== 200){ note(state, r.j.error, 'warn'); return; }
+      if(r.code !== 200){ note(state, r.odd || !r.code ? 'This page is not available on this copy of the site. The site server is not running here.' : r.j.error, 'warn'); return; }
       state.hidden = true; $('inbox').hidden = false; list.innerHTML = '';
       var items = r.j.items;
       $('inbox-count').textContent = items.length ? (r.j.unread === 1 ? '1 new message.' : r.j.unread + ' new messages.') : '';
@@ -56,13 +44,13 @@
           var out = el('p', '', 'small'); out.setAttribute('aria-live', 'polite');
           var b = el('div', '', 'btns');
           b.appendChild(button('Show their reply address', function(e){
-            call('GET', 'account/contacts/' + it.contact.id + '/reply-email').then(function(x){
+            return call('GET', 'account/contacts/' + it.contact.id + '/reply-email').then(function(x){
               if(x.code !== 200 || !x.j.email){ out.textContent = x.j.error || 'The address cannot be shown.'; return; }
               out.textContent = 'Reply to: '; var a = el('a', x.j.email); a.href = 'mailto:' + x.j.email; out.appendChild(a); e.target.hidden = true; a.focus();
             });
           }, 'solid'));
-          b.appendChild(button('Report', function(){ call('POST', 'account/contacts/' + it.contact.id + '/report', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
-          b.appendChild(button('Delete', function(){ call('POST', 'account/contacts/' + it.contact.id + '/delete', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
+          b.appendChild(button('Report', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/report', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
+          b.appendChild(button('Delete', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/delete', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
           row.appendChild(b); row.appendChild(out);
         } else {
           row.appendChild(el('p', WORDS[it.kind] || 'An update about your account.'));
@@ -73,7 +61,7 @@
         list.appendChild(row);
       });
       if(r.j.unread) call('POST', 'account/inbox/read', {all: true});
-    }).catch(function(){ note(state, 'This page is not available on this copy of the site. The site server is not running here.', 'warn'); });
+    });
   }
 
   function numbers(){
@@ -88,7 +76,7 @@
       if((r.j.links || []).length) box.appendChild(table('Your links opened', ['Link', 'Opened'], r.j.links));
       if((r.j.listings || []).length) box.appendChild(table('Your listings, last 12 weeks', ['Listing', 'Page views', 'Opened from a list', 'Apply pressed'],
         r.j.listings.map(function(l){ return [l.id, l.views, l.opened, l.apply]; })));
-    }).catch(function(){ box.innerHTML = ''; box.appendChild(el('p', 'Your numbers cannot be shown right now.', 'muted')); });
+    });
   }
 
   function contactSettings(me){
@@ -103,11 +91,11 @@
     var s = $('contact-summary'), done = $('contact-done'), err = cf.querySelector('[data-error-for="consent"]');
     s.hidden = true; done.hidden = true; if(err){ err.hidden = true; err.textContent = ''; }
     var body = {requests: cf.elements.requests.checked, consent: cf.elements.consent.checked};
-    call('POST', 'account/contact-settings', body).then(function(r){
+    K.hold(K.buttons(cf), call('POST', 'account/contact-settings', body).then(function(r){
       if(r.code === 200){ note(done, r.j.message, 'ok'); done.focus(); return; }
       if((r.j.fields || {}).consent){ err.textContent = r.j.fields.consent; err.hidden = false; cf.elements.consent.setAttribute('aria-invalid', 'true'); }
       s.textContent = r.j.error || 'Nothing was changed.'; s.hidden = false; s.focus();
-    }).catch(function(){ s.textContent = 'The connection failed. Nothing was changed.'; s.hidden = false; s.focus(); });
+    }));
   });
 
   function account(){
@@ -118,7 +106,7 @@
              $('inbox-link').setAttribute('aria-label', r.j.unread ? 'Inbox, ' + r.j.unread + ' new' : 'Inbox'); }
       contactSettings(r.j);
       numbers();
-    }).catch(function(){});
+    });
   }
 
   function editorContacts(){
@@ -135,12 +123,12 @@
         row.appendChild(h);
         var m = el('p', c.message, 'small'); m.dir = 'auto'; m.style.whiteSpace = 'pre-wrap'; row.appendChild(m);
         var b = el('div', '', 'btns');
-        function act(what){ call('POST', 'editor/contacts/' + c.id + '/' + what, {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); editorContacts(); }); }
-        if(c.status === 'screening') b.appendChild(button('Pass it on', function(){ act('release'); }, 'solid'));
-        b.appendChild(button(c.status === 'screening' ? 'Do not pass it on' : 'Delete it', function(){ act('drop'); }));
+        function act(what){ return call('POST', 'editor/contacts/' + c.id + '/' + what, {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); editorContacts(); }); }
+        if(c.status === 'screening') b.appendChild(button('Pass it on', function(){ return act('release'); }, 'solid'));
+        b.appendChild(button(c.status === 'screening' ? 'Do not pass it on' : 'Delete it', function(){ return act('drop'); }));
         row.appendChild(b); box.appendChild(row);
       });
-    }).catch(function(){});
+    });
   }
 
   if(D.page === 'inbox') return inbox();

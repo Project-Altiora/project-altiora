@@ -106,3 +106,7 @@
 @media(max-width:520px){.link-row{grid-template-columns:minmax(0,1fr)}.link-row .btn{justify-self:start}}
 input[type=date]{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--field);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
 #log-form{margin-top:18px}
+.facts{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px}
+.facts li{padding:12px 0;border-bottom:1px solid var(--line-soft);overflow-wrap:anywhere}
+.facts p{margin:4px 0 0;font-size:15px}
+#settings-box h3{margin-top:28px}

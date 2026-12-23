@@ -317,6 +317,10 @@ roster shows every card with its profile, picture, account, setup link and two-s
 
 Tests: `tests/test_accounts.py` (database, browser, and from Add member to the built Team page).
 
+**Site settings** (`altiora/site_settings.py`): `GET /api/manage/settings`, for editors and admins, read only. On and off come
+from the build the server is serving (`modules` in `.altiora-build.json`), not from the file, so a page that switched itself
+off for want of a contact address shows as off. Tests: `tests/test_site_settings.py`.
+
 **Team page** (`GET` and `POST /api/manage/team`, admins only). The list shows who is on the team page, in order, and who
 is not and why; saving sends `{"shown": [ids], "left_out": [ids]}`, replaces the whole order in one transaction, writes
 `team-arranged` to the audit log and rebuilds the site. Only published profiles that no editor hid can be on it. A

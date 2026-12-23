@@ -1,0 +1,30 @@
+{
+ "_about": "Where each piece of the site's wording lives and who decides it. Editors and admins read it in the admin area, under Site settings. decides says who; an entry with a module instead shows the owner written for it in content/modules.json. part is the place inside the file. A test checks that every file and part named here exists.",
+ "wording": [
+  {"what": "The home page: its title, headings, sentences and buttons", "seen": "Home", "file": "content/home.json", "decides": "the project lead"},
+  {"what": "The founder's letter", "seen": "Home and About", "file": "content/home.json", "part": "letter", "decides": "the project lead"},
+  {"what": "The question and text of Health, Knowledge and Opportunity", "seen": "Home and What we do", "file": "content/home.json", "decides": "the project lead"},
+  {"what": "The organisation's name, motto and safety line", "seen": "Every page", "file": "content/site.json", "decides": "the project lead"},
+  {"what": "The contact address and social accounts", "seen": "Contact, Corrections and the footer", "file": "content/site.json", "part": "contact", "decides": "the project lead"},
+  {"what": "The four programmes: names, missions, descriptions and initiatives", "seen": "What we do, the programme pages and the home page's cards", "file": "src/data/programmes.json", "decides": "the project lead", "note": "Part of it is the official pillar proposals' own words."},
+  {"what": "The Team page's headline and introduction", "seen": "Team", "file": "content/team.json", "decides": "the project lead"},
+  {"what": "What each member says about themselves", "seen": "Team", "place": "The database. The member writes it on Your account; editors correct it under Edit the card.", "decides": "the member"},
+  {"what": "The privacy page", "seen": "Privacy", "file": "altiora/pages.py", "part": "privacy_prose", "decides": "the project lead"},
+  {"what": "The privacy page's words about site statistics", "seen": "Privacy, once site statistics are on", "file": "content/analytics-privacy.json", "decides": "the project lead"},
+  {"what": "The agreement a member ticks, and the profile form's questions", "seen": "Your account", "file": "content/forms/member-profile.json", "part": "consent", "decides": "the project lead"},
+  {"what": "The names of pages and tools, and their one-line summaries", "seen": "Header, footer, Start here and search", "file": "content/modules.json", "decides": "each page's owner, listed above"},
+  {"what": "The header's What we do, Health, Knowledge and Opportunity", "seen": "Every page", "file": "altiora/site.py", "part": "SECTOR_LABEL", "decides": "the project lead"},
+  {"what": "The About page around the letter", "seen": "About", "file": "altiora/pages.py", "part": "about_prose", "module": "about"},
+  {"what": "The accessibility page", "seen": "Accessibility", "file": "altiora/pages.py", "part": "accessibility_prose", "module": "accessibility"},
+  {"what": "Start here", "seen": "Start here", "file": "altiora/pages.py", "part": "start_page", "module": "start"},
+  {"what": "The words around the listings", "seen": "Find opportunities and I want to volunteer", "file": "altiora/pages.py", "part": "finder_page", "module": "opportunities"},
+  {"what": "What each listing says", "seen": "Every listing's page", "place": "The database. Edit it under All listings. content/opportunities/ holds the starting copies.", "decides": "the member or editor who verifies it against the provider's own page"},
+  {"what": "The words around local help, and the line Need help now?", "seen": "Find local help and Start here", "file": "altiora/pages.py", "part": "help_page", "module": "help"},
+  {"what": "What each help service's record says", "seen": "Find local help", "file": "content/help", "decides": "the person who checks the service's own page and publishes it with tools/approve.py"},
+  {"what": "The contact page", "seen": "Contact", "file": "altiora/pages.py", "part": "contact_page", "module": "contact"},
+  {"what": "The corrections page", "seen": "Corrections & reports", "file": "altiora/pages.py", "part": "corrections_prose", "module": "corrections"},
+  {"what": "The free guides", "seen": "Learn for free, once it is on", "file": "content/learn", "module": "learn"},
+  {"what": "The project templates", "seen": "Start a local project, once it is on", "file": "content/planner", "module": "planner"},
+  {"what": "Your account, the Editors' queue and the admin area", "seen": "For signed-in members", "file": "altiora/account_pages.py", "module": "accounts"}
+ ]
+}

@@ -41,7 +41,7 @@
       $('import-files').hidden = !isAdmin();
       if(!isAdmin()) $('files').querySelector('p').textContent = 'An admin can bring the listing files into the database here.';
       accounts.me = me.id;
-      siteState(); loadRoster(); answers();
+      siteState(); loadRoster(); answers(); window.AltioraSite.settings();
       if(isAdmin()){ pending(); window.AltioraAccounts.suggestFor($('add-member')); window.AltioraSite.start(siteState); }
     }).catch(function(e){
       if(e.code === 401){ state.className = 'notice warn'; state.innerHTML = 'Please <a href="../">sign in</a> first.'; return; }
@@ -269,7 +269,7 @@
     right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.shown_name + ' (' + s.member_id + ')' : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
     if(s.needs_card && s.status === 'waiting'){
       var who = el('p', 'Says it is from: '), nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); right.appendChild(who);
-      right.appendChild(el('p', 'Anyone with the shared link could send this and type any name. Before you publish, check with the member that they sent it.', 'notice warn small'));
+      right.appendChild(el('p', 'This answer came without an account, so anyone could have typed this name. Before you publish, check with the member that they sent it.', 'notice warn small'));
       if(s.same_name && s.same_name.length) right.appendChild(el('p', (s.same_name.length === 1 ? 'Another answer waiting here gives' : s.same_name.length + ' other answers waiting here give') + ' the same name. Check with the member which one is theirs.', 'notice warn small'));
     }
     Object.keys(s.values).forEach(function(k){
@@ -279,12 +279,16 @@
     });
     right.appendChild(el('p', 'Agreement given: ' + (s.values.consent ? 'yes' : 'no'), 'small muted'));
     var row = el('div', null, 'btns');
+    function erase(){
+      K.ask({title: 'Delete these answers and pictures for good?', text: 'Nothing changes on the site. They cannot be brought back.', yes: 'Delete for good', no: 'Keep them', hide: [row], place: function(p){ row.before(p); },
+        run: function(){ return K.call('POST', 'manage/answers/' + s.id + '/delete', {}); }, done: function(r){ msg(r.j.message || 'Deleted.'); msgBox.focus(); answers(); loadRoster(); }});
+    }
     if(s.status === 'waiting'){
       if(s.needs_card){ pick = chooser(s, cards); right.appendChild(pick[0]); }
       [['Approve and publish', 'approve', 'solid'], ['Do not publish', 'reject', ''], ['Delete', 'delete', '']].forEach(function(a){
-        var b = button(a[0], function(){
+        row.appendChild(button(a[0], function(){
           var body = {};
-          if(a[1] === 'delete' && !confirm('Delete these answers and pictures for good?')) return;
+          if(a[1] === 'delete'){ erase(); return; }
           if(a[1] === 'reject'){
             K.ask({title: 'Do not publish this?', text: 'Nothing changes on the site.', reason: s.member_id ? {label: 'Reason, shown to the member on their account page'} : null, yes: 'Do not publish', no: 'Keep it waiting',
               hide: [row], place: function(p){ row.before(p); }, run: function(why){ return K.call('POST', 'manage/answers/' + s.id + '/reject', {reason: why}); },
@@ -299,14 +303,13 @@
             var c = cards.filter(function(x){ return x.id === body.member_id; })[0];
             if(c && c.live){ if(!confirm(c.name + ' already has a live profile on the team page. Replace it with these answers? Do this only if you have checked that ' + c.name + ' sent them.')) return; body.replace_live = true; }
           }
-          b.disabled = true; msg('Working\u2026');
-          call('POST', 'manage/answers/' + s.id + '/' + a[1], body).then(function(r){ msg(r.message || 'Done.'); answers(); loadRoster(); }).catch(function(e){ msg(e.message, true); b.disabled = false; });
-        }, a[2]);
-        row.appendChild(b);
+          msg('Working\u2026');
+          K.hold(K.buttons(row), call('POST', 'manage/answers/' + s.id + '/' + a[1], body).then(function(r){ msg(r.message || 'Done.'); answers(); loadRoster(); }).catch(function(e){ msg(e.message, true); }));
+        }, a[2]));
       });
     } else {
       row.appendChild(el('span', ({approved: 'Approved' + (s.member_id ? ' for the card ' + s.member_id : ''), replaced: 'Replaced by newer answers'}[s.status] || 'Not published') + (s.decided ? ' on ' + s.decided.slice(0, 10) : ''), 'small muted'));
-      row.appendChild(button('Delete', function(){ if(confirm('Delete for good?')) call('POST', 'manage/answers/' + s.id + '/delete', {}).then(answers); }));
+      row.appendChild(button('Delete', erase));
     }
     right.appendChild(row);
     if(left.children.length) box.appendChild(left);
@@ -354,10 +357,10 @@
     }).catch(function(e){ msg(e.message, true); });
   }
   if($('stats-csv')) $('stats-csv').addEventListener('click', function(){
-    call('GET', 'manage/stats/csv').then(function(b){
+    K.hold([this], call('GET', 'manage/stats/csv').then(function(b){
       var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'altiora-statistics.csv';
       document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    }).catch(function(e){ msg(e.message, true); });
+    }).catch(function(e){ msg(e.message, true); }));
   });
 
   $('import-files').addEventListener('click', function(){
@@ -391,8 +394,8 @@
       .then(function(){ btn.disabled = false; btn.textContent = 'Read the file'; });
   });
   function recheck(){
-    call('POST', 'manage/input/check', {kind: preview.kind, source: preview.source, file_kind: preview.file_kind, headers: preview.headers,
-      rows: preview.rows, notes: preview.notes, mapping: preview.mapping}).then(function(j){ preview = j; drawPreview(true); }).catch(function(e){ msg(e.message, true); });
+    K.hold(K.buttons($('input-preview')), call('POST', 'manage/input/check', {kind: preview.kind, source: preview.source, file_kind: preview.file_kind, headers: preview.headers,
+      rows: preview.rows, notes: preview.notes, mapping: preview.mapping}).then(function(j){ preview = j; drawPreview(true); }).catch(function(e){ msg(e.message, true); }));
   }
   function drawPreview(keepFocus){
     var box = $('input-preview'), p = preview, focusId = keepFocus && document.activeElement ? document.activeElement.id : null;

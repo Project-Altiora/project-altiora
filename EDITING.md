@@ -223,11 +223,21 @@ To try a switched-off module without changing the file:
 until it is real and checked. Empty values are not shown to visitors, and `tools/check.py` lists them.
 Never fill a slot with a guess, a placeholder address or an account you have not opened yourself.
 
+**Site settings** in the admin area shows editors and admins, without opening the repository, which pages and tools are on or
+off and why, the organisation details, and for each piece of the site's wording which file holds it and who decides it. It
+changes nothing. The list of wordings is `content/wording.json`: add a line there when a new page or text is added.
+
 ## Members, accounts and the admin area
 
 Editors and admins do their work in the admin area: sign in on Your account (`/account/`) with two-step sign-in on,
-then press **Admin area** (`/account/admin/`). Every action needs an editor or admin account; adding members, accounts
-and roles needs an admin.
+then press **Admin area** (`/account/admin/`). Every action needs an editor or admin account. Editors look after what the
+site says; admins also decide who can sign in and who appears:
+
+| Who | Can | Why |
+|---|---|---|
+| Members | Their own card, and listings: start one, edit their own, verify any that waits | Their own words, and a second pair of eyes on every listing |
+| Editors, with two-step sign-in | Everything about the words and pictures: any listing (edit, publish, hold, archive, bring back), any member's card (correct, hide, crop or remove a picture, bring words back), programmes, waiting answers, importing new rows, reading the Roster and Site settings | Correcting a page needs no power over people's accounts |
+| Admins, with two-step sign-in | All of that, and: add members, accounts, setup links, roles, suspend and restore, sign-in locks and two-step sign-in; who is on the Team page; approving members from an import; correcting listings from a sheet; bringing the listing files in; a Google link; Rebuild, Sign everyone out and the Audit log | These decide who gets in and who appears, change many records at once, or show who did what |
 
 **Adding a member.** In the admin area, Members, **Add a member**: their name to show, a username and, if you know them,
 their programmes. The page suggests a username from the name; you can change it, and it cannot be changed later. They sign

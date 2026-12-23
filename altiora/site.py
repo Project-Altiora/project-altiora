@@ -413,7 +413,8 @@ def build_pages(ctx, out, asset, extra=()):
     with open(man, 'w') as f:
         json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
                    'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx),
-                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx)}, f, indent=0)
+                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx),
+                   'modules': [m['id'] for m in ctx['modules'] if m['on']]}, f, indent=0)
     return written
 
 
