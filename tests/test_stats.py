@@ -45,6 +45,7 @@ class Build(unittest.TestCase):
         self.assertFalse(load(os.path.join(self.tc.out, '.altiora-build.json'))['analytics'])
 
     def test_switched_on_to_try_every_page_counts_and_the_privacy_page_describes_it(self):
+        self.tc.publish('help', 'qa-emergency-999')
         p = self.tc.build(env={'ALTIORA_ENABLE': 'analytics'})
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         pages = self.pages()
@@ -156,6 +157,7 @@ class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tc = TempContent()
+        cls.tc.publish('help', 'qa-emergency-999')
         p = cls.tc.build(env={'ALTIORA_ENABLE': cls.enable})
         assert p.returncode == 0, p.stdout + p.stderr
         cls.schema = T.new_schema()

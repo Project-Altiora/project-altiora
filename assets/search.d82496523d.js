@@ -47,5 +47,31 @@
     var hay=' '+words(text).join(' ')+' ';
     return rest.every(function(w){return hay.indexOf(' '+w)>-1});
   }
-  window.AltioraSearch={fold:fold,stem:stem,words:words,understand:understand,matches:matches,KINDS:KINDS};
+  var URGENT = new RegExp(' (?:' + [
+    '(?:suicid|sucid|suisid|suicde|suacid|unaliv)\\w*', 'kms', 'kill(?:ing)? my ?self', 'kill me', '(?:end|ending|take|taking) my (?:own )?life', 'end(?:ing)? it all',
+    '(?:want|wants|wanna|going|need|ready|wish)(?: to| i)? (?:die|be dead|was dead|were dead|could die)', '(?:dont|do not) (?:want to|wanna) (?:live|be alive|be here|exist|wake up)',
+    'no reason to live', 'better off dead', 'self ?(?:harm|injur|mutilat)\\w*', '(?:cut|cutting|hurt|hurting|harm|harming|burn|burning) my ?self',
+    'depress\\w*', 'depresed', 'depresion', 'abuse[drs]?', 'abusers', 'abusing', 'abusive', 'rape[ds]?', 'raping', 'molest\\w*', 'sexual(?:ly)? (?:assault|harass|violen)\\w*',
+    '(?:domestic|family) violence', '(?:being|am|im|get|getting|got|was) (?:bullied|beaten|abused|assaulted|blackmailed|threatened|groomed|harassed)', 'sextort\\w*', 'overdos\\w*',
+    'emergenc(?:y|ies)', 'emergancy', 'ambulance', 'hot ?lines?', 'help ?lines?', 'crisis (?:line|lines|text|support|centre|center)', 'in crisis', 'help now', 'panic attacks?', '[ie]nti(?:h|7)ar',
+    '\\S*انتحار\\S*', '\\S*نتحر\\S*', '\\S*(?:قتل|موت|انهي|اذي|اوذي|وذي|جرح|اضر|انهاء|اعور) (?:نفسي|حالي|روحي|حياتي)', '(?:اريد|اود|عايز|عايزه|عاوز|عاوزه|بدي|ابي|ابغي|ابغا|ودي|نفسي|اتمني) (?:ان )?(?:اموت|الموت|موت)',
+    '(?:لا|ما|مش|مو) (?:اريد|عايز|عايزه|عاوز|عاوزه|بدي|ابي|ابغي|ودي) (?:ان )?(?:اعيش|الحياه|العيش)', '\\S*(?:ايذاء|اذيه|اذي) (?:ال)?(?:نفس|ذات)\\S*', '\\S*(?:اكتياب|مكتيب)\\S*',
+    '\\S*(?:اساءه|اعتداء|تحرش|اغتصاب|اغتصب|ابتزاز|يبتز|طواري)\\S*', '(?:ال)?عنف (?:ال)?(?:اسري|منزلي|جنسي)', '\\S*(?:يضربني|تضربني|يضربوني|يعنفني)', '(?:ال|لل)?خط(?:وط)? (?:ال)?(?:ساخن|ساخنه|نجده|مساعده)', '(?:ال)?(?:اسعاف|نجده)'
+  ].join('|') + ') ');
+  function urgent(q){
+    return URGENT.test(' ' + fold(q).replace(/\u0640/g,'').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A') + ' ');
+  }
+  function needNow(box, show, place){
+    var t=document.getElementById('need-now'), key=show ? 'now-'+(place ? place.code : '') : '';
+    if(!box||!t||box.getAttribute('data-shown')===key)return;
+    box.setAttribute('data-shown',key); box.innerHTML='';
+    if(!show)return;
+    var copy=t.content.cloneNode(true), list=copy.querySelector('[data-now]');
+    if(list){
+      [].forEach.call(list.children,function(li){if(!place||li.getAttribute('data-country')!==place.code)li.hidden=true});
+      if(!list.querySelector(':scope > :not([hidden])'))list.remove();
+    }
+    box.appendChild(copy);
+  }
+  window.AltioraSearch={urgent:urgent,needNow:needNow,fold:fold,stem:stem,words:words,understand:understand,matches:matches,KINDS:KINDS};
 })();

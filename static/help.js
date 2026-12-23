@@ -11,9 +11,8 @@
       var ok = (!cv || s.getAttribute('data-country') === cv) && (!nv || s.getAttribute('data-need') === nv);
       s.hidden = !ok; if(ok) shown++;
     });
-    none.hidden = shown > 0 || !list.length;
-    if(cv === 'other') none.textContent = 'We have only checked services in a few countries so far. The directories below cover most countries.';
-    else none.textContent = 'We have not checked a service for that choice yet. The directories below cover most countries.';
+    none.hidden = shown > 0;
+    none.querySelector('span').textContent = cv === 'other' ? 'We have only checked services in a few countries so far.' : 'We have not checked a service for that choice yet.';
     count.textContent = (cv || nv) ? shown + ' checked service' + (shown === 1 ? '' : 's') + ' for that choice.' : '';
   }
   c.addEventListener('change', apply); n.addEventListener('change', apply);

@@ -117,6 +117,7 @@
   function apply(push){
     var st = read(); lastState = st;
     var words = S.understand(st.q, D.countries);
+    S.needNow($('now'), S.urgent(st.q), words.place);
     /* words that name a kind or a cost act like the boxes, without ticking them */
     var eff = JSON.parse(JSON.stringify(st));
     words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
@@ -206,9 +207,11 @@
     var all = document.createElement('button'); all.type = 'button'; all.className = 'btn small dark'; all.textContent = 'Show everything';
     all.addEventListener('click', function(){ showOnly = null; write({q:'',live:'',age:null,where:'',type:D.mode==='volunteer'?['volunteering']:[],cost:[],open:false,sort:''}); apply(); countEl.focus && countEl.focus(); });
     row.appendChild(all); emptyEl.appendChild(row);
-    var more = document.createElement('p'); more.className = 'small';
-    more.innerHTML = 'Still nothing? The official directories on <a href="' + D.prefix + 'help/#directories">Find local help</a> cover most countries.';
-    emptyEl.appendChild(more);
+    if(D.directories){
+      var more = document.createElement('p'); more.className = 'small';
+      more.innerHTML = 'Still nothing? Try the <a href="' + D.prefix + 'help/#directories">official directories</a> on Find local help.';
+      emptyEl.appendChild(more);
+    }
   }
   function relax(k){
     var st = read();

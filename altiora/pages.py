@@ -191,8 +191,8 @@ def finder_page(ctx, assets, mode):
         cards = ('<div class="empty"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
                  '<p>Check back as we continue to expand our directory.</p></div>')
     elif not shown:
-        cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here. '
-                 'You can still use the official directories in <a href="%shelp/">Find local help</a>.</p></div>' % prefix)
+        cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here.'
+                 '%s</p></div>' % (' You can still use the official directories in <a href="%shelp/#directories">Find local help</a>.' % prefix if directories(ctx) else ''))
     else:
         cards = ''.join(opp_card(ctx, r, prefix) for r in shown)
     vol_paths = ''
@@ -230,6 +230,7 @@ def finder_page(ctx, assets, mode):
   <div class="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
   <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
   <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>
+  <div id="now" aria-live="polite"></div>
   <div id="suggest" class="suggest" hidden></div>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
@@ -244,8 +245,8 @@ def finder_page(ctx, assets, mode):
                        '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix),
                    'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else ''}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
-            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines')}
-    return route + 'index.html', layout(ctx, assets, route, title, body, description=lede, scripts=['search.js', 'deadlines.js', 'finder.js'],
+            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
+    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=['search.js', 'deadlines.js', 'finder.js'],
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
 
@@ -391,6 +392,9 @@ def ics(ctx, r):
 
 # ---------------------------------------------------------------- start hub
 
+STILL_CHECKING = 'We are still checking services. See what to do if you need help now.'
+
+
 def search_index(ctx):
     items = []
     for r in ctx['opps']:
@@ -407,7 +411,8 @@ def search_index(ctx):
                       'words': ' '.join([a['flagship']] + [x['name'] for x in a['initiatives']] + a.get('short', '').split()), 'countries': []})
     for m in ctx['modules']:
         if m['on'] and m.get('route'):
-            items.append({'type': 'page', 'kind': m['type'], 'title': m['title'], 'summary': m.get('summary', ''), 'url': m['route'],
+            items.append({'type': 'page', 'kind': m['type'], 'title': m['title'], 'url': m['route'],
+                          'summary': STILL_CHECKING if m['id'] == 'help' and not ctx['help'] else m.get('summary', ''),
                           'words': '', 'countries': []})
     for a in ctx['apps'] if on(ctx, 'apps') else []:
         items.append({'type': 'app', 'kind': a.get('pillar'), 'title': a['title'], 'summary': a.get('summary', ''), 'url': a.get('url', ''),
@@ -415,10 +420,25 @@ def search_index(ctx):
     return items
 
 
+def directories(ctx):
+    return any(r['country'] == 'GLOBAL' for r in ctx['help'])
+
+
+def need_now(ctx, prefix):
+    if not on(ctx, 'help'):
+        return ''
+    near = [r for need in ('emergency', 'wellbeing') for r in ctx['help'] if r['need'] == need and r['country'] != 'GLOBAL']
+    rows = ''.join('<li data-country="%s"><b>%s</b><ul class="routes">%s</ul></li>' % (
+        h(r['country']), h(r['name']), ''.join(route_html(c) for c in r.get('contact_routes') or [])) for r in near)
+    return '''<template id="need-now"><div class="emergency"><p><b>Need help now?</b> Contact your local emergency services or an adult you trust.
+<a href="%shelp/">Find local help</a>%s</p>%s</div></template>''' % (
+        prefix, ' lists the services we have checked.' if ctx['help'] else '', '<ul class="now-list" data-now>%s</ul>' % rows if rows else '')
+
+
 def start_page(ctx, assets):
     tasks = [('opportunities', 'opportunity', ctx['mods']['opportunities']['title'], 'Programmes, scholarships, competitions and courses, with costs spelled out.'),
              ('volunteer', 'opportunity', 'I want to volunteer', 'Remote roles and ways to help locally, with age rules shown.'),
-             ('help', 'health', 'Find local help', 'Checked services and official directories. Nothing you choose is saved.'),
+             ('help', 'health', 'Find local help', 'Checked services and official directories. Nothing you choose is saved.' if ctx['help'] else STILL_CHECKING),
              ('learn', 'knowledge', 'Learn for free', 'Printable one-page guides you can use offline.'),
              ('planner', 'opportunity', 'Start a local project', 'A one-page plan for a zero-budget team.')]
     tiles = ''.join('<a class="task" data-sector="%s" href="../%s"><strong>%s</strong><span>%s</span>%s</a>' % (
@@ -440,12 +460,13 @@ def start_page(ctx, assets):
 <label for="ask-q" class="sr-only">Search Altiora</label>
 <input type="search" id="ask-q" name="q" dir="auto" placeholder="Search Altiora" autocomplete="off">
 <button type="submit" aria-label="Search">%s</button></form>
+<div id="ask-now" aria-live="polite"></div>
 <div id="ask-suggest" class="suggest" aria-live="polite"></div>
 <div id="ask-results" class="results" aria-label="Search results" role="region" aria-live="polite"></div>
 <div class="tasks">%s</div>
 <p class="small" style="margin-top:18px">Want to know who we are? Meet the <a href="../team/">team</a> or read <a href="../about/">about Altiora</a>.</p>
-</div></div></div>%s''' % ('<img class="art" src="../%s" alt="" width="1672" height="941" fetchpriority="high">' % h(start_art) if start_art else '',
-                     ICON('<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'), tiles, apps)
+</div></div></div>%s%s''' % ('<img class="art" src="../%s" alt="" width="1672" height="941" fetchpriority="high">' % h(start_art) if start_art else '',
+                     ICON('<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'), tiles, need_now(ctx, '../'), apps)
     data = {'index': search_index(ctx), 'countries': countries_data(ctx), 'prefix': '../', 'learn': on(ctx, 'learn')}
     return 'start/index.html', layout(ctx, assets, 'start/', 'Start here', body, description='What would help you today? Search opportunities, help and programmes.',
                                       scripts=['search.js', 'start.js'], data=data, active='start')
@@ -500,31 +521,36 @@ def help_page(ctx, assets):
     opts = '<option value="">All countries we cover</option>' + ''.join('<option value="%s">%s</option>' % (c, h(country_name(ctx, c))) for c in covered) + \
            '<option value="other">Somewhere else</option>'
     need_opts = '<option value="">Any kind of help</option>' + ''.join('<option value="%s">%s</option>' % (n, h(R.NEED_LABEL[n])) for n in needs)
-    nothing = '' if recs else '<p class="notice warn"><b>We are still checking these services.</b> Each one is checked by a team member before it appears here.</p>'
-    body = head('Find local help', 'Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.',
-                crumbs=(('Home', '../'), ('Find local help', '')), eyebrow='Health') + '''<div class="wrap narrow">
-<div class="emergency" role="note"><p><b>In danger right now?</b> Call your local emergency number. Altiora is an education project, not an emergency or medical service, and cannot send help.</p></div>
-%(nothing)s
+    tell = can_tell(ctx, '<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it '
+                         'against its official page first.</p>')
+    where = ' Try the <a href="#directories">directories below</a>.' if glob else ''
+    checked = '''
 <form class="help-pick" onsubmit="return false" aria-label="Choose what to show">
- <div class="field"><label for="hc">Country</label><select id="hc" data-help-country>%(opts)s</select></div>
- <div class="field"><label for="hn">Kind of help</label><select id="hn" data-help-need>%(need)s</select></div>
+ <div class="field"><label for="hc">Country</label><select id="hc" data-help-country>%s</select></div>
+ <div class="field"><label for="hn">Kind of help</label><select id="hn" data-help-need>%s</select></div>
 </form>
 <p id="help-count" class="small muted" style="margin-top:12px" aria-live="polite"></p>
 <div class="section" id="local"><h2 class="h2">Services we have checked</h2>
-<p class="small muted" style="margin-top:8px">We list a service only when its own website, or a government or UN page, publishes the contact details. Coverage today: %(cov)s.</p>
-<div id="help-list">%(local)s</div>
-<p id="help-none" class="notice" hidden>We have not checked a service for that choice yet. The directories below cover most countries.</p></div>
+<p class="small muted" style="margin-top:8px">We list a service only when its own website, or a government or UN page, publishes the contact details. Coverage today: %s.</p>
+<div id="help-list">%s</div>
+<p id="help-none" class="notice" hidden><span>We have not checked a service for that choice yet.</span>%s</p></div>''' % (
+        opts, need_opts, h(', '.join(country_name(ctx, c) for c in covered)), local, where) if local else ''
+    everywhere = '''
 <div class="section" id="directories"><h2 class="h2">Directories for everywhere</h2>
-<p class="small muted" style="margin-top:8px">Run by recognised organisations. Use them when we have nothing local for you.</p>%(glob)s</div>
-<div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: %(health_progs)s.</p>
-%(tell)s</div>
-</div>''' % {'nothing': nothing, 'opts': opts, 'need': need_opts, 'tell': can_tell(ctx, '<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it '
-                                                   'against its official page first.</p>'),
-             'cov': h(', '.join(country_name(ctx, c) for c in covered) or 'none yet'),
-             'local': local, 'glob': glob or '<p class="muted">None published yet.</p>',
-             'health_progs': ', '.join('<a href="../programmes/%s/">%s</a>' % (h(a['slug']), h(a['title'])) for a in ctx['areas'].values() if a['sector'] == 'health')}
+<p class="small muted" style="margin-top:8px">Run by recognised organisations.%s</p>%s</div>''' % (
+        ' Use them when we have nothing local for you.' if local else '', glob) if glob else ''
+    nothing = '' if recs else '''
+<p class="notice warn"><b>We are still checking services, so none is listed here yet.</b> If you need help now, contact your local emergency services or an adult you trust.</p>'''
+    lede = ('Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.'
+            if local else 'Official directories, each checked by a team member before it appears here.' if glob
+            else 'Each service is checked by a team member before it appears here.')
+    body = head('Find local help', lede, crumbs=(('Home', '../'), ('Find local help', '')), eyebrow='Health') + '''<div class="wrap narrow">
+<div class="emergency" role="note"><p><b>In danger right now?</b> Call your local emergency number. Altiora is an education project, not an emergency or medical service, and cannot send help.</p></div>%s
+<div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: %s.</p>
+%s</div>
+</div>''' % (nothing + checked + everywhere, ', '.join('<a href="../programmes/%s/">%s</a>' % (h(a['slug']), h(a['title'])) for a in ctx['areas'].values() if a['sector'] == 'health'), tell)
     return 'help/index.html', layout(ctx, assets, 'help/', 'Find local help', body,
-                                     description='Checked services and official directories by country.', scripts=['help.js'], sector='health', active='help')
+                                     description=lede, scripts=['help.js'], sector='health', active='help')
 
 
 # ---------------------------------------------------------------- team
@@ -641,13 +667,13 @@ def simple(ctx, assets, mid, title, lede, prose, eyebrow=''):
 def about_prose(ctx):
     return '''<h2 class="h3">What you can use today</h2>
 <ul><li><a href="../opportunities/">%s</a>: real listings from official providers, with every cost spelled out.</li>
-<li><a href="../help/">Find local help</a>: services and official directories we have checked.</li></ul>
+<li><a href="../help/">Find local help</a>: %s.</li></ul>
 <h2 class="h3">How listings are checked</h2>
 <p>Every listing comes from the provider&rsquo;s own website. We record the page we read, quote it, and note the date. A listing shows &ldquo;checked by a team member&rdquo; only after a person on the team has opened the official page and confirmed it. Anything the provider does not say stays &ldquo;not stated&rdquo;; we never guess that something is free.</p>
 <p>We recheck each listing before its &ldquo;next check&rdquo; date and after its deadline.%s</p>
 <h2 class="h3">What Altiora is not</h2>
 <p>%s</p>
-<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % (h(ctx['mods']['opportunities']['title']), can_tell(
+<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % (h(ctx['mods']['opportunities']['title']), 'services and official directories we have checked' if ctx['help'] else 'we are still checking services', can_tell(
         ctx, ' If you find a mistake, <a href="../corrections/">tell us</a>.'), h(ctx['site'].get('disclaimer', '')))
 
 
@@ -866,7 +892,7 @@ def programme_page(ctx, assets, asset, a):
             apps = psection('Apps from this programme', ''.join('<div class="panel"><h3 class="h3">%s</h3><p>%s</p>%s%s</div>' % (
                 h(x['title']), h(x.get('summary', '')), '<p class="small">Cost: %s. What it collects: %s.</p>' % (h(x.get('cost') or 'not stated'), h(x.get('data_it_collects') or 'not stated')),
                 '<p><a class="textlink" href="%s">Open the app%s</a></p>' % (h(x['url']), NE_SVG) if x.get('url') else '') for x in mine), 'apps')
-    help_link = ' <a href="%shelp/">Find local help</a> lists checked services and official directories.' % prefix if on(ctx, 'help') and k == 'health' else ''
+    help_link = ' <a href="%shelp/">Find local help</a> lists checked services and official directories.' % prefix if on(ctx, 'help') and ctx['help'] and k == 'health' else ''
     care = '<p class="notice"><b>Please note.</b> %s%s%s</p>' % (h(a['caveat']) + ' ' if a.get('caveat') else '', h(ctx['site'].get('disclaimer', '')), help_link)
     needed = '<p>The programme&rsquo;s proposal lists what it still needs:</p>%s%s' % (
         bullet_list(a['needed']), '<p>If you can help with any of these, <a href="%scontact/#partner">get in touch</a>.</p>' % prefix if on(ctx, 'contact') else '')
