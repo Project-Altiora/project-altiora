@@ -12,7 +12,9 @@ from .shapes import OPPORTUNITY, typed
 from .store import Taken as _Taken, iso
 from .util import parse_date
 
-LISTING_COLS = 'id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note, version, created, updated'
+LISTING_COLS = ('id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note, version, created, updated, '
+                'held_by, held_on, held_reason')
+KEEP = object()
 
 
 def usable(record):
@@ -24,8 +26,8 @@ def _listing(row):
         return None
     d = dict(zip([c.strip() for c in LISTING_COLS.split(',')], row))
     d['record'] = usable(d['record'])
-    for k in ('created', 'updated'):
-        d[k] = iso(d[k].astimezone(datetime.timezone.utc).replace(microsecond=0))
+    for k in ('created', 'updated', 'held_on'):
+        d[k] = d[k] and iso(d[k].astimezone(datetime.timezone.utc).replace(microsecond=0))
     for k in ('verified_on', 'next_check_by'):
         d[k] = d[k].isoformat() if d[k] else None
     return d
@@ -44,13 +46,15 @@ class ListingsMixin:
             return _listing(c.execute('select %s from altiora_listings where id = %%s' % LISTING_COLS,
                                       (str(listing_id),)).fetchone())
 
-    def put_listing(self, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None, detail=None):
+    def put_listing(self, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None, detail=None,
+                    held=KEEP):
         """Save a listing. The status comes from the record. The version it replaces goes to the history.
         create_only refuses an id that exists; expect_version refuses a listing someone else changed meanwhile.
-        detail adds to the audit log entry. Returns the saved listing, or None when one of those refusals applies."""
+        detail adds to the audit log entry. held: a reason holds the listing off the site until it is released, None releases it.
+        Returns the saved listing, or None when one of those refusals applies."""
         with self._conn() as c:
             with c.transaction():
-                row = self._put_listing(c, listing_id, record, origin, by, action, note, create_only, expect_version)
+                row = self._put_listing(c, listing_id, record, origin, by, action, note, create_only, expect_version, held)
         if row is None:
             return None
         self.log('listing-' + action, listing=listing_id, by=by, status=row['status'], **(detail or {}))
@@ -70,8 +74,25 @@ class ListingsMixin:
             self.log('listing-' + action, listing=row['id'], by=by, status=row['status'])
         return saved
 
+    def change_listings_together(self, items, by, action):
+        with self._conn() as c:
+            with c.transaction():
+                saved = []
+                for lid, rec, origin, note, version in items:
+                    row = self._put_listing(c, lid, rec, origin, by, action, note, False, version)
+                    if row is None:
+                        raise _Taken(lid)
+                    saved.append(row)
+        for row in saved:
+            self.log('listing-' + action, listing=row['id'], by=by, status=row['status'])
+        return saved
+
+    def taken_listing_ids(self):
+        with self._conn() as c:
+            return {r[0] for r in c.execute('select id from altiora_listings').fetchall()}
+
     @staticmethod
-    def _put_listing(c, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None):
+    def _put_listing(c, listing_id, record, origin, by, action, note='', create_only=False, expect_version=None, held=KEEP):
         record = dict(record, id=listing_id)
         record.pop('_file', None)
         checks = record.get('checks') or {}
@@ -92,15 +113,24 @@ class ListingsMixin:
             'updated = now() returning ' + LISTING_COLS,
             (listing_id, Jsonb(record), record['status'], origin, by, checks.get('human_checked_by'),
              parse_date(checks.get('human_checked_on')), parse_date(checks.get('next_check_by')), note)).fetchone()
+        if held is not KEEP:
+            row = c.execute('update altiora_listings set held_by = %s, held_on = case when %s::text is null then null else now() end, '
+                            'held_reason = %s where id = %s returning ' + LISTING_COLS,
+                            (by if held is not None else None, held, held or '', listing_id)).fetchone()
         return _listing(row)
 
     def listing_history(self, listing_id):
         with self._conn() as c:
-            return [{'id': i, 'version': v, 'record': r, 'status': s, 'action': a, 'by': b,
-                     'at': iso(t.astimezone(datetime.timezone.utc).replace(microsecond=0))}
-                    for i, v, r, s, a, b, t in c.execute(
-                        'select id, version, record, status, action, by, at from altiora_listing_history '
-                        'where listing_id = %s order by id desc', (listing_id,)).fetchall()]
+            first = c.execute('select added_by, created from altiora_listings where id = %s', (listing_id,)).fetchone() or ('', None)
+            rows = c.execute('select id, version, record, status, action, by, at from altiora_listing_history '
+                             'where listing_id = %s order by id', (listing_id,)).fetchall()
+        when = lambda t: t and iso(t.astimezone(datetime.timezone.utc).replace(microsecond=0))
+        out, made = [], first
+        for i, v, r, s, a, b, t in rows:
+            out.insert(0, {'id': i, 'version': v, 'record': r, 'status': s, 'action': a, 'by': b, 'at': when(t),
+                           'made_by': made[0], 'made_at': when(made[1])})
+            made = (b, t)
+        return out
 
     def listing_version(self, listing_id, history_id):
         with self._conn() as c:

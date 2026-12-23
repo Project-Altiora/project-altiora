@@ -202,4 +202,18 @@ create table altiora_team_places (
 );
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES)]
+V7_LISTING_HOLDS = """
+alter table altiora_listings
+  add column held_by text,
+  add column held_on timestamptz,
+  add column held_reason text not null default '';
+update altiora_listings l set held_by = coalesce(nullif(h.by, ''), 'an editor'), held_on = h.at, held_reason = l.note
+  from (select distinct on (listing_id) listing_id, id, by, at from altiora_listing_history
+        where action = 'editor-hide' order by listing_id, id desc) h
+  where h.listing_id = l.id and l.status = 'review' and not exists (
+    select 1 from altiora_listing_history later where later.listing_id = l.id and later.id > h.id
+      and (later.status = 'published' or later.action = 'editor-restore'));
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES),
+              (7, V7_LISTING_HOLDS)]

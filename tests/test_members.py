@@ -370,7 +370,7 @@ class Listings(Base):
             st, j, _ = self.call('POST', '/api/listings', {'record': bad, 'verify': True, 'confirm': True}, session=s)
             self.assertEqual(st, 422, (bad['id'], j))
         st, j, _ = self.call('POST', '/api/listings', {'record': _listing('Bad Id!')}, session=s)
-        self.assertEqual(st, 422)
+        self.assertEqual((st, j['listing']['id']), (200, 'synthetic-listing-for-the-tests'), j)
 
     def test_without_verifying_it_waits_and_any_member_can_verify_it(self):
         self.account('kole')

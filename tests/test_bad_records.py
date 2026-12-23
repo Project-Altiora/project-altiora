@@ -21,7 +21,7 @@ from altiora import records as R
 
 ROUTES = ['scholarship', 'help', 'team', 'volunteer', 'internship', 'start', 'programme', 'opportunities', 'about',
           'contact', 'privacy', 'account', 'assets', 'home', 'index']
-RESERVED = ['mine', 'queue']
+RESERVED = ['mine', 'queue', 'preview']
 COUNTRIES = {c['code']: c for c in load(os.path.join(REPO, 'content', 'countries.json'))['countries']}
 
 BAD = [
@@ -186,7 +186,8 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
         ok, _, log = self.rebuild()
         self.assertTrue(ok, log)
         for lid in RESERVED:
-            self.assertEqual(self.call('POST', '/api/listings', {'record': _listing(lid)}, session=member)[0], 422)
+            st, j, _ = self.call('POST', '/api/listings', {'record': _listing(lid)}, session=member)
+            self.assertEqual((st, j['listing']['id']), (200, lid + '-2'), j)
 
     def test_ordinary_names_through_the_input_button_never_stop_a_rebuild(self):
         editor = self.make('sophia', 'editor')

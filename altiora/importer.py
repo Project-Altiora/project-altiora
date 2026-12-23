@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from . import records as R
+from .util import slug
 
 COST_STATUS = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'),
                ('covered', 'Paid for by the provider'), ('not-applicable', 'Does not apply')]
@@ -88,11 +89,6 @@ def clean_mapping(kind, mapping, ncols):
             out[i] = v
             used.add(v)
     return out
-
-
-def slug(s):
-    s = unicodedata.normalize('NFKD', str(s or '')).encode('ascii', 'ignore').decode().lower()
-    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:70].strip('-')
 
 
 def choice(field, value, problems, label):

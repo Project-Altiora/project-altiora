@@ -24,6 +24,7 @@ import secrets
 from . import accounts as A
 from . import api
 from . import importer as M
+from . import listing_desk as desk
 from . import records as R
 from . import stats as T
 from . import tables as X
@@ -438,10 +439,7 @@ def draft_view(app, d):
 
 def draft_record(record, account_id):
     rec = {k: v for k, v in (record or {}).items() if not str(k).startswith('_')}
-    if not rec.get('id') and rec.get('title'):
-        rec['id'] = M.slug(rec['title'])
-    rec = api.prepare(rec, {'id': account_id}, False)
-    return rec
+    return api.prepare(dict(rec, id='new-listing'), {'id': account_id}, False)
 
 
 def soon(app):
@@ -464,7 +462,7 @@ def soon(app):
 
 def waiting_by_urgency(app):
     at = now()
-    rows = app.store.listings(status='review')
+    rows = [r for r in app.store.listings(status='review') if not r['held_by']]
     for row in rows:
         rec = row['record']
         st = R.status_at(rec, at)
@@ -508,7 +506,7 @@ def drafts(app, h, method, path, body):
             left = [p for sec in SECTIONS for p in view['problems'][sec]]
             return 422, {'error': 'The listing needs a change before it can be sent.', 'problems': left,
                          'sections': view['problems']}
-        rec = draft_record(d['record'], acc['id'])
+        rec = {k: v for k, v in draft_record(d['record'], acc['id']).items() if k != 'id'}
         try:
             code, data = api.listings(app, h, 'POST', '/api/listings',
                                       {'record': rec, 'verify': body.get('verify') is True, 'confirm': body.get('confirm') is True})
@@ -543,6 +541,7 @@ ROUTES = [
     ('GET', r'^/api/manage/roster$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, roster(app))),
     ('POST', r'^/api/manage/cards/([a-z0-9][a-z0-9-]{0,60})/programmes$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: programmes(app, acc, m.group(1), b)),
+    ('GET', r'^/api/manage/listings$', 'editor', 'admin_area', lambda app, acc, h, m, b: desk.everything(app)),
     ('GET', r'^/api/manage/site$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, app.build_state())),
     ('GET', r'^/api/manage/stats$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: (200, dict(T.dashboard(app.store), on=True) if T.is_on(app) else {'on': False})),
@@ -556,7 +555,7 @@ ROUTES = [
     ('GET', r'^/api/manage/pending$', 'admin', 'admin_area', lambda app, acc, h, m, b: pending(app, acc)),
     ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject)$', 'admin', 'admin_area',
      lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2))),
-    ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: (200, api.import_files(app))),
+    ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.answer_import(app)),
     ('POST', r'^/api/manage/input/preview$', 'editor', 'input', lambda app, acc, h, m, b: input_preview(app, acc, b)),
     ('POST', r'^/api/manage/input/check$', 'editor', 'input', lambda app, acc, h, m, b: input_check(app, acc, b)),
     ('POST', r'^/api/manage/input/import$', 'editor', 'input', lambda app, acc, h, m, b: input_import(app, acc, b)),

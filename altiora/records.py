@@ -22,7 +22,7 @@ NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and ment
               'food': 'Food support', 'directory': 'Official directories'}
 # Fields that never leave the content folder: they are for editors only.
 PRIVATE_FIELDS = ['editor_notes']
-RESERVED_IDS = ('mine', 'queue')
+RESERVED_IDS = ('mine', 'queue', 'preview')
 PAID_AS = ('upfront', 'direct', 'reimbursement', 'unknown')
 TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 DAY_RE = re.compile(r'^20\d\d-\d\d-\d\d$')

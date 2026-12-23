@@ -65,6 +65,19 @@ zone, unknown costs shown as "not stated".
   second is refused and asked to reload.
 - **Daily check:** at start-up and once a day, published listings whose deadline passed or whose 90-day check is
   overdue go back to waiting, with a note saying why. Any member can verify them again.
+- A verify by a person sets the next check to 90 days from that day, or to the deadline when that is sooner.
+- **What an editor hides stays off the site** until an editor releases it (`held_by`, `held_on` and `held_reason` on
+  `altiora_listings`, change 7). Until then nobody can verify it, its author and editors included; its author can still
+  correct it. Releasing puts it back among the waiting listings.
+- Changing a listing someone else added, or one brought in from a file, needs an editor or admin with two-step sign-in on.
+- Hiding, archiving, restoring and releasing name the version the editor was looking at. If someone changed the listing
+  meanwhile the server answers 409 and changes nothing.
+- An editor can publish a listing the word and link checks flagged by sending back the exact flags they were shown
+  (`accept_flags`). The audit log keeps those flags with the editor's name.
+- Saving a listing with nothing changed saves nothing, so a live listing stays live.
+- The server makes each new listing's id from its title and adds -2, -3 and so on when the id is taken.
+- Closed listings can be archived together (`POST /api/editor/listings/archive-closed`, with each listing's id and version
+  and how many there are): all of them or none.
 - **Every version is kept;** an editor can hide or archive a listing and bring back any earlier version. Archiving needs
   a confirmation that names the listing (`{"confirm": "<id>"}`). A version brought back, and an archived listing brought
   back, always comes back waiting with the human check removed, and passes the same checks as any listing: a member
@@ -79,7 +92,8 @@ removed. A draft whose apply or source page matches an existing listing is marke
 open the source page and verify it. The server needs no AI key.
 
 **Existing listing files.** `tools/members.py import-files` copies `content/opportunities/` into the database once,
-every field unchanged (a test compares each). After that, the database version is the one the site shows: edit
+every field unchanged (a test compares each). Every file is checked by every listing rule first: if one has a problem,
+nothing is brought in and each problem is named with its file. After that, the database version is the one the site shows: edit
 listings through the account pages, not the files.
 
 **Reports from visitors were removed** on 23 December 2026: no page offers Report and `POST /api/report` answers 404.

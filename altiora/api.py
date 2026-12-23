@@ -35,12 +35,11 @@ from . import records as R
 from . import safety as S
 from . import stats as T
 from . import inbox as I
-from .store import Conflict
-from .util import load_json
+from .store import Conflict, Taken
+from .util import is_slug, load_json, slug
 
 COOKIE = '__Host-altiora-session'
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
-SLUG_RE = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 EMAIL_REVEALS_PER_HOUR = 30
 CHECK_DAYS = 90
 LINK_REASON = {
@@ -441,6 +440,38 @@ def countries(app):
 
 
 NEEDS_CHANGE = 'The listing needs a change before it can be saved.'
+CHANGED_MEANWHILE = 'Someone changed this listing while you were working on it. Reload it and try again.'
+HELD = 'An editor took this listing off the site. It can go back only after an editor releases it.'
+
+
+def next_check(rec, t):
+    latest = t + datetime.timedelta(days=CHECK_DAYS)
+    dates = rec.get('dates') if isinstance(rec.get('dates'), dict) else {}
+    dl = dates.get('deadline') if isinstance(dates.get('deadline'), dict) else {}
+    last = R.parse_date(dl.get('date'))
+    return min(latest, last) if last and last >= t else latest
+
+
+def free_id(app, rec):
+    prov = rec.get('provider') if isinstance(rec.get('provider'), dict) else {}
+    host = urllib.parse.urlsplit(str(rec.get('source_url') or '')).hostname if R.is_url(rec.get('source_url')) else ''
+    asked = rec.get('id') if is_slug(rec.get('id')) and len(rec['id']) <= 70 else ''
+    base = next((s for s in (asked, slug(rec.get('title')), slug(prov.get('name')), slug(host)) if s), 'listing')
+    taken = app.store.taken_listing_ids() | set(R.RESERVED_IDS) | file_ids(app)
+    return base if base not in taken else next(x for x in ('%s-%d' % (base, n) for n in range(2, 10 ** 6)) if x not in taken)
+
+
+def file_ids(app):
+    import os
+    folder = os.path.join(app.content, 'opportunities')
+    return {n[:-5] for n in os.listdir(folder) if n.endswith('.json')} if os.path.isdir(folder) else set()
+
+
+def same_words(a, b):
+    left_out = ('checks', 'status')
+    rest = lambda r: {k: v for k, v in r.items() if k not in left_out and not k.startswith('_')}
+    kept = lambda r: {k: v for k, v in (r.get('checks') or {}).items() if k in ('research_checked_on', 'research_method')}
+    return rest(a) == rest(b) and kept(a) == kept(b)
 
 
 def prepare(record, acc, verify):
@@ -457,9 +488,7 @@ def prepare(record, acc, verify):
     if verify:
         checks['human_checked_on'] = t.isoformat()
         checks['human_checked_by'] = acc['id']
-        nxt = R.parse_date(checks.get('next_check_by'))
-        if not nxt or nxt <= t or nxt > t + datetime.timedelta(days=CHECK_DAYS):
-            checks['next_check_by'] = (t + datetime.timedelta(days=CHECK_DAYS)).isoformat()
+        checks['next_check_by'] = next_check(rec, t).isoformat()
         rec['status'] = 'published'
     else:
         checks['human_checked_on'] = None
@@ -480,23 +509,34 @@ def check_listing(app, rec):
             raise Stop(422, {'error': 'The deadline has passed, so it cannot be published.', 'problems': ['deadline passed']})
 
 
+def accepted_flags(body):
+    given = body.get('accept_flags')
+    return [x for x in given if isinstance(x, str)] if isinstance(given, list) else []
+
+
 def confirmed(body, verify):
     if verify and body.get('confirm') is not True:
         raise Stop(422, {'error': 'Tick the box to confirm you opened the provider\'s own page today and it says what this listing says.'})
 
 
-def publish_or_hold(app, lid, rec, acc, origin, action, **kw):
-    """Save; a verified listing that a safety check flags waits for an editor instead of going live."""
+def publish_or_hold(app, lid, rec, acc, origin, action, accepted=(), held='', **kw):
+    """Save; a verified listing that a safety check flags waits for an editor instead of going live. An editor who has
+    read the flags may publish past exactly those; an editor's hold keeps the listing off whoever ticks the box."""
     note = ''
     if rec['status'] == 'published':
         flags = S.listing_flags(rec)
-        if flags:
-            rec = dict(rec, status='review', checks=dict(rec['checks'], human_checked_on=None, human_checked_by=None))
+        if held:
+            note = 'It stays off the site until an editor releases it. The reason: ' + held
+        elif flags and is_editor(acc) and set(flags) <= set(accepted):
+            kw['detail'] = dict(kw.get('detail') or {}, flags_accepted=flags)
+        elif flags:
             note = 'Waits for an editor: ' + '; '.join(flags)
-    saved = app.store.put_listing(lid, rec, origin, by(acc), action, note=note, **kw)
+        if note:
+            rec = dict(rec, status='review', checks=dict(rec['checks'], human_checked_on=None, human_checked_by=None))
+    saved = app.store.put_listing(lid, rec, origin, by(acc), action, note=note[:1000], **kw)
     if saved is None:
         return None, note
-    if note:
+    if note and not held:
         I.queue(app, 'A listing waits for an editor.')
     if saved['status'] == 'published' or action != 'added':
         ok, msg = app.rebuild()
@@ -506,6 +546,8 @@ def publish_or_hold(app, lid, rec, acc, origin, action, **kw):
 
 
 def listing_message(app, saved):
+    if saved['held_by']:
+        return 'Saved. It stays off the site until an editor releases it.'
     if saved['status'] != 'published':
         return 'Saved. It goes live once a member verifies it.'
     if app.on_site('opportunities/%s/index.html' % saved['id']):
@@ -515,6 +557,9 @@ def listing_message(app, saved):
 
 def listings(app, h, method, path, body):
     acc = signed_in(app, h)
+    if path == '/api/listings/preview' and method == 'POST':
+        from . import listing_desk as desk
+        return desk.preview(app, acc, body)
     if method != 'POST':
         return listings_inner(app, h, acc, method, path, body)
     verifying = path.endswith('/verify')
@@ -533,12 +578,17 @@ def listings(app, h, method, path, body):
 
 
 def listings_inner(app, h, acc, method, path, body):
+    from . import listing_desk as desk
     st = app.store
     if method == 'GET':
         if path == '/api/listings/mine':
-            return 200, {'listings': st.listings(added_by=by(acc))}
+            names = desk.Names(app)
+            return 200, {'listings': [desk.state(app, x, names) for x in st.listings(added_by=by(acc))]}
+        m = re.match(r'^/api/listings/([a-z0-9-]+)/page$', path)
+        if m:
+            return desk.page(app, acc, m.group(1))
         if path == '/api/listings/queue':
-            return 200, {'listings': st.listings(status='review')}
+            return 200, {'listings': [x for x in st.listings(status='review') if not x['held_by']]}
         m = re.match(r'^/api/listings/([a-z0-9-]+)$', path)
         if m:
             got = st.get_listing(m.group(1))
@@ -550,14 +600,13 @@ def listings_inner(app, h, acc, method, path, body):
         verify = body.get('verify') is True
         confirmed(body, verify)
         rec = prepare(body.get('record'), acc, verify)
-        lid = rec.get('id')
-        if not isinstance(lid, str) or not SLUG_RE.match(lid):
-            return 422, {'error': 'Give the listing an id: lower-case words joined by hyphens.'}
-        check_listing(app, rec)
-        saved, message = publish_or_hold(app, lid, rec, acc, 'member', 'added', create_only=True)
-        if saved is None:
-            return 409, {'error': 'There is already a listing with this id. Choose another, or edit that one.'}
-        return 200, {'ok': True, 'listing': saved, 'message': message}
+        for _ in range(20):
+            lid = rec['id'] = free_id(app, rec)
+            check_listing(app, rec)
+            saved, message = publish_or_hold(app, lid, rec, acc, 'member', 'added', accepted=accepted_flags(body), create_only=True)
+            if saved is not None:
+                return 200, {'ok': True, 'listing': saved, 'message': message}
+        return 409, {'error': 'Many listings with this title were added at the same time. Try again.'}
     m = re.match(r'^/api/listings/([a-z0-9-]+)(/verify)?$', path)
     if not m:
         return 404, {'error': 'Not found.'}
@@ -570,22 +619,31 @@ def listings_inner(app, h, acc, method, path, body):
     version = body.get('version')
     if not isinstance(version, int) or isinstance(version, bool):
         return 422, {'error': 'Send the version of the listing you started from.'}
+    if version != cur['version']:
+        return 409, {'error': CHANGED_MEANWHILE}
     if verifying:
         confirmed(body, True)
+        if cur['held_by']:
+            return 409, {'error': HELD}
         rec = prepare(cur['record'], acc, True)
         action = 'verified'
     else:
-        if cur['added_by'] != by(acc) and acc['role'] not in ('editor', 'admin'):
+        if cur['added_by'] != by(acc) and not is_editor(acc):
+            if acc['role'] in ('editor', 'admin'):
+                return 403, {'error': 'Turn on two-step sign-in first. Editors need it to change a listing someone else added.', 'needs_two_step': True}
             return 403, {'error': 'Only the member who added this listing, or an editor, can change it. You can verify it.'}
         verify = body.get('verify') is True
         confirmed(body, verify)
         rec = body.get('record')
         rec = prepare(dict(rec, id=lid) if isinstance(rec, dict) else rec, acc, verify)
+        if not verify and same_words(rec, cur['record']):
+            return 200, {'ok': True, 'listing': cur, 'unchanged': True, 'message': 'Nothing was changed, so nothing was saved.'}
         action = 'edited'
     check_listing(app, rec)
-    saved, message = publish_or_hold(app, lid, rec, acc, cur['origin'], action, expect_version=version)
+    held = cur['held_by'] and (cur['held_reason'] or 'Hidden by an editor.')
+    saved, message = publish_or_hold(app, lid, rec, acc, cur['origin'], action, accepted=accepted_flags(body), held=held, expect_version=version)
     if saved is None:
-        return 409, {'error': 'Someone changed this listing while you were working on it. Reload it and try again.'}
+        return 409, {'error': CHANGED_MEANWHILE}
     return 200, {'ok': True, 'listing': saved, 'message': message}
 
 
@@ -610,6 +668,27 @@ def sweep_listings(store, when=None, notify=False):
                 if notify:
                     I.recheck(store, row['id'], row.get('added_by') or '', why)
     return n
+
+
+def archive_closed(app, acc, body):
+    st = app.store
+    asked = body.get('listings')
+    if not isinstance(asked, list) or not asked or body.get('confirm') != len(asked) or not all(
+            isinstance(x, dict) and isinstance(x.get('id'), str) and isinstance(x.get('version'), int) for x in asked):
+        return 422, {'error': 'Choose the closed listings to archive, and confirm how many there are.'}
+    items = []
+    for x in asked:
+        cur = st.get_listing(x['id'])
+        if not cur or cur['version'] != x['version'] or cur['status'] == 'archived' or R.derive(cur['record'], today())['status'] != 'closed':
+            return 409, {'error': 'One of these listings changed meanwhile, or is not closed any more. Nothing was archived. Reload the page.'}
+        items.append((cur['id'], dict(cur['record'], status='archived'), cur['origin'], 'Archived by an editor: its deadline had passed.', cur['version']))
+    try:
+        st.change_listings_together(items, by(acc), 'editor-archive')
+    except Taken:
+        return 409, {'error': 'One of these listings changed meanwhile. Nothing was archived. Reload the page.'}
+    ok, msg = app.rebuild()
+    done = '%d closed listing%s archived.' % (len(items), '' if len(items) == 1 else 's')
+    return 200, {'ok': True, 'count': len(items), 'message': done if ok else '%s %s' % (done, msg)}
 
 
 # ---------------------------------------------------------------------------------------------- editors
@@ -655,7 +734,10 @@ def editor(app, h, method, path, body):
         cur = st.get_listing(m.group(1))
         if not cur:
             return 404, {'error': 'No such listing.'}
-        return 200, {'current': cur, 'history': st.listing_history(m.group(1))}
+        from .listing_desk import Names
+        names = Names(app)
+        return 200, {'current': cur, 'history': [dict(x, by_name=names.of(x['by']), made_by_name=names.of(x['made_by']))
+                                                 for x in st.listing_history(m.group(1))]}
     if method != 'POST':
         return 404, {'error': 'Not found.'}
     m = re.match(r'^/api/editor/profiles/([a-z0-9-]+)/(hide|show|restore)$', path)
@@ -683,13 +765,17 @@ def editor(app, h, method, path, body):
         st.change_member(mid, change, by(acc), 'editor-' + act, replaces_waiting_words=act == 'restore')
         ok, msg = app.rebuild()
         return 200, {'ok': True, 'message': 'Done. The site was updated.' if ok else msg}
-    m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/(hide|archive|restore)$', path)
+    if path == '/api/editor/listings/archive-closed':
+        return archive_closed(app, acc, body)
+    m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/(hide|archive|restore|release)$', path)
     if m:
         lid, act = m.groups()
         cur = st.get_listing(lid)
         if not cur:
             return 404, {'error': 'No such listing.'}
-        detail = None
+        if body.get('version') is not None and body['version'] != cur['version']:
+            return 409, {'error': CHANGED_MEANWHILE}
+        detail, held = None, {}
         if act == 'restore':
             hid = body.get('history_id')
             if not isinstance(hid, int) or isinstance(hid, bool) or not 0 < hid < 2 ** 63:
@@ -705,12 +791,24 @@ def editor(app, h, method, path, body):
                                                'brought back. Choose another version.')
             note = 'Version %d brought back by an editor. It goes live once a member verifies it.' % old['version']
             detail = {'restored_version': old['version']}
+        elif act == 'release':
+            if not cur['held_by']:
+                return 409, {'error': 'This listing is not held by an editor. Reload the page.'}
+            rec = cur['record']
+            note = 'Released by an editor. It goes live once someone verifies it.'
+            held = {'held': None}
         else:
             if act == 'archive' and body.get('confirm') != lid:
                 return 422, {'error': 'Confirm the archive first. The confirmation must name this listing.'}
+            if cur['status'] == 'archived':
+                return 409, {'error': 'This listing is already archived. Reload the page.'}
             rec = dict(cur['record'], status='review' if act == 'hide' else 'archived')
-            note = str(body.get('reason') or ('Hidden by an editor.' if act == 'hide' else 'Archived by an editor.'))[:300]
-        st.put_listing(lid, rec, cur['origin'], by(acc), 'editor-' + act, note=note, detail=detail)
+            note = ' '.join(str(body.get('reason') or '').split())[:300] or ('Hidden by an editor.' if act == 'hide' else 'Archived by an editor.')
+            held = {'held': note} if act == 'hide' else {}
+        if st.put_listing(lid, rec, cur['origin'], by(acc), 'editor-' + act, note=note, detail=detail, expect_version=cur['version'], **held) is None:
+            return 409, {'error': CHANGED_MEANWHILE}
+        if act == 'release':
+            return 200, {'ok': True, 'message': 'Released. It goes live once someone verifies it.'}
         ok, msg = app.rebuild()
         return 200, {'ok': True, 'message': 'Done. The site was updated.' if ok else msg}
     m = re.match(r'^/api/editor/submissions/([0-9a-f-]+)/(approve|reject)$', path)
@@ -760,7 +858,7 @@ def admin(app, h, method, path, body):
     if m and method == 'POST':
         return account_action(app, m.group(1), m.group(2), body, who)
     if path == '/api/admin/listings/import-files' and method == 'POST':
-        return 200, import_files(app)
+        return answer_import(app)
     if path == '/api/admin/listings/import-ai' and method == 'POST':
         return 200, import_ai(app, body.get('records'), by=who)
     return 404, {'error': 'Not found.'}
@@ -809,18 +907,42 @@ def setup_link(st, account_id, who):
     return {'ok': True, 'account': account_id, 'path': '/account/setup/#t=%s' % token, 'expires': expires}
 
 
+def answer_import(app):
+    out = import_files(app)
+    return (422 if out.get('error') else 200), out
+
+
 def import_files(app, content=None):
-    """Copy every listing file into the database once, exactly as it is. Files already imported are left alone."""
+    """Copy every listing file into the database once, exactly as it is, or none of them. Files already imported are left alone."""
     import os
-    folder = os.path.join(content or app.content, 'opportunities')
-    done, skipped = [], []
-    for rec in R.load_dir(folder):
-        rec.pop('_file', None)
-        if app.store.put_listing(rec['id'], rec, 'file', 'import from content/opportunities', 'imported', create_only=True):
-            done.append(rec['id'])
-        else:
+    wrong = []
+    records = R.load_dir(os.path.join(content or app.content, 'opportunities'), wrong)
+    wrong = [w.split('/', 1)[-1] for w in wrong]
+    there, cmap = app.store.taken_listing_ids(), countries(app)
+    plan, skipped = [], []
+    for rec in records:
+        name = rec.pop('_file')
+        if rec.get('id') in there:
             skipped.append(rec['id'])
-    return {'imported': done, 'already_there': skipped}
+            continue
+        found = R.validate_opportunity(rec, cmap)
+        if name != '%s.json' % rec.get('id'):
+            found.append('the file name must be the id followed by .json')
+        if not found and rec['status'] == 'draft':
+            found.append('status draft cannot be brought in; make it review')
+        if not found and rec['status'] == 'published':
+            if R.derive(rec, today())['status'] == 'closed':
+                found.append('it is marked published, but its deadline has passed')
+            found += S.listing_flags(rec)
+        wrong += ['%s: %s' % (name, p) for p in found]
+        plan.append((rec.get('id'), rec, ''))
+    if wrong:
+        return {'error': 'Nothing was brought in, because some files need a change first.', 'problems': wrong}
+    try:
+        app.store.put_listings_together(plan, 'file', 'import from content/opportunities', 'imported')
+    except Taken:
+        return {'error': 'Someone brought listings in at the same moment. Nothing was brought in twice. Reload the page.', 'problems': []}
+    return {'imported': [p[0] for p in plan], 'already_there': skipped}
 
 
 def known_pages(app):
