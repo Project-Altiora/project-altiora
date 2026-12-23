@@ -66,10 +66,11 @@ class Failing:
         save(self.home, words)
 
     def break_a_check(self):
-        with open(self.tc.path('site.json'), encoding='utf-8') as f:
-            shown = json.load(f)['disclaimer']
-        save(self.tc.path('members', 'leak.json'), {'id': 'leak', 'name': 'Leak', 'status': 'review', 'bio': shown})
-        self.addCleanup(os.remove, self.tc.path('members', 'leak.json'))
+        path = self.tc.path('modules.json')
+        config = load(path)
+        self.addCleanup(save, path, json.loads(json.dumps(config)))
+        next(m for m in config['modules'] if m['id'] == 'about')['route'] = 'nowhere/'
+        save(path, config)
 
 
 @unittest.skipUnless(T.TEST_DB, 'set ALTIORA_TEST_DATABASE_URL to run the rebuild tests')
@@ -100,7 +101,7 @@ class Rebuild(Failing, TA.RoleLimits.__bases__[0]):
         self.assertFalse(ok)
         self.assertEqual(tree(self.app.site), before)
         self.assertIn('site build failed: ', log)
-        self.assertIn('members/leak.json', log)
+        self.assertIn('nowhere/, which was not built', log)
 
     def test_the_first_good_build_after_a_failure_goes_live_and_clears_the_notice(self):
         self.break_the_build()
@@ -188,4 +189,13 @@ class NoticeInTheAdminArea(Failing, BrowserArea):
         self.break_the_build()
         self.app.preview = True
         self.rebuild()
-        self.drive('site_notice_browser.js', session=admin, reason='opening')
+        self.drive('site_notice_browser.js', session=admin, box='site-stopped', words='The site has stopped updating', reason='opening')
+
+    def test_the_admin_area_names_the_records_left_off_the_site(self):
+        admin = self.make('simon', 'admin')
+        self.db('insert into altiora_listings (id, record, status, origin, added_by) values (%s, %s::jsonb, %s, %s, %s)',
+                ('odd-one', json.dumps(dict(approved('odd-one'), interests=[1])), 'published', 'member', 'account:kole'))
+        self.app.preview = True
+        self.rebuild()
+        self.drive('site_notice_browser.js', session=admin, box='site-left-out', words='Some records are not on the site',
+                   reason='opportunities/odd-one: interests item 1 must be text')

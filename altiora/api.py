@@ -490,11 +490,16 @@ def countries(app):
     return {c['code']: c for c in load_json(os.path.join(app.content, 'countries.json'))['countries']}
 
 
+NEEDS_CHANGE = 'The listing needs a change before it can be saved.'
+
+
 def prepare(record, acc, verify):
     """The record as it will be saved: verified today by this account, or waiting for a member to verify it."""
     if not isinstance(record, dict):
         raise Stop(422, {'error': 'Send the listing as a record.'})
     rec = {k: v for k, v in record.items() if not k.startswith('_')}
+    if not isinstance(rec.get('checks') or {}, dict):
+        raise Stop(422, {'error': NEEDS_CHANGE, 'problems': ['checks must be a group of fields']})
     checks = dict(rec.get('checks') or {})
     t = today()
     checks.setdefault('research_checked_on', t.isoformat())
@@ -518,7 +523,7 @@ def prepare(record, acc, verify):
 def check_listing(app, rec):
     problems = R.validate_opportunity(rec, countries(app))
     if problems:
-        raise Stop(422, {'error': 'The listing needs a change before it can be saved.', 'problems': problems})
+        raise Stop(422, {'error': NEEDS_CHANGE, 'problems': problems})
     if rec['status'] == 'published':
         d = R.derive(rec, today())
         if d['status'] == 'closed':
@@ -613,7 +618,7 @@ def listings_inner(app, h, acc, method, path, body):
     if cur['status'] == 'archived':
         return 409, {'error': 'This listing was archived by an editor.'}
     version = body.get('version')
-    if not isinstance(version, int):
+    if not isinstance(version, int) or isinstance(version, bool):
         return 422, {'error': 'Send the version of the listing you started from.'}
     if verifying:
         confirmed(body, True)
@@ -624,7 +629,8 @@ def listings_inner(app, h, acc, method, path, body):
             return 403, {'error': 'Only the member who added this listing, or an editor, can change it. You can verify it.'}
         verify = body.get('verify') is True
         confirmed(body, verify)
-        rec = prepare(dict(body.get('record') or {}, id=lid), acc, verify)
+        rec = body.get('record')
+        rec = prepare(dict(rec, id=lid) if isinstance(rec, dict) else rec, acc, verify)
         action = 'edited'
     check_listing(app, rec)
     saved, message = publish_or_hold(app, lid, rec, acc, cur['origin'], action, expect_version=version)
@@ -891,7 +897,8 @@ def plan_import(app, records, note, method_needed='checks.research_method must s
             refused[str(n)] = ['not a record with an id']
             continue
         rec = {k: v for k, v in rec.items() if not k.startswith('_')}
-        checks = dict(rec.get('checks') or {})
+        checks = rec.get('checks') or {}
+        checks = dict(checks) if isinstance(checks, dict) else {}
         if not str(checks.get('research_method') or '').strip():
             refused[rec['id']] = [method_needed]
             continue

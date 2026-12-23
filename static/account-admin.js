@@ -22,7 +22,14 @@
   function when(iso){ return new Date(iso).toLocaleString('en-GB', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}); }
   function siteState(){
     return call('GET', 'manage/site').then(function(j){
-      var box = $('site-stopped'); box.innerHTML = ''; box.hidden = j.updating;
+      var out = $('site-left-out'), box = $('site-stopped');
+      out.innerHTML = ''; out.hidden = !j.left_out.length;
+      if(j.left_out.length){
+        out.appendChild(el('b', 'Some records are not on the site.'));
+        out.appendChild(el('p', 'They hold something the pages cannot show, so they were left out. Everything else is up to date:'));
+        var rows = el('ul'); j.left_out.forEach(function(x){ rows.appendChild(el('li', x.record + ': ' + x.why)); }); out.appendChild(rows);
+      }
+      box.innerHTML = ''; box.hidden = j.updating;
       if(j.updating) return;
       box.appendChild(el('b', 'The site has stopped updating.'));
       box.appendChild(el('p', 'Since ' + when(j.stopped_since) + ' the website could not be rebuilt, so visitors see it as it was before. Changes are saved and will appear once this is fixed:'));

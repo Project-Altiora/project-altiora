@@ -137,7 +137,21 @@ Every change that shows on the site rebuilds it (`App.rebuild`, `altiora/rebuild
    admin area, and nothing says "Published" unless the listing's page is really on the site.
 5. The daily check tries the build again for as long as the last one failed.
 
-Tests: `tests/test_rebuild.py`.
+6. A record the build cannot show (a field of the wrong kind, a file that is not JSON, words of an unpublished record on
+   a page) is named, and the server builds again without it (`build.py --without opportunities/<id>.json`). So one bad
+   record never holds up the rest. The admin area lists what was left out and why, and the log has a line for each,
+   starting with `site build left out`.
+7. When the server starts, an earlier good build in the folder stays up until a new one passes. With none there and
+   nothing to build, the server shows the site as it was committed (no members, no listings from the database) and
+   `/healthz` answers 503, so Railway does not replace a working deploy with it.
+
+`altiora/shapes.py` lists the kind of every field in a listing, a help record and a member profile. Every save, import,
+draft and build checks a record against it, and a value of the wrong kind is refused by name.
+
+The check for unpublished records looks for the record's own words, address and picture, never for its bare id, and
+ignores words the site shows anyway. The ids `mine` and `queue` are refused, because the listing API uses them.
+
+Tests: `tests/test_rebuild.py`, `tests/test_bad_records.py`.
 
 ## Pages
 

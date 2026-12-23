@@ -441,6 +441,7 @@ def admin_page(ctx, assets):
 <div id="area" hidden>
  <nav class="admin-tabs btns" aria-label="Admin area">%(tabs)s<a class="btn small" href="../editor/">Editors' queue</a></nav>
  <div id="site-stopped" class="notice bad" role="alert" hidden></div>
+ <div id="site-left-out" class="notice warn" role="status" hidden></div>
  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
 
  <section id="members" class="admin-section" aria-labelledby="members-h">

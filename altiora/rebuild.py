@@ -12,6 +12,8 @@ MANIFEST = '.altiora-build.json'
 STAGE = '.altiora-next'
 TIMEOUT = 300
 MAX_LINES = 20
+TRIES = 4
+RECORD_RE = re.compile(r'^((?:opportunities|help|members)/[^/:]+\.json): ')
 NOT_LIVE = 'Saved. The website could not be updated just now, so this is not on it yet. The admin area shows why.'
 BUILT = 'Saved and the site was rebuilt.'
 
@@ -22,8 +24,15 @@ def problem_lines(output):
     return named or lines[-1:] or ['The build stopped without saying why.']
 
 
-def run_build(out, content, preview=False):
+def named_record(problem):
+    m = RECORD_RE.match(problem)
+    return m.group(1) if m else None
+
+
+def run_build(out, content, preview=False, without=()):
     cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', out, '--content', content]
+    for name in without:
+        cmd += ['--without', name]
     if preview:
         cmd.append('--preview')
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT)
@@ -75,15 +84,25 @@ class Rebuilder:
         self.site = site
         self.stage = os.path.join(site, STAGE)
         self.last_good = self.stopped_since = None
-        self.problems = []
+        self.problems, self.left_out, self.standing_in = [], [], False
 
-    def attempt(self, content, preview=False):
-        shutil.rmtree(self.stage, ignore_errors=True)
+    def attempt(self, content, preview=False, left_out=()):
+        left_out, without = list(left_out), set()
         try:
-            os.makedirs(self.stage)
-            problems = run_build(self.stage, content, preview)
+            for _ in range(TRIES):
+                shutil.rmtree(self.stage, ignore_errors=True)
+                os.makedirs(self.stage)
+                problems = run_build(self.stage, content, preview, sorted(without))
+                bad = {p: named_record(p) for p in problems}
+                if not problems or not all(bad.values()):
+                    break
+                without |= set(bad.values())
+                left_out += [{'record': name[:-len('.json')], 'why': p[len(name) + 2:]} for p, name in bad.items()]
             if not problems:
                 install(self.stage, self.site)
+                self.left_out = left_out
+                for x in left_out:
+                    sys.stderr.write('site build left out %s: %s\n' % (x['record'], x['why']))
             return problems
         except subprocess.TimeoutExpired:
             return ['The build took longer than %d seconds.' % TIMEOUT]
@@ -93,7 +112,7 @@ class Rebuilder:
     def finished(self, problems):
         now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
         if not problems:
-            self.last_good, self.stopped_since, self.problems = now, None, []
+            self.last_good, self.stopped_since, self.problems, self.standing_in = now, None, [], False
             return True, BUILT
         self.stopped_since = self.stopped_since or now
         self.problems = problems[:MAX_LINES]
@@ -101,6 +120,13 @@ class Rebuilder:
             sys.stderr.write('site build failed: %s\n' % line)
         return False, NOT_LIVE
 
+    def stand_in(self):
+        rels = ['index.html'] + manifest_files(HERE) + [os.path.join('assets', n) for n in assets_in(HERE)] + [MANIFEST]
+        for rel in rels:
+            os.makedirs(os.path.dirname(os.path.join(self.site, rel)), exist_ok=True)
+            shutil.copyfile(os.path.join(HERE, rel), os.path.join(self.site, rel))
+        self.standing_in = True
+
     def state(self):
-        return {'updating': not self.problems, 'stopped_since': self.stopped_since, 'last_good': self.last_good,
+        return {'left_out': list(self.left_out), 'updating': not self.problems, 'stopped_since': self.stopped_since, 'last_good': self.last_good,
                 'problems': list(self.problems)}

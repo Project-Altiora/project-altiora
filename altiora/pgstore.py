@@ -23,6 +23,7 @@ from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
 from .pg_inbox import InboxMixin
 from .pg_manage import ManageMixin, places
+from .shapes import MEMBER, typed
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -132,6 +133,7 @@ def build_member(rec, media, pics):
 
 class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin):
     kind = 'database'
+    left_out = ()
 
     def __init__(self, url, schema=None):
         self.url = url
@@ -443,6 +445,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         mdir = os.path.join(dst, 'members')
         media = os.path.join(mdir, 'media')
         os.makedirs(media, exist_ok=True)
+        left_out = []
         with self._conn() as c, c.transaction():
             # one snapshot for every read, so a profile approved meanwhile is built whole or not at all
             c.execute('set transaction isolation level repeatable read')
@@ -450,6 +453,12 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
             programmes, team = programme_keys(), places(c)
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
+                rec, wrong = typed(rec, MEMBER)
+                if wrong:
+                    self.log('member-skipped-at-build', member=mid, problems=len(wrong))
+                    left_out += [{'record': 'members/' + mid, 'why': w} for w in wrong]
+                    continue
+                rec['id'] = mid
                 if isinstance(rec.get('focus'), list):
                     keep = [f for f in rec['focus'] if isinstance(f, dict) and f.get('programme') in programmes]
                     if len(keep) != len(rec['focus']):
@@ -463,7 +472,10 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             odir = os.path.join(dst, 'opportunities')
             for lid, rec in listings:
                 problems = R.validate_opportunity(rec, countries)
-                if problems or rec.get('id') != lid:
+                if not problems and rec['id'] != lid:
+                    problems = ['its id does not match']
+                if problems:
+                    left_out += [{'record': 'opportunities/' + lid, 'why': p} for p in problems]
                     # a record that would stop the build is left out, so one bad listing never takes the site down
                     self.log('listing-skipped-at-build', listing=lid, problems=len(problems))
                     stale = os.path.join(odir, lid + '.json')
@@ -471,6 +483,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                         os.remove(stale)
                     continue
                 dump_json(os.path.join(odir, lid + '.json'), rec)
+        self.left_out = left_out
         return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)
 
     def dump_for_tests(self):

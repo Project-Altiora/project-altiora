@@ -30,11 +30,8 @@ from altiora.util import load_json, parse_date  # noqa: E402
 USER_AGENT = 'AltioraLinkCheck/1.0 (content link check; reads public pages only)'
 
 
-def load(content, coll):
-    d = os.path.join(content, coll)
-    if not os.path.isdir(d):
-        return []
-    return R.load_dir(d)
+def load(content, coll, problems):
+    return R.load_dir(os.path.join(content, coll), problems)
 
 
 def record_links(coll, r):
@@ -68,14 +65,15 @@ def check(content, today, soon_days, links=False, timeout=15):
     rep = {'must_fix': [], 'soon': [], 'waiting_for_review': [], 'links': [], 'setup': [], 'counts': {}}
 
     for coll, validate in (('opportunities', R.validate_opportunity), ('help', R.validate_help)):
-        recs = load(content, coll)
+        recs = load(content, coll, rep['must_fix'])
         rep['counts'][coll] = {}
         for r in recs:
             ref = '%s/%s' % (coll, (r.get('_file') or '')[:-5])
             st = r.get('status')
             rep['counts'][coll][st] = rep['counts'][coll].get(st, 0) + 1
-            for p in validate(r, cmap):
-                rep['must_fix'].append('%s: %s' % (ref, p))
+            wrong = validate(r, cmap)
+            rep['must_fix'] += ['%s: %s' % (ref, p) for p in wrong]
+            r = R.typed(r, R.OPPORTUNITY if coll == 'opportunities' else R.HELP)[0]
             if st == 'review':
                 rep['waiting_for_review'].append(ref)
             if st not in ('published', 'review'):
@@ -103,7 +101,7 @@ def check(content, today, soon_days, links=False, timeout=15):
                         rep['links'].append('%s: %s now goes to %s (check it is the same page)' % (ref, u, final))
 
     for coll in ('learn', 'planner', 'apps'):
-        for r in load(content, coll):
+        for r in load(content, coll, rep['must_fix']):
             if r.get('status') == 'review':
                 rep['waiting_for_review'].append('%s/%s' % (coll, (r.get('_file') or '')[:-5]))
 

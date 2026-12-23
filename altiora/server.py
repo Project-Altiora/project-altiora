@@ -493,7 +493,7 @@ class App:
                 # the build reads the approved profiles from the store: with the database store, a temporary
                 # copy of content/ with the profiles written in; with the folder store, content/ itself
                 content, cleanup = self.store.materialize(self.content) if self.store else (self.content, cleanup)
-                problems = self.builds.attempt(content, self.preview)
+                problems = self.builds.attempt(content, self.preview, self.store.left_out if self.store else ())
             except Exception as e:
                 problems = ['%s: %s' % (type(e).__name__, str(e)[:300])]
             finally:
@@ -605,7 +605,7 @@ def make_handler(app):
                     sys.stderr.write('form error: %r\n' % e)
                     return self.json(503, {'error': 'The form cannot be opened just now. Please try again in a few minutes.'})
             if path == '/healthz':
-                ok = os.path.exists(os.path.join(app.site, '.altiora-build.json'))
+                ok = os.path.exists(os.path.join(app.site, '.altiora-build.json')) and not app.builds.standing_in
                 b = b'ok' if ok else b'building'
                 self.head(200 if ok else 503, 'text/plain; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
                 return self.wfile.write(b)
@@ -869,7 +869,8 @@ def main(argv=None):
         ok, msg = app.rebuild()
         print(msg)
         if not ok and not os.path.exists(os.path.join(app.site, rebuild.MANIFEST)):
-            raise SystemExit(1)
+            app.builds.stand_in()
+            print('Nothing could be built, so the site is shown as it was committed, without members or database listings.')
     if app.store:
         threading.Thread(target=purge_daily, args=(app,), daemon=True).start()
     srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))

@@ -203,15 +203,17 @@ def opportunity(values, kind, today):
 
 
 PLAIN = [
-    ('id must be', 'Id: use lower-case words joined by hyphens, or leave it empty to make one from the title.'),
+    ('id is a name', 'Id: that name is used by the site itself. Choose another.'),
+    ('id must be lower', 'Id: use lower-case words joined by hyphens, or leave it empty to make one from the title.'),
     ('title is missing', 'Title is empty.'), ('summary is missing', 'Summary is empty.'),
-    ('type must be', 'Kind is empty or not one of the kinds.'), ('provider.name is missing', 'Provider is empty.'),
-    ('provider.url must', "Provider's website must start with https://."),
-    ('apply_url must', 'Where to apply must be a full address starting with https://.'),
-    ('source_url must', 'The page you checked must be a full address starting with https://.'),
-    ('format must', 'Format is empty: write Online, In person or Both.'),
+    ('type must be one', 'Kind is empty or not one of the kinds.'), ('provider.name is missing', 'Provider is empty.'),
+    ('provider.url must start', "Provider's website must start with https://."),
+    ('apply_url must be a full', 'Where to apply must be a full address starting with https://.'),
+    ('source_url must be a full', 'The page you checked must be a full address starting with https://.'),
+    ('format must be online', 'Format is empty: write Online, In person or Both.'),
     ('evidence needs', 'Evidence: copy at least one exact quote from the provider\'s page.'),
-    ('dates.deadline.date must', 'Deadline date: write it as YYYY-MM-DD.'),
+    ('dates.deadline.time must', 'Deadline time: write it as HH:MM, for example 23:59.'),
+    ('dates.deadline.date must be YYYY', 'Deadline date: write it as YYYY-MM-DD.'),
     ('dates.deadline needs the time zone', 'Time zone: write the time zone the provider states, for example Europe/London.'),
     ('dates.deadline.tz is not', 'Time zone: not a known time zone name. Write one like America/New_York.'),
     ('audience.age_min is above', 'Youngest age is above the oldest age.'),
@@ -227,7 +229,7 @@ def plain(problem):
     for start, text in PLAIN:
         if problem.startswith(start):
             return text % problem.rsplit(': ', 1)[-1] if '%s' in text else text
-    return problem[:1].upper() + problem[1:] + '.'
+    return problem[:1].upper() + problem[1:].rstrip('.') + '.'
 
 
 def programme_keys(areas):

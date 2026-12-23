@@ -3,9 +3,10 @@
 load() reads content/ and src/data/ into one context. layout() is the shared page frame in the V4 design
 (header, phone menu, footer). build_pages() writes the pages. check_output() scans what was written for
 leaks (records waiting for review, editor notes) and broken internal links."""
-import datetime, json, os, re
+import datetime, glob, html, json, os, re
 
 from . import records as R
+from .shapes import MEMBER, typed
 from .team import arrange, founder
 from .util import h, js_json, load_json, today as today_of
 
@@ -26,8 +27,9 @@ def _visible(status, preview):
     return status == 'published' or (preview and status == 'review')
 
 
-def load(content_dir, src, preview=False, today=None, enable=()):
-    """Read and check everything in content/. Raises ContentError listing every problem found."""
+def load(content_dir, src, preview=False, today=None, enable=(), without=()):
+    """Read and check everything in content/. Raises ContentError listing every problem found. without: records to
+    leave out, as opportunities/<file>, help/<file> or members/<file>."""
     day = today_of(today)
     now = R.noon(day) if today else datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     problems = []
@@ -41,29 +43,44 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     cmap = {c['code']: c for c in countries}
     legacy = load_json(os.path.join(content_dir, 'legacy-routes.json'))['routes']
 
+    def records(sub):
+        return R.load_dir(os.path.join(content_dir, sub), problems, without)
+
     opps = []
-    for r in R.load_dir(os.path.join(content_dir, 'opportunities')):
-        for p in R.validate_opportunity(r, cmap):
-            problems.append('opportunities/%s: %s' % (r.get('_file'), p))
+    for r in records('opportunities'):
+        found = R.validate_opportunity(r, cmap)
         if r.get('_file') != '%s.json' % r.get('id'):
-            problems.append('opportunities/%s: the file name must be the id followed by .json' % r.get('_file'))
+            found.append('the file name must be the id followed by .json')
+        if found:
+            problems += ['opportunities/%s: %s' % (r['_file'], p) for p in found]
+            continue
         r['derived'] = R.derive(r, day, now)
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             opps.append(r)
     helps = []
-    for r in R.load_dir(os.path.join(content_dir, 'help')):
-        for p in R.validate_help(r, cmap):
-            problems.append('help/%s: %s' % (r.get('_file'), p))
+    for r in records('help'):
+        found = R.validate_help(r, cmap)
+        if found:
+            problems += ['help/%s: %s' % (r['_file'], p) for p in found]
+            continue
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             helps.append(r)
-    apps = [a for a in R.load_dir(os.path.join(content_dir, 'apps')) if _visible(a.get('status'), preview)]
+    apps = [a for a in records('apps') if _visible(a.get('status'), preview)]
 
-    members = {m['id']: m for m in R.load_dir(os.path.join(content_dir, 'members'))}
+    members = {}
+    for m in records('members'):
+        m, found = typed(m, MEMBER)
+        if not found and not m.get('id'):
+            found = ['id is missing']
+        if found:
+            problems += ['members/%s: %s' % (m['_file'], p) for p in found]
+            continue
+        members[m['id']] = m
     team = []
     for m in arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], founder(content_dir))[0]:
-        person = {'id': m['id'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
+        person = {'id': m['id'], 'file': m['_file'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
         for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
             if m.get(k):
                 person[k] = m[k]
@@ -91,7 +108,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     forms = []
     if os.path.isdir(forms_dir):
         from . import forms as F
-        for f in R.load_dir(forms_dir):
+        for f in records('forms'):
             for p in F.validate_config(f):
                 problems.append('forms/%s: %s' % (f.get('_file'), p))
             forms.append(f)
@@ -109,7 +126,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         raise ContentError('\n'.join(problems))
     return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
-            'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
+            'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
 
 
@@ -322,6 +339,29 @@ def write(out, rel, text, written):
     written.append(rel)
 
 
+def try_records(ctx, asset):
+    from . import pages
+    assets, problems = static_assets(ctx, asset), []
+
+    def listing(r):
+        out = [pages.opp_detail(ctx, assets, r)[1], pages.opp_card(ctx, r, '../'), json.dumps(pages.finder_data(ctx, [r]), ensure_ascii=False),
+               json.dumps(pages.search_index(dict(ctx, opps=[r])), ensure_ascii=False)]
+        R.urgency(r, ctx['now'])
+        return out + ([pages.ics(ctx, r)] if r['derived']['deadline_utc'] else [])
+
+    parts = [('opportunities', ctx['opps'], '_file', listing), ('help', ctx['help'], '_file', lambda r: [pages.help_card(ctx, r)]),
+             ('members', ctx['team'], 'file', lambda r: [pages.member_card(ctx, asset, r)])]
+    for sub, records, key, show in parts:
+        for r in records:
+            try:
+                for text in show(r):
+                    text.encode('utf-8')
+            except Exception as e:
+                problems.append('%s/%s: its page could not be made (%s)' % (sub, r[key], type(e).__name__))
+    if problems:
+        raise ContentError('\n'.join(problems))
+
+
 def build_pages(ctx, out, asset, extra=()):
     """Write every page other than the home page. extra: (path, text) pages built elsewhere (build.py)."""
     from . import pages
@@ -375,46 +415,76 @@ def statistics_honesty(ctx, out, files):
     return problems
 
 
+OWN_WORDS = ('title', 'name', 'summary', 'what_it_offers', 'statement', 'bio', 'apply_url')
+TAG_RE = re.compile(r'<[^>]*>')
+
+
+def plain_words(text):
+    text = text.replace('<\\/', '</').replace('\\"', '"').replace('\\n', ' ')
+    return ' '.join(html.unescape(TAG_RE.sub(' ', text)).split())
+
+
+def strings(value):
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [s for v in value for s in strings(v)]
+    return [value] if isinstance(value, str) else []
+
+
+def approved_words(ctx):
+    parts = strings([R.public(r) for k in ('opps', 'help', 'apps', 'team') for r in ctx[k]])
+    parts += strings([load_json(p) for p in sorted(glob.glob(os.path.join(ctx['content_dir'], '*.json')))])
+    for pattern in ('altiora/*.py', 'static/*.js', 'src/*.html', 'src/data/*.json', 'src/journey/*.js'):
+        for path in sorted(glob.glob(os.path.join(HERE, pattern))):
+            with open(path, encoding='utf-8') as f:
+                parts.append(f.read())
+    return plain_words('\n'.join(parts))
+
+
+def leaks(ctx, texts):
+    needles = []
+    for sub in ('opportunities', 'help', 'apps', 'members'):
+        for r in R.load_dir(os.path.join(ctx['content_dir'], sub), [], ctx['without']):
+            where = '%s/%s' % (sub, r['_file'])
+            note = plain_words(r.get('editor_notes') or '')[:60]
+            if len(note) >= 24:
+                needles.append((where, 'its editor notes are', note))
+            if ctx['preview'] or r.get('status') == 'published':
+                continue
+            needles += [(where, 'it is not published, but its words are', w) for w in
+                        (plain_words(r[k])[:60] for k in OWN_WORDS if isinstance(r.get(k), str)) if len(w) >= 20]
+            needles += [(where, 'it is not published, but its picture is', os.path.splitext(os.path.basename(r[k]))[0])
+                        for k in ('photo', 'photo_small') if r.get(k)]
+            if sub != 'members' and r.get('id'):
+                needles.append((where, 'it is not published, but its address is', '../%s/%s/' % (sub, r['id'])))
+                needles.append((where, 'it is not published, but its address is', '"%s/%s/' % (sub, r['id'])))
+    if not needles:
+        return []
+    allowed, problems = approved_words(ctx), []
+    needles = [n for n in needles if n[2] not in allowed]
+    for rel, text in texts.items():
+        seen = text + '\n' + plain_words(text)
+        for where, what, needle in needles:
+            line = '%s: %s on %s' % (where, what, rel)
+            if needle in seen and line not in problems:
+                problems.append(line)
+    return problems
+
+
 HREF_RE = re.compile(r'''(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')
 
 
 def check_output(ctx, out, files):
     """Look through what was written for anything that must not be public, and for broken links."""
     problems = []
-    content = ctx['content_dir']
-    forbidden = {}
-    if not ctx['preview']:
-        for sub in ('opportunities', 'help', 'apps'):
-            for r in R.load_dir(os.path.join(content, sub)):
-                if r.get('status') != 'published' and r.get('id'):
-                    # an unpublished record's own page or data must not appear
-                    forbidden['"%s"' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
-                    forbidden['/%s/' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
-        # a member profile still waiting for review: its words and picture must not appear
-        approved = '\n'.join(p.get(k) or '' for p in ctx['team'] for k in ('statement', 'bio'))
-        for r in R.load_dir(os.path.join(content, 'members')):
-            if r.get('status') != 'published':
-                for k in ('statement', 'bio'):
-                    if len(r.get(k) or '') >= 20 and r[k][:60] not in approved:
-                        forbidden[r[k][:60]] = 'the unapproved profile members/%s' % r['_file']
-                for k in ('photo', 'photo_small'):
-                    if r.get(k):
-                        forbidden[os.path.splitext(os.path.basename(r[k]))[0]] = 'the unapproved picture in members/%s' % r['_file']
-    for sub in ('opportunities', 'help'):
-        for r in R.load_dir(os.path.join(content, sub)):
-            note = (r.get('editor_notes') or '').strip()
-            if len(note) >= 24:
-                forbidden[note[:60]] = 'the editor notes of %s/%s' % (sub, r['_file'])
     texts = {}
     problems += statistics_honesty(ctx, out, files)
     for rel in files:
         p = os.path.join(out, rel)
         if rel.endswith(('.html', '.json', '.xml', '.ics', '.txt', '.js', '.css')) and os.path.exists(p):
             texts[rel] = open(p, encoding='utf-8', errors='replace').read()
-    for rel, t in texts.items():
-        for needle, why in forbidden.items():
-            if needle in t:
-                problems.append('%s contains %s (%s)' % (rel, needle[:40], why))
+    problems += leaks(ctx, texts)
     for rel, t in texts.items():
         if not rel.endswith('.html'):
             continue

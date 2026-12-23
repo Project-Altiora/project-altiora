@@ -150,6 +150,8 @@ def main(argv=None):
     ap.add_argument('--preview', action='store_true', help='include records still waiting for review, marked as such')
     ap.add_argument('--out', default=HERE, help='where to write the site (default: beside this file)')
     ap.add_argument('--content', default=os.path.join(HERE, 'content'), help='the content folder to build from')
+    ap.add_argument('--without', action='append', default=[], metavar='FOLDER/FILE',
+                    help='leave out a record, for example opportunities/one.json; can be given more than once')
     ap.add_argument('--today', default=None, help='build as if it were this date (YYYY-MM-DD); used by tests')
     args = ap.parse_args(argv)
     out = os.path.abspath(args.out)
@@ -157,8 +159,15 @@ def main(argv=None):
     sys.path.insert(0, HERE)
     from altiora import site as sitegen  # every page other than the home page
 
-    ctx = sitegen.load(args.content, src=SRC, preview=args.preview, today=args.today)
     asset = Assets(out, inline=args.inline)
+    try:
+        ctx = sitegen.load(args.content, src=SRC, preview=args.preview, today=args.today, without=args.without)
+        if not args.inline:
+            sitegen.try_records(ctx, asset)
+    except sitegen.ContentError as e:
+        for p in str(e).splitlines():
+            print('PROBLEM:', p)
+        return 1
     page = build_home(asset, ctx)
 
     if args.inline:

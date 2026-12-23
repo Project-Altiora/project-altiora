@@ -74,7 +74,10 @@ def deadline_instant(deadline):
         tz = ZoneInfo(deadline['tz'])
     except Exception:
         return None
-    return datetime.datetime(d.year, d.month, d.day, hh, mm, tzinfo=tz).astimezone(datetime.timezone.utc)
+    try:
+        return datetime.datetime(d.year, d.month, d.day, hh, mm, tzinfo=tz).astimezone(datetime.timezone.utc)
+    except (ValueError, OverflowError):
+        return None
 
 
 def human_date(d):

@@ -4,6 +4,7 @@ Every record is a JSON file in content/opportunities/ or content/help/. validate
 plain-language problems; an empty list means the record can be built."""
 import datetime, os, re
 
+from .shapes import HELP, OPPORTUNITY, storable, typed
 from .util import deadline_instant, human_date, is_slug, load_json, parse_date
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
@@ -21,6 +22,10 @@ NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and ment
               'food': 'Food support', 'directory': 'Official directories'}
 # Fields that never leave the content folder: they are for editors only.
 PRIVATE_FIELDS = ['editor_notes']
+RESERVED_IDS = ('mine', 'queue')
+PAID_AS = ('upfront', 'direct', 'reimbursement', 'unknown')
+TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+DAY_RE = re.compile(r'^20\d\d-\d\d-\d\d$')
 URL_RE = re.compile(r'^https://[^\s/$.?#][^\s]*$')
 
 
@@ -28,10 +33,34 @@ def _url(v):
     return isinstance(v, str) and bool(URL_RE.match(v))
 
 
+def _day(v):
+    return bool(DAY_RE.match(v or '')) and parse_date(v)
+
+
+def _checked(r, shape, what, rules, *args):
+    r, wrong = typed(r, shape, '') if isinstance(r, dict) else (None, None)
+    if r is None:
+        return ['the %s must be a group of fields' % what]
+    if not wrong and not storable({k: v for k, v in r.items() if k not in shape}):
+        wrong = ['the %s holds a character or number that cannot be saved' % what]
+    named = tuple(w.split(' must be ')[0].split(' item ')[0] for w in wrong)
+    return wrong + [p for p in rules(r, *args) if not p.startswith(named)]
+
+
 def validate_opportunity(r, countries):
+    return _checked(r, OPPORTUNITY, 'listing', _opportunity_rules, countries)
+
+
+def validate_help(r, countries):
+    return _checked(r, HELP, 'service', _help_rules, countries)
+
+
+def _opportunity_rules(r, countries):
     p = []
     if not is_slug(r.get('id')):
         p.append('id must be lower-case words joined by hyphens')
+    elif r['id'] in RESERVED_IDS:
+        p.append('id is a name the site uses itself; choose another')
     if r.get('status') not in STATUSES:
         p.append('status must be one of ' + ', '.join(STATUSES))
     for k in ('title', 'summary'):
@@ -71,14 +100,16 @@ def validate_opportunity(r, countries):
     dates = r.get('dates') or {}
     dl = dates.get('deadline')
     if dl:
-        if not parse_date(dl.get('date')):
+        if not _day(dl.get('date')):
             p.append('dates.deadline.date must be YYYY-MM-DD')
+        if dl.get('time') and not TIME_RE.match(dl['time']):
+            p.append('dates.deadline.time must be HH:MM, for example 23:59')
         if not dl.get('tz'):
             p.append('dates.deadline needs the time zone the provider states (tz), or set deadline to null and explain in dates.notes')
-        elif deadline_instant(dl) is None:
+        elif deadline_instant(dict(dl, date='2027-01-01', time='')) is None:
             p.append('dates.deadline.tz is not a known time zone name, e.g. America/New_York')
     for k in ('opens', 'starts', 'ends'):
-        if dates.get(k) and not parse_date(dates[k]):
+        if dates.get(k) and not _day(dates[k]):
             p.append('dates.%s must be YYYY-MM-DD or null' % k)
     costs = r.get('costs') or {}
     for k in COST_KEYS:
@@ -87,6 +118,8 @@ def validate_opportunity(r, countries):
             p.append('costs.%s.status must be none, required, unknown, covered or not-applicable' % k)
     if (r.get('funding') or {}).get('type') not in ('none', 'partial', 'full', 'unknown'):
         p.append('funding.type must be none, partial, full or unknown')
+    if (r.get('funding') or {}).get('paid_as') not in PAID_AS + (None, ''):
+        p.append('funding.paid_as must be upfront, direct, reimbursement or unknown')
     if (r.get('fee_waiver') or {}).get('available') not in ('yes', 'conditional', 'no', 'unknown', 'not-applicable'):
         p.append('fee_waiver.available must be yes, conditional, no, unknown or not-applicable')
     ev = r.get('evidence')
@@ -205,7 +238,7 @@ def public(r):
     return out
 
 
-def validate_help(r, countries):
+def _help_rules(r, countries):
     p = []
     if not is_slug(r.get('id')):
         p.append('id must be lower-case words joined by hyphens')
@@ -234,16 +267,28 @@ def validate_help(r, countries):
     return p
 
 
-def load_dir(path):
-    """Every *.json file in a folder except those starting with _ (templates and notes)."""
+def load_dir(path, problems=None, without=()):
+    """Every *.json file in a folder except those starting with _ (templates and notes). A file that cannot be read
+    is added to problems (or raised when there is no list for them). without: files to leave out, as folder/name."""
     out = []
     if not os.path.isdir(path):
         return out
+    folder = os.path.basename(os.path.normpath(path))
     for n in sorted(os.listdir(path)):
-        if n.endswith('.json') and not n.startswith('_'):
+        if not n.endswith('.json') or n.startswith('_') or '%s/%s' % (folder, n) in without:
+            continue
+        try:
             rec = load_json(os.path.join(path, n))
-            rec['_file'] = n
-            out.append(rec)
+            why = None if isinstance(rec, dict) else 'is not a record'
+        except ValueError as e:
+            why = 'cannot be read (%s)' % e
+        if why and problems is None:
+            raise ValueError('%s/%s %s' % (folder, n, why))
+        if why:
+            problems.append('%s/%s: %s' % (folder, n, why))
+            continue
+        rec['_file'] = n
+        out.append(rec)
     return out
 
 

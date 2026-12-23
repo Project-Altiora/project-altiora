@@ -219,6 +219,9 @@ Visitors still see the site as it was at the last good build, and everything sav
 is wrong, in the same words as the server's log on Railway. Once it is fixed, the next change rebuilds the site; the
 daily check also tries again by itself.
 
+"Some records are not on the site" means the rest of the site is up to date, but the records named there hold something
+the pages cannot show. Fix the field it names and save the record again.
+
 ### If nobody can get into the admin area
 
 If there is no active admin with a password and two-step sign-in (everyone lost their phone, the only admin was

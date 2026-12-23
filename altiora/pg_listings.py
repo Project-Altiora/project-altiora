@@ -8,16 +8,22 @@ import datetime
 
 from psycopg.types.json import Jsonb
 
+from .shapes import OPPORTUNITY, typed
 from .store import Taken as _Taken, iso
 from .util import parse_date
 
 LISTING_COLS = 'id, record, status, origin, added_by, verified_by, verified_on, next_check_by, note, version, created, updated'
 
 
+def usable(record):
+    return typed(record, OPPORTUNITY, 'the listing')[0] or {}
+
+
 def _listing(row):
     if not row:
         return None
     d = dict(zip([c.strip() for c in LISTING_COLS.split(',')], row))
+    d['record'] = usable(d['record'])
     for k in ('created', 'updated'):
         d[k] = iso(d[k].astimezone(datetime.timezone.utc).replace(microsecond=0))
     for k in ('verified_on', 'next_check_by'):

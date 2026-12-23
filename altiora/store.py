@@ -117,6 +117,7 @@ class Store(_Members):
     """Keeps everything in one folder. For local use: on a host whose disk is wiped on each deploy
     (such as Railway), use the database store in pgstore.py instead."""
     kind = 'folder'
+    left_out = ()
 
     def __init__(self, root, content=None):
         self.root = os.path.abspath(root)

@@ -27,6 +27,7 @@ from . import importer as M
 from . import records as R
 from . import stats as T
 from . import tables as X
+from .shapes import OPPORTUNITY, storable, typed
 from .store import Taken
 from .util import load_json
 
@@ -424,12 +425,15 @@ def section_of(problem):
 
 
 def draft_view(app, d):
-    rec = draft_record(d['record'], d['account_id'])
-    problems = R.validate_opportunity(rec, api.countries(app))
+    kept, wrong = typed(d['record'], OPPORTUNITY, 'the listing')
+    kept = kept or {}
+    named = tuple(w.split(' must be ')[0].split(' item ')[0] for w in wrong)
+    problems = wrong + [p for p in R.validate_opportunity(draft_record(kept, d['account_id']), api.countries(app))
+                        if not named or not p.startswith(named)]
     by_section = {s: [] for s in SECTIONS}
     for p in problems:
         by_section[section_of(p)].append(M.plain(p))
-    return dict(d, problems=by_section, complete=not problems)
+    return dict(d, record=kept, problems=by_section, complete=not problems)
 
 
 def draft_record(record, account_id):
@@ -520,6 +524,10 @@ def drafts(app, h, method, path, body):
         return 422, {'error': 'Send the draft as a record.'}
     sections = [s for s in (body.get('sections') or []) if s in SECTIONS] if isinstance(body.get('sections'), list) else []
     record = {k: v for k, v in record.items() if not str(k).startswith('_') and k not in ('status', 'checks')}
+    wrong = typed(record, OPPORTUNITY)[1]
+    if wrong or not storable(record):
+        return 422, {'error': 'The draft holds something that cannot be saved.',
+                     'problems': [M.plain(p) for p in wrong] or ['Take out any unusual characters.']}
     if len(str(record)) > 50000:
         return 422, {'error': 'The draft is too long to save.'}
     saved = st.save_draft(did, acc['id'], record, sorted(set(sections) | set(d['sections'] or [])))
