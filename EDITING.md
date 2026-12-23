@@ -347,9 +347,10 @@ What to set up, once, in the Railway project that runs the site:
    `python3 -m pip install -r requirements.txt`, then for example:
    `DATABASE_URL='<the public address>' python3 tools/members.py accounts`. Run them from a copy of the
    repository at the same commit as the live site: a newer copy brings the database up to its own version.
-8. **Backups.** Look at the backup options Railway shows on the database service. Without them, or as
-   well as them, make a copy by hand (see "Copying the database by hand" below), at least before every
-   deploy that changes the database and once a month.
+8. **Backups.** Open the database service's **Backups** tab and check that the daily, weekly and monthly
+   schedules are on (Railway turns them on by itself only for some plans). Backups are also restored from that
+   tab. As well as them, or without them, make a copy by hand (see "Copying the database by hand" below), at
+   least before every deploy that changes the database and once a month.
 
 `ADMIN_TOKEN` is no longer used now that the admin area is on; if it is still in the site's variables, remove it.
 
@@ -368,6 +369,10 @@ in this repository or a chat, keep only the last few, and delete older ones.
    `pg_restore --no-owner --dbname '<the new database's public address>' altiora-YYYY-MM-DD.dump`,
    and point the site's `DATABASE_URL` at the new database. Restoring into a new database leaves the
    old one untouched until you are sure. Try a restore once, before you need it.
+
+**Last tested restore:** none recorded yet. After each test, replace this line with the date, the date of the copy
+or backup you restored, and what you checked (for example: 5 January 2027, the copy of 4 January, sign-in and the
+Team page worked). No names and no database addresses: this file is public.
 
 To stop the forms at any time, remove `DATABASE_URL` from the site's variables, or set a form's
 `"enabled"` to `false`. The site keeps working either way, but member accounts and the admin area need the
