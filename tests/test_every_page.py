@@ -36,6 +36,21 @@ def pages(folder):
         return ['/', '/404.html'] + ['/' + x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html')]
 
 
+def preview(test):
+    tc = TempContent()
+    test.addCleanup(tc.cleanup)
+    site = load(tc.path('site.json'))
+    site['contact'].update(email='team@example.org', email_checked_on='2026-12-01')
+    save(tc.path('site.json'), site)
+    for i, name in enumerate(('Synthetic Sam', 'Synthetic Robin', 'Synthetic Kit')):
+        save(tc.path('members', 'synthetic-%d.json' % i), {'id': 'synthetic-%d' % i, 'status': 'published', 'name': name, 'statement': 'A synthetic statement.', 'bio': 'A synthetic introduction.',
+             'activities': ['Synthetic activity'], 'links': [{'kind': 'website', 'url': 'https://example.org/%d' % i}], 'email_shown': True, 'contact_open': True})
+    save(tc.path('apps', 'synthetic-app.json'), dict(load(tc.path('apps', '_template.json')), id='synthetic-app', status='published', title=APP, summary='A synthetic app.', url='https://example.org/app'))
+    p = tc.build('--preview', env={'ALTIORA_ENABLE': ','.join(OFF)})
+    test.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+    return tc
+
+
 class Clips(unittest.TestCase):
 
     def test_a_video_needs_captions_and_a_transcript(self):
@@ -60,17 +75,7 @@ class EveryPage(unittest.TestCase):
         self.assertGreater(got['data']['stops'], 500)
 
     def test_with_every_module_on(self):
-        tc = TempContent()
-        self.addCleanup(tc.cleanup)
-        site = load(tc.path('site.json'))
-        site['contact'].update(email='team@example.org', email_checked_on='2026-12-01')
-        save(tc.path('site.json'), site)
-        for i, name in enumerate(('Synthetic Sam', 'Synthetic Robin', 'Synthetic Kit')):
-            save(tc.path('members', 'synthetic-%d.json' % i), {'id': 'synthetic-%d' % i, 'status': 'published', 'name': name, 'statement': 'A synthetic statement.', 'bio': 'A synthetic introduction.',
-                 'activities': ['Synthetic activity'], 'links': [{'kind': 'website', 'url': 'https://example.org/%d' % i}], 'email_shown': True, 'contact_open': True})
-        save(tc.path('apps', 'synthetic-app.json'), dict(load(tc.path('apps', '_template.json')), id='synthetic-app', status='published', title=APP, summary='A synthetic app.', url='https://example.org/app'))
-        p = tc.build('--preview', env={'ALTIORA_ENABLE': ','.join(OFF)})
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        tc = preview(self)
         found = pages(tc.out)
         self.assertGreater(len(found), 44)
         self.assertEqual({'/contact/', '/corrections/', '/terms/', '/cookies/', '/'} - set(found), set())

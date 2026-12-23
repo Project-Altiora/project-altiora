@@ -290,6 +290,12 @@ On Start here, `#ask-count` is the only thing read out while somebody types: the
 together with the heading of the "Need help now?" line when that shows. Enter opens the first result when it is a page of this site.
 When it leads somewhere else, or when the words are about a crisis, Enter only moves the focus there.
 
+**Forced colours** (Windows contrast themes): the browser replaces every colour, and drops shadows and gradients, so a state or a shape
+that is only a background colour disappears. The block `@media (forced-colors:active)` in `static/site.css` draws those in system
+colours: the logo, the line under the current page, the edges of the menu, the tray and the dialogs, the focus on the search box, and
+a solid panel behind the words on Start here. `tests/test_forced_colours.py` goes through every inner page and every signed-in one,
+dark at 390 and light at 1440 pixels. Do not use a full-page screenshot there: it switches the emulation off without saying so.
+
 If a change makes a sentence on the Accessibility page untrue (`accessibility_prose` in `altiora/pages.py`), fix the page or the
 sentence in the same commit. The build refuses a published team video without captions and a transcript, because that page promises both.
 

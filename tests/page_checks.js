@@ -74,16 +74,17 @@ function sizes() {
   return { found, inline };
 }
 
-async function borders(page) {
-  const seen = new Set(), found = [], fields = await page.$$('input:not([type=hidden], [type=file]), select, textarea');
+async function borders(page, which = 'input:not([type=hidden], [type=file]), select, textarea') {
+  const seen = new Set(), found = [], fields = await page.$$(which);
   for (const field of fields) {
     const at = await field.evaluate((e) => {
       const modal = document.querySelector('dialog[open]');
       if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
-      const box = getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
+      const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
       const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       if (!box.contains(over)) return null;
-      return { x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, box.closest('section, form, div[class]').className].join(), what: e.outerHTML.slice(0, 100) };
+      const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];
+      return { sides, x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, (box.closest('section, form, div[class]') || box).className].join(), what: e.outerHTML.slice(0, 100) };
     });
     if (!at || seen.has(at.kind)) continue; seen.add(at.kind);
     const clip = { x: Math.max(0, at.x - 6), y: Math.max(0, at.y - 6), width: at.width + 12, height: at.height + 12 }, shot = (await page.screenshot({ clip })).toString('base64');
@@ -94,8 +95,8 @@ async function borders(page) {
       const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       const side = (x, y, dx, dy) => { let best = 0; const out = at(x - 3 * dx, y - 3 * dy); for (let i = -1; i <= 2; i += .5) best = Math.max(best, ratio(at(x + i * dx, y + i * dy), out)); return best; };
       const mx = f.x + f.w / 2, my = f.y + f.h / 2;
-      return Math.min(side(mx, f.y, 0, 1), side(mx, f.y + f.h, 0, -1), side(f.x, my, 1, 0), side(f.x + f.w, my, -1, 0));
-    }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height }]);
+      return Math.min(...[[mx, f.y, 0, 1], [mx, f.y + f.h, 0, -1], [f.x, my, 1, 0], [f.x + f.w, my, -1, 0]].filter((s, i) => f.sides[i]).map((s) => side(...s)));
+    }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height, sides: at.sides }]);
     if (worst < 3) found.push('has a border of ' + worst.toFixed(2) + ' to 1: ' + at.what);
   }
   await page.evaluate(() => window.scrollTo(0, 0));

@@ -146,7 +146,7 @@ class SignedIn(TC.People, BrowserArea):
         env.start()
         cls.addClassCleanup(env.stop)
 
-    def test_right_to_left_and_as_built(self):
+    def desks(self):
         self.db('delete from altiora_listing_history')
         self.db('delete from altiora_listings')
         self.db('delete from altiora_notifications')
@@ -165,13 +165,16 @@ class SignedIn(TC.People, BrowserArea):
         st.notify('pat', 'profile_approved', note=WORDS)
         admin = {'who': 'ada', 'at': '/account/admin/', 'ready': '#roster tbody tr'}
         queue = {'who': 'ada', 'at': '/account/editor/', 'ready': '#queue:not([hidden]) [data-submission]'}
-        self.drive('right_to_left.js', sessions={'ada': self.admin, 'pat': pat}, desks=[
+        return dict(sessions={'ada': self.admin, 'pat': pat}, desks=[
             {'name': 'account', 'who': 'pat', 'at': '/account/', 'ready': '#me:not([hidden])'},
             {'name': 'listings', 'who': 'pat', 'at': '/account/listings/', 'ready': '#mine .listing-row', 'shot': '#mine'},
             {'name': 'edit', 'who': 'ada', 'at': '/account/listings/edit/#synthetic-arabic', 'ready': '#view [data-part]', 'press': ['[data-edit="title"]']},
             {'name': 'inbox', 'who': 'pat', 'at': '/account/inbox/', 'ready': '#inbox:not([hidden])'},
             dict(queue, name='queue', shot='#queue'), dict(queue, name='card', pick=['#e-member', 'pat'], press=['button:text-is("Open the card")'], shot='#card-desk'),
             dict(admin, name='admin', shot='#roster'), dict(admin, name='person', press=['[aria-label^="Account of"]'], shot='#account-desk')])
+
+    def test_right_to_left_and_as_built(self):
+        self.drive('right_to_left.js', **self.desks())
 
 
 if __name__ == '__main__':

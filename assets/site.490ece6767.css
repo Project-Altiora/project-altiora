@@ -458,6 +458,21 @@ main a:not(.btn){overflow-wrap:anywhere}
   }
 }
 
+@media (forced-colors:active){
+  .top{background:Canvas}
+  .logo,.foot-brand .logo{background:LinkText}
+  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i,.crop .mask,.crop .ring{forced-color-adjust:none}
+  .nav a[aria-current="page"]::after{background:LinkText}
+  .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
+  .menu-box,.tray,.results:not(:empty),#compare-box{border:1px solid!important}
+  .profile{border-inline-start:1px solid}
+  .site-foot{border-top:1px solid}
+  .ask:focus-within{outline:2px solid Highlight;outline-offset:3px}
+  .ask button:focus-visible{outline-offset:-3px}
+  .btn[disabled],.btn[aria-disabled="true"]{opacity:1;color:GrayText;border-color:GrayText}
+  .start-hero .starter{box-sizing:content-box;margin:-18px;padding:18px;background:Canvas}
+}
+
 .page-head~.wrap{padding-top:clamp(28px,5vh,56px);padding-bottom:clamp(48px,8vh,96px)}
 .page-head~.section .wrap{padding-bottom:0}
 .emergency+.notice{margin-top:10px}
