@@ -23,7 +23,7 @@
   drawer.innerHTML =
     '<button type="button" class="profile-close" aria-label="Close profile">Close ×</button>' +
     '<div class="profile-text" aria-live="polite"></div>' +
-    '<button type="button" class="profile-next">Next profile →</button>';
+    '<button type="button" class="profile-next">Next profile <span class="arrow" aria-hidden="true">→</span></button>';
   document.body.append(drawer);
   const box = drawer.querySelector('.profile-text');
   const next = drawer.querySelector('.profile-next');

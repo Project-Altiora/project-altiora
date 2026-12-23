@@ -28,7 +28,7 @@ def drive(test, script, **cfg):
                        capture_output=True, text=True, cwd=REPO, timeout=600)
     test.assertEqual(p.returncode, 0, p.stderr[-3000:])
     got = json.loads(p.stdout)
-    test.assertEqual(got['problems'], [], json.dumps(got, indent=1, ensure_ascii=False)[-6000:])
+    test.assertFalse(got['problems'], '\n%d problems:\n%s\nafter: %s' % (len(got['problems']), '\n'.join(got['problems'])[:9000], got['steps'][-6:]))
     test.assertGreater(len(got['axe']), 0)
     return got
 

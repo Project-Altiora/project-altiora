@@ -5,7 +5,10 @@
   var signedIn = false, turn = 0, who = null, asking = null;
   function $(id){ return document.getElementById(id); }
   function el(tag, text, cls){ var e = document.createElement(tag); if(text != null) e.textContent = text; if(cls) e.className = cls; return e; }
-  function own(text, tag){ var e = el(tag || 'b', text); e.dir = 'auto'; return e; }
+  function own(text, tag){
+    if(tag === 'li'){ var li = el('li'); li.appendChild(own(text, 'bdi')); return li; }
+    var e = el(tag || 'b', text); e.dir = 'auto'; return e;
+  }
   function note(box, text, tone){ box.className = 'notice' + (tone ? ' ' + tone : ''); box.textContent = text; box.hidden = false; }
   function when(iso){ return iso ? new Date(iso).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' : ''; }
   function day(iso){ return iso ? new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}) : ''; }

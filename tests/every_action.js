@@ -68,7 +68,8 @@ async function find(page, want, list) {
     await wait(page, 50);
     list.push(...await fresh(page));
   }
-  throw new Error('lost the way to ' + want.key);
+  const seen = await page.evaluate((id) => [location.pathname, ((id && document.getElementById(id)) || document.querySelector('main')).innerText.replace(/\s+/g, ' ').slice(0, 400), [...document.querySelectorAll('main .notice, main [role=status]')].map((x) => x.innerText.trim()).filter(Boolean).join(' | ').slice(0, 400)], want.key.split(' / ')[0]);
+  throw new Error('lost the way to ' + want.key + ', number ' + (want.n + 1) + '. The page says: ' + JSON.stringify(seen));
 }
 
 async function explore(browser, start, route, names, jobs) {
@@ -117,7 +118,7 @@ run(async (browser) => {
         if (done.has(key) && job.route.length) continue;
         done.add(key); work.busy = (work.busy || 0) + 1;
         try { await explore(browser, start, job.route, job.names, jobs); }
-        catch (e) { out.problems.push(start.name + ': ' + key + ': ' + String(e).slice(0, 300)); }
+        catch (e) { out.problems.push(start.name + ': ' + key + ': ' + String(e).slice(0, 1200)); }
         work.busy--;
       }
     };

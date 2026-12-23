@@ -5,7 +5,7 @@ load() reads content/ and src/data/ into one context. layout() is the shared pag
 leaks (records waiting for review, editor notes) and broken internal links."""
 import datetime, glob, html, json, os, re
 
-from . import records as R
+from . import arabic, records as R
 from .shapes import MEMBER, typed
 from .team import arrange, founder
 from .util import h, js_json, load_json, parse_date, today as today_of
@@ -233,9 +233,9 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in (['arabic.js'] if scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
-    return TEMPLATE % {
+    return arabic.mark(TEMPLATE % {
         'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
@@ -243,7 +243,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
-        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
+        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''})
 
 
 # The phone menu is a details element, so it opens without JavaScript. The small script only closes it

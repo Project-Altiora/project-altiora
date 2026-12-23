@@ -249,6 +249,26 @@ folder `ALTIORA_SHOTS` names. On 23 December 2026 the heaviest was Global Health
 - **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels, WebP, 48 KB at most. `start.webp`, behind Start
   here, is 1280 by 720 and 32 KB. They are smaller copies of the pictures in `src/media/home/`.
 
+### Arabic text, and pages that read right to left
+
+The site is in English and reads left to right. Arabic can stand in any member's profile, listing or help service, typed as it is:
+
+- **Marking.** `mark()` in `altiora/arabic.py` goes over each page as it is built, and `static/arabic.js` over whatever a script adds to a
+  page later. Both give Arabic words `lang="ar"` and `dir="rtl"` and keep them apart from the English around them, so nobody marks
+  anything by hand. Words with letters Arabic does not use (Persian, Urdu) are marked `und-Arab`: the same care, and no claim about
+  the language. The two files follow the same rules, and the test compares what they make of the same words.
+- **Phone numbers** always read left to right, in Western and in Arabic digits (`<bdo dir="ltr">`). A text field cannot hold marks, so a
+  number typed between Arabic words in a form is drawn the way the browser draws it, and reads as it should once it is on the page.
+- **Type.** `static/site.css` never spaces or slants Arabic letters and gives them taller lines. The site's typefaces have no Arabic
+  letters, so the device's own typeface draws them.
+- **Styles.** Write `start` and `end` (`margin-inline-start`, `inset-inline-end`), never `left` and `right`. An icon inside a link is
+  taken to be an arrow and is mirrored on a page that reads right to left; give any other arrow the class `arrow`.
+
+No page reads right to left yet. `tests/test_right_to_left.py` turns every inner page and the signed-in ones round
+(`<html lang="ar" dir="rtl">`), at 360 and 1280 pixels, so that a translation can start from pages that already work: nothing may run off
+the page, be cut off or lie over something else, and every arrow must point the right way. To see one yourself, change the first tag
+of the page in the browser's developer tools. The home page is not part of this.
+
 ## Inbox and contact requests
 
 Two modules, both off (`content/modules.json`), both needing member accounts and the database. The build writes

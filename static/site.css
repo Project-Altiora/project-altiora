@@ -51,6 +51,7 @@ h1,h2,h3,h4,p,figure,blockquote{margin:0}
 a{color:inherit;text-underline-offset:.28em;text-decoration-thickness:1px}
 a:hover{color:var(--hover)}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+input,select,textarea{letter-spacing:0}
 button{cursor:pointer}
 img{max-width:100%}
 [hidden]{display:none!important}
@@ -139,7 +140,6 @@ h1,h2,h3{font-family:var(--display);font-weight:400}
 .btn.solid:hover,.btn.dark:hover{background:#5a2639;border-color:#5a2639;color:var(--on-wine)}
 .btn svg{width:1.34em;height:1.34em;transition:transform .25s ease-out}
 .btn:hover svg{transform:translateX(3px)}
-[dir="rtl"] .btn:hover svg{transform:translateX(-3px)}
 .btn.small{min-height:44px;padding:0 .95em;font-size:15px}
 .btn[disabled],.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .btns{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:22px}
@@ -189,7 +189,6 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .row-link svg{width:clamp(22px,1.6vw,30px);height:clamp(22px,1.6vw,30px);transition:transform .17s}
 .row-link:hover strong{color:var(--hover)}
 .row-link:hover svg{transform:translateX(3px)}
-[dir="rtl"] .row-link:hover svg{transform:translateX(-3px)}
 
 /* ---------------------------------------------------------------- the start hub (V4 .start) */
 .start-hero{position:relative;overflow:hidden;background:#ffecde;min-height:min(86vh,860px);display:flex;align-items:center;border-bottom:1px solid #e9cfc566}
@@ -197,7 +196,7 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .start-hero .wrap{position:relative;padding:clamp(40px,8vh,96px) 0}
 .starter{width:min(100%,540px)}
 .starter .page-title{margin-top:0}
-.ask{display:flex;align-items:center;margin-top:clamp(20px,3vh,34px);border:1px solid var(--field);padding:.36em .38em .36em 1.19em;background:#fffbefe6;border-radius:3em;font-size:clamp(16px,1.2vw,22px)}  /* V4 .ask */
+.ask{display:flex;align-items:center;margin-top:clamp(20px,3vh,34px);gap:.5em;border:1px solid var(--field);padding:.36em;padding-inline:1.19em .38em;background:#fffbefe6;border-radius:3em;font-size:clamp(16px,1.2vw,22px)}  /* V4 .ask */
 .ask:focus-within{border-color:#401624;box-shadow:0 0 0 1px #4d1628}
 .ask input[type=search]{flex:1;min-width:0;min-height:44px;border:0;outline:none;background:none;padding:0;font-size:inherit}
 .ask input[type=search]:focus-visible{outline:none}
@@ -271,7 +270,7 @@ dialog::backdrop{background:#16081882}
 .panel+.panel{margin-top:14px}
 .panel h2{font:400 26px/1.1 var(--display);letter-spacing:-.01em;margin-bottom:8px}
 .kv{width:100%;border-collapse:collapse;font-size:15.5px}
-.kv th,.kv td{padding:12px 8px 12px 0;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.kv th,.kv td{padding:12px 0;padding-inline-end:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .kv th{width:42%;font-weight:560}
 .evidence{font-size:14.5px;color:var(--body);padding-inline-start:1.1em}
 .evidence li{margin-top:6px}
@@ -445,25 +444,26 @@ main a:not(.btn){overflow-wrap:anywhere}
   .results:focus-within{scroll-padding:10px}
   .results .result:focus-visible{outline-offset:-1px}
   .result:focus-visible strong{color:var(--hover)}
-  .directory .member{position:relative;align-items:center;min-height:105px;padding-right:48px}
+  .directory .member{position:relative;align-items:center;min-height:105px;padding-inline-end:48px}
   .directory .member-top>.avatar{grid-row:1;align-self:center}
   .directory .member>p{display:none}
   .directory .member:hover h3{color:var(--hover)}
-  .directory .profile-link{position:absolute;inset:0;grid-column:1/-1;cursor:pointer;background:none;border:0}
-  .directory .profile-link:after{content:"→";position:absolute;top:50%;right:4px;transform:translateY(-50%);font:24px var(--text);color:var(--ink)}
+  .directory .profile-link{position:absolute;inset:0;grid-column:auto;cursor:pointer;background:none;border:0}
+  .directory .profile-link:after{content:"→";position:absolute;top:50%;inset-inline-end:4px;transform:translateY(-50%);font:24px var(--text);color:var(--ink)}
   .directory .profile-link:focus-visible{outline-offset:-3px}
   .directory .member-actions{position:relative;z-index:1;justify-self:start}   /* above .profile-link, which covers the card, so Show email can be pressed */
-  .profile{position:fixed;inset:0 0 0 auto;width:min(560px,100%);height:100dvh;max-height:100%;max-width:100%;
+  .profile{position:fixed;inset-block:0;inset-inline:auto 0;width:min(560px,100%);height:100dvh;max-height:100%;max-width:100%;
     margin:0;padding:0 clamp(26px,4vw,62px) 48px;overflow:auto;overscroll-behavior:contain;
     background:#301a26;color:var(--night-ink);border:0;overflow-wrap:anywhere}
   .profile[open]{animation:unfold 235ms cubic-bezier(.21,.8,.38,1)}
-  @keyframes unfold{from{transform:translateX(100%)}}
+  @keyframes unfold{from{transform:translateX(var(--unfold,100%))}}
+  html[dir="rtl"] .profile{--unfold:-100%}
   .profile button{color:inherit;background:none;border:0;min-height:48px;cursor:pointer}
-  .profile-close{position:sticky;top:0;display:block;margin-left:auto;padding:0 5px 0 12px;background:#301a26!important}
+  .profile-close{position:sticky;top:0;display:block;margin-inline-start:auto;padding:0 5px;padding-inline-start:12px;background:#301a26!important}
   .profile-close:focus-visible{outline-offset:-2px}
   .profile h2{margin:22px 0 12px;font:400 clamp(45px,5vw,78px)/1.04 var(--display);letter-spacing:-.03em}
   .profile .avatar{width:clamp(128px,22vh,225px);height:auto;aspect-ratio:1;color:var(--wine)}
-  .profile .profile-next{margin-top:32px;border-top:1px solid #ffdabb66;width:100%;text-align:left}
+  .profile .profile-next{margin-top:32px;border-top:1px solid #ffdabb66;width:100%;text-align:start}
   .profile .statement{color:var(--night-soft);margin:24px 0;font:italic 400 clamp(25px,2.3vw,38px)/1.2 var(--display)}
   .profile-text p{white-space:pre-line}
   html:has(dialog[open]){overflow:hidden}
@@ -481,7 +481,7 @@ main a:not(.btn){overflow-wrap:anywhere}
     .prog-hero .page-title{font-size:clamp(35px,10vw,58px)}
     .prog-hero .art{height:clamp(175px,52vw,300px)}
     .prog-hero .art img{object-position:50% 32%}
-    .directory .member{column-gap:12px;padding-right:30px}
+    .directory .member{column-gap:12px;padding-inline-end:30px}
     .directory .member h3{font-size:29px}
     .profile{padding-bottom:calc(35px + env(safe-area-inset-bottom))}
     .panel,.form-card,.filters{padding:16px}
@@ -512,7 +512,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 .activity-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .link-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .link-row input[type=url]{flex:1 1 260px}
-.member-acts{margin:10px 0 0;padding-left:1.2em;font-size:15px}
+.member-acts{margin:10px 0 0;padding-inline-start:1.2em;font-size:15px}
 .member-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:15px}
 .member-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
 .member-actions [data-member-msg]{flex-basis:100%;margin:0}
@@ -521,3 +521,11 @@ main a:not(.btn){overflow-wrap:anywhere}
 .listing-row{padding:16px 18px;border-radius:12px;background:var(--panel);border:1px solid var(--line-soft);display:flex;flex-direction:column;gap:6px}
 .listing-row .btns{margin-top:6px}
 .evidence-row{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line-soft)}
+
+/* ---------------------------------------------------------------- Arabic text, and pages that read right to left */
+:lang(ar),:lang(und-Arab){letter-spacing:0!important;font-style:normal!important;line-height:1.6!important}
+:is(h1,h2):is(:lang(ar),:lang(und-Arab)){line-height:1.4!important}
+[dir]:not(html,p,input,select,textarea),.by[dir],.small[dir]{text-align:-webkit-match-parent;text-align:match-parent}
+.arrow{display:inline-block}
+html[dir="rtl"] a svg,html[dir="rtl"] .arrow,html[dir="rtl"] .profile-link::after,html[dir="rtl"] .start-hero .art{scale:-1 1}
+html[dir="rtl"] :is([type=email],[type=url]){direction:ltr;text-align:right}

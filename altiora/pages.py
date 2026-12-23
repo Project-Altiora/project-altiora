@@ -1,9 +1,9 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
 import datetime, json, os, re, struct
 
-from . import home, records as R
+from . import arabic, home, records as R
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
-from .util import h, human_date, js_json, parse_date
+from .util import h, human_date, js_json, parse_date, western
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
          'stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h29M23 2l8 8-8 8"/></svg>')
@@ -557,11 +557,12 @@ def start_page(ctx, assets):
 def route_html(c):
     t, v = c.get('type'), c.get('value', '')
     note = (' <span class="small muted">%s</span>' % h(c['note'])) if c.get('note') else ''
+    shown = arabic.number(h(v)) if R.NUMBER.fullmatch(western(v)) else h(v)
     href = {'phone': R.phone_href(v), 'text': R.phone_href(v, 'sms:'), 'email': 'mailto:' + v}.get(t)
     if t != 'in_person' and not href and R.is_url(v):
         way = ext(v, h(v.replace('https://', '').rstrip('/')))
     else:
-        way = '<a href="%s">%s</a>' % (h(href), h(v)) if href else '<span>%s</span>' % h(v)
+        way = '<a href="%s">%s</a>' % (h(href), shown) if href else '<span>%s</span>' % shown
     return '<li><span class="small muted">%s</span> %s%s</li>' % (h(R.ROUTES.get(t, R.ROUTES['in_person'])), way, note)
 
 
@@ -642,7 +643,7 @@ def member_extra(ctx, p):
     out = ''
     acts = [a for a in p.get('activities') or [] if isinstance(a, str) and a.strip()]
     if acts:
-        out += '<ul class="member-acts">%s</ul>' % ''.join('<li dir="auto">%s</li>' % h(a) for a in acts[:8])
+        out += '<ul class="member-acts">%s</ul>' % ''.join('<li><bdi>%s</bdi></li>' % h(a) for a in acts[:8])
     links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
     if links:
         out += '<p class="member-links">%s</p>' % ' '.join(
