@@ -2,6 +2,19 @@
 // available without JavaScript and enhance those same rows on capable browsers.
 (function () {
   const people = Array.from(document.querySelectorAll('.member[id]'));
+  if ('IntersectionObserver' in window) {
+    const near = new IntersectionObserver(
+      (seen) => {
+        for (const e of seen) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('near');
+          near.unobserve(e.target);
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    people.forEach((p) => near.observe(p));
+  } else people.forEach((p) => p.classList.add('near'));
   if (!people.length || typeof HTMLDialogElement === 'undefined') return;
 
   const drawer = document.createElement('dialog');
@@ -22,10 +35,12 @@
     const article = people[i];
     const parts = [];
     const avatar = article.querySelector('.avatar').cloneNode(true);
-    const image = avatar.querySelector('img');
-    if (image) {
+    if (avatar.dataset.full) {
+      const image = avatar.querySelector('img') || new Image();
+      image.alt = '';
       image.loading = 'eager';
-      if (image.dataset.full) image.src = image.dataset.full;
+      image.src = avatar.dataset.full;
+      avatar.append(image);
     }
     const name = document.createElement('h2');
     name.dir = 'auto';

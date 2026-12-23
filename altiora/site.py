@@ -236,7 +236,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'prefix': prefix,
+        'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
@@ -259,10 +259,10 @@ TEMPLATE = '''<!doctype html>
 %(robots)s%(canonical)s<meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
-<link rel="icon" type="image/png" href="%(prefix)s%(icon)s">
+<link rel="icon" type="image/png" sizes="48x48" href="%(prefix)s%(tab_icon)s">
 <link rel="apple-touch-icon" href="%(prefix)s%(icon)s">
-<link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
+<link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -298,6 +298,13 @@ window.addEventListener('pageshow',function(){m.open=false});})()</script>
 </body>
 </html>
 '''
+
+
+DECORATION = re.compile(rb'<(?:img|link) [^>]* data-decoration>\n?')
+
+
+def light(page):
+    return DECORATION.sub(b'', page).replace(b'<html ', b'<html data-light ', 1) if DECORATION.search(page) else page
 
 
 def crumbs_html(crumbs):
@@ -362,13 +369,13 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
-    a['css'] = asset.add_bytes('site.css', css.encode('utf-8'))
+    a['css'] = asset.add_bytes('site.css', re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
+    a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
         for n in sorted(os.listdir(PAGE_ART)):
             if n.endswith('.webp'):
                 a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
-    a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
     if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())

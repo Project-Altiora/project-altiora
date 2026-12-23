@@ -532,7 +532,7 @@ def start_page(ctx, assets):
             '<h3 class="h3" style="margin-top:20px">%s</h3>' % SECTOR_LABEL.get(p, p) + ''.join(
                 '<p class="result"><small>%s</small><strong>%s</strong><span>%s</span></p>' % (h(a.get('programme', '')), ext(a['url'], h(a['title'])) if a.get('url') else h(a['title']), h(a.get('summary', '')))
                 for a in items) for p, items in groups.items()) + '</div></div>'
-    start_art = assets.get('art:start-full', '')
+    start_art = assets.get('art:start', '')
     body = '''<div class="start-hero">%s<div class="wrap"><div class="starter">
 <h1 class="page-title">What would<br>help you <em>today?</em></h1>
 <p class="lede">Search Altiora or choose where to start. No account needed.</p>
@@ -545,7 +545,7 @@ def start_page(ctx, assets):
 <div id="ask-results" class="results" aria-label="Search results" role="region" aria-live="polite"></div>
 <div class="tasks">%s</div>
 <p class="small" style="margin-top:18px">Want to know who we are? Meet the <a href="../team/">team</a> or read <a href="../about/">about Altiora</a>.</p>
-</div></div></div>%s%s''' % ('<img class="art" src="../%s" alt="" width="1672" height="941" fetchpriority="high">' % h(start_art) if start_art else '',
+</div></div></div>%s%s''' % ('<img class="art" src="../%s" alt="" width="1280" height="720" fetchpriority="high" data-decoration>' % h(start_art) if start_art else '',
                      ICON('<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'), tiles, need_now(ctx, '../'), apps)
     data = {'index': search_index(ctx), 'countries': countries_data(ctx), 'prefix': '../', 'learn': on(ctx, 'learn')}
     return 'start/index.html', layout(ctx, assets, 'start/', 'Start here', body, description='What would help you today? Search opportunities, help and programmes.',
@@ -659,17 +659,19 @@ def member_extra(ctx, p):
     return out
 
 
+def avatar(ctx, asset, p, prefix, tag='div', side=72):
+    root = os.path.dirname(ctx['src'])
+    url = lambda name: prefix + h(asset(os.path.join(root, p[name])))
+    small, full = 'photo_small' if p.get('photo_small') else 'photo', 'photo' if p.get('photo') else 'photo_small'
+    picture = p.get(small) and '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async" data-decoration>' % (url(small), side, side)
+    return '<%s class="avatar"%s><span aria-hidden="true">%s</span>%s</%s>' % (
+        tag, ' data-full="%s"' % url(full) if picture else '', h(p['name'][:1]), picture or '', tag)
+
+
 def member_card(ctx, asset, p):
-    photo = p.get('photo_small') or p.get('photo')   # the 128-pixel copy is enough for a 72-pixel circle
-    pic = '<span aria-hidden="true">%s</span>' % h(p['name'][:1])
-    if photo:
-        root = os.path.dirname(ctx['src'])
-        full = asset(os.path.join(root, p['photo'])) if p.get('photo') and p.get('photo_small') else ''
-        pic = '<img src="../%s"%s alt="" width="72" height="72" loading="lazy" decoding="async">' % (
-            h(asset(os.path.join(root, photo))), ' data-full="../%s"' % h(full) if full else '')
-    return '''<article class="member" id="%(id)s"><div class="member-top"><div class="avatar">%(pic)s</div><div><h3 id="name-%(id)s" dir="auto">%(name)s</h3></div></div>
+    return '''<article class="member" id="%(id)s"><div class="member-top">%(pic)s<div><h3 id="name-%(id)s" dir="auto">%(name)s</h3></div></div>
 %(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
-        'id': h(p['id']), 'pic': pic, 'name': h(p['name']), 'extra': member_extra(ctx, p),
+        'id': h(p['id']), 'pic': avatar(ctx, asset, p, '../'), 'name': h(p['name']), 'extra': member_extra(ctx, p),
         'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
         'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
         'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''}
@@ -888,7 +890,7 @@ def art(assets, name, prefix, alt='', eager=False):
     url = assets.get('art:' + name)
     if not url:
         return ''
-    return '<img src="%s%s" alt="%s" width="719" height="900" decoding="async"%s>' % (
+    return '<img src="%s%s" alt="%s" width="719" height="900" decoding="async"%s data-decoration>' % (
         prefix, h(url), h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"')
 
 
@@ -976,13 +978,9 @@ def programme_page(ctx, assets, asset, a):
     steps = '<ol class="steps">%s</ol>' % ''.join('<li><b><span>%d</span>%s</b>%s</li>' % (i + 1, h(t), h(d)) for i, (t, d) in enumerate(a['implementation']))
     # scholars with an approved profile whose interests belong to this programme
     people = []
-    root = os.path.dirname(ctx['src'])
     for p in ctx['team']:
         if p.get('profile') and any(f.get('programme') == a['key'] for f in p.get('focus', [])):
-            photo = p.get('photo_small') or p.get('photo')
-            pic = ('<img src="%s%s" alt="" width="52" height="52" loading="lazy">' % (prefix, h(asset(os.path.join(root, photo))))
-                   if photo and not photo.startswith(('http', 'data:')) else '<span class="avatar" aria-hidden="true">%s</span>' % h(p['name'][:1]))
-            people.append('<a href="%steam/#%s">%s<span dir="auto">%s</span></a>' % (prefix, h(p['id']), pic, h(p['name'])))
+            people.append('<a href="%steam/#%s">%s<span dir="auto">%s</span></a>' % (prefix, h(p['id']), avatar(ctx, asset, p, prefix, 'span', 52), h(p['name'])))
     people_html = psection('The scholars', '<p>Scholars whose interests sit in this programme. Open a name to read their profile.</p><div class="people">%s</div>' % ''.join(people), 'people') if people and on(ctx, 'team') else ''
     apps = ''
     if on(ctx, 'apps'):

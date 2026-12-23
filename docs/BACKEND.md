@@ -226,13 +226,28 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
 To try them: `ALTIORA_ENABLE=accounts` when building or starting the server. To switch them on for everyone, set
 the module's `enabled` to true and `status` to published.
 
-Still to decide:
+What the privacy policy, the terms and the cookies page say about accounts, contact details and pictures is in
+`content/legal.json` (EDITING.md, "The legal pages").
 
-1. Wording the project lead decides: the team page and privacy page now say Altiora publishes no contact
-   details for team members. That must change before contact details go live.
+### How heavy a page may be
 
-Drafts of that wording, and a plain list of what the first push changes in the live database, are in
-PUSH-AND-WORDING.md beside the bundle.
+An inner page (every page except the home page) stays **under 150 KB on its first load**, tab icon included, and a visitor whose
+browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page on a phone
+and on a computer, fails above the limit, and writes each request with its size to `requests.txt` and `requests-save-data.txt` in the
+folder `ALTIORA_SHOTS` names. On 23 December 2026 the heaviest was Global Health Literacy & Engagement at 143 KB, then Start here at
+139 KB. The finder grows by about 0.7 KB with each listing it shows, so it reaches the limit at around 45 listings.
+
+- **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
+  answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
+- **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver
+  is on; Safari and Firefox do not. The server then leaves out every `<link>` and `<img>` marked `data-decoration` and marks the page `data-light`, which
+  switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A member's picture counts as
+  decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody opens that profile. The home
+  page chooses its still pictures by itself (docs/JOURNEY.md).
+- **Member pictures on the Team page** load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
+  the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can weigh 10 KB until somebody crops them again.
+- **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels, WebP, 48 KB at most. `start.webp`, behind Start
+  here, is 1280 by 720 and 32 KB. They are smaller copies of the pictures in `src/media/home/`.
 
 ## Inbox and contact requests
 

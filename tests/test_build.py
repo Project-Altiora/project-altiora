@@ -283,7 +283,7 @@ class Refuses(unittest.TestCase):
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
-            m = re.search(r'<img src="\.\./(assets/[^"]+)" data-full="\.\./(assets/[^"]+)"', team)
+            m = re.search(r'data-full="\.\./(assets/[^"]+)"><span aria-hidden="true">K</span><img src="\.\./(assets/[^"]+)"', team)
             self.assertIsNotNone(m, team)
             self.assertNotEqual(m.group(1), m.group(2))
             for rel in m.groups():

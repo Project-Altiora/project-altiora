@@ -81,13 +81,13 @@
     function b64(b){
       return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(b); });
     }
-    function encode(size, limit){
+    function encode(size, limit, wanted){
       /* WebP first; a browser that cannot write WebP returns PNG, so fall back to JPEG */
       function attempt(type, q){
         return blob(size, type, q).then(function(b){
           if(!b) throw new Error('This browser cannot prepare the picture.');
           if(type === 'image/webp' && b.type !== 'image/webp') return attempt('image/jpeg', .88);
-          if(b.size > limit && q > .5) return attempt(type, q - .12);
+          if(b.size > wanted && q > .5) return attempt(type, q - .12);
           if(b.size > limit) throw new Error('The picture could not be made small enough.');
           return b;
         });
@@ -96,7 +96,7 @@
     }
     function exportPics(){
       if(!img) return Promise.resolve(null);
-      return Promise.all([encode(512, 380000), encode(128, 56000)]).then(function(x){ return {full: x[0], small: x[1]}; });
+      return Promise.all([encode(512, 380000, 380000), encode(128, 56000, 7000)]).then(function(x){ return {full: x[0], small: x[1]}; });
     }
 
     /* choose, drop, change, remove */

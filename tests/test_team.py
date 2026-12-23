@@ -158,7 +158,7 @@ class Pages(unittest.TestCase):
         rows = re.findall(r'<a href="team/#[a-z0-9-]+">(.*?)</a>', files['index.html'], re.S)
         self.assertIn('Synthetic &lt;One&gt;', rows[0])
         pictures = [re.search(r'<img src="(assets/[^"]+)"', row).group(1) for row in rows]
-        small = re.search(r'<img src="\.\./(assets/[^"]+)" data-full', files['team/index.html']).group(1)
+        small = re.search(r'<img src="\.\./(assets/[^"]+)"', files['team/index.html']).group(1)
         self.assertEqual(pictures[0], small)
         for picture in pictures:
             self.assertTrue(os.path.exists(os.path.join(self.site.out, picture)), picture)

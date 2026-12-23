@@ -27,6 +27,8 @@ What it does
 import argparse
 import base64
 import datetime
+import functools
+import gzip
 import hashlib
 import hmac
 import http.server
@@ -50,6 +52,7 @@ from . import forms as F
 from . import images as I
 from .extras import picture_editor
 from .profile_desk import approved, decide_reason
+from .site import light
 from .store import Conflict, RateLimit, Taken, iso, now, open_store
 from .team import arrange, founder
 from .util import load_json, same_name
@@ -57,6 +60,7 @@ from .util import load_json, same_name
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('instrument-serif-regular', 'instrument-sans-variable')}
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
+COMPRESSED = ('text/', 'image/svg+xml', 'application/javascript', 'application/json', 'application/xml')
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
 REVIEW_MAX_ZOOM = 2
 MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}
@@ -513,6 +517,24 @@ class App:
         return not self.build_enabled or rel in self.allowed_files()
 
 
+@functools.lru_cache(maxsize=256)
+def squeeze(b):
+    return gzip.compress(b, 9, mtime=0)
+
+
+def takes_gzip(accept):
+    for part in (accept or '').lower().split(','):
+        name, _, more = part.partition(';')
+        if name.strip() == 'gzip':
+            q = re.fullmatch(r'\s*q\s*=\s*([0-9.]+)\s*', more)
+            return not q or q.group(1).strip('0.') != ''
+    return False
+
+
+def saves_data(headers):
+    return (headers.get('Save-Data') or '').split(';')[0].strip().lower() == 'on'
+
+
 class _NoBody:
     """Stands in for the response stream while answering HEAD: headers go out, the body does not."""
     def __init__(self, stream):
@@ -645,6 +667,21 @@ def make_handler(app):
                 return self.static_file(os.path.join(HERE, 'src', 'media', 'fonts', path.rsplit('/', 1)[1]), 'font/woff2')
             return self.site_file(path)
 
+        def built(self, code, ctype, b, cache):
+            extra, vary = {'Cache-Control': cache}, []
+            if ctype.startswith('text/html'):
+                vary.append('Save-Data')
+                if saves_data(self.headers):
+                    b = light(b)
+            if ctype.startswith(COMPRESSED):
+                vary.append('Accept-Encoding')
+                if len(b) > 1000 and takes_gzip(self.headers.get('Accept-Encoding')):
+                    b, extra['Content-Encoding'] = squeeze(b), 'gzip'
+            if vary:
+                extra['Vary'] = ', '.join(vary)
+            self.head(code, ctype, len(b), extra)
+            self.wfile.write(b)
+
         def static_file(self, fp, ctype, extra=None):
             with open(fp, 'rb') as f:
                 self.send_bytes(f.read(), ctype, extra)
@@ -673,17 +710,13 @@ def make_handler(app):
                 if os.path.exists(fp404):
                     with open(fp404, 'rb') as f:
                         b = f.read()
-                self.head(404, 'text/html; charset=utf-8', len(b))
-                self.wfile.write(b)
-                return
+                return self.built(404, 'text/html; charset=utf-8', b, 'no-cache')
             ctype = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
             if ctype.startswith('text/') or ctype in ('application/javascript', 'application/json'):
                 ctype += '; charset=utf-8'
             cache = 'public, max-age=31536000, immutable' if parts[0] == 'assets' else 'no-cache'
             with open(fp, 'rb') as f:
-                b = f.read()
-            self.head(200, ctype, len(b), {'Cache-Control': cache})
-            self.wfile.write(b)
+                self.built(200, ctype, f.read(), cache)
 
         def admin_get(self, path):
             if path == '/api/admin/submissions':
