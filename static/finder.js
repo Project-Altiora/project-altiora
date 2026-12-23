@@ -156,7 +156,7 @@
     countEl.textContent = shown.length === total ? total + ' listing' + (total === 1 ? '' : 's')
       : shown.length + ' of ' + total + ' listing' + (total === 1 ? '' : 's');
     place(words, st);
-    empty(shown.length, failCounts, st, total);
+    empty(shown.length, failCounts, st, total, words.unread);
     toUrl(st);
     syncButtons();
   }
@@ -171,8 +171,7 @@
       b.textContent = 'Yes, show what I can apply for from ' + words.place.name;
       b.addEventListener('click', function(){
         form.live.value = words.place.code;
-        var rest = S.fold(form.q.value).split(' ').filter(function(w){ return (words.place.aliases.concat([words.place.name])).map(S.fold).join(' ').split(' ').indexOf(w) < 0; }).join(' ');
-        form.q.value = rest; apply(); form.live.focus();
+        form.q.value = words.without; apply(); form.live.focus();
       });
       p.appendChild(b);
       var small = document.createElement('span'); small.className = 'small muted';
@@ -184,7 +183,7 @@
 
   /* ---- nothing matched: say which filter emptied the list and offer one-tap ways out ---- */
   var LABEL = { q: 'your search words', type: 'the kind of listing', age: 'your age', live: 'where you live', where: 'where it happens', cost: 'the cost filters', open: '\u201copen now\u201d', saved: 'saved only' };
-  function empty(n, failCounts, st, total){
+  function empty(n, failCounts, st, total, unread){
     emptyEl.innerHTML = ''; emptyEl.hidden = n > 0;
     if(n > 0 || !total){ emptyEl.hidden = true; return; }
     var h = document.createElement('h3');
@@ -192,7 +191,7 @@
     emptyEl.appendChild(h);
     var p = document.createElement('p');
     p.textContent = 'Try removing one filter. These would bring listings back:'; emptyEl.appendChild(p);
-    if(/[\u0600-\u06FF]/.test(st && st.q || '')){
+    if(unread){
       var ar = document.createElement('p'); ar.className = 'notice';
       ar.textContent = 'Listings are written in English for now, so search in English, for example "scholarship", "volunteering" or "Egypt".';
       emptyEl.insertBefore(ar, p);

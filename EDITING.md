@@ -185,6 +185,12 @@ Switched off on 17 December 2026, at the project lead's request:
 | Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
 | Deadline countdowns (`deadlines`) | Built on 20 December 2026; waits for the project lead. | "Deadlines" below |
 
+Built on 23 December 2026 and off until the project lead switches them on:
+
+| Module | What it adds | Before switching it on |
+|---|---|---|
+| Search in Arabic and French (`search-languages`) | Start here, Find opportunities and Volunteer understand Arabic and French words. | Someone who reads the language checks its words: "Search in Arabic and French" below. |
+
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 
 | Module | What it is | Where it is described |
@@ -213,6 +219,20 @@ Nothing is fetched or sent. To switch it on, set `"enabled": true` and `"status"
 
 For the team, whatever the switch: the Input preview refuses a row whose deadline has passed, says why in plain words,
 and marks a deadline within 14 days as Closing soon.
+
+**Search in Arabic and French.** With the `search-languages` switch on, "منح مجانية في مصر" and "bourses gratuites en
+Égypte" find what "free scholarships in Egypt" finds. The words are in `content/search-words.json`: the kinds of listing,
+the cost filters and every country's name. Spelling variants (ة and ه, ى and ي, stretched letters, the prefixes ال, ب, ل
+and و, French accents) are worked out, so each word is written once. The list was drafted together with the code and
+nobody has checked it yet, so each language stays unused until a person has read it:
+
+1. Someone who reads the language well reads its part of the file and corrects it, the countries included.
+2. They write their name in `checked_by` and the date in `checked_on` for that language.
+3. Set `"enabled": true` and `"status": "published"` on `search-languages` in `content/modules.json`, run
+   `python3 build.py` and commit the result.
+
+A language nobody has signed for is left out, and with neither signed for the switch does nothing. To try both first:
+`ALTIORA_ENABLE=search-languages python3 build.py --preview --out /tmp/altiora`. The listings themselves stay in English.
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.

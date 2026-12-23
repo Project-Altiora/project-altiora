@@ -8,7 +8,7 @@ import datetime, glob, html, json, os, re
 from . import records as R
 from .shapes import MEMBER, typed
 from .team import arrange, founder
-from .util import h, js_json, load_json, today as today_of
+from .util import h, js_json, load_json, parse_date, today as today_of
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
@@ -38,6 +38,13 @@ def load_modules(content_dir, preview=False, enable=()):
     for m in modules:
         m['on'] = (m.get('enabled') or m['id'] in enable or m['id'] in env_enable) and _visible(m.get('status'), preview or m['id'] in enable or m['id'] in env_enable)
     return modules, {m['id']: m for m in modules}
+
+
+def search_words(content_dir, preview=False):
+    words = load_json(os.path.join(content_dir, 'search-words.json'))
+    ready = {k: v for k, v in words['languages'].items() if preview or (v.get('checked_by') and parse_date(v.get('checked_on')))}
+    return {'languages': {k: {x: v[x] for x in v if x not in ('name', 'checked_by', 'checked_on')} for k, v in ready.items()},
+            'countries': {code: {k: names[k] for k in ready} for code, names in words['countries'].items()}}
 
 
 def listing_context(content_dir, preview=False):
@@ -145,9 +152,13 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
                             'says the site has none.')
     if a and a['on'] and not wording:
         problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
+    spoken = mods.get('search-languages')
+    words = search_words(content_dir, preview) if spoken and spoken['on'] else None
+    if words and not words['languages']:
+        spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording,'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'analytics_privacy': wording, 'search_words': words, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -353,6 +364,8 @@ def static_assets(ctx, asset):
         if n.endswith('.js') and optional_script_on(ctx, n):
             with open(os.path.join(STATIC, n), 'rb') as f:
                 a[n] = asset.add_bytes(n, f.read())
+    if on(ctx, 'search-languages'):
+        a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a
 
 

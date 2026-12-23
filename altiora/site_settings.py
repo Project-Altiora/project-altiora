@@ -5,14 +5,17 @@ from . import site as W
 from .util import load_json
 
 NOT_SET = 'Not set'
+NO_ADDRESS = 'Off by itself until a contact address is set below.'
+OFF_BY_ITSELF = {'contact': NO_ADDRESS, 'corrections': NO_ADDRESS,
+                 'search-languages': 'Off by itself until someone who reads the language has checked its words and written their name and the date in content/search-words.json.'}
 
 
 def _module(m, built):
     on = m['id'] in built
     why = ''
     if not on:
-        why = m.get('switched_off_because') or (
-            'Off by itself until a contact address is set below.' if m['id'] in ('contact', 'corrections') and m.get('enabled') else 'Switched off in content/modules.json.')
+        meant = m.get('enabled') and m.get('status', 'published') == 'published'
+        why = (OFF_BY_ITSELF.get(m['id']) if meant else None) or m.get('switched_off_because') or 'Switched off in content/modules.json.'
     elif not m.get('enabled'):
         why = 'On for a trial, through the server\'s ALTIORA_ENABLE setting.'
     return {'id': m['id'], 'title': m['title'], 'on': on, 'route': m.get('route') or '', 'summary': m.get('summary', ''), 'owner': m.get('owner', ''), 'why': why}

@@ -166,6 +166,10 @@ def countries_data(ctx):
     return [{'code': c['code'], 'name': c['name'], 'aliases': c.get('aliases', [])} for c in ctx['countries']]
 
 
+def search_scripts(ctx):
+    return (['search-words.js'] if on(ctx, 'search-languages') else []) + ['search.js']
+
+
 def country_options(ctx, selected='', blank='Choose a country'):
     return '<option value="">%s</option>' % h(blank) + ''.join(
         '<option value="%s"%s>%s</option>' % (h(c['code']), ' selected' if c['code'] == selected else '', h(c['name'])) for c in ctx['countries'])
@@ -246,7 +250,7 @@ def finder_page(ctx, assets, mode):
                    'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else ''}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
-    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=['search.js', 'deadlines.js', 'finder.js'],
+    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js', 'finder.js'],
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
 
@@ -497,7 +501,7 @@ def start_page(ctx, assets):
                      ICON('<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'), tiles, need_now(ctx, '../'), apps)
     data = {'index': search_index(ctx), 'countries': countries_data(ctx), 'prefix': '../', 'learn': on(ctx, 'learn')}
     return 'start/index.html', layout(ctx, assets, 'start/', 'Start here', body, description='What would help you today? Search opportunities, help and programmes.',
-                                      scripts=['search.js', 'start.js'], data=data, active='start')
+                                      scripts=search_scripts(ctx) + ['start.js'], data=data, active='start')
 
 
 # ---------------------------------------------------------------- help

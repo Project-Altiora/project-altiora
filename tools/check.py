@@ -127,6 +127,10 @@ def setup_list(content):
         m = mods.get(mid) or {}
         if not (m.get('enabled') and m.get('status') == 'published'):
             out.append('%s: switched off (%s)' % (m.get('title', mid), m.get('switched_off_because', 'see content/modules.json')))
+    for lang in load_json(os.path.join(content, 'search-words.json'))['languages'].values():
+        if not (lang.get('checked_by') and parse_date(lang.get('checked_on'))):
+            out.append('Search in %s: nobody has checked its words yet, so the search does not use them. Someone who reads %s well checks them in '
+                       'content/search-words.json and writes their name in checked_by and the date in checked_on.' % (lang['name'], lang['name']))
     fdir = os.path.join(content, 'forms')
     if os.path.isdir(fdir):
         for fn in sorted(os.listdir(fdir)):

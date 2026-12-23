@@ -22,6 +22,9 @@ class Wording(unittest.TestCase):
         self.assertEqual(site_settings._module(contact, [])['why'], 'Off by itself until a contact address is set below.')
         self.assertEqual(site_settings._module(contact, ['contact'])['why'], '')
         self.assertIn('ALTIORA_ENABLE', site_settings._module(dict(contact, enabled=False), ['contact'])['why'])
+        spoken = {'id': 'search-languages', 'title': 'Search', 'enabled': True, 'status': 'published', 'owner': 'web team', 'switched_off_because': 'Nobody has checked the words yet.'}
+        self.assertIn('content/search-words.json', site_settings._module(spoken, [])['why'])
+        self.assertEqual(site_settings._module(dict(spoken, enabled=False, status='review'), [])['why'], 'Nobody has checked the words yet.')
 
     def test_every_place_the_page_names_is_there(self):
         owners = {m['id']: m.get('owner') for m in load_json(os.path.join(ROOT, 'content', 'modules.json'))['modules']}
