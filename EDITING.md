@@ -508,7 +508,9 @@ opens forms whose status is `review`, for testing.
 database, and serves it. `--railway` listens on Railway's `PORT`, reads `DATABASE_URL` from the service's
 variables, keeps nothing on the service's own disk (Railway wipes it on every deploy), and reads the
 visitor's address only from Railway's proxy. Railway checks `/healthz` before it switches visitors to a new
-deploy, so a deploy that fails to start leaves the old one running.
+deploy, so a deploy that fails to start leaves the old one running. Up to 1,024 requests that arrive at the same
+moment wait their turn; Python's own limit is 5, and the rest would be dropped and try again a second or more
+later (`tests/test_many_at_once.py`).
 
 Nothing secret is ever committed: the database address lives only in Railway's variables.
 

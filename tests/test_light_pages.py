@@ -3,14 +3,13 @@ Save-Data on no web font and no decorative picture is asked for. The browser par
 screenshots) and needs Playwright and axe (ALTIORA_AXE). Every member here is synthetic."""
 import gzip
 import http.client
-import http.server
 import json
 import os
 import re
 import threading
 import unittest
 
-from altiora.server import App, make_handler
+from altiora.server import App, WebServer, make_handler
 from altiora.util import load_json
 from tests.browser_kit import SHOTS, drive, missing
 from tests.helpers import REPO, TempContent, png, save
@@ -43,7 +42,7 @@ class Served(unittest.TestCase):
         assert p.returncode == 0, p.stdout + p.stderr
         handler = make_handler(App(cls.tc.out, None, cls.tc.content, build=False))
         handler.log_message = lambda *a: None
-        cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        cls.httpd = WebServer(('127.0.0.1', 0), handler)
         cls.addClassCleanup(cls.httpd.server_close)
         cls.addClassCleanup(cls.httpd.shutdown)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()

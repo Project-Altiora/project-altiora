@@ -10,7 +10,6 @@ import datetime
 import hashlib
 import hmac
 import http.client
-import http.server
 import json
 import os
 import shutil
@@ -24,7 +23,7 @@ import uuid
 
 from tests.helpers import REPO, TempContent, fixture, gradient, load, png, save, seed_cards
 from altiora.extras import picture_editor
-from altiora.server import PHOTO, REVIEW_MAX_ZOOM, App, clean_photo, make_handler
+from altiora.server import PHOTO, REVIEW_MAX_ZOOM, App, WebServer, clean_photo, make_handler
 
 ADMIN = 'test-admin-token-0123456789abcdef'
 
@@ -70,7 +69,7 @@ class Server(unittest.TestCase):
         seed_cards(cls.app.store)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
-        cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        cls.httpd = WebServer(('127.0.0.1', 0), handler)
         cls.port = cls.httpd.server_address[1]
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
 

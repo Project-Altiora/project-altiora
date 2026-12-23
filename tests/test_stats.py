@@ -2,7 +2,6 @@
 dashboard and members' numbers. The server tests need PostgreSQL (ALTIORA_TEST_DATABASE_URL)."""
 import datetime
 import http.client
-import http.server
 import json
 import os
 import re
@@ -17,7 +16,7 @@ from tests.helpers import REPO, TODAY, TempContent, load, save, seed_cards
 from altiora import accounts as A
 from altiora import api
 from altiora import stats as S
-from altiora.server import App, make_handler
+from altiora.server import App, WebServer, make_handler
 
 CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 SHOTS = os.environ.get('ALTIORA_SHOTS')
@@ -165,7 +164,7 @@ class Server(unittest.TestCase):
         seed_cards(cls.app.store)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
-        cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        cls.httpd = WebServer(('127.0.0.1', 0), handler)
         cls.port = cls.httpd.server_address[1]
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
 

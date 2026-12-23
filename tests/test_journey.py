@@ -9,6 +9,7 @@ import subprocess
 import threading
 import unittest
 
+from altiora.server import WebServer
 from tests.helpers import REPO, TempContent, save, sign_as
 
 SCENES = ('hero', 'health', 'knowledge', 'opportunity')
@@ -130,7 +131,7 @@ class Film(unittest.TestCase):
             def log_message(self, *args):
                 pass
 
-        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+        with WebServer(('127.0.0.1', 0), Handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
             try:

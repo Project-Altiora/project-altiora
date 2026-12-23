@@ -2,7 +2,6 @@ import base64
 import hashlib
 import hmac
 import http.client
-import http.server
 import json
 import os
 import re
@@ -14,7 +13,7 @@ import time
 import unittest
 
 from tests.helpers import REPO, TempContent, gradient, png
-from altiora.server import App, clean_photo, make_handler
+from altiora.server import App, WebServer, clean_photo, make_handler
 
 ADMIN = 'test-admin-token-0123456789abcdef'
 SCRIPT = os.path.join(REPO, 'tests', 'review_editor.js')
@@ -40,7 +39,7 @@ class ReviewEditor(unittest.TestCase):
         cls.app = App(cls.tc.out, cls.data, cls.tc.content, admin_token=ADMIN, preview=True, build=True)
         handler = make_handler(cls.app)
         handler.log_message = lambda *a: None
-        cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        cls.httpd = WebServer(('127.0.0.1', 0), handler)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
         cls.base = 'http://127.0.0.1:%d' % cls.httpd.server_address[1]
         token, _ = cls.app.store.create_invite('member-profile', None, days=14, max_uses=500)

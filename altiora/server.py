@@ -858,6 +858,11 @@ def admin_warnings(app):
     return []
 
 
+class WebServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 1024
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Serve the built Altiora site and its forms.')
     ap.add_argument('--site', default=HERE, help='the built site folder')
@@ -914,8 +919,7 @@ def main(argv=None):
             print('Nothing could be built, so the site is shown as it was committed, without members or database listings.')
     if app.store:
         threading.Thread(target=purge_daily, args=(app,), daemon=True).start()
-    srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))
-    srv.daemon_threads = True
+    srv = WebServer((a.host, a.port), make_handler(app))
     where = 'answers kept in the database' if a.database_url else ('answers kept in ' + data if data else 'no database, so forms are closed')
     print('Serving %s on http://%s:%d, %s (%s)' % (app.site, a.host, a.port, where, review_state(app)))
     for line in admin_warnings(app):

@@ -2,7 +2,6 @@
 spacing of WCAG 1.4.12, controls of at least 24 by 24 pixels, field borders and focus marks of 3 to 1, a name of its own for every
 control, and nothing that has the focus hidden under the header, the menu or the tray. Checked on the committed site and on a preview
 with every module on. The browser parts need Playwright and axe (ALTIORA_AXE). All people, apps and services here are synthetic."""
-import http.server
 import json
 import os
 import re
@@ -10,7 +9,7 @@ import threading
 import unittest
 
 from altiora import site as S
-from altiora.server import App, make_handler
+from altiora.server import App, WebServer, make_handler
 from altiora.util import load_json
 from tests.browser_kit import drive, missing
 from tests.helpers import REPO, TempContent, load, save
@@ -24,7 +23,7 @@ SHOOT = ['/', '/start/', '/opportunities/', '/opportunities/gates-cambridge-scho
 def serve(test, folder, content):
     handler = make_handler(App(folder, None, content, build=False))
     handler.log_message = lambda *a: None
-    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    httpd = WebServer(('127.0.0.1', 0), handler)
     test.addCleanup(httpd.server_close)
     test.addCleanup(httpd.shutdown)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
