@@ -47,11 +47,19 @@ def search_words(content_dir, preview=False):
             'countries': {code: {k: names[k] for k in ready} for code, names in words['countries'].items()}}
 
 
+def load_languages(content_dir):
+    known = {}
+    for x in load_json(os.path.join(content_dir, 'languages.json'))['languages']:
+        for word in [x['code'], x['name']] + x['aliases']:
+            known[word.casefold()] = (x['code'], x['name'])
+    return known
+
+
 def listing_context(content_dir, preview=False):
     modules, mods = load_modules(content_dir, preview)
     countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
     return {'modules': modules, 'mods': dict(mods, corrections={'on': False}), 'countries': countries, 'cmap': {c['code']: c for c in countries},
-            'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
+            'languages': load_languages(content_dir), 'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
 
 
 def load(content_dir, src, preview=False, today=None, enable=(), without=()):
@@ -158,7 +166,7 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording, 'search_words': words, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'analytics_privacy': wording, 'search_words': words, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'languages': load_languages(content_dir), 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}

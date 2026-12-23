@@ -34,7 +34,7 @@ PARTS = {
         f('format', 'Format', 'choice', options=[('online', 'Online'), ('in-person', 'In person'), ('hybrid', 'Both')]),
         f('location.countries', 'Countries', 'codes', CODES + ' Leave empty for online.'), f('location.city', 'City')]),
     'commitment': ('Time it takes', [f('commitment', 'Time it takes', most=300)]),
-    'languages': ('Languages', [f('languages', 'Languages', 'list', 'One on each line.')]),
+    'languages': ('Languages', [f('languages', 'Languages', 'list', 'The languages it runs in, one on each line, for example Arabic. Leave it empty if the page does not say.')]),
     'accessibility': ('Accessibility', [f('accessibility', 'Accessibility', 'area', most=600, none=True)]),
     'funding': ('Funding', [
         f('funding.type', 'Funding', 'choice', options=[('unknown', 'Not stated'), ('none', 'None'), ('partial', 'Some'), ('full', 'Full')]),

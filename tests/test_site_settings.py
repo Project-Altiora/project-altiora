@@ -45,7 +45,7 @@ class Wording(unittest.TestCase):
 
     def test_every_words_file_in_content_is_on_the_list(self):
         named = {w.get('file', '') for w in load_json(os.path.join(ROOT, 'content', 'wording.json'))['wording']}
-        records = {'countries.json', 'legacy-routes.json', 'team-media.json', 'wording.json'}
+        records = {'countries.json', 'languages.json', 'legacy-routes.json', 'team-media.json', 'wording.json'}
         files = {n for n in os.listdir(os.path.join(ROOT, 'content')) if n.endswith('.json')} - records
         self.assertEqual({n for n in files if 'content/' + n not in named}, set())
 

@@ -190,6 +190,7 @@ Built on 23 December 2026 and off until the project lead switches them on:
 | Module | What it adds | Before switching it on |
 |---|---|---|
 | Search in Arabic and French (`search-languages`) | Start here, Find opportunities and Volunteer understand Arabic and French words. | Someone who reads the language checks its words: "Search in Arabic and French" below. |
+| Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). 11 of the 14 listing files do not state one. |
 
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 

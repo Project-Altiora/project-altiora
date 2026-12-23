@@ -105,6 +105,22 @@ def checked_line(r):
         human_date(checks.get('research_checked_on')))
 
 
+def languages(ctx, r):
+    out = {}
+    for x in r.get('languages') or []:
+        text = ' '.join(x.split())
+        key = text.casefold()
+        code, name = ctx['languages'].get(key) or ctx['languages'].get(re.sub(r'^([a-z]{2})[-_]\w+$', r'\1', key)) or (key, text)
+        if key:
+            out.setdefault(code, name)
+    return out
+
+
+def language_choice(ctx, opps):
+    names = {code: name[:1].upper() + name[1:] for r in opps for code, name in languages(ctx, r).items()}
+    return dict(sorted(names.items(), key=lambda x: x[1].casefold())) if on(ctx, 'language-filter') else {}
+
+
 def badges(r, ctx=None):
     d = r['derived']
     label = R.STATUS_LABEL[d['status']]
@@ -159,6 +175,8 @@ def finder_data(ctx, opps):
         })
         if on(ctx, 'deadlines'):
             rows[-1]['apply_url'] = r['apply_url']
+        if on(ctx, 'language-filter'):
+            rows[-1]['languages'] = list(languages(ctx, r))
     return rows
 
 
@@ -185,6 +203,7 @@ def finder_page(ctx, assets, mode):
     else:
         opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
+    spoken = language_choice(ctx, shown)
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
         t, ' checked' if mode == 'volunteer' and t == 'volunteering' else '', R.TYPE_PLURAL[t]) for t in R.OPP_TYPES if mode != 'volunteer' or t == 'volunteering')
     title = 'Volunteer' if mode == 'volunteer' else ctx['mods']['opportunities']['title']
@@ -220,7 +239,7 @@ def finder_page(ctx, assets, mode):
     <label class="check"><input type="radio" name="where" value="" checked> Anywhere</label>
     <label class="check"><input type="radio" name="where" value="online"> Online only</label>
     <label class="check"><input type="radio" name="where" value="near"> In the country I live in</label>
-  </fieldset>
+  </fieldset>%(language)s
   %(kind_filter)s
   <fieldset class="field"><legend>Cost</legend>
     <label class="check"><input type="checkbox" name="cost" value="free"> No costs at all</label>
@@ -235,7 +254,7 @@ def finder_page(ctx, assets, mode):
 <div>
   <div class="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
   <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
-  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>
+  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>%(silent)s
   <div id="now" aria-live="polite"></div>
   <div id="suggest" class="suggest" hidden></div>
   <div class="cards" id="cards">%(cards)s</div>
@@ -249,9 +268,14 @@ def finder_page(ctx, assets, mode):
                    's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': can_tell(
                        ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
                        '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix),
-                   'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else ''}
+                   'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else '',
+                   'language': '\n  <div class="field"><label for="language">Language it runs in</label><select id="language" name="language"><option value="">Any language</option>%s</select></div>' % ''.join(
+                       '<option value="%s">%s</option>' % (h(code), h(name)) for code, name in spoken.items()) if spoken else '',
+                   'silent': '\n  <p class="small muted" id="language-note" role="status" style="margin-top:12px" hidden></p>' if spoken else ''}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
+    if spoken:
+        data['languages'] = spoken
     return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js', 'finder.js'],
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
@@ -372,7 +396,7 @@ def listing_body(ctx, r, show=plain):
         'age': show('audience', h(age_line(r)) + small(a.get('notes')), not a.get('age_min') and not a.get('age_max')),
         'where': show('location', h(where_line(ctx, r)), r.get('format') != 'online' and not (r.get('location') or {}).get('countries')),
         'commit': show('commitment', h(r.get('commitment') or 'Not stated'), not r.get('commitment')),
-        'langs': show('languages', h(', '.join(r.get('languages') or []) or 'Not stated'), not r.get('languages')),
+        'langs': show('languages', h(', '.join(languages(ctx, r).values()) or 'Not stated'), not languages(ctx, r)),
         'access': show('accessibility', h(r.get('accessibility') or 'Not stated'), not r.get('accessibility')),
         'costs': cost_rows(r, show), 'funding': show('funding', money_word, f.get('type', 'unknown') == 'unknown'),
         'waiver': show('fee_waiver', h(waiver) + small(fw.get('notes')), fw.get('available', 'unknown') == 'unknown'),
@@ -528,7 +552,7 @@ def help_card(ctx, r):
         meta.append('<span class="badge ok">Free</span>')
     if r.get('in_review'):
         meta.append('<span class="badge review">Waiting for review</span>')
-    langs = ', '.join(r.get('languages') or [])
+    langs = ', '.join(languages(ctx, r).values())
     checked = (r.get('checks') or {})
     return '''<article class="service" data-country="%(c)s" data-need="%(n)s">
 <div class="opp-top">%(meta)s</div>
