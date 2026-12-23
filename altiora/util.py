@@ -31,6 +31,13 @@ def js_json(data):
     return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('<!--', '<\\!--')
 
 
+DIGITS = {ord(c): str(i % 10) for i, c in enumerate('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹')}
+
+
+def western(text):
+    return ('' if text is None else str(text)).translate(DIGITS)
+
+
 def same_name(name):
     return ' '.join(unicodedata.normalize('NFKC', str(name or '')).casefold().split())
 

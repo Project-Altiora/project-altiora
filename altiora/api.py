@@ -44,7 +44,7 @@ from . import safety as S
 from . import stats as T
 from . import inbox as I
 from .store import Conflict, Taken
-from .util import is_slug, load_json, slug
+from .util import is_slug, load_json, slug, western
 
 COOKIE = '__Host-altiora-session'
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
@@ -381,7 +381,7 @@ def own_contact(app, h, acc, rid, act, method):
 
 def sign_in(app, h, body):
     st = app.store
-    username = str(body.get('username') or '').strip().lower()[:61]
+    username = western(body.get('username')).strip().lower()[:61]
     ip = app.ip_key(h)
     refused = st.sign_in_allowed(username, ip)
     if refused == 'locked':

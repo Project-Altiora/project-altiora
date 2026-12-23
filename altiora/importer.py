@@ -10,7 +10,7 @@ import re
 import unicodedata
 
 from . import records as R
-from .util import slug
+from .util import slug, western
 
 COST_STATUS = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'),
                ('covered', 'Paid for by the provider'), ('not-applicable', 'Does not apply')]
@@ -60,7 +60,7 @@ MAX_NAME = 60
 
 
 def norm(s):
-    s = unicodedata.normalize('NFKC', str(s or '')).casefold()
+    s = western(unicodedata.normalize('NFKC', str(s or ''))).casefold()
     return re.sub(r'[^a-z0-9\u0600-\u06ff]+', ' ', s).strip()
 
 
@@ -118,7 +118,7 @@ def excel_date(v):
 
 
 def date_value(v, kind, problems, label):
-    v = str(v or '').strip()
+    v = western(v or '').strip()
     if not v:
         return ''
     if re.match(r'^\d{4}-\d{2}-\d{2}', v) and R.parse_date(v[:10]):
@@ -130,7 +130,7 @@ def date_value(v, kind, problems, label):
 
 
 def time_value(v, problems, label):
-    v = str(v or '').strip()
+    v = western(v or '').strip()
     if not v:
         return ''
     m = re.match(r'^(\d{1,2}):(\d{2})(?::\d{2})?$', v)
@@ -148,7 +148,7 @@ def time_value(v, problems, label):
 
 
 def whole(v, problems, label):
-    v = str(v or '').strip()
+    v = western(v or '').replace('٫', '.').strip()
     if not v:
         return None
     try:
@@ -170,7 +170,7 @@ def opportunity(values, kind, today):
         r[k] = g(k)
     r['type'] = choice('type', g('type'), p, lab['type'])
     r['format'] = choice('format', g('format'), p, lab['format'])
-    r['id'] = g('id') or slug(r['title'])
+    r['id'] = western(g('id')) or slug(r['title'])
     r['provider'] = {'name': g('provider.name'), 'url': g('provider.url') or None}
     r['location'] = {'countries': codes(g('location.countries')), 'city': '', 'notes': ''}
     r['audience'] = {'age_min': whole(g('audience.age_min'), p, lab['audience.age_min']),

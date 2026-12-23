@@ -165,11 +165,11 @@
     delete r.id;
     r.provider = {name: f('provider.name').value.trim(), url: f('provider.url').value.trim() || null};
     r.location = Object.assign({city: '', notes: ''}, r.location || {}, {countries: codes(f('location.countries').value)});
-    var num = function(n){ var v = parseInt(f(n).value, 10); return isNaN(v) ? null : v; };
+    var num = function(n){ var v = parseInt(K.digits(f(n).value), 10); return isNaN(v) ? null : v; };
     r.audience = Object.assign({stages: [], notes: ''}, r.audience || {}, {age_min: num('audience.age_min'), age_max: num('audience.age_max')});
     ['residence', 'nationality'].forEach(function(k){ r[k] = Object.assign({notes: ''}, r[k] || {}, {mode: f(k + '.mode').value, countries: codes(f(k + '.countries').value)}); });
     var kind = f('deadline_kind').value, dates = Object.assign({opens: null, starts: null, ends: null, notes: ''}, r.dates || {});
-    dates.deadline = kind === 'date' ? {date: f('deadline.date').value, time: f('deadline.time').value || '23:59', tz: f('deadline.tz').value.trim()} : null;
+    dates.deadline = kind === 'date' ? {date: K.digits(f('deadline.date').value).trim(), time: K.digits(f('deadline.time').value).trim() || '23:59', tz: f('deadline.tz').value.trim()} : null;
     dates.rolling = kind === 'rolling';
     r.dates = dates;
     var costs = r.costs || {};

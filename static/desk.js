@@ -9,6 +9,7 @@
   function note(box, text, tone){ box.className = 'notice' + (tone ? ' ' + tone : ''); box.textContent = text; box.hidden = false; }
   function when(iso){ return iso ? new Date(iso).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' : ''; }
   function day(iso){ return iso ? new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}) : ''; }
+  function digits(s){ return String(s == null ? '' : s).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function(c){ return String.fromCharCode(48 + (c.charCodeAt(0) & 15)); }); }
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many || one + 's'); }
 
   function send(method, path, body, token){
@@ -52,7 +53,7 @@
       box.addEventListener('cancel', function(e){ e.preventDefault(); close(false); });
       f.addEventListener('submit', function(e){
         e.preventDefault(); if(go.disabled) return;
-        var user = name[1].value.trim().toLowerCase(), body = {username: user, password: pass[1].value};
+        var user = digits(name[1].value).trim().toLowerCase(), body = {username: user, password: pass[1].value};
         if(who && user !== who){ wrong('This page was opened by ' + who + '. Sign in as ' + who + ', or press Not now and reload the page.'); return; }
         if(code) body.code = code[1].value.trim();
         go.disabled = true;
@@ -127,6 +128,49 @@
   function said(r){ var j = r.j || {}; return (j.error || j.message || ODD) + (j.problems && j.problems.length ? ' ' + j.problems.join(' ') : ''); }
   function signInFirst(state, href){ state.className = 'notice warn'; state.hidden = false; state.innerHTML = 'Please <a href="' + href + '">sign in</a> first.'; }
 
-  window.AltioraDesk = {data: D, $: $, el: el, own: own, note: note, when: when, day: day, plural: plural, call: call, hold: hold, button: button, buttons: buttons,
+  var ORDER = new Intl.DateTimeFormat().formatToParts(new Date()).map(function(p){ return p.type; }).filter(function(t){ return ['day', 'month', 'year'].indexOf(t) > -1; });
+  function two(s){ return s.length < 2 ? '0' + s : s; }
+  function fits(kind, value){ var i = el('input'); i.type = kind; i.value = value; return i.value === value ? value : ''; }
+  function typedValue(kind, text, left){
+    var t = digits(text).trim(), p = t.split(/\D+/), found = '';
+    if(kind === 'time'){
+      if(/^\d{4}$/.test(t)) p = [t.slice(0, 2), t.slice(2)];
+      return p.length === 2 && p[1].length === 2 && (p[0].length === 2 || left) ? fits(kind, two(p[0]) + ':' + p[1]) : '';
+    }
+    [ORDER, ['year', 'month', 'day'], ['day', 'month', 'year']].some(function(order){
+      var d = {}, at = 0, last = order[2];
+      if(/^\d{8}$/.test(t)) order.forEach(function(k){ var n = k === 'year' ? 4 : 2; d[k] = t.substr(at, n); at += n; });
+      else if(p.length === 3) order.forEach(function(k, i){ d[k] = p[i]; });
+      if(!/^(19|20|21)\d\d$/.test(d.year) || (d[last].length < 2 && !left)) return false;
+      return (found = fits(kind, d.year + '-' + two(d.month) + '-' + two(d.day)));
+    });
+    return found;
+  }
+  function typeInstead(i, first){
+    var kind = i.type, before = i.value, most = i.maxLength, was = i.getAttribute('aria-describedby');
+    var like = kind === 'time' ? '23:59' : ORDER.map(function(k){ return {day: '31', month: '01', year: '2027'}[k]; }).join('/') + ' (' + ORDER.join(', ') + ')';
+    var tip = el('p', 'Type it like this: ' + like + '.', 'small muted');
+    function done(value){
+      i.removeEventListener('input', look); i.removeEventListener('blur', leave); tip.remove();
+      if(was) i.setAttribute('aria-describedby', was); else i.removeAttribute('aria-describedby');
+      if(most < 0) i.removeAttribute('maxlength');
+      i.type = kind; i.value = value;
+      ['input', 'change'].forEach(function(n){ i.dispatchEvent(new Event(n, {bubbles: true})); });
+    }
+    function look(){ var v = typedValue(kind, i.value); if(v) done(v); }
+    function leave(){ var v = i.value.trim() ? typedValue(kind, i.value, true) : before; if(v || !i.value.trim()) done(v); }
+    tip.id = (i.id || 'typed') + '-as-text'; tip.setAttribute('role', 'status');
+    i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 10; i.value = first;
+    i.setAttribute('aria-describedby', (was ? was + ' ' : '') + tip.id); i.parentNode.insertBefore(tip, i.nextSibling);
+    i.focus(); i.setSelectionRange(1, 1);
+    i.addEventListener('input', look); i.addEventListener('blur', leave);
+  }
+  document.addEventListener('keydown', function(e){
+    var i = e.target;
+    if(e.ctrlKey || e.metaKey || e.altKey || !/^[\u0660-\u0669\u06F0-\u06F9]$/.test(e.key) || i.tagName !== 'INPUT' || (i.type !== 'date' && i.type !== 'time') || i.readOnly) return;
+    e.preventDefault(); typeInstead(i, e.key);
+  });
+
+  window.AltioraDesk = {data: D, digits: digits, $: $, el: el, own: own, note: note, when: when, day: day, plural: plural, call: call, hold: hold, button: button, buttons: buttons,
     ask: ask, sync: sync, said: said, signInFirst: signInFirst, OFFLINE: OFFLINE, ODD: ODD};
 })();

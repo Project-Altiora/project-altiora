@@ -6,10 +6,13 @@ is never stored or logged. Two-step codes are the six-digit codes an authenticat
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import struct
 import time
 import urllib.parse
+
+from .util import western
 
 SCRYPT = {'n': 2 ** 15, 'r': 8, 'p': 1}
 MIN_PASSWORD = 12
@@ -92,8 +95,8 @@ def totp(secret, at=None, step=30, digits=6):
 def totp_match(secret, code, at=None, window=1):
     """The time step of a matching code (the current one or one either side, for a phone clock that is a
     little off), or None. The caller refuses a step it has already accepted, so a code works only once."""
-    code = ''.join(str(code or '').split())
-    if not secret or len(code) != 6 or not code.isdigit():
+    code = ''.join(western(code).split())
+    if not secret or not re.match(r'^[0-9]{6}$', code):
         return None
     t = time.time() if at is None else at
     for d in range(-window, window + 1):

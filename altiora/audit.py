@@ -3,6 +3,7 @@ import datetime
 
 from . import profile_desk as P
 from .records import parse_date
+from .util import western
 
 PAGE = 50
 KINDS = {
@@ -116,10 +117,10 @@ def answer(app, body):
     kind = body.get('kind') or 'changes'
     if kind not in KINDS and kind not in ('changes', 'all'):
         return 422, {'error': 'Choose what to show from the list.'}
-    person = str(body.get('person') or '')[:61]
+    person = western(body.get('person') or '')[:61]
     days = {}
     for k in ('from', 'to'):
-        days[k] = parse_date(str(body.get(k) or '')) if body.get(k) else None
+        days[k] = parse_date(western(body.get(k))) if body.get(k) else None
         if body.get(k) and not days[k]:
             return 422, {'error': 'Choose a full date.', 'fields': {k: 'Choose a full date.'}}
     before = body.get('before') if isinstance(body.get('before'), int) and not isinstance(body.get('before'), bool) else None

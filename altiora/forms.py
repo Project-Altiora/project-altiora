@@ -15,6 +15,8 @@ Every form is off until both "enabled": true and "status": "published" (or a --p
 import re
 import unicodedata
 
+from .util import western
+
 MODES = ('invite', 'link', 'public')
 TARGETS = ('member', 'submissions')
 FIELD_TYPES = ('text', 'textarea', 'select', 'radio', 'checkbox', 'email', 'url', 'image')
@@ -147,6 +149,7 @@ def clean(form, values):
         if raw is not None and not isinstance(raw, (str, int, float)):
             raw = ''
         v = _clean_text(raw if raw is not None else '', t == 'textarea')
+        v = western(v) if t == 'email' else v
         mx = fl.get('max') or (2000 if t == 'textarea' else 120)
         mn = fl.get('min') or 0
         if not v:

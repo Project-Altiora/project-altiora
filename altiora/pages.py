@@ -209,7 +209,7 @@ def finder_page(ctx, assets, mode):
 <form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
   <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
   <div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
-  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="number" id="age" name="age" min="8" max="99" inputmode="numeric"></div>
+  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div>
   <fieldset class="field"><legend>Where it happens</legend>
     <label class="check"><input type="radio" name="where" value="" checked> Anywhere</label>
     <label class="check"><input type="radio" name="where" value="online"> Online only</label>

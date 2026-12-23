@@ -39,7 +39,7 @@ from . import stats as T
 from . import tables as X
 from .shapes import OPPORTUNITY, storable, typed
 from .store import Taken
-from .util import load_json, same_name
+from .util import load_json, same_name, western
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREFIXES = ('/api/manage/', '/api/drafts')
@@ -323,7 +323,7 @@ def check_rows(app, acc, kind, table, mapping, source):
                 values[mapping[c]] = ''
         item = {'row': i + 2, 'values': values}
         if kind == 'opportunities':
-            asked = str(values.get('id') or '').strip()
+            asked = western(values.get('id') or '').strip()
             if asked in existing:
                 rows.append(update_row(app, acc, existing[asked], item, table['kind'], cmap, problems, warnings, out_ids))
                 continue

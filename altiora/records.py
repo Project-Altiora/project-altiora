@@ -5,7 +5,7 @@ plain-language problems; an empty list means the record can be built."""
 import datetime, os, re
 
 from .shapes import HELP, OPPORTUNITY, storable, typed
-from .util import deadline_instant, human_date, is_slug, load_json, parse_date
+from .util import deadline_instant, human_date, is_slug, load_json, parse_date, western
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
 TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
@@ -283,7 +283,7 @@ def _help_rules(r, countries):
             p.append('contact_routes type must be phone, web, email or in_person')
         if c.get('type') == 'web' and not is_url(c.get('value')):
             p.append('a web contact route must be a full https:// address')
-        if c.get('type') in ('phone', 'email') and c.get('value') and c['value'] not in (r.get('evidence') or ''):
+        if c.get('type') in ('phone', 'email') and c.get('value') and western(c['value']) not in western(r.get('evidence')):
             p.append('%s %s is not quoted in evidence; quote the official page' % (c['type'], c['value']))
     if r.get('sensitive') and r.get('status') == 'published' and not parse_date((r.get('checks') or {}).get('human_checked_on')):
         p.append('a sensitive service needs a human check before it is published (tools/approve.py)')
@@ -316,5 +316,5 @@ def load_dir(path, problems=None, without=()):
 
 
 def phone_href(value):
-    digits = re.sub(r'[^\d+]', '', value)
+    digits = re.sub(r'[^0-9+]', '', western(value))
     return 'tel:' + digits if digits else ''

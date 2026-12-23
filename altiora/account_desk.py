@@ -7,7 +7,7 @@ import unicodedata
 from . import accounts as A
 from . import profile_desk as P
 from .store import Conflict, LastAdmin, Taken
-from .util import human_date
+from .util import human_date, western
 
 USERNAME = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$')
 RESERVED = {'new', 'main', 'page-data', 'h-intros', 'menu', 'nav', 'header', 'footer', 'top', 'search', 'team', 'person', 'dialog',
@@ -21,7 +21,7 @@ CHANGED = 'The accounts changed after this page was opened, so nothing was made.
 
 def spelled(name):
     out = ''
-    for word in str(name or '').split():
+    for word in western(name).split():
         if word.startswith('ال') and len(word) > 3:
             out, word = out + 'al-', word[2:]
         out += ''.join(ARABIC.get(ch, ch) for ch in word) + ' '
@@ -59,7 +59,7 @@ def username_problem(username, taken):
 
 
 def clean(username):
-    return ''.join(str(username or '').split()).lower()
+    return ''.join(western(username).split()).lower()
 
 
 def path_of(token):

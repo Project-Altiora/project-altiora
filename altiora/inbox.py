@@ -5,7 +5,7 @@ from . import forms as F
 from . import safety as S
 from . import stats as T
 from .profile_desk import place
-from .util import load_json
+from .util import load_json, western
 
 POLICY = {'screening': 'editors-first', 'per_connection_hour': 3, 'per_member_day': 10,
           'retention_days': 90, 'min_seconds': 8}
@@ -101,7 +101,7 @@ def contact_send_inner(app, h, member_id, body):
     if age > 6 * 3600:
         return 409, {'error': 'This page was open for a long time. Press Send once more.', 'started': app.started_stamp()}, 'rejected', 'stale'
     name = F._clean_text(body.get('name') or '', False)[:81]
-    email = str(body.get('email') or '').strip()
+    email = western(body.get('email') or '').strip()
     message = F._clean_text(body.get('message') or '', True)
     fields = {}
     if not 1 <= len(name) <= 80:

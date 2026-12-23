@@ -3,7 +3,7 @@
   if(!box) return;
   var said = $('all-msg'), find = $('all-find'), which = $('all-state');
   function tell(text, tone){ K.note(said, text, tone || 'ok'); said.focus(); }
-  function plain(s){ return s.normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').toLowerCase(); }
+  function plain(s){ return K.digits(s).normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').toLowerCase(); }
   function load(text){
     return K.call('GET', 'manage/listings').then(function(r){
       if(r.code !== 200){ if(r.code !== 401 && r.code !== 403) tell(K.said(r), 'bad'); return; }

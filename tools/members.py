@@ -38,7 +38,7 @@ from altiora import accounts as A  # noqa: E402
 from altiora import account_desk as AD  # noqa: E402
 from altiora import api  # noqa: E402
 from altiora.store import LastAdmin, Taken  # noqa: E402
-from altiora.util import load_json  # noqa: E402
+from altiora.util import load_json, western  # noqa: E402
 
 
 class Tool:
@@ -75,7 +75,7 @@ def main(argv=None):
     def one():
         if len(a.args) != 1:
             raise SystemExit('Give one account id, for example: ney')
-        return a.args[0]
+        return western(a.args[0])
 
     def show_link(aid):
         r = AD.new_link(st, aid, who)

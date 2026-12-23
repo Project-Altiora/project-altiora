@@ -24,14 +24,14 @@
   function changed(){ return !same(first, work); }
 
   function split(text, by){ return text.split(by).map(function(x){ return x.trim(); }).filter(Boolean); }
-  function number(text, whole){ var t = text.trim(); if(!t) return null; return (whole ? /^-?\d+$/ : /^-?\d+(\.\d+)?$/).test(t) ? Number(t) : t; }
+  function number(text, whole){ var t = K.digits(text).replace(/\u066B/, '.').trim(); if(!t) return null; return (whole ? /^-?\d+$/ : /^-?\d+(\.\d+)?$/).test(t) ? Number(t) : t; }
   var KIND = {
     text: [function(v){ return v == null ? '' : String(v); }, function(t, f){ t = t.trim(); return t || !f.none ? t : null; }],
     list: [function(v){ return (v || []).join('\n'); }, function(t){ return split(t, '\n'); }],
     codes: [function(v){ return (v || []).join(', '); }, function(t){ return split(t.toUpperCase(), /[\s,;]+/); }],
     whole: [function(v){ return v == null ? '' : String(v); }, function(t){ return number(t, true); }],
     number: [function(v){ return v == null ? '' : String(v); }, function(t){ return number(t); }],
-    date: [function(v){ return v == null ? '' : String(v); }, function(t){ return t.trim() || null; }]
+    date: [function(v){ return v == null ? '' : String(v); }, function(t){ return K.digits(t).trim() || null; }]
   };
   KIND.area = KIND.url = KIND.choice = KIND.text;
 
@@ -86,7 +86,7 @@
     var before = read();
     return {box: box, focus: kind, apply: function(){
       if(read() === before) return;
-      put(work, 'dates.deadline', kind.value === 'date' ? Object.assign({}, x, {date: date.value.trim(), time: time.value.trim() || '23:59', tz: tz.value.trim()}) : null);
+      put(work, 'dates.deadline', kind.value === 'date' ? Object.assign({}, x, {date: K.digits(date.value).trim(), time: K.digits(time.value).trim() || '23:59', tz: tz.value.trim()}) : null);
       put(work, 'dates.rolling', kind.value === 'rolling');
       ['dates.deadline', 'dates.rolling'].forEach(function(p){ if(same(get(work, p), get(first, p)) || (get(first, p) === undefined && !get(work, p))) putBack(p); });
     }};

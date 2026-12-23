@@ -10,6 +10,7 @@ import unicodedata
 import urllib.parse
 
 from .forms import _clean_text
+from .util import western
 from .wordscreen import AGE, WORD, flag_words, reasons
 
 MAX_ACTIVITIES = 8
@@ -31,7 +32,7 @@ ADDRESS_IN_TEXT = re.compile(
 
 def contact_in_text(text):
     """What kind of contact detail the text contains: a reason, or None."""
-    text = str(text or '')
+    text = western(text)
     if EMAIL_IN_TEXT.search(text):
         return 'an email address (put it in the email field instead, where you choose whether to show it)'
     for m in PHONE_IN_TEXT.finditer(text):
@@ -42,7 +43,7 @@ def contact_in_text(text):
 
 
 def address_in_text(text):
-    return bool(ADDRESS_IN_TEXT.search(str(text or '')))
+    return bool(ADDRESS_IN_TEXT.search(western(text)))
 
 
 def link_kind(url):
@@ -124,7 +125,7 @@ def clean_profile(values):
     out, errors, flags = clean_words(values)
     contact = values.get('contact') if isinstance(values.get('contact'), dict) else {}
     em = contact.get('email') if isinstance(contact.get('email'), dict) else {}
-    email = str(em.get('value') or '').strip()
+    email = western(em.get('value') or '').strip()
     out_contact = {'email': None, 'links': []}
     if email:
         if not EMAIL_RE.match(email):

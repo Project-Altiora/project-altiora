@@ -227,7 +227,8 @@ def lfield(name, label, kind='text', hint='', optional=False, rows=None, maxleng
     star = ' <small>Optional</small>' if optional else ''
     mx = ' maxlength="%d"' % maxlength if maxlength else ''
     ctl = ('<textarea id="%s" name="%s" rows="%d" dir="auto"%s></textarea>' % (fid, h(name), rows, mx) if rows else
-           '<input type="%s" id="%s" name="%s" autocomplete="off"%s%s>' % (kind, fid, h(name), mx, ' dir="auto"' if kind == 'text' else ''))
+           '<input type="%s" id="%s" name="%s" autocomplete="off"%s%s>' % (
+               'text' if kind == 'number' else kind, fid, h(name), mx, {'text': ' dir="auto"', 'number': ' inputmode="numeric"'}.get(kind, '')))
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s</div>' % (
         h(name), fid, h(label), star, '<p class="small muted">%s</p>' % h(hint) if hint else '', ctl)
 

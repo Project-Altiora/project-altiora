@@ -44,9 +44,10 @@
   });
 
   /* ---- read and write the filters ---- */
+  function whole(v){ return parseInt(S.digits(v), 10) || null; }
   function read(){
     var fd = new FormData(form);
-    return { q: (fd.get('q') || '').trim(), live: fd.get('live') || '', age: parseInt(fd.get('age'), 10) || null,
+    return { q: (fd.get('q') || '').trim(), live: fd.get('live') || '', age: whole(fd.get('age')),
       where: fd.get('where') || '', type: fd.getAll('type'), cost: fd.getAll('cost'), open: !!fd.get('open'),
       sort: sortEl ? sortEl.value : '' };
   }
@@ -59,7 +60,7 @@
   }
   function fromUrl(){
     var p = new URLSearchParams(location.search);
-    var st = { q: p.get('q') || '', live: p.get('live') || '', age: parseInt(p.get('age'), 10) || null, where: p.get('where') || '',
+    var st = { q: p.get('q') || '', live: p.get('live') || '', age: whole(p.get('age')), where: p.get('where') || '',
       type: p.getAll('type'), cost: p.getAll('cost'), open: p.get('open') === '1', sort: p.get('sort') || '' };
     if(D.mode === 'volunteer') st.type = ['volunteering'];
     if(st.live && !countryName[st.live]) st.live = '';
@@ -294,7 +295,7 @@
   /* ---- events ---- */
   var timer;
   form.addEventListener('input', function(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); });
-  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'number') return; apply(); });
+  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
   form.addEventListener('submit', function(e){ e.preventDefault(); apply(); });
   form.addEventListener('reset', function(e){
     e.preventDefault(); showOnly = null;

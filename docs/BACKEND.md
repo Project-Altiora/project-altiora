@@ -27,6 +27,11 @@ missing is shown in the roster under its id until its member writes a profile. T
 - **Forged requests:** every change must carry an Origin header from the site itself.
 - **Two-step sign-in:** six-digit codes from an authenticator app. Optional for members, required for editors and
   admins (their tools refuse them until it is on, and they cannot switch it off). Each code works once.
+- **Digits:** a number can be typed as 0-9, ٠-٩ or ۰-۹ wherever one is typed: codes, usernames, email addresses,
+  ages, amounts, dates and times, the Input sheet, the audit log's dates, the finder's age box and search. The server
+  turns them into 0-9 (`western` in `altiora/util.py`), and so do the pages (`digits` in `static/desk.js` and
+  `static/search.js`). A browser's own date and time boxes ignore ٠-٩ in most languages, so the box takes the date as
+  text and turns back into a date box once it is whole. Passwords, links and written text are kept exactly as typed.
 - **Suspend:** `tools/members.py suspend <id>`. Takes effect at once.
 - **Audit log:** every account event, sign-in, change, publish, hide and restore is in `altiora_events`, with who
   and when, never passwords, links or profile text.

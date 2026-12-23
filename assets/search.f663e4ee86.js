@@ -17,8 +17,9 @@
     free:['free','no cost','zero cost','costs nothing','without paying','no money','مجاني','مجانا'],
     funded:['fully funded','full funding','full scholarship','all expenses paid']
   };
+  function digits(s){return String(s==null?'':s).replace(/[\u0660-\u0669\u06F0-\u06F9]/g,function(c){return String.fromCharCode(48+(c.charCodeAt(0)&15))})}
   function fold(s){
-    return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u064B-\u065F]/g,'')
+    return digits(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u064B-\u065F]/g,'')
       .replace(/[‘’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   }
   function stem(w){
@@ -73,5 +74,5 @@
     }
     box.appendChild(copy);
   }
-  window.AltioraSearch={urgent:urgent,needNow:needNow,fold:fold,stem:stem,words:words,understand:understand,matches:matches,KINDS:KINDS};
+  window.AltioraSearch={digits:digits,urgent:urgent,needNow:needNow,fold:fold,stem:stem,words:words,understand:understand,matches:matches,KINDS:KINDS};
 })();
