@@ -10,6 +10,7 @@ import unicodedata
 import urllib.parse
 
 from .forms import _clean_text
+from .wordscreen import AGE, WORD, flag_words, reasons
 
 MAX_ACTIVITIES = 8
 MAX_ACTIVITY = 80
@@ -26,23 +27,6 @@ ADDRESS_IN_TEXT = re.compile(
     r'\b\d{1,5}\s+(?:[^\W\d_]+\s+){0,3}(?:street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd|drive|dr|apartment|apt|'
     r'flat|floor|building|bldg)\b\.?|\b(?:street|road|building|zone|apartment|apt|flat)\s*(?:no\.?\s*)?\d+\b|شارع|عمارة|شقة',
     re.I)
-# Words that send an edit to an editor before it goes live. A match is never refused outright, because the
-# same word can be harmless in context; an editor decides.
-FLAG_WORDS = {
-    'fuck', 'fucking', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'pussy', 'cunt', 'slut', 'whore', 'porn',
-    'porno', 'nude', 'nudes', 'sex', 'sexy', 'onlyfans', 'nazi', 'kill', 'suicide', 'drugs', 'cocaine', 'weed',
-    'casino', 'betting', 'crypto', 'forex', 'giveaway', 'dm me', 'telegram', 'whatsapp', 'snapchat', 'cashapp',
-}
-
-
-def _norm(text):
-    t = unicodedata.normalize('NFKC', str(text or '')).casefold()
-    return re.sub(r'[^\w\s]', ' ', t)
-
-
-def flag_words(text):
-    t = ' %s ' % ' '.join(_norm(text).split())
-    return sorted(w for w in FLAG_WORDS if (' %s ' % w) in t)
 
 
 def contact_in_text(text):
@@ -83,6 +67,12 @@ def link_kind(url):
     return 'website', None
 
 
+def screen(text, listing=False):
+    out = ['has %s' % why for why in reasons(text, listing) if why != WORD]
+    words = flag_words(text)
+    return out + (['contains: %s' % ', '.join(words)] if words else [])
+
+
 def clean_profile(values):
     """Check a member's own profile edit. Returns (clean, errors, flags): errors are refused with a message for
     the field; flags are reasons the edit waits for an editor."""
@@ -121,9 +111,9 @@ def clean_profile(values):
             errors[name] = 'This contains %s.' % why
         elif address_in_text(joined):
             flags.append('%s may contain a street address' % name)
-        words = flag_words(joined)
-        if words:
-            flags.append('%s contains: %s' % (name, ', '.join(words)))
+        flags += ['%s %s' % (name, why) for why in screen(joined)]
+    if not any(AGE in f for f in flags) and AGE in reasons(' '.join([out['statement'], out['bio']] + out['activities'])):
+        flags.append('the profile has %s' % AGE)
 
     contact = values.get('contact') if isinstance(values.get('contact'), dict) else {}
     em = contact.get('email') if isinstance(contact.get('email'), dict) else {}
@@ -156,12 +146,24 @@ def clean_profile(values):
     return out, errors, flags
 
 
+def shown_words(record):
+    group = lambda k: record.get(k) or {}
+    out = [(k, record.get(k)) for k in ('title', 'summary', 'commitment', 'accessibility')] + [('provider', group('provider').get('name'))]
+    out += [('%s notes' % k.replace('_', ' '), group(k).get('notes'))
+            for k in ('audience', 'residence', 'nationality', 'location', 'dates', 'funding', 'fee_waiver')]
+    out += [('city', group('location').get('city')), ('what funding covers', ' '.join(group('funding').get('covers') or []))]
+    out += [('%s cost notes' % k, (v or {}).get('notes')) for k, v in group('costs').items()]
+    out += [('role %s' % k.replace('_', ' '), v) for k, v in group('volunteer').items() if isinstance(v, str)]
+    out += [('languages', ' '.join(record.get('languages') or []))]
+    out += [('evidence item %d' % (i + 1), '%s: %s' % (e.get('fact') or '', e.get('quote') or '')) for i, e in enumerate(record.get('evidence') or [])]
+    return [(name, text) for name, text in out if text]
+
+
 def listing_flags(record):
     """Reasons a member's listing waits for an editor instead of going live when they verify it."""
     flags = []
-    words = flag_words(' '.join(str(record.get(k) or '') for k in ('title', 'summary')))
-    if words:
-        flags.append('title or summary contains: %s' % ', '.join(words))
+    for name, text in shown_words(record):
+        flags += ['%s %s' % (name, why) for why in screen(text, listing=True)]
     for k in ('apply_url', 'source_url'):
         kind, why = link_kind(record.get(k))
         if why:

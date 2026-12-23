@@ -39,7 +39,11 @@ missing is shown in the roster under its id until its member writes a profile. T
   email and the server returns it, 30 an hour per connection.
 - **Text** goes live at once unless a check flags it; a flagged edit waits for an editor and the live profile
   stays as it was. Refused outright: phone numbers or email addresses typed into the text. Flagged: what looks like
-  a street address, a list of words (`altiora/safety.py`, `FLAG_WORDS`), and any personal website link.
+  a street address, any personal website link, and what `altiora/wordscreen.py` finds: a social media name or an
+  invitation to one (Instagram, Snapchat, Discord, WhatsApp, Telegram, TikTok and similar, short forms and @names
+  included), an email address written out in words, an age next to a school, and profanity in English or Arabic, starred
+  forms included. `tests/test_word_screen.py` holds the table of what must and must not be flagged: add a line there
+  first when changing the lists.
 - **Pictures** always wait for one editor tap, because no automatic check can judge a picture. A waiting picture carries
   only the picture, and a waiting change of words only the words: each is approved by itself.
 - **An old answer never overwrites a newer profile.** A live edit replaces any older words still waiting. An answer sent
@@ -54,7 +58,7 @@ zone, unknown costs shown as "not stated".
 
 - A member who adds a listing can verify it themselves by ticking "I opened the provider's page today and it says
   this". That records today's date and their account, sets the next check at most 90 days ahead, and publishes it.
-  No one else has to approve. A listing whose title or summary is flagged, or whose links are short links, waits
+  No one else has to approve. A listing with flagged words anywhere it shows text, or whose links are short links, waits
   for an editor instead.
 - Without the tick it waits, and any member can open it and verify it.
 - Only the member who added it, or an editor, can change it. Two edits at once cannot overwrite each other: the
