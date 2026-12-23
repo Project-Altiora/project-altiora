@@ -197,5 +197,5 @@ class NoticeInTheAdminArea(Failing, BrowserArea):
                 ('odd-one', json.dumps(dict(approved('odd-one'), interests=[1])), 'published', 'member', 'account:kole'))
         self.app.preview = True
         self.rebuild()
-        self.drive('site_notice_browser.js', session=admin, box='site-left-out', words='Some records are not on the site',
+        self.drive('site_notice_browser.js', session=admin, box='site-left-out', words='Some records are missing from the site',
                    reason='opportunities/odd-one: interests item 1 must be text')

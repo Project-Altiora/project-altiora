@@ -26,15 +26,35 @@ RESERVED_IDS = ('mine', 'queue')
 PAID_AS = ('upfront', 'direct', 'reimbursement', 'unknown')
 TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 DAY_RE = re.compile(r'^20\d\d-\d\d-\d\d$')
-URL_RE = re.compile(r'^https://[^\s/$.?#][^\s]*$')
+URL_RE = re.compile(r'^https://(?:[^\s/?#@:.\\]+\.)+[^\s/?#@:.\\]{2,}(?::\d{1,5})?(?:[/?#]\S*)?$')
 
 
-def _url(v):
+def is_url(v):
     return isinstance(v, str) and bool(URL_RE.match(v))
 
 
 def _day(v):
     return bool(DAY_RE.match(v or '')) and parse_date(v)
+
+
+def evidence_problems(item):
+    out = []
+    if not (item.get('fact') or '').strip():
+        out.append(('fact', 'does not say what the quote shows'))
+    if not (item.get('quote') or '').strip():
+        out.append(('quote', 'has no quote: copy the exact words from the page'))
+    if not is_url(item.get('url')):
+        out.append(('url', 'needs the full address of its page, starting with https://'))
+    return out
+
+
+def keep_live(r, countries):
+    problems = validate_opportunity(r, countries)
+    weak = [p for p in problems if p.startswith('evidence item ')]
+    if not weak or weak != problems or r.get('status') != 'published':
+        return r, problems, []
+    kept = [e for e in typed(r, OPPORTUNITY)[0]['evidence'] if not evidence_problems(e)]
+    return dict(r, evidence=kept, _evidence_left_out=True), [], weak
 
 
 def _checked(r, shape, what, rules, *args):
@@ -71,10 +91,10 @@ def _opportunity_rules(r, countries):
     prov = r.get('provider') or {}
     if not prov.get('name'):
         p.append('provider.name is missing')
-    if prov.get('url') and not _url(prov['url']):
+    if prov.get('url') and not is_url(prov['url']):
         p.append('provider.url must start with https://')
     for k in ('apply_url', 'source_url'):
-        if not _url(r.get(k)):
+        if not is_url(r.get(k)):
             p.append('%s must be a full https:// address' % k)
     aud = r.get('audience') or {}
     for k in ('age_min', 'age_max'):
@@ -124,7 +144,10 @@ def _opportunity_rules(r, countries):
         p.append('fee_waiver.available must be yes, conditional, no, unknown or not-applicable')
     ev = r.get('evidence')
     if not isinstance(ev, list) or not ev:
-        p.append('evidence needs at least one quote from the official page')
+        if not r.get('_evidence_left_out'):
+            p.append('evidence needs at least one quote from the official page')
+    else:
+        p += ['evidence item %d %s' % (i + 1, why) for i, e in enumerate(ev) for _, why in evidence_problems(e)]
     checks = r.get('checks') or {}
     if not parse_date(checks.get('research_checked_on')) and not parse_date(checks.get('human_checked_on')):
         p.append('checks needs research_checked_on or human_checked_on')
@@ -250,7 +273,7 @@ def _help_rules(r, countries):
         p.append('country must be a country code from countries.json or GLOBAL')
     if not r.get('name'):
         p.append('name is missing')
-    if not _url(r.get('source_url')):
+    if not is_url(r.get('source_url')):
         p.append('source_url must be a full https:// address')
     routes = r.get('contact_routes') or []
     if not routes:
@@ -258,7 +281,7 @@ def _help_rules(r, countries):
     for c in routes:
         if c.get('type') not in ('phone', 'web', 'email', 'in_person'):
             p.append('contact_routes type must be phone, web, email or in_person')
-        if c.get('type') == 'web' and not _url(c.get('value')):
+        if c.get('type') == 'web' and not is_url(c.get('value')):
             p.append('a web contact route must be a full https:// address')
         if c.get('type') in ('phone', 'email') and c.get('value') and c['value'] not in (r.get('evidence') or ''):
             p.append('%s %s is not quoted in evidence; quote the official page' % (c['type'], c['value']))

@@ -148,6 +148,10 @@ Every change that shows on the site rebuilds it (`App.rebuild`, `altiora/rebuild
 `altiora/shapes.py` lists the kind of every field in a listing, a help record and a member profile. Every save, import,
 draft and build checks a record against it, and a value of the wrong kind is refused by name.
 
+Every evidence item needs a fact, a quote and a full `https://` address, on save, on import and in the files. A listing
+that was already live before this rule stays up without the item that breaks it, and the admin area names it. No link
+on a listing is ever written unless it is a full `https://` address.
+
 The check for unpublished records looks for the record's own words, address and picture, never for its bare id, and
 ignores words the site shows anyway. The ids `mine` and `queue` are refused, because the listing API uses them.
 

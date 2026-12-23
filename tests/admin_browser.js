@@ -256,6 +256,7 @@ async function step(name, fn) {
       const fill = async (name, text) => { await tabTo(page, byName(name), name, 200); await page.keyboard.type(text); };
       await fill('ev0.fact', 'deadline');
       await fill('ev0.quote', cfg.quote);
+      await fill('ev0.url', cfg.address);
       await page.waitForFunction(() => /Saved at/.test(document.getElementById('autosave').textContent), null, { timeout: 15000 });
       await page.evaluate(() => document.getElementById('listing-title').focus());
       await fill('title', cfg.listingTitle);

@@ -483,7 +483,7 @@ def drafts(app, h, method, path, body):
                          'waiting': waiting_by_urgency(app), 'checks_due': checks, 'deadlines_soon': deadlines,
                          'soon_days': SOON_DAYS}
         address = str(body.get('address') or '').strip()
-        if not R._url(address) or len(address) > 500:
+        if not R.is_url(address) or len(address) > 500:
             return 422, {'error': 'Paste the full address of the provider\'s page. It starts with https://.',
                          'fields': {'address': 'Paste an address that starts with https://.'}}
         d = st.create_draft(acc['id'], {'source_url': address, 'apply_url': address})

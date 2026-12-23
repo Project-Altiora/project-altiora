@@ -13,6 +13,8 @@ INTERESTS = ['science', 'health', 'technology', 'writing', 'leadership', 'commun
 
 def ext(url, text, cls=''):
     """A link that leaves the site. Opens in the same tab: visitors keep their back button."""
+    if not R.is_url(url):
+        return text
     return '<a%s href="%s" rel="noopener noreferrer external">%s<span class="sr-only"> (official site)</span></a>' % (
         ' class="%s"' % cls if cls else '', h(url), text)
 
@@ -285,8 +287,9 @@ def opp_detail(ctx, assets, r):
         minor_note = '<p class="notice warn"><b>For adults only.</b> You must be %d or over. Under 18? %s</p>' % (
             a['age_min'], 'See <a href="../../volunteer/">volunteering</a> for other routes%s.' % (
                 ' or plan your own with <a href="../../start-a-project/">Start a local project</a>' if on(ctx, 'planner') else ''))
-    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h(e.get('fact', '').capitalize()), h(e.get('quote', '')), ext(e.get('url') or r['source_url'], 'source'))
+    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h(e.get('fact', '').capitalize()), h(e.get('quote', '')), ext(e.get('url'), 'source'))
                        for e in r.get('evidence') or [])
+    evidence = '<ul class="evidence">%s</ul>' % evidence if evidence else ''
     human = checks.get('human_checked_on')
     check_line = ('Checked by a team member on %s.' % human_date(human)) if human else \
         'Checked against the official website on %s. Not yet checked by a team member.' % human_date(checks.get('research_checked_on'))
@@ -329,7 +332,7 @@ def opp_detail(ctx, assets, r):
 <aside>
   %(vol)s
   <div class="panel"><h2>Run by</h2><p>%(provlink)s</p></div>
-  <div class="panel"><h2>How we checked this</h2><p class="small">%(check)s</p><ul class="evidence">%(evidence)s</ul>
+  <div class="panel"><h2>How we checked this</h2><p class="small">%(check)s</p>%(evidence)s
    <p class="small" style="margin-top:12px">Next check due by %(next)s. <a href="../../corrections/?ref=%(id)s">Report something out of date</a></p></div>
 </aside>
 </div></div>''' % {

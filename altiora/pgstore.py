@@ -471,7 +471,8 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             countries = {x['code']: x for x in load_json(os.path.join(dst, 'countries.json'))['countries']}
             odir = os.path.join(dst, 'opportunities')
             for lid, rec in listings:
-                problems = R.validate_opportunity(rec, countries)
+                rec, problems, weak = R.keep_live(rec, countries)
+                left_out += [{'record': 'opportunities/' + lid, 'why': p} for p in weak]
                 if not problems and rec['id'] != lid:
                     problems = ['its id does not match']
                 if problems:

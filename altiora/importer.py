@@ -195,7 +195,11 @@ def opportunity(values, kind, today):
     r['fee_waiver'] = {'available': choice('fee_waiver.available', g('fee_waiver.available'), p, lab['fee_waiver.available']) or 'unknown',
                        'notes': ''}
     r['evidence'] = [{'fact': g('ev%d.fact' % i), 'quote': g('ev%d.quote' % i), 'url': g('ev%d.url' % i)}
-                     for i in range(3) if g('ev%d.quote' % i)]
+                     for i in range(3) if any(g('ev%d.%s' % (i, k)) for k in ('fact', 'quote', 'url'))]
+    for i in range(3):
+        item = {k: g('ev%d.%s' % (i, k)) for k in ('fact', 'quote', 'url')}
+        if any(item.values()):
+            p += ['%s: it %s.' % (lab['ev%d.%s' % (i, k)], why) for k, why in R.evidence_problems(item)]
     r['checks'] = {'research_checked_on': today.isoformat(), 'research_method': g('research_method'),
                    'human_checked_on': None, 'human_checked_by': None, 'next_check_by': None}
     r['status'] = 'review'
@@ -229,6 +233,8 @@ def plain(problem):
     for start, text in PLAIN:
         if problem.startswith(start):
             return text % problem.rsplit(': ', 1)[-1] if '%s' in text else text
+    if problem.startswith('evidence item '):
+        return 'Evidence ' + problem[len('evidence item '):] + '.'
     return problem[:1].upper() + problem[1:].rstrip('.') + '.'
 
 
@@ -268,6 +274,8 @@ def focus_entry(key, areas, interest=''):
 def validator_prefix(key):
     if key.startswith('deadline'):
         return 'dates.deadline'
+    if re.match(r'ev\d\.', key):
+        return 'evidence item'
     if key.startswith(('costs.', 'audience.')):
         return key
     return key.split('.')[0]

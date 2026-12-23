@@ -204,7 +204,7 @@
     r.funding = Object.assign({covers: [], paid_as: 'unknown', notes: ''}, r.funding || {}, {type: f('funding.type').value});
     r.fee_waiver = Object.assign({notes: ''}, r.fee_waiver || {}, {available: f('fee_waiver.available').value});
     r.evidence = [0, 1, 2, 3].map(function(i){ return {fact: f('ev' + i + '.fact').value.trim(), quote: f('ev' + i + '.quote').value.trim(), url: f('ev' + i + '.url').value.trim()}; })
-      .filter(function(e){ return e.quote; });
+      .filter(function(e){ return e.fact || e.quote || e.url; });
     return r;
   }
   function sendDraft(){

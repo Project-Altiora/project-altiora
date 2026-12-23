@@ -540,7 +540,7 @@ class Input(AreaBase):
         self.assertEqual(ok, [True, False, False])
         second = ' '.join(j['preview'][1]['problems'])
         for words in ('Kind: "Grant" is not one of', 'Where to apply must be a full address starting with https://',
-                      'Time zone', 'Evidence: copy at least one exact quote'):
+                      'Time zone', 'Evidence 1: exact words from the page: it has no quote: copy the exact words'):
             self.assertIn(words, second)
         third = ' '.join(j['preview'][2]['problems'])
         self.assertIn('YYYY-MM-DD', third)
