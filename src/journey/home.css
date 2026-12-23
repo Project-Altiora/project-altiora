@@ -163,7 +163,6 @@ em{font-style:italic;color:var(--accent)}
 .foot-brand{display:flex;align-items:center;gap:calc(22*var(--w));font:400 clamp(38px,75.6*var(--w),104px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
 .foot-brand img{width:auto;height:clamp(50px,81*var(--w),110px)}
 .motto{font:italic 400 clamp(26px,56*var(--w),76px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
-.aff{margin-top:clamp(10px,16*var(--w),22px);font-size:clamp(14.5px,21*var(--w),29px);font-weight:500}
 .disc{margin-top:clamp(30px,60*var(--w),82px);padding-top:clamp(22px,34*var(--w),46px);border-top:1px solid rgb(255 236 220/.24);font-size:clamp(14px,20*var(--w),27px);line-height:1.6}
 
 @media (min-resolution:1.01dppx){:root{--density:1.25}}
@@ -247,7 +246,7 @@ em{font-style:italic;color:var(--accent)}
  .orbs img{width:min(64px,17vw)}
  .foot{padding:40px 20px calc(36px + env(safe-area-inset-bottom))}
  .foot-top{flex-wrap:wrap;gap:14px}.foot-brand{gap:12px}
- .aff{margin-top:14px}.disc{margin-top:28px;padding-top:22px}
+ .disc{margin-top:28px;padding-top:22px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.bar::before{background:Canvas;border:1px solid}.nav i,.card i{forced-color-adjust:none}}

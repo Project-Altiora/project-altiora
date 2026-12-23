@@ -1,6 +1,6 @@
 # Project Altiora
 
-*Ad altiora, towards higher*
+*Ad Altiora, Towards higher*
 
 The website for Project Altiora, a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity. A project by Yale Young Global Scholars.
 
@@ -50,7 +50,7 @@ pages, so they change in one place for all of them:
 | Team and Start here in the header, and the name of the opportunities page everywhere | `content/modules.json` |
 | What we do in the header | `nav_items` in `altiora/site.py` |
 | Health, Knowledge and Opportunity | `SECTOR_LABEL` in `altiora/site.py` |
-| The organisation's name, motto, affiliation line and safety line | `content/site.json` |
+| The organisation's name, motto and safety line | `content/site.json` |
 
 The Team page's headline and introduction are in `content/team.json`. The people are in no file: they come from their
 approved profiles in the database, and an admin sets who appears and in which order (`EDITING.md`, "The team page"). The

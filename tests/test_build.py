@@ -6,6 +6,7 @@ import unittest
 
 from tests.helpers import REPO, TempContent, load, save
 
+MOTTO = 'Ad Altiora, Towards higher'
 NOTE = 'EDITOR-ONLY-NOTE: this sentence must never be published anywhere.'
 
 
@@ -41,6 +42,22 @@ class Production(unittest.TestCase):
         self.assertNotIn('Gates Cambridge', ''.join(self.files.values()))
         self.assertFalse(os.path.exists(os.path.join(self.tc.out, 'opportunities', 'gates-cambridge-scholarship')))
         self.assertIn('999', self.files['help/index.html'])
+
+    def test_every_footer_shows_the_motto_once_and_no_page_shows_the_old_line(self):
+        pages = {rel: text for rel, text in self.files.items() if rel.endswith('.html')}
+        self.assertGreater(len(pages), 15)
+        for rel, text in pages.items():
+            footer = re.search(r'<footer.*?</footer>', text, re.S).group(0)
+            self.assertEqual(re.findall('ad altiora[^<]*', footer, re.I), [MOTTO], rel)
+            self.assertNotIn('Yale Young Global Scholars', footer, rel)
+            self.assertNotIn('towards greater things', text, rel)
+            self.assertEqual({m for m in re.findall('ad altiora,[^<]*', text, re.I)}, {MOTTO}, rel)
+        for rel in ('index.html', 'about/index.html'):
+            self.assertIn('it means “towards higher,”', pages[rel], rel)
+
+    def test_the_readme_carries_the_motto(self):
+        with open(os.path.join(REPO, 'README.md'), encoding='utf-8') as f:
+            self.assertIn('*%s*' % MOTTO, f.read())
 
     def test_editor_notes_and_checker_names_never_appear(self):
         everything = ''.join(self.files.values())

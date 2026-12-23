@@ -177,7 +177,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
-        'motto': h(site.get('motto', '')), 'aff': h(site.get('affiliation', '')), 'disc': h(site.get('disclaimer', '')),
+        'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
         'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
@@ -223,7 +223,6 @@ TEMPLATE = '''<!doctype html>
     </div>
     %(foot)s
     <div class="foot-row">
-      <div>%(aff)s</div>
       <div>%(disc)s</div>
     </div>
   </div>

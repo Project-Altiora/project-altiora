@@ -62,7 +62,7 @@ class HomePage(unittest.TestCase):
         self.assertEqual('class="blank"' in section, not letter['photo'])
 
     def test_the_first_screen_ends_with_the_motto(self):
-        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards Higher'), words(self.scenes['hero']))
+        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards higher'), words(self.scenes['hero']))
         self.assertNotIn('Yale', self.scenes['hero'])
 
     def test_the_letter_shows_the_founders_picture_once_there_is_one(self):

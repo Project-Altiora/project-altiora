@@ -1,9 +1,8 @@
 {
  "_about": "Organisation details shown across the site. Leave a value empty until it is real and checked; empty slots are simply not shown to visitors and appear in the editor's setup list (python3 tools/check.py). Never fill a slot with a guess.",
  "name": "Project Altiora",
- "motto": "Ad altiora, towards higher",
+ "motto": "Ad Altiora, Towards higher",
  "base_url": "https://project-altiora-production.up.railway.app/",
- "affiliation": "A youth-led project by Yale Young Global Scholars",
  "disclaimer": "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.",
  "contact": {
   "email": "",
