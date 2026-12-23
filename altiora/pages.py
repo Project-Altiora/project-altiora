@@ -573,8 +573,8 @@ def member_extra(ctx, p):
             btns += '<button type="button" class="btn small" data-show-email="%s">Show email</button>' % h(p['id'])
         if contact_requests_on(ctx) and p.get('contact_open'):
             btns += '<button type="button" class="btn small" data-contact="%s">Ask to contact</button>' % h(p['id'])
-        btns += '<button type="button" class="btn small" data-report="%s">Report</button>' % h(p['id'])
-        out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
+        if btns:
+            out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
     return out
 
 
@@ -617,7 +617,7 @@ def team_page(ctx, assets, asset):
     lede = ' '.join(h(x) for x in words['intro'])
     body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
-    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
+    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',

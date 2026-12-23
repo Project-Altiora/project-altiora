@@ -359,14 +359,14 @@ def drafts_listings_body(parts):
 
 def editor_page(ctx, assets):
     route = 'account/editor/'
-    body = head("Editors' queue", 'Reports, waiting profile changes and pictures, and listings that wait for a check.',
+    body = head("Editors' queue", 'Waiting profile changes and pictures, and listings that wait for a check.',
                 crumbs=(('Home', '../../'), ('Your account', '../'), ("Editors' queue", '')), eyebrow='Editors') + '''
 <div class="wrap narrow">
 <div id="state" class="notice" role="status">Loading&hellip;</div>
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
 <div id="queue" hidden>
- <h2>Reports</h2><div id="reports" class="listing-rows"></div>
- <h2 style="margin-top:28px">Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
+ <section id="reports-part" aria-labelledby="reports-h" style="margin-bottom:28px" hidden><h2 id="reports-h">Reports</h2><div id="reports" class="listing-rows"></div></section>
+ <h2>Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
  <h2 style="margin-top:28px" id="listings-h">Listings waiting</h2>
  <p class="small muted">Open the provider's own page. If it says what the listing says, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings.</p>
  <div id="listings-msg" role="status"></div>

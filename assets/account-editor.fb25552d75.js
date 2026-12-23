@@ -32,7 +32,7 @@
   function render(q){
     var rep = $('reports'), pro = $('profiles'), lis = $('listings'), arc = $('archived'), sel = $('e-member');
     rep.innerHTML = ''; pro.innerHTML = ''; lis.innerHTML = ''; arc.innerHTML = '';
-    if(!q.reports.length) empty(rep, 'No open reports.');
+    $('reports-part').hidden = !q.reports.length;
     q.reports.forEach(function(x){
       var row = el('div', '', 'listing-row');
       row.appendChild(el('b', ({profile: 'Profile: ', listing: 'Listing: ', contact: 'Contact request: '}[x.kind] || '') + x.target));

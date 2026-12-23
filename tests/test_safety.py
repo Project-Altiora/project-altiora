@@ -135,7 +135,7 @@ class AccountPages(unittest.TestCase):
             self.assertEqual(tc.build(env={'ALTIORA_ENABLE': 'accounts'}).returncode, 0)
             team = open(os.path.join(tc.out, 'team', 'index.html'), encoding='utf-8').read()
             self.assertIn('data-show-email="ney"', team)
-            self.assertIn('data-report="ney"', team)
+            self.assertNotIn('data-report', team)
             self.assertNotIn('@', team.split('<main')[1].split('</main>')[0].replace('@context', ''))
         finally:
             tc.cleanup()

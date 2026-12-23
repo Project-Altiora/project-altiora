@@ -82,10 +82,12 @@ open the source page and verify it. The server needs no AI key.
 every field unchanged (a test compares each). After that, the database version is the one the site shows: edit
 listings through the account pages, not the files.
 
-**Reports.** Anyone can report a published profile or listing (10 an hour per connection). Reports go to the
-editors' queue. Nothing is hidden automatically, so reports cannot be used to take someone's profile down.
+**Reports from visitors were removed** on 23 December 2026: no page offers Report and `POST /api/report` answers 404.
+The table `altiora_reports` and every stored report stay. Editors can still read and close any report that is open, and
+the Reports part of the queue disappears once none is. The Report button on a contact request (below) is a separate,
+switched-off feature that uses the same table.
 
-**Editors** (signed in, two-step on) see the queue of reports, waiting profile edits and pictures, waiting listings,
+**Editors** (signed in, two-step on) see the queue of waiting profile edits and pictures, waiting listings,
 archived listings and every earlier version of a listing; approve or reject waiting profile edits; hide a profile or one
 field (statement, bio, activities, links, email, photo); verify, hide, archive or restore listings. Members never see
 archived listings (except their own, in Your listings) or the history.
@@ -177,7 +179,7 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   change your password, turn on two-step sign-in, sign out.
 - **Listings** (`/account/listings/`): your listings, add or edit one (the same fields and rules as the files),
   publish it with the "I opened the provider's page today" box, and verify listings waiting for a member.
-- **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): open reports, waiting profile
+- **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): waiting profile
   changes and pictures (approve or not), waiting listings (closing soonest first; verify each with the same tick as
   Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; or archive,
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
@@ -185,8 +187,8 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   profile or one of its parts or restoring earlier words.
 - **Team page:** every published profile once, without a role, in the order saved in the admin area; `arrange()` in
   `altiora/team.py` decides it for the Team page, the team scroll on the home page and the admin area alike. Activities
-  and the links a member chose show on their card. With the module on, each card also
-  gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
+  and the links a member chose show on their card. With the module on, a card
+  also gets Show email where the member chose it (the address is fetched one at a time, never written into
   the page). Listing pages link to the corrections page ("Report something out of date") while a contact address is set.
 - **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
   section to make accounts with their setup link, make a new link, suspend or restore, change a role, and turn off
@@ -211,7 +213,7 @@ addresses answer 404 and nothing is stored (tested).
 
 **Inbox** (`inbox`, page `/account/inbox/`, script `static/account-more.js`). A member gets a note when an editor
 publishes or declines their profile change or picture, when the daily check takes a listing of theirs off the site,
-when someone reports their profile or listing (never who or why), and when a contact request is passed on. Editors
+and when a contact request is passed on. Editors
 get one "something waits in the queue" note until they read it, not one per item. The account page shows the unread
 count on an Inbox button; opening the inbox marks everything read. Read notes are deleted after the retention period
 (90 days). Code: `altiora/inbox.py`, `altiora/pg_inbox.py`, routes in `altiora/api.py`.

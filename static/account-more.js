@@ -31,7 +31,6 @@
     picture_approved: 'Your new picture is live on the team page.',
     picture_rejected: 'An editor did not publish your new picture. Your earlier picture stays.',
     listing_recheck: 'A listing you added was taken off the site until it is checked again.',
-    reported: 'Someone reported something of yours. An editor will look at it; you do not need to do anything.',
     queue_waiting: 'Something waits in the editors\u2019 queue.'
   };
 

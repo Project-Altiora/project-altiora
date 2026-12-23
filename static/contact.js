@@ -9,7 +9,7 @@
       fetch(D.api + 'contact/' + encodeURIComponent(who), {cache: 'no-store'}).then(json).then(function(r){
         if(r.code !== 200){ msg.textContent = r.j.error || 'Contact requests are not open right now.'; return; }
         var started = r.j.started, f = document.createElement('form'), p = 'c-' + who + '-';
-        f.className = 'report-form contact-form'; f.noValidate = true;
+        f.className = 'contact-form'; f.noValidate = true;
         f.innerHTML = '<p class="small">' + (r.j.screening ? 'An editor reads your message first, then passes it on. ' : '') +
           'Leave out phone numbers, addresses and links. The member decides whether to reply.</p>' +
           '<div class="notice bad" tabindex="-1" hidden></div>' +

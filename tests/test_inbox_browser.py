@@ -134,4 +134,3 @@ class InboxBrowser(TM.Accounts.__bases__[0]):
         acc = self.app.store.account_for_member(m['id'])
         self.app.store.notify(acc, 'picture_approved')
         self.app.store.notify(acc, 'listing_recheck', 'synthetic-listing', 'The 90-day check is overdue. Open the provider\'s page, then verify it again.')
-        self.app.store.notify(acc, 'reported', 'profile:%s' % m['id'])

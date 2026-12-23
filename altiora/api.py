@@ -5,7 +5,6 @@ works as before. The pages that use this API come later (see docs/BACKEND.md, "P
 
   Anyone
     GET  /api/profile/<id>/email            a member's email, only if they chose to show it (30 an hour per connection)
-    POST /api/report                        report a profile or listing to the editors
   Setup link (Authorization: Bearer <link token>)
     GET  /api/account/setup                 which account the link is for
     POST /api/account/setup                 choose a password (uses the link up)
@@ -43,7 +42,6 @@ COOKIE = '__Host-altiora-session'
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,60}$')
 SLUG_RE = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 EMAIL_REVEALS_PER_HOUR = 30
-REPORTS_PER_HOUR = 10
 CHECK_DAYS = 90
 LINK_REASON = {
     'missing': 'This page opens only from the setup link the team sent you. Open that link again, exactly as it is.',
@@ -52,7 +50,7 @@ LINK_REASON = {
     'revoked': 'This setup link has been replaced or switched off. Ask the team for a new one.',
     'expired': 'This setup link has expired. Ask the team for a new one.',
 }
-PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '/api/report', '/api/contact/',
+PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '/api/contact/',
             '/api/admin/accounts', '/api/admin/listings/', '/api/manage/', '/api/drafts')
 PROFILE_FIELDS = ('name', 'statement', 'bio', 'activities', 'contact')
 HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo', 'contact')
@@ -182,8 +180,6 @@ def route(app, h, method, path, body):
             return 404, {'error': 'No email address is shown for this member.'}, None
         T.server_event(app, h, 'email_shown', member=m.group(1))
         return 200, {'email': em['value']}, None
-    if path == '/api/report' and method == 'POST':
-        return report(app, h, body) + (None,)
     m = re.match(r'^/api/contact/([a-z0-9-]+)$', path)
     if m:
         if not ID_RE.match(m.group(1)):
@@ -201,34 +197,6 @@ def route(app, h, method, path, body):
     if path.startswith('/api/editor/'):
         return editor(app, h, method, path, body) + (None,)
     return 404, {'error': 'Not found.'}, None
-
-
-def report(app, h, body):
-    code, data = report_inner(app, h, body)
-    T.form_step(app, h, 'report', 'sent' if code == 200 else 'rejected',
-                '' if code == 200 else {429: 'rate', 404: 'not-found'}.get(code, 'fields'))
-    return code, data
-
-
-def report_inner(app, h, body):
-    if not app.limits.allow('report:' + app.ip_key(h), REPORTS_PER_HOUR):
-        return 429, {'error': 'Too many reports from this connection. Try again later.'}
-    kind, target = body.get('kind'), str(body.get('target') or '')
-    reason = ' '.join(str(body.get('reason') or '').split())
-    if kind == 'profile':
-        ok = (app.store.get_member(target) or {}).get('status') == 'published'
-    elif kind == 'listing':
-        ok = (app.store.get_listing(target) or {}).get('status') == 'published'
-    else:
-        ok = False
-    if not ok:
-        return 404, {'error': 'There is nothing published with that name to report.'}
-    if not 10 <= len(reason) <= 500:
-        return 422, {'error': 'Say what is wrong in 10 to 500 characters.'}
-    app.store.add_report(kind, target, reason, app.ip_key(h))
-    I.reported(app, kind, target)
-    # nothing is hidden automatically, so reports cannot be used to take someone's profile down
-    return 200, {'ok': True, 'message': 'Thank you. An editor will look at it.'}
 
 
 def account(app, h, method, path, body):

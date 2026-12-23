@@ -32,7 +32,7 @@ shows the draft wording on the privacy page, so never deploy it.
 | Listings | opened from a list; apply links followed |
 | Find local help | country and kind of help chosen from the lists; services opened (web or phone), by country |
 | Start here | which path was picked (home page Start here view and /start/) |
-| Forms, step by step | opened, started, sent, refused and why, approved: the profile link form, setup link, sign-in, profile edits, pictures, listings added and verified, reports, and suggest-a-listing and feedback when they are switched on |
+| Forms, step by step | opened, started, sent, refused and why, approved: the profile link form, setup link, sign-in, profile edits, pictures, listings added and verified, and suggest-a-listing and feedback when they are switched on |
 | Members | profile cards seen (half the card on screen for a second), Show email presses, links followed, by member |
 | Errors | browser script errors (message, with addresses, emails, numbers and quoted text removed, and file:line:column); server answers 400 and above by route |
 | Speed | time to first byte, first paint, largest paint, load, slowest interaction, layout shift, by page and device, in steps |

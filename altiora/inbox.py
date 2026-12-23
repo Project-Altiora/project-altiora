@@ -33,17 +33,6 @@ def contact_on(app):
     return inbox_on(app) and T.manifest_get(app.site, 'contact_requests')
 
 
-def owner_account(app, kind, target):
-    st = app.store
-    if kind == 'profile':
-        return st.account_for_member(target)
-    if kind == 'listing':
-        rec = st.get_listing(target) or {}
-        by = rec.get('added_by') or ''
-        return by.split(':', 1)[1] if by.startswith('account:') else None
-    return None
-
-
 def safe(fn, *a, **k):
     try:
         return fn(*a, **k)
@@ -65,14 +54,6 @@ def decided(app, rec, approved):
 def recheck(store, listing_id, added_by, why):
     if str(added_by).startswith('account:'):
         safe(store.notify, added_by.split(':', 1)[1], 'listing_recheck', listing_id, why)
-
-
-def reported(app, kind, target):
-    if not inbox_on(app):
-        return
-    if kind in ('profile', 'listing'):
-        safe(lambda: app.store.notify(owner_account(app, kind, target), 'reported', '%s:%s' % (kind, target)))
-    queue(app, 'A report waits in the editors\' queue.')
 
 
 def queue(app, note):

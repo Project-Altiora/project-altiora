@@ -13,6 +13,7 @@ import unittest
 
 import tests.test_server as T
 import tests.test_members as TM
+from altiora import inbox as I
 from tests.helpers import REPO, TempContent, fixture, load, seed_cards
 from tests.test_members import _listing, _skip_inherited, _values
 
@@ -149,20 +150,19 @@ class Inbox(TM.Accounts.__bases__[0]):
 
     def test_editors_get_one_note_while_the_queue_waits_not_one_per_item(self):
         es, _ = self.editor('neer')
-        self.member('jerry')
-        for reason in ('First synthetic report.', 'Second synthetic report.'):
-            self.call('POST', '/api/report', {'kind': 'profile', 'target': 'jerry', 'reason': reason})
+        for note in ('First synthetic note.', 'Second synthetic note.'):
+            I.queue(self.app, note)
         self.assertEqual(self.kinds(es).count('queue_waiting'), 1)
         self.call('POST', '/api/account/inbox/read', {'all': True}, session=es)
-        self.call('POST', '/api/report', {'kind': 'profile', 'target': 'jerry', 'reason': 'Third synthetic report.'})
+        I.queue(self.app, 'Third synthetic note.')
         self.assertEqual(self.kinds(es).count('queue_waiting'), 2)
 
-    def test_a_report_tells_the_owner_without_saying_who_or_why(self):
+    def test_an_old_note_about_a_report_is_not_shown(self):
         s = self.member('jerry')
-        self.call('POST', '/api/report', {'kind': 'profile', 'target': 'jerry', 'reason': 'A synthetic reason the owner must not see.'})
-        items = self.inbox(s)['items']
-        self.assertEqual([x['kind'] for x in items], ['reported'])
-        self.assertNotIn('must not see', json.dumps(items))
+        self.app.store.notify(self.app.store.account_for_member('jerry'), 'reported', 'profile:jerry')
+        box = self.inbox(s)
+        self.assertEqual((box['items'], box['unread']), ([], 0))
+        self.assertEqual(self.db('select kind from altiora_notifications'), [('reported',)])
 
     def test_the_daily_check_tells_the_owner_their_listing_needs_a_check(self):
         s = self.member('agastya')
@@ -175,7 +175,7 @@ class Inbox(TM.Accounts.__bases__[0]):
     def test_with_the_inbox_switched_off_nothing_is_stored(self):
         s = self.member('kimberly')
         self.flags(inbox=False, contact_requests=False)
-        self.call('POST', '/api/report', {'kind': 'profile', 'target': 'kimberly', 'reason': 'A synthetic report.'})
+        I.queue(self.app, 'A synthetic note.')
         self.app.store.set_contact_consent(self.app.store.account_for_member('kimberly'), True)
         self.assertEqual(self.db('select count(*) from altiora_notifications')[0][0], 0)
         self.assertEqual(self.call('GET', '/api/contact/kimberly')[0], 404)

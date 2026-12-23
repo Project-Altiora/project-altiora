@@ -28,7 +28,7 @@ WHERE = ('', 'online', 'near')
 LINK_KINDS = ('linkedin', 'github', 'instagram', 'website')
 METRICS = ('ttfb', 'fcp', 'lcp', 'load', 'inp', 'cls')
 FORMS = ('member-profile', 'feedback', 'suggest-listing', 'setup', 'sign-in', 'profile-edit', 'picture', 'listing',
-         'report', 'contact')
+         'contact')
 STEPS = ('opened', 'started', 'sent', 'accepted', 'rejected', 'approved', 'not-approved', 'live', 'waiting', 'published',
          'verified', 'signed-in')
 REASONS = ('', 'fields', 'consent', 'rate', 'link-missing', 'link-unknown', 'link-revoked', 'link-expired', 'link-used',
