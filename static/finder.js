@@ -1,7 +1,7 @@
 /* Find opportunities and Volunteer.
    The cards are already in the page, so the list works without this script.
-   This script filters, sorts, explains why each card shows, keeps the filters in the address,
-   and keeps a shortlist in this browser only. */
+   This script filters, sorts, explains why each card shows, keeps the filters in the address
+   (never the age or the country), and keeps a shortlist in this browser only. */
 (function(){
   var S = window.AltioraSearch, DL = window.AltioraDeadline, D = JSON.parse(document.getElementById('page-data').textContent);
   var byId = {}; D.opps.forEach(function(o){ byId[o.id] = o; });
@@ -59,22 +59,37 @@
     form.elements.open.checked = !!st.open; if(sortEl) sortEl.value = st.sort || '';
   }
   function fromUrl(){
-    var p = new URLSearchParams(location.search);
-    var st = { q: p.get('q') || '', live: p.get('live') || '', age: whole(p.get('age')), where: p.get('where') || '',
+    var p = new URLSearchParams(location.search), own = new URLSearchParams(location.hash.slice(1)), had = read();
+    var st = { q: p.get('q') || '', live: p.get('live') || own.get('live') || had.live, age: whole(p.get('age') || own.get('age')) || had.age, where: p.get('where') || '',
       type: p.getAll('type'), cost: p.getAll('cost'), open: p.get('open') === '1', sort: p.get('sort') || '' };
     if(D.mode === 'volunteer') st.type = ['volunteering'];
     if(st.live && !countryName[st.live]) st.live = '';
     return st;
   }
-  function toUrl(st){
-    var p = new URLSearchParams(location.search);
+  function address(st, own){
+    var p = new URLSearchParams(location.search), hash = /[#&](live|age)=/.test(location.hash) ? '' : location.hash, mine = new URLSearchParams();
     ['q','live','age','where','type','cost','open','sort'].forEach(function(k){p.delete(k)});
-    if(st.q) p.set('q', st.q); if(st.live) p.set('live', st.live); if(st.age) p.set('age', st.age);
+    if(st.q) p.set('q', st.q);
+    if(own){ if(st.live) mine.set('live', st.live); if(st.age) mine.set('age', st.age); hash = '#' + mine; }
     if(st.where) p.set('where', st.where); st.type.forEach(function(t){ p.append('type', t); });
     st.cost.forEach(function(c){ p.append('cost', c); }); if(st.open) p.set('open', '1'); if(st.sort) p.set('sort', st.sort);
     var s = p.toString();
-    try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch(e) {}
+    return location.pathname + (s ? '?' + s : '') + hash;
   }
+  function toUrl(st){
+    try { history.replaceState(history.state, '', address(st)); } catch(e) {}
+    var set = [st.age && 'age', st.live && 'country'].filter(Boolean).join(' and ');
+    $('own-link').hidden = !set; $('own-text').hidden = true; $('own-said').textContent = '';
+    if(set) $('own-copy').textContent = 'Copy a link with your ' + set;
+  }
+  $('own-copy').addEventListener('click', function(){
+    var url = location.origin + address(read(), true), box = $('own-text');
+    function done(ok){
+      box.hidden = ok; $('own-said').textContent = ok ? 'Link copied.' : 'Select the link and copy it.';
+      if(!ok){ box.value = url; box.focus(); box.select(); }
+    }
+    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); else done(false);
+  });
 
   /* ---- one listing against the filters: a yes or no, the reasons it fits, and what stopped it ---- */
   function test(o, st, words){
@@ -307,6 +322,9 @@
     apply();
   }
   window.addEventListener('popstate', restore);
-  window.addEventListener('pageshow', function(e){if(e.persisted)restore()});
+  window.addEventListener('pageshow', function(e){
+    var st = read();
+    if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
+  });
   restore();
 })();
