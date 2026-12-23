@@ -4,6 +4,7 @@ listing or a member waiting for an admin, and say each row's problems in plain w
 Opportunities use the same fields and the same rules as the listing form (records.validate_opportunity), and are
 saved through the existing import (api.plan_import): waiting, never published, any human check removed, possible
 copies marked. Members become waiting cards: no card, account or link exists until an admin approves one."""
+import copy
 import datetime
 import re
 import unicodedata
@@ -27,7 +28,7 @@ for _k in R.COST_KEYS:
     CHOICES['costs.' + _k] = COST_STATUS
 
 OPPORTUNITY_FIELDS = [
-    ('id', 'Id', 'Optional. Lower-case words joined by hyphens. Made from the title when empty.'),
+    ('id', 'Id', 'Leave it empty for a new listing. An admin can correct a listing already here by writing its id.'),
     ('title', 'Title', ''), ('summary', 'Summary', ''), ('type', 'Kind', ', '.join(R.TYPE_LABEL[t] for t in R.OPP_TYPES)),
     ('provider.name', 'Provider', ''), ('provider.url', "Provider's website", 'Optional, https://'),
     ('apply_url', 'Where to apply', 'https://'), ('source_url', 'The page you checked', 'https://'),
@@ -200,6 +201,88 @@ def opportunity(values, kind, today):
                    'human_checked_on': None, 'human_checked_by': None, 'next_check_by': None}
     r['status'] = 'review'
     return r, p
+
+
+DEADLINE = ('deadline_kind', 'deadline.date', 'deadline.time', 'deadline.tz')
+
+
+def at(rec, path):
+    for k in path.split('.'):
+        rec = rec.get(k) if isinstance(rec, dict) else None
+    return rec
+
+
+def put(rec, path, value):
+    *way, last = path.split('.')
+    for k in way:
+        if not isinstance(rec.get(k), dict):
+            rec[k] = {}
+        rec = rec[k]
+    rec[last] = value
+
+
+def place(key):
+    if key == 'research_method':
+        return 'checks.research_method'
+    if key.startswith('costs.'):
+        return key + '.status'
+    return key
+
+
+def value_of(rec, key):
+    if key == 'deadline_kind':
+        return 'date' if at(rec, 'dates.deadline') else 'rolling' if at(rec, 'dates.rolling') else 'none'
+    if key.startswith('deadline.'):
+        return at(rec, 'dates.' + key)
+    if key.startswith('ev'):
+        n, part = int(key[2]), key.split('.')[1]
+        items = rec.get('evidence') or []
+        return items[n].get(part) if n < len(items) else None
+    return at(rec, place(key))
+
+
+def in_words(rec, key):
+    v = value_of(rec, key)
+    if key in CHOICES:
+        return dict(CHOICES[key]).get(v, v or '')
+    if isinstance(v, list):
+        return ', '.join(map(str, v))
+    return '' if v is None else str(v)
+
+
+def corrected(current, values, kind, today):
+    new, found = opportunity(values, kind, today)
+    own = [q for q in found if not q.startswith('Evidence ')]
+    given = [k for k, label, _ in OPPORTUNITY_FIELDS if k != 'id' and str(values.get(k) or '').strip()
+             and not any(q.startswith(label + ':') for q in own)]
+    rec = copy.deepcopy(current)
+    for key in given:
+        if key in DEADLINE:
+            continue
+        if key.startswith('ev'):
+            items = rec.setdefault('evidence', [])
+            n = min(int(key[2]), len(items))
+            if n == len(items):
+                items.append({})
+            items[n][key.split('.')[1]] = str(values[key]).strip()
+        elif in_words(rec, key) != in_words(new, key):
+            put(rec, place(key), value_of(new, key))
+            if key == 'research_method':
+                put(rec, 'checks.research_checked_on', today.isoformat())
+    if any(k in DEADLINE for k in given):
+        dk = value_of(new, 'deadline_kind') if 'deadline_kind' in given else 'date'
+        was = at(rec, 'dates.deadline')
+        date = None
+        if dk == 'date':
+            date = dict(was or {'date': '', 'time': '23:59', 'tz': ''})
+            date.update({k[9:]: value_of(new, k) for k in given if k.startswith('deadline.') and at(new, 'dates.deadline')})
+        if date != was:
+            put(rec, 'dates.deadline', date)
+        if bool(at(rec, 'dates.rolling')) != (dk == 'rolling'):
+            put(rec, 'dates.rolling', dk == 'rolling')
+    changes = [{'field': k, 'label': label, 'old': in_words(current, k), 'new': in_words(rec, k)}
+               for k, label, _ in OPPORTUNITY_FIELDS if k != 'id' and in_words(current, k) != in_words(rec, k)]
+    return rec, own, changes
 
 
 PLAIN = [

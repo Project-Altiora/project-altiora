@@ -68,3 +68,10 @@
 #listings>.map-grid,#listings>.notice{margin-top:14px}
 #all-count{margin:12px 0}
 #all-closed{margin-bottom:14px}
+.changes{margin:6px 0}
+.changes caption{padding:4px 0;font-weight:600;text-align:start}
+.changes thead th{width:auto;padding-block:6px}
+.changes tbody th{width:26%}
+.changes td{overflow-wrap:anywhere}
+@media (max-width:640px){.changes,.changes tbody,.changes tr,.changes th,.changes td{display:block;width:auto}.changes thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.changes tbody th{border:0;padding-bottom:0}.changes td{padding:4px 0}.changes td:not(:last-child){border:0}.changes td::before{content:attr(data-head) ": ";font-weight:600}}
+#input-preview>.notice{margin:12px 0}

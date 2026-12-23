@@ -566,7 +566,7 @@ class Input(AreaBase):
             self.assertIn('sophia', row['record']['checks']['research_method'])
         st, r2, _ = self.call('POST', '/api/manage/input/import', self.body(j, [2]), session=editor)
         self.assertEqual(st, 422)
-        self.assertIn('already used', ' '.join(self.call('POST', '/api/manage/input/check', self.body(j, []), session=editor)[1]['preview'][0]['problems']))
+        self.assertIn('already here', ' '.join(self.call('POST', '/api/manage/input/check', self.body(j, []), session=editor)[1]['preview'][0]['problems']))
 
     def test_possible_copies_are_marked_in_the_preview_and_on_the_listing(self):
         editor = self.make('sophia', 'editor')
@@ -611,6 +611,7 @@ class Input(AreaBase):
         editor = self.make('sophia', 'editor')
         rows = [opp_row(Title='Synthetic Atomic One', **{'Where to apply': 'https://example.org/a1', 'The page you checked': 'https://example.org/a1'}),
                 opp_row(Title='Synthetic Atomic Two', **{'Where to apply': 'https://example.org/a2', 'The page you checked': 'https://example.org/a2'})]
+        rows[0]['Id'], rows[1]['Id'] = 'synthetic-atomic-one', 'synthetic-atomic-two'
         st, j, _ = self.preview(editor, csv_bytes(rows))
         self.app.store.put_listing('synthetic-atomic-two', dict(api.prepare({'title': 'x'}, {'id': 'test'}, False)), 'member', 'test', 'added')
         before = self.listings_count()

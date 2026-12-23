@@ -455,13 +455,17 @@ def next_check(rec, t):
     return min(latest, last) if last and last >= t else latest
 
 
-def free_id(app, rec):
+def free_id(app, rec, taken=None):
     prov = rec.get('provider') if isinstance(rec.get('provider'), dict) else {}
     host = urllib.parse.urlsplit(str(rec.get('source_url') or '')).hostname if R.is_url(rec.get('source_url')) else ''
     asked = rec.get('id') if is_slug(rec.get('id')) and len(rec['id']) <= 70 else ''
     base = next((s for s in (asked, slug(rec.get('title')), slug(prov.get('name')), slug(host)) if s), 'listing')
-    taken = app.store.taken_listing_ids() | set(R.RESERVED_IDS) | file_ids(app)
+    taken = taken_ids(app) if taken is None else taken
     return base if base not in taken else next(x for x in ('%s-%d' % (base, n) for n in range(2, 10 ** 6)) if x not in taken)
+
+
+def taken_ids(app):
+    return app.store.taken_listing_ids() | set(R.RESERVED_IDS) | file_ids(app)
 
 
 def file_ids(app):

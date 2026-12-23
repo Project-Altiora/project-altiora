@@ -336,8 +336,13 @@ columns) of opportunities or members; admins may instead paste a Google Sheets o
 the link". The preview shows every row, the field each column fills (changeable by hand) and each row's problems in
 plain words; nothing is saved until Import, and only rows without problems can be imported. Opportunities go through
 the same checks as the AI import (`api.plan_import`): saved as waiting, never published, any human check removed,
-possible copies of a listing already there (or earlier in the file) marked. All chosen rows are saved together or
-none. Members become waiting cards; an admin approves each one, which makes the card, the account and the link, as
+possible copies of a listing already there (or earlier in the file) marked. A row without an id gets one made from its
+title, always unique; a row with the same title and addresses as a listing already there is refused, so importing twice
+adds nothing. A row whose id matches a listing corrects it (admins only, `importer.corrected`): only the filled cells
+change, the preview answers `changes` with old and new for each, and the import sends back the version the admin saw
+(`seen`), so a listing changed meanwhile stops the whole import with 409. A corrected listing waits for a member to verify
+it, keeps an editor's hold, and is in the history and the audit log (`listing-updated`). All chosen rows are saved
+together or none. Members become waiting cards, and a name already in from the same file is not added again; an admin approves each one, which makes the card, the account and the link, as
 Add a member does. Templates: `/account/admin/opportunities-template.csv` and `members-template.csv`.
 
 Only typed cell values are read: a formula cell is reported and its saved result is never used, CSV cells that start

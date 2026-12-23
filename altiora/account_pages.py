@@ -455,6 +455,7 @@ def admin_page(ctx, assets):
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
   <h2 id="input-h">Input</h2>
   <p>Bring opportunities or members in from a table. You see every row and its problems before anything is saved. Opportunities are saved waiting for a member to verify them, never published. Members wait for an admin to approve them; no account or link is made until then.</p>
+  <p>An admin can also correct listings that are already here: write each listing's id in the Id column and only the cells to change. You see what each row changes, old beside new, before anything is saved. All listings shows a listing's id when you open it.</p>
   <p class="small muted">Limits: one file of at most %(mb)d MB and %(rows)d rows, in .xlsx, .csv, .ods or .docx (the first sheet, or the first table in a document). Only the values typed into cells are read: formulas, macros, pictures and links in the file are never run or opened. The file is not kept after the import.</p>
   <form id="input-form" class="form-card" novalidate>
    <div id="input-summary" class="notice bad" tabindex="-1" hidden></div>

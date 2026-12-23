@@ -1,11 +1,13 @@
 """The admin area's own tables in PostgreSQL: listing drafts, members waiting from an import, who appears on the Team
 page and in which order, and a new card made together with its account. Part of PgStore (pgstore.py). Setup links are stored only as a fingerprint
 (pg_accounts.py)."""
+import collections
 import datetime
 
 from psycopg.types.json import Jsonb
 
 from .store import Taken, fingerprint, iso
+from .util import same_name
 
 DRAFT_COLS = 'id, account_id, record, sections, created, updated'
 PENDING_COLS = 'id, name, focus, source, status, member_id, added_by, created, decided_by, decided_on'
@@ -75,12 +77,22 @@ class ManageMixin:
         return bool(n)
 
     def add_pending_members(self, rows, source, by):
+        ids, again = [], []
         with self._conn() as c:
             with c.transaction():
-                ids = [c.execute('insert into altiora_pending_members (name, focus, source, added_by) values (%s, %s, %s, %s) '
-                                 'returning id', (name, Jsonb(focus), source[:120], by)).fetchone()[0] for name, focus in rows]
-        self.log('members-imported', count=len(ids), by=by)
-        return ids
+                c.execute('lock table altiora_pending_members in share row exclusive mode')
+                here = collections.Counter(same_name(r[0]) for r in c.execute(
+                    "select name from altiora_pending_members where source = %s and status in ('waiting', 'approved')", (source[:120],)).fetchall())
+                for name, focus in rows:
+                    if here[same_name(name)] > 0:
+                        here[same_name(name)] -= 1
+                        again.append(name)
+                        continue
+                    ids.append(c.execute('insert into altiora_pending_members (name, focus, source, added_by) values (%s, %s, %s, %s) '
+                                         'returning id', (name, Jsonb(focus), source[:120], by)).fetchone()[0])
+        if ids:
+            self.log('members-imported', count=len(ids), by=by)
+        return ids, again
 
     def pending_members(self, status='waiting'):
         with self._conn() as c:

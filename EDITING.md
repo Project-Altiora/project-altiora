@@ -91,8 +91,14 @@ waits: a member opens the provider's page and verifies it before it goes live ag
 two-step sign-in see archived listings and earlier versions.
 
 To add one, paste the provider's page address into **Start a listing** on the Listings page and fill the five sections.
-**See it as it will appear** shows the finished listing, and the tick that publishes it is under it. Or import a table with the Input button in the admin area. The server checks every listing by the same rules as the
-files (`altiora/records.py`) and hides a published one when its deadline passes or its 90-day check is overdue.
+**See it as it will appear** shows the finished listing, and the tick that publishes it is under it. Or import a table
+with the Input button in the admin area. The server makes each listing's id from its title and keeps it unique, checks
+every listing by the same rules as the files (`altiora/records.py`) and hides a published one when its deadline passes or its 90-day check is overdue.
+
+**To correct many listings from a sheet** (admins only), write each listing's id in the Id column (open a listing to see
+its id) and fill only the cells to change; an empty cell leaves what the listing says now. The preview shows old beside
+new for every change. Tick the rows you have read and press Import: all of them are saved, or none. A corrected listing
+that was on the site comes off it until a member verifies it.
 
 **Local help** is still published from the files:
 
@@ -241,7 +247,7 @@ Every member card lives in the database; there is no hardcoded team list (the fi
 on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
 the setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
 and write their profile. **Members waiting from an import** (the Input button) are approved one by one,
-which makes the card, the account and the link as Add a member does.
+which makes the card, the account and the link as Add a member does. Importing the same file again never adds anyone twice.
 
 **Programmes** for any card are edited in the browser (Members, Roster, Programmes) and kept on the card. A profile
 appears on a programme page only when its card lists that programme.

@@ -30,7 +30,7 @@ from . import stats as T
 from . import tables as X
 from .shapes import OPPORTUNITY, storable, typed
 from .store import Taken
-from .util import load_json
+from .util import load_json, same_name
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREFIXES = ('/api/manage/', '/api/drafts')
@@ -268,12 +268,14 @@ def check_rows(app, acc, kind, table, mapping, source):
     rows = []
     out_ids, existing = {}, None
     if kind == 'opportunities':
-        existing = {x['id'] for x in app.store.listings()}
+        existing = {x['id']: x for x in app.store.listings()}
+        taken, files = api.taken_ids(app), api.file_ids(app)
+        same = {twin(x['record']): x['id'] for x in existing.values()}
         pages = api.known_pages(app)
         cmap = api.countries(app)
     else:
         cards = app.cards()
-        waiting = [M.norm(p['name']) for p in app.store.pending_members('waiting')]
+        waiting = [who(p['name']) for p in app.store.pending_members('waiting')]
         names = {}
     for i, row in enumerate(table['rows']):
         values = {f: row[c] if c < len(row) else '' for c, f in mapping.items()}
@@ -286,7 +288,19 @@ def check_rows(app, acc, kind, table, mapping, source):
                 values[mapping[c]] = ''
         item = {'row': i + 2, 'values': values}
         if kind == 'opportunities':
+            asked = str(values.get('id') or '').strip()
+            if asked in existing:
+                rows.append(update_row(app, acc, existing[asked], item, table['kind'], cmap, problems, warnings, out_ids))
+                continue
             rec, own = M.opportunity(values, table['kind'], today())
+            if not asked:
+                rec['id'] = api.free_id(app, rec, taken)
+                if twin(rec) in same:
+                    problems.append('This listing is already here, with the id %s, the same title and the same addresses. To correct it, open it '
+                                    'under All listings, or an admin can write that id in the Id column.' % same[twin(rec)])
+            elif asked in files:
+                problems.append('Id: %s belongs to a listing file that is not in the database yet. Bring the listing files in first, or leave '
+                                'the id empty.' % asked)
             if not rec['checks']['research_method']:
                 rec['checks']['research_method'] = 'Imported with the Input button from %s by %s.' % (source, by(acc))
             problems += own
@@ -300,11 +314,11 @@ def check_rows(app, acc, kind, table, mapping, source):
                 warnings.append('Closing soon: the deadline is %s, within %d days. Once imported, a member must verify it '
                                 'before then or it never appears on the site.' % (R.deadline_words(rec), SOON_DAYS))
                 item['closing_soon'] = True
-            if rec['id'] in existing:
-                problems.append('Id: %s is already used by a listing. Give this row another id.' % rec['id'])
             if rec['id'] and rec['id'] in out_ids:
                 problems.append('Id: row %d already uses %s. Give this row another id.' % (out_ids[rec['id']], rec['id']))
             out_ids.setdefault(rec['id'], i + 2)
+            taken.add(rec['id'])
+            same.setdefault(twin(rec), rec['id'])
             urls = [str(rec.get(k) or '').rstrip('/').lower() for k in ('apply_url', 'source_url')]
             dup = next((pages[u] for u in urls if u in pages), None)
             if dup:
@@ -316,8 +330,8 @@ def check_rows(app, acc, kind, table, mapping, source):
         else:
             rec, own = M.member(values, areas())
             problems += own
-            key = M.norm(rec['name'])
-            same = [c['name'] for c in cards if key and key == M.norm(c['name'])]
+            key = who(rec['name'])
+            same = [c['name'] for c in cards if key and key == who(c['name'])]
             if same:
                 warnings.append('A card with the same name exists (%s). Check it is not the same person before you approve.' % ', '.join(same))
             if key and key in waiting:
@@ -325,10 +339,43 @@ def check_rows(app, acc, kind, table, mapping, source):
             if key and key in names:
                 warnings.append('Row %d has the same name.' % names[key])
             names.setdefault(key, i + 2)
-            item.update(name=rec['name'], focus=rec['focus'], record=rec)
+            item.update(name=rec['name'], focus=rec['focus'], record=rec, again=bool(same or key and key in waiting))
         item.update(problems=problems, warnings=warnings, ok=not problems)
         rows.append(item)
     return rows, ncols
+
+
+def who(name):
+    return M.norm(name) or same_name(name)
+
+
+def twin(rec):
+    return (M.norm(rec.get('title')),) + tuple(str(rec.get(k) or '').rstrip('/').lower() for k in ('apply_url', 'source_url'))
+
+
+def update_row(app, acc, row, item, file_kind, cmap, problems, warnings, out_ids):
+    lid = row['id']
+    current = typed(row['record'], OPPORTUNITY, 'the listing')[0] or {}
+    rec, own, changes = M.corrected(current, item['values'], file_kind, today())
+    problems += own
+    skip = M.covered(own)
+    problems += [M.plain(p) for p in R.validate_opportunity(rec, cmap) if not p.startswith(skip)]
+    if acc['role'] != 'admin':
+        problems.append('Id: %s is already used by a listing. Only an admin can correct a listing from a file. Open it under All listings, '
+                        'or leave the id empty for a new listing.' % lid)
+    if row['status'] == 'archived':
+        problems.append('Id: %s belongs to an archived listing. Bring it back in the Editors\u2019 queue first.' % lid)
+    if lid in out_ids:
+        problems.append('Id: row %d already corrects %s.' % (out_ids[lid], lid))
+    out_ids.setdefault(lid, item['row'])
+    if row['status'] == 'published':
+        warnings.append('This listing is on the site. Once corrected it comes off the site until a member verifies it.')
+    elif row['held_by']:
+        warnings.append('An editor took this listing off the site. It stays off until an editor releases it.')
+    if R.derive(rec, today())['status'] == 'closed':
+        warnings.append('The deadline has passed, so the listing stays closed.')
+    return dict(item, id=lid, title=rec.get('title') or lid, record=rec, update=row['version'], changes=changes, problems=problems,
+                warnings=warnings, ok=not problems and bool(changes))
 
 
 def preview_reply(app, acc, kind, table, mapping, source):
@@ -402,20 +449,42 @@ def input_import(app, acc, body):
     if bad:
         return 422, {'error': 'Rows %s still have problems. Nothing was imported.' % ', '.join(map(str, bad))}
     if kind == 'members':
-        app.store.add_pending_members([(r['record']['name'], r['record']['focus']) for r in chosen], source, by(acc))
-        return 200, {'ok': True, 'count': len(chosen),
-                     'message': '%d members wait for an admin to approve them. No account or link was made.' % len(chosen)}
-    plan, refused = api.plan_import(app, [r['record'] for r in chosen],
+        ids, again = app.store.add_pending_members([(r['record']['name'], r['record']['focus']) for r in chosen], source, by(acc))
+        message = '%d member%s for an admin to approve them. No account or link was made.' % (len(ids), ' waits' if len(ids) == 1 else 's wait')
+        if again:
+            message += ' Already in from this file, so not added again: %s.' % ', '.join(again)
+        return 200, {'ok': True, 'count': len(ids), 'again': again, 'message': message}
+    seen = body.get('seen') if isinstance(body.get('seen'), dict) else {}
+    changed = [r for r in chosen if 'update' in r]
+    for r in changed:
+        if seen.get(str(r['row'])) != r['update']:
+            return 409, {'error': 'Someone changed the listing in row %d after you read the file. Nothing was imported. Read the file again '
+                                  'to see its changes.' % r['row']}
+    fixes = []
+    for r in changed:
+        rec = api.prepare(r['record'], acc, False)
+        fixes.append((r['id'], rec, 'Corrected with the Input button from %s. A member must open the source page and verify it.' % source,
+                      r['update'], [c['label'] for c in r['changes']]))
+    plan, refused = api.plan_import(app, [r['record'] for r in chosen if 'update' not in r],
                                     'Imported with the Input button from %s. A member must open the source page and verify it.' % source,
                                     method_needed='say how the row was checked')
     if refused:
         return 422, {'error': 'Some rows have problems. Nothing was imported.', 'refused': refused}
     try:
-        app.store.put_listings_together(plan, 'input', by(acc), 'imported')
+        app.store.import_listings(plan, fixes, by(acc))
     except Taken as e:
-        return 409, {'error': 'A listing with the id %s was added meanwhile. Nothing was imported.' % e}
-    return 200, {'ok': True, 'count': len(plan), 'ids': [p[0] for p in plan],
-                 'message': '%d listings saved. Each waits for a member to verify it; none is on the site.' % len(plan)}
+        return 409, {'error': 'The listing %s was added or changed meanwhile. Nothing was imported. Read the file again.' % e}
+    said = []
+    if plan:
+        said.append('%d new listing%s saved.' % (len(plan), '' if len(plan) == 1 else 's'))
+    if fixes:
+        said.append('%d listing%s corrected.' % (len(fixes), '' if len(fixes) == 1 else 's'))
+    said.append('Each waits for a member to verify it, and none of them is on the site until then.')
+    if fixes:
+        ok, msg = app.rebuild()
+        if not ok:
+            said.append(msg)
+    return 200, {'ok': True, 'count': len(plan) + len(fixes), 'ids': [p[0] for p in plan], 'corrected': [f[0] for f in fixes], 'message': ' '.join(said)}
 
 
 def section_of(problem):

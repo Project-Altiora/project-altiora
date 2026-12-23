@@ -195,8 +195,10 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
                 for i, lid in enumerate(ROUTES)]
         rows.append(TA.opp_row(Title='Mine'))
         st, j, _ = TA.Input.preview(self, editor, TA.csv_bytes(rows))
-        self.assertEqual([r['ok'] for r in j['preview']], [True] * len(ROUTES) + [False], j)
-        self.assertIn('used by the site itself', ' '.join(j['preview'][-1]['problems']))
+        self.assertEqual([r['ok'] for r in j['preview']], [True] * (len(ROUTES) + 1), j)
+        self.assertEqual(j['preview'][-1]['id'], 'mine-2')
+        asked = TA.Input.preview(self, editor, TA.csv_bytes([TA.opp_row(Title='Mine', Id='mine')]))[1]['preview'][0]
+        self.assertIn('used by the site itself', ' '.join(asked['problems']))
         st, r, _ = self.call('POST', '/api/manage/input/import', TA.Input.body(self, j, list(range(2, 2 + len(ROUTES)))), session=editor)
         self.assertEqual((st, r.get('count')), (200, len(ROUTES)), r)
         ok, _, log = self.rebuild()

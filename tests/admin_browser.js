@@ -214,7 +214,7 @@ async function step(name, fn) {
       await axe(page, 'admin-input-preview');
       await tabTo(page, () => document.activeElement && /^Import/.test(document.activeElement.textContent), 'Import', 400);
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /listings saved/.test(n.textContent); }, null, { timeout: 20000 });
+      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /listings? saved/.test(n.textContent); }, null, { timeout: 20000 });
       await shot(page, 'admin-input-done');
     });
 
@@ -234,7 +234,7 @@ async function step(name, fn) {
       await axe(page, 'admin-input-google');
       await tabTo(page, () => document.activeElement && /^Import/.test(document.activeElement.textContent), 'Import', 400);
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /wait for an admin/.test(n.textContent); }, null, { timeout: 20000 });
+      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /waits? for an admin/.test(n.textContent); }, null, { timeout: 20000 });
     });
 
     await step('editors queue links to the admin area', async () => {

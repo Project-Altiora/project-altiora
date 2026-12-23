@@ -1,21 +1,12 @@
-/* The admin area under Your account: members (one-step add, roster, programmes, accounts), waiting answers with the
-   picture editor, the Input button, site statistics and the listing files. Every action asks the server, which checks
-   the signed-in account's role and two-step sign-in. */
 (function(){
-  var D = JSON.parse(document.getElementById('page-data').textContent);
-  var $ = function(id){ return document.getElementById(id); };
+  var K = window.AltioraDesk, D = K.data, $ = K.$, el = K.el, note = K.note, button = K.button;
   var state = $('state'), msgBox = $('msg'), me = null, roster = null;
-  function el(tag, text, cls){ var e = document.createElement(tag); if(text != null) e.textContent = text; if(cls) e.className = cls; return e; }
-  function note(box, text, tone){ box.className = 'notice' + (tone ? ' ' + tone : ''); box.textContent = text; box.hidden = false; }
   function msg(text, bad){ note(msgBox, text, bad ? 'bad' : 'ok'); }
-  function button(text, fn, cls){ var b = el('button', text, 'btn small' + (cls ? ' ' + cls : '')); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function call(method, path, body){
-    return fetch(D.api + path, {method: method, cache: 'no-store', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-      body: body === undefined ? undefined : JSON.stringify(body)}).then(function(r){
+    return K.call(method, path, body).then(function(r){
       if(method === 'POST') siteState();
-      var ct = r.headers.get('Content-Type') || '';
-      if(ct.indexOf('json') < 0) return r.ok ? r.blob() : Promise.reject(new Error('Failed'));
-      return r.json().then(function(j){ if(!r.ok){ var e = new Error(j.error || j.message || 'Failed'); e.code = r.status; e.body = j; throw e; } return j; });
+      if(r.code >= 200 && r.code < 300) return r.blob || r.j;
+      var e = new Error(r.j.error || r.j.message || K.ODD); e.code = r.code; e.body = r.j; throw e;
     });
   }
   function isAdmin(){ return me && me.role === 'admin'; }
@@ -440,9 +431,13 @@
   function drawPreview(keepFocus){
     var box = $('input-preview'), p = preview, focusId = keepFocus && document.activeElement ? document.activeElement.id : null;
     box.innerHTML = ''; box.hidden = false;
-    var good = p.preview.filter(function(r){ return r.ok; }).length;
-    var head = el('h3', 'What the file holds: ' + p.preview.length + ' rows from ' + p.source); head.tabIndex = -1; box.appendChild(head);
-    box.appendChild(el('p', good + ' rows are ready. ' + (p.preview.length - good) + ' have problems and cannot be imported until they are fixed in the file. Nothing is saved until you press Import.', 'small'));
+    var good = p.preview.filter(function(r){ return r.ok; }).length, bad = p.preview.filter(function(r){ return r.problems.length; }).length;
+    var fixes = p.preview.filter(function(r){ return r.ok && r.changes; }).length, same = p.preview.length - good - bad;
+    function rows(n, one, many){ return n + (n === 1 ? ' row ' + one : ' rows ' + many) + '. '; }
+    var head = el('h3', 'What the file holds: ' + K.plural(p.preview.length, 'row') + ' from ' + p.source); head.tabIndex = -1; box.appendChild(head);
+    box.appendChild(el('p', rows(good, 'is ready', 'are ready') + (bad ? rows(bad, 'has a problem and cannot be imported until it is fixed in the file', 'have problems and cannot be imported until they are fixed in the file') : '') +
+      (same ? rows(same, 'says what the listing already says', 'say what the listing already says') : '') + 'Nothing is saved until you press Import.', 'small'));
+    if(fixes) box.appendChild(el('p', rows(fixes, 'corrects a listing that is already here', 'correct listings that are already here') + 'Read what changes in each one and tick it. An empty cell leaves what the listing says now.', 'notice warn small'));
     p.header_notes.forEach(function(t){ box.appendChild(el('p', t, 'notice warn small')); });
     var map = el('div', null, 'listing-row'); map.appendChild(el('h4', 'Columns'));
     map.appendChild(el('p', 'Each column of the file and the field it fills. Change any that are wrong; columns set to Not used are ignored.', 'small muted'));
@@ -467,14 +462,27 @@
     var list = el('div', null, 'listing-rows');
     p.preview.forEach(function(r){
       var row = el('div', null, 'listing-row' + (r.ok ? '' : ' has-problems')), id = 'inc-' + r.row;
-      var check = el('label', null, 'check'), inp = el('input'); inp.type = 'checkbox'; inp.id = id; inp.dataset.row = r.row; inp.checked = r.ok; inp.disabled = !r.ok;
+      var check = el('label', null, 'check'), inp = el('input'); inp.type = 'checkbox'; inp.id = id; inp.dataset.row = r.row; inp.checked = r.ok && !r.changes && !r.again; inp.disabled = !r.ok;
       check.appendChild(inp);
       var title = p.kind === 'opportunities' ? (r.title || '(no title)') + (r.id ? ' \u00b7 id ' + r.id : '') : (r.name || '(no name)');
       var t = el('span', 'Row ' + r.row + ': ' + title); t.dir = 'auto'; check.appendChild(t);
       row.appendChild(check);
+      if(r.changes){
+        row.appendChild(el('p', null, 'row-badges')).appendChild(el('span', r.changes.length ? 'Corrects a listing' : 'Nothing to change', 'badge'));
+        if(r.changes.length){
+          var table = el('table', null, 'kv changes'), top = el('tr'), body = el('tbody'); table.appendChild(el('caption', r.changes.length === 1 ? 'What changes: 1 value' : 'What changes: ' + r.changes.length + ' values'));
+          ['Part', 'Now', 'After'].forEach(function(x){ var th = el('th', x); th.scope = 'col'; top.appendChild(th); }); table.appendChild(el('thead')).appendChild(top);
+          r.changes.forEach(function(c){
+            var tr = el('tr'), th = el('th', c.label); th.scope = 'row'; tr.appendChild(th);
+            [['Now', c.old], ['After', c.new]].forEach(function(x){ var td = el('td'); td.dataset.head = x[0]; var v = el(x[1] ? 'span' : 'i', x[1] || 'Nothing'); if(x[1]) v.dir = 'auto'; td.appendChild(v); tr.appendChild(td); });
+            body.appendChild(tr);
+          });
+          table.appendChild(body); row.appendChild(table);
+        }
+      }
       if(r.closing_soon) row.appendChild(el('p', null, 'row-badges')).appendChild(el('span', 'Closing soon', 'badge soon'));
       var dl = el('dl', null, 'row-values');
-      p.fields.forEach(function(fl){
+      if(!r.changes) p.fields.forEach(function(fl){
         if(!(fl.key in r.values) || !String(r.values[fl.key]).trim()) return;
         dl.appendChild(el('dt', fl.label)); var dd = el('dd', String(r.values[fl.key])); dd.dir = 'auto'; dl.appendChild(dd);
       });
@@ -497,12 +505,14 @@
     var include = [].filter.call($('input-preview').querySelectorAll('input[data-row]'), function(x){ return x.checked; }).map(function(x){ return +x.dataset.row; });
     var res = $('import-result');
     if(!include.length){ note(res, 'Tick at least one row.', 'bad'); res.focus(); return; }
-    call('POST', 'manage/input/import', {kind: preview.kind, source: preview.source, file_kind: preview.file_kind, headers: preview.headers, rows: preview.rows,
+    var seen = {}; preview.preview.forEach(function(r){ if(r.update && include.indexOf(r.row) >= 0) seen[r.row] = r.update; });
+    return call('POST', 'manage/input/import', {seen: seen, kind: preview.kind, source: preview.source, file_kind: preview.file_kind, headers: preview.headers, rows: preview.rows,
       notes: preview.notes, mapping: preview.mapping, include: include}).then(function(j){
       var box = $('input-preview'); box.innerHTML = '';
       var done = el('div', j.message, 'notice ok'); done.tabIndex = -1; done.setAttribute('role', 'status'); box.appendChild(done); done.focus();
       preview = null; $('input-form').reset();
       if(isAdmin()){ pending(); }
+      if(window.AltioraAllListings) window.AltioraAllListings.load();
     }).catch(function(e){ note(res, e.message, 'bad'); res.focus(); });
   }
 

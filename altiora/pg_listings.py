@@ -81,6 +81,20 @@ class ListingsMixin:
             self.log('listing-' + action, listing=row['id'], by=by, status=row['status'])
         return saved
 
+    def import_listings(self, added, corrected, by):
+        with self._conn() as c:
+            with c.transaction():
+                for lid, rec, note in added:
+                    if self._put_listing(c, lid, rec, 'input', by, 'imported', note, True, None) is None:
+                        raise _Taken(lid)
+                for lid, rec, note, version, _ in corrected:
+                    if self._put_listing(c, lid, rec, 'input', by, 'updated', note, False, version) is None:
+                        raise _Taken(lid)
+        for lid, _, _ in added:
+            self.log('listing-imported', listing=lid, by=by, status='review')
+        for lid, _, _, _, changed in corrected:
+            self.log('listing-updated', listing=lid, by=by, status='review', changed=changed)
+
     def change_listings_together(self, items, by, action):
         with self._conn() as c:
             with c.transaction():

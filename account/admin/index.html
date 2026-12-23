@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/account-extra.009492b67e.css">
+<link rel="stylesheet" href="../../assets/account-extra.36fd942d55.css">
 <link rel="stylesheet" href="../../assets/site.7bef2219db.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -99,6 +99,7 @@
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
   <h2 id="input-h">Input</h2>
   <p>Bring opportunities or members in from a table. You see every row and its problems before anything is saved. Opportunities are saved waiting for a member to verify them, never published. Members wait for an admin to approve them; no account or link is made until then.</p>
+  <p>An admin can also correct listings that are already here: write each listing's id in the Id column and only the cells to change. You see what each row changes, old beside new, before anything is saved. All listings shows a listing's id when you open it.</p>
   <p class="small muted">Limits: one file of at most 2 MB and 200 rows, in .xlsx, .csv, .ods or .docx (the first sheet, or the first table in a document). Only the values typed into cells are read: formulas, macros, pictures and links in the file are never run or opened. The file is not kept after the import.</p>
   <form id="input-form" class="form-card" novalidate>
    <div id="input-summary" class="notice bad" tabindex="-1" hidden></div>
@@ -155,6 +156,6 @@
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/desk.c8becff5c5.js" defer></script><script src="../../assets/listing-tools.567994fded.js" defer></script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.f98b041264.js" defer></script><script src="../../assets/admin-listings.d3b3443939.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false}</script><script src="../../assets/desk.c8becff5c5.js" defer></script><script src="../../assets/listing-tools.567994fded.js" defer></script><script src="../../assets/avatar.8d9f86e04e.js" defer></script><script src="../../assets/account-admin.d327377c9b.js" defer></script><script src="../../assets/admin-listings.d3b3443939.js" defer></script>
 </body>
 </html>
