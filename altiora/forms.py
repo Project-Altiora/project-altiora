@@ -23,6 +23,7 @@ FIELD_TYPES = ('text', 'textarea', 'select', 'radio', 'checkbox', 'email', 'url'
 CONTACT_TYPES = ('email', 'url')
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{1,60}$')
 NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,40}$')
+NAME_MAX = 200
 EMAIL_RE = re.compile(r'^[^@\s<>]{1,64}@[^@\s<>]{1,190}\.[a-z]{2,24}$', re.I)
 URL_RE = re.compile(r'^https://[^\s<>"]{3,300}$')
 # member profiles may only write these fields onto the public team page

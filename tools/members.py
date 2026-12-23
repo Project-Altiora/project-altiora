@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 from altiora import accounts as A  # noqa: E402
 from altiora import account_desk as AD  # noqa: E402
 from altiora import api  # noqa: E402
+from altiora.forms import NAME_MAX  # noqa: E402
 from altiora.store import LastAdmin, Taken  # noqa: E402
 from altiora.util import load_json, western  # noqa: E402
 
@@ -108,8 +109,8 @@ def main(argv=None):
             print_link(aid, expires, AD.path_of(token))
         elif a.name:
             name = ' '.join(a.name.split())
-            if len(name) > 60:
-                raise SystemExit('Keep the name to 60 characters or fewer.')
+            if len(name) > NAME_MAX:
+                raise SystemExit('Keep the name to %d characters or fewer.' % NAME_MAX)
             token = A.new_token()
             record = {'id': aid, 'name': name, 'status': 'card', 'focus': [], 'added_on': api.today().isoformat(),
                       'added_by': who}

@@ -35,7 +35,7 @@
 
 <form id="signin" class="form-card" novalidate hidden>
  <div id="signin-summary" class="notice bad" tabindex="-1" hidden></div>
- <div class="field" data-field="username"><label for="a-username">Username</label><input type="text" id="a-username" name="username" aria-describedby="a-username-err" autocomplete="username" dir="auto"><p class="field-error" id="a-username-err" data-error-for="username" hidden></p></div>
+ <div class="field" data-field="username"><label for="a-username">Username</label><input type="text" id="a-username" name="username" aria-describedby="a-username-err" autocomplete="username" dir="auto" spellcheck="false" autocorrect="off"><p class="field-error" id="a-username-err" data-error-for="username" hidden></p></div>
  <div class="field" data-field="password"><label for="a-password">Password</label><input type="password" id="a-password" name="password" maxlength="200" aria-describedby="a-password-err" autocomplete="current-password" dir="auto" data-secret="password"><p class="field-error" id="a-password-err" data-error-for="password" hidden></p></div>
  <div id="code-field" hidden><div class="field" data-field="code"><label for="a-code">Six-digit code from your authenticator app</label><input type="text" id="a-code" name="code" maxlength="6" aria-describedby="a-code-err" autocomplete="one-time-code" dir="auto"><p class="field-error" id="a-code-err" data-error-for="code" hidden></p></div></div>
  <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Sign in</button></div>
@@ -50,7 +50,7 @@
  <form id="profile" class="form-card" novalidate>
   <h2>Your profile</h2>
   <div id="profile-summary" class="notice bad" tabindex="-1" hidden></div>
-  <div class="field" data-field="name"><label for="a-name">Name to show</label><input type="text" id="a-name" name="name" maxlength="60" aria-describedby="a-name-err" autocomplete="off" dir="auto"><p class="field-error" id="a-name-err" data-error-for="name" hidden></p></div>
+  <div class="field" data-field="name"><label for="a-name">Name to show</label><input type="text" id="a-name" name="name" maxlength="200" aria-describedby="a-name-err" autocomplete="off" dir="auto" spellcheck="false" autocorrect="off"><p class="field-error" id="a-name-err" data-error-for="name" hidden></p></div>
   <div class="field" data-field="statement"><label for="a-statement">Your statement</label><p class="small muted" id="a-statement-help">One or two sentences on why this work matters to you.</p><textarea id="a-statement" name="statement" rows="3" dir="auto" maxlength="280" aria-describedby="a-statement-help a-statement-err"></textarea><p class="field-error" id="a-statement-err" data-error-for="statement" hidden></p></div>
   <div class="field" data-field="bio"><label for="a-bio">A short introduction <small>Optional</small></label><p class="small muted" id="a-bio-help">Leave out your school, city and age if you prefer.</p><textarea id="a-bio" name="bio" rows="5" dir="auto" maxlength="600" aria-describedby="a-bio-help a-bio-err"></textarea><p class="field-error" id="a-bio-err" data-error-for="bio" hidden></p></div>
   <fieldset class="field" data-field="activities"><legend>Activities <small>Optional</small></legend>

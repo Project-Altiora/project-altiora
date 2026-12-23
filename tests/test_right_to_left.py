@@ -155,14 +155,24 @@ class SignedIn(TC.People, BrowserArea):
         self.card('pat', **dict(words, status='published', consent_recorded_on=TODAY, focus=[{'programme': 'health/global-health-literacy', 'interest': WORDS}]))
         pat = self.make('pat')
         st.add_submission('member-profile', dict(words, statement=WORDS + ' ' + PLACE, consent=True), {}, member_id='pat', part='words')
-        st.add_pending_members([(NAME + ' ' + PLACE, [])], 'sheet.csv', 'account:ada')
+        self.card('quinn', **dict(words, name=NAME + ' الثانية', status='published', consent_recorded_on=TODAY, focus=[]))
+        st.add_submission('member-profile', dict(words, name=NAME + ' الثانية', consent=True), {}, member_id='quinn', part='words')
+        st.add_pending_members([(NAME + ' ' + PLACE, []), (PLACE, [])], 'sheet.csv', 'account:ada')
         listing = _listing('synthetic-arabic', title=TITLE, summary=WORDS, commitment=WORDS, status='review')
         listing['provider']['name'] = PLACE
         listing['evidence'][0]['quote'] = WORDS
         st.put_listing('synthetic-arabic', listing, 'member', 'account:pat', 'account:pat')
         st.put_listing('synthetic-live', dict(listing, id='synthetic-live', title=TITLE + ' الثاني', status='published'), 'member', 'account:pat', 'account:pat')
-        self.assertEqual(self.post('/api/editor/listings/synthetic-live/hide', {'reason': WORDS})[0], 200)
-        st.notify('pat', 'profile_approved', note=WORDS)
+        for n, status in (('الثالث', 'published'), ('الرابع', 'review'), ('الخامس', 'archived'), ('السادس', 'archived'), ('السابع', 'published')):
+            lid = 'synthetic-' + str(len(st.listings()))
+            st.put_listing(lid, dict(listing, id=lid, title=TITLE + ' ' + n, status=status), 'member', 'account:pat', 'account:pat')
+        hidden = ['synthetic-live'] + [r['id'] for r in st.listings() if r['record']['title'].endswith('السابع')]
+        for lid in hidden:
+            self.assertEqual(self.post('/api/editor/listings/%s/hide' % lid, {'reason': WORDS})[0], 200)
+        for kind in ('profile_approved', 'profile_rejected'):
+            st.notify('pat', kind, note=WORDS)
+            st.notify('pat', 'contact_request', ref=str(st.add_contact('pat', NAME + ' ' + kind[8:], 'someone@example.org', WORDS, 'delivered', 'x')))
+            st.add_submission('member-profile', dict(words, name=NAME + ' ' + kind[8:], consent=True), {})
         admin = {'who': 'ada', 'at': '/account/admin/', 'ready': '#roster tbody tr'}
         queue = {'who': 'ada', 'at': '/account/editor/', 'ready': '#queue:not([hidden]) [data-submission]'}
         return dict(sessions={'ada': self.admin, 'pat': pat}, desks=[

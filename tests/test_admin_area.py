@@ -454,7 +454,7 @@ class Members(AreaBase):
     def test_a_refused_add_makes_nothing(self):
         admin = self.make('simon', 'admin')
         before = (self.db('select count(*) from altiora_accounts')[0][0], self.db('select count(*) from altiora_members')[0][0])
-        for body in ({'name': ''}, {'name': 'x' * 61}, {'name': 'Synthetic', 'programmes': ['health/not-a-programme']},
+        for body in ({'name': ''}, {'name': 'x' * 201}, {'name': 'Synthetic', 'programmes': ['health/not-a-programme']},
                      {'name': 'Synthetic', 'role': 'owner'}):
             self.assertEqual(self.call('POST', '/api/manage/members', body, session=admin)[0], 422, body)
         after = (self.db('select count(*) from altiora_accounts')[0][0], self.db('select count(*) from altiora_members')[0][0])
@@ -763,7 +763,7 @@ class Schema(unittest.TestCase):
         from altiora import pgschema, pgstore
         got = {v: hashlib.sha256(sql.encode()).hexdigest()[:16] for v, sql in pgstore.MIGRATIONS + pgschema.MIGRATIONS if v in SHIPPED}
         self.assertEqual(got, SHIPPED)
-        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
     def test_an_older_database_upgrades_and_keeps_its_data(self):
         for version in (4, 5):
@@ -789,7 +789,7 @@ class Schema(unittest.TestCase):
                 c.execute("insert into altiora_notifications (account_id, kind) values ('ney', 'queue_waiting')")
             from altiora.pgstore import PgStore
             st = PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 8)
+            self.assertEqual(st.schema_version(), 9)
             self.assertEqual(st.secret, b'kept-secret')
             self.assertEqual(st.get_member('ney')['name'], 'Synthetic')
             self.assertEqual(st.get_account('ney')['role'], 'editor')
@@ -798,10 +798,12 @@ class Schema(unittest.TestCase):
             self.assertEqual(st.unread('ney'), 1)
             self.assertEqual(st.drafts('ney'), [])
             self.assertEqual(st.pending_members(), [])
+            st.add_pending_members([('S' * 200, [])], 'sheet.csv', 'account:ada')
+            st.add_contact('ney', 'S' * 200, 'someone@example.org', 'A synthetic message, long enough.', 'screening', 'x')
             self.assertEqual(st.team_places(), {})
             st.put_listing('synthetic-input', {'id': 'synthetic-input', 'status': 'review'}, 'input', 'test', 'imported')
             PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 8)
+            self.assertEqual(st.schema_version(), 9)
         finally:
             T.drop_schema(name)
 

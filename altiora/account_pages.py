@@ -3,6 +3,7 @@
 Written only when the accounts module is on (content/modules.json, id "accounts"). They need the forms server
 with a database; the API they use is altiora/api.py."""
 from .extras import field_html, picture_editor
+from .forms import NAME_MAX
 from .site import admin_area_on, contact_requests_on, drafts_on, head, inbox_on, input_on, layout, on, optional_script_on
 from .util import h
 
@@ -22,9 +23,10 @@ def text_field(name, label, kind='text', hint='', maxlength=None, rows=None, aut
     if rows:
         ctl = '<textarea id="%s" name="%s" rows="%d" dir="auto"%s%s></textarea>' % (fid, name, rows, mx, desc)
     else:
+        own = ' spellcheck="false" autocorrect="off"' if name in ('name', 'username') else ''
         secret = ' data-secret="%s"' % h({'repeat': 'repeated password'}.get(name, label.lower())) if kind == 'password' else ''
-        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s%s>' % (
-            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind in ('text', 'password') else '', secret)
+        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s%s%s>' % (
+            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind in ('text', 'password') else '', own, secret)
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s<p class="field-error" id="%s-err" data-error-for="%s" hidden></p></div>' % (
         name, fid, h(label), star, hint_html, ctl, fid, name)
 
@@ -144,7 +146,7 @@ def account_page(ctx, assets):
         'user': text_field('username', 'Username', autocomplete='username'),
         'pw': text_field('password', 'Password', 'password', '', 200, autocomplete='current-password'),
         'code': text_field('code', 'Six-digit code from your authenticator app', 'text', '', 6, autocomplete='one-time-code'),
-        'name': text_field('name', 'Name to show', maxlength=60),
+        'name': text_field('name', 'Name to show', maxlength=NAME_MAX),
         'statement': text_field('statement', 'Your statement', hint='One or two sentences on why this work matters to you.',
                                 maxlength=280, rows=3),
         'bio': text_field('bio', 'A short introduction', hint='Leave out your school, city and age if you prefer.',
@@ -507,7 +509,7 @@ def admin_page(ctx, assets):
    <h3>Add a member</h3>
    <p class="small muted">Makes their card, their account and a setup link in one step. The card stays off the team page until they write their profile. The link is shown once and never stored: send it to them privately, never in the group chat.</p>
    <div id="add-summary" class="notice bad" tabindex="-1" hidden></div>
-   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="60" dir="auto" autocomplete="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="200" dir="auto" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
    <div class="field" data-field="username"><label for="m-username">Username</label>
     <p class="small muted" id="m-username-help">They sign in with it, and it shows in the address of their card on the Team page. It cannot be changed later. Small letters a to z, numbers and hyphens.</p>
     <input type="text" id="m-username" name="username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="m-username-help m-username-hint m-username-err">

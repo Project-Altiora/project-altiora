@@ -56,8 +56,8 @@ def field_html(fl):
             fid, n, 6 if (mx or 0) > 300 else 4, req, ' maxlength="%d"' % mx if mx else '', desc,
             '<p class="counter" data-counter-for="%s" aria-live="polite"></p>' % n if mx else '')
     elif t in ('text', 'email', 'url'):
-        ctl = '<input type="%s" id="%s" name="%s"%s%s%s%s autocomplete="%s">' % (
-            t, fid, n, ' dir="auto"' if t == 'text' else '', req, ' maxlength="%d"' % mx if mx else '', desc, {'email': 'email', 'url': 'url'}.get(t, 'off'))
+        ctl = '<input type="%s" id="%s" name="%s"%s%s%s%s%s autocomplete="%s">' % (
+            t, fid, n, ' dir="auto"' if t == 'text' else '', ' spellcheck="false" autocorrect="off"' if n == 'name' else '', req, ' maxlength="%d"' % mx if mx else '', desc, {'email': 'email', 'url': 'url'}.get(t, 'off'))
     elif t == 'select':
         ctl = '<select id="%s" name="%s"%s%s><option value="">Choose one</option>%s</select>' % (
             fid, n, req, desc, ''.join('<option>%s</option>' % h(o) for o in F.option_values(fl)))

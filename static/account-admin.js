@@ -210,31 +210,31 @@
     return call('GET', 'manage/pending').then(function(j){
       $('pending-box').hidden = !j.pending.length; $('approve-all').hidden = j.pending.length < 2; waitingRows = j.pending;
       K.sync($('pending'), j.pending, function(p){
-        var row = el('div', null, 'listing-row'), b = el('b', p.name); b.dir = 'auto'; row.appendChild(b);
+        var row = el('div', null, 'listing-row'), b = el('b', p.name); b.dir = 'auto'; b.id = 'pending-' + p.id; row.appendChild(b);
         row.appendChild(el('p', 'Programmes: ' + (p.focus.length ? p.focus.map(function(f){ return roster ? progTitle(f.programme) : f.programme; }).join(', ') : 'none') + '. From ' + p.source + '.', 'small'));
         if(p.same_name.length) row.appendChild(el('p', 'A card with the same name exists (' + p.same_name.join(', ') + '). Check it is not the same person.', 'notice warn small'));
         var btns = el('div', null, 'btns');
         btns.appendChild(button('Approve', function(){
           btns.hidden = true;
           window.AltioraAccounts.approve([p], {place: function(f){ row.appendChild(f); }, back: function(){ btns.hidden = false; btns.firstChild.focus(); }, changed: accounts.changed});
-        }, 'solid'));
+        }, 'solid', b.id));
         btns.appendChild(button('Do not add', function(){
           K.ask({title: 'Do not add ' + p.name + '?', text: 'No card or account is made, and the row leaves this list.', yes: 'Do not add', no: 'Go back', hide: [btns], place: function(x){ btns.before(x); },
             run: function(){ return K.call('POST', 'manage/pending/' + p.id + '/reject', {}); }, done: function(r){ msg(r.j.message); msgBox.focus(); pending(); }});
-        }));
-        btns.appendChild(button('Edit', function(){ editPending(p, row, btns); }));
+        }, '', b.id));
+        btns.appendChild(button('Edit', function(){ editPending(p, row, btns, b.id); }, '', b.id));
         row.appendChild(btns); return row;
       }, '');
     }).catch(function(e){ msg(e.message, true); });
   }
-  function editPending(p, row, btns){
+  function editPending(p, row, btns, about){
     var f = el('form'), w = el('div', null, 'field'), lab = el('label', 'Name to show'), name = el('input'), err = el('p', '', 'field-error'), list = el('div', null, 'listing-rows'), acts = el('div', null, 'btns');
-    lab.htmlFor = name.id = 'pending-name-' + p.id; name.type = 'text'; name.maxLength = 60; name.dir = 'auto'; name.autocomplete = 'off'; name.value = p.name; f.noValidate = true;
-    err.hidden = true; err.id = name.id + '-err'; name.setAttribute('aria-describedby', err.id); err.setAttribute('role', 'alert');
+    lab.htmlFor = name.id = 'pending-name-' + p.id; name.type = 'text'; name.maxLength = 200; name.dir = 'auto'; name.autocomplete = 'off'; name.spellcheck = false; name.setAttribute('autocorrect', 'off'); name.value = p.name; f.noValidate = true;
+    err.hidden = true; err.id = name.id + '-err'; name.setAttribute('aria-describedby', about + ' ' + err.id); err.setAttribute('role', 'alert');
     [lab, name, err].forEach(function(x){ w.appendChild(x); }); f.appendChild(w); f.appendChild(list);
-    var add = button('Add a programme', function(){ progRow(null, list, add).focus(); }), save = el('button', 'Save', 'btn small solid'); save.type = 'submit';
+    var add = button('Add a programme', function(){ progRow(null, list, add).focus(); }, '', about), save = el('button', 'Save', 'btn small solid'); save.type = 'submit'; save.setAttribute('aria-describedby', about);
     p.focus.forEach(function(x){ progRow(x, list, add); });
-    acts.appendChild(add); acts.appendChild(save); acts.appendChild(button('Cancel', function(){ f.remove(); btns.hidden = false; btns.lastChild.focus(); })); f.appendChild(acts);
+    acts.appendChild(add); acts.appendChild(save); acts.appendChild(button('Cancel', function(){ f.remove(); btns.hidden = false; btns.lastChild.focus(); }, '', about)); f.appendChild(acts);
     f.addEventListener('submit', function(e){
       e.preventDefault(); if(save.disabled) return; err.hidden = true; name.removeAttribute('aria-invalid');
       K.hold([save], checked('manage/pending/' + p.id + '/edit', {name: name.value, focus: progValues(list)}, function(x){ acts.before(x); }, function(j){ msg(j.message); msgBox.focus(); pending(); },
@@ -264,11 +264,11 @@
   }
   var FIELD = {name: 'Name', statement: 'Statement', bio: 'Introduction', activities: 'Activities', contact: 'Contact'};
   function answer(s, cards){
-    var box = el('div', null, 'listing-row answer'), left = el('div', null, 'answer-pic-box'), right = el('div'), pick = null, pic = null;
-    if(s.files && s.files.photo_full) pic = window.AltioraPicture({id: s.id, waiting: s.status === 'waiting', kept: s.status !== 'waiting' && s.picture_edited, files: s.files, path: 'manage/answers/' + s.id + '/file/', box: box, left: left, say: msg});
-    right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.shown_name + ' (' + s.member_id + ')' : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
+    var box = el('div', null, 'listing-row answer'), left = el('div', null, 'answer-pic-box'), right = el('div'), pick = null, pic = null, about = 'answer-' + s.id;
+    if(s.files && s.files.photo_full) pic = window.AltioraPicture({id: s.id, waiting: s.status === 'waiting', kept: s.status !== 'waiting' && s.picture_edited, files: s.files, path: 'manage/answers/' + s.id + '/file/', box: box, left: left, about: about, say: msg});
+    var from = el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.shown_name + ' (' + s.member_id + ')' : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'); from.id = about; right.appendChild(from);
     if(s.needs_card && s.status === 'waiting'){
-      var who = el('p', 'Says it is from: '), nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); right.appendChild(who);
+      var who = el('p', 'Says it is from: '), nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); who.id = about + '-who'; right.appendChild(who); about = who.id + ' ' + about;
       right.appendChild(el('p', 'This answer came without an account, so anyone could have typed this name. Before you publish, check with the member that they sent it.', 'notice warn small'));
       if(s.same_name && s.same_name.length) right.appendChild(el('p', (s.same_name.length === 1 ? 'Another answer waiting here gives' : s.same_name.length + ' other answers waiting here give') + ' the same name. Check with the member which one is theirs.', 'notice warn small'));
     }
@@ -284,7 +284,7 @@
         run: function(){ return K.call('POST', 'manage/answers/' + s.id + '/delete', {}); }, done: function(r){ msg(r.j.message || 'Deleted.'); msgBox.focus(); answers(); loadRoster(); }});
     }
     if(s.status === 'waiting'){
-      if(s.needs_card){ pick = chooser(s, cards); right.appendChild(pick[0]); }
+      if(s.needs_card){ pick = chooser(s, cards); pick[1].setAttribute('aria-describedby', about); right.appendChild(pick[0]); }
       [['Approve and publish', 'approve', 'solid'], ['Do not publish', 'reject', ''], ['Delete', 'delete', '']].forEach(function(a){
         row.appendChild(button(a[0], function(){
           var body = {};
@@ -305,11 +305,11 @@
           }
           msg('Working\u2026');
           K.hold(K.buttons(row), call('POST', 'manage/answers/' + s.id + '/' + a[1], body).then(function(r){ msg(r.message || 'Done.'); answers(); loadRoster(); }).catch(function(e){ msg(e.message, true); }));
-        }, a[2]));
+        }, a[2], about));
       });
     } else {
       row.appendChild(el('span', ({approved: 'Approved' + (s.member_id ? ' for the card ' + s.member_id : ''), replaced: 'Replaced by newer answers'}[s.status] || 'Not published') + (s.decided ? ' on ' + s.decided.slice(0, 10) : ''), 'small muted'));
-      row.appendChild(button('Delete', erase));
+      row.appendChild(button('Delete', erase, '', about));
     }
     right.appendChild(row);
     if(left.children.length) box.appendChild(left);

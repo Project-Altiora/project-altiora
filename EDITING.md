@@ -319,7 +319,7 @@ site says; admins also decide who can sign in and who appears:
 their programmes. The page suggests a username from the name; you can change it, and it cannot be changed later. They sign
 in with it, and it shows in the address of their card, so keep anything private out of it. For a name in Arabic letters
 the suggestion is spelled letter by letter: change it to the way they write their name in English. For other scripts you
-write it yourself. The button makes their card, their account and a setup link in one step, or nothing at all. The link is shown once and never stored:
+write it yourself. A name to show can be in any script and up to 200 characters long. The button makes their card, their account and a setup link in one step, or nothing at all. The link is shown once and never stored:
 send it to them privately (never in the group chat). It works once, for 7 days. With it they choose their own
 password, sign in, and write their profile themselves: name, statement, introduction and picture. Their card stays off
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it

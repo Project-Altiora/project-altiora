@@ -144,6 +144,9 @@ Change 7 adds the editor's hold to `altiora_listings` (`held_by`, `held_on`, `he
 had hidden before it. Change 8 adds `reason` to `altiora_submissions`: what an editor wrote when they did not publish an
 answer. Both only add columns with a default, so the code before them still runs against the same database.
 
+Change 9 lets a name have 200 characters in `altiora_pending_members` and `altiora_contact_requests`. It only loosens two checks, so
+the code before it still runs against the same database.
+
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
 ## Fixes from the 18 December audit
@@ -290,6 +293,10 @@ The signed-in pages get the same checks in `tests/test_right_to_left.py`. axe al
 2.5.7): four arrows move the picture by a fifteenth of the circle, minus and plus zoom by a fifth. A button that is at its limit stays
 in reach (`aria-disabled`) and says why when it is pressed. `PictureByTaps` in `tests/test_member_cards.py` places, sends, corrects and
 approves a picture on a touch screen with nothing but taps.
+
+**Names** can have 200 characters, so that every script gets at least 100: some letters, Adlam's for example, count as two in a browser,
+and vowel signs count as well. The number is `NAME_MAX` in `altiora/forms.py`; the scripts, the form file and the database (change 9)
+have it too, and `tests/test_names.py` fails when they differ. A box for a name has `spellcheck="false"` and `autocorrect="off"`.
 
 **Password fields** get their Show and Hide button from `static/password.js`, which comes along with `desk.js`. A new field only needs
 `type="password"`, and `data-secret` with the words to read out when a page has more than one (`text_field` writes both). The password

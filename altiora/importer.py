@@ -10,6 +10,7 @@ import re
 import unicodedata
 
 from . import records as R
+from .forms import NAME_MAX
 from .util import slug, western
 
 COST_STATUS = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'),
@@ -56,11 +57,10 @@ OPPORTUNITY_FIELDS = [
     ('ev%d.url' % i, 'Evidence %d: page address' % (i + 1), 'https://'))] + [
     ('research_method', 'How it was checked', 'Optional. Who read the page and how.'),
 ]
-MEMBER_FIELDS = [('name', 'Name', 'The name to show, at most 60 characters'),
+MEMBER_FIELDS = [('name', 'Name', 'The name to show, at most %d characters' % NAME_MAX),
                  ('programmes', 'Programmes', 'Programme names, separated by commas or semicolons')]
 FIELDS = {'opportunities': OPPORTUNITY_FIELDS, 'members': MEMBER_FIELDS}
 LABEL = {k: dict((f[0], f[1]) for f in v) for k, v in FIELDS.items()}
-MAX_NAME = 60
 
 
 def norm(s):
@@ -350,8 +350,8 @@ def member(values, areas):
     name = ' '.join(str(values.get('name') or '').split())
     if not name:
         p.append('Name is empty.')
-    elif len(name) > MAX_NAME:
-        p.append('Name is longer than %d characters.' % MAX_NAME)
+    elif len(name) > NAME_MAX:
+        p.append('Name is longer than %d characters.' % NAME_MAX)
     lookup = programme_keys(areas)
     focus = []
     for part in re.split(r'[;,\n]+', str(values.get('programmes') or '')):

@@ -39,7 +39,7 @@
         if(it.kind === 'contact_request'){
           if(!it.contact){ row.appendChild(el('p', 'A contact request that was deleted.', 'muted')); list.appendChild(row); return; }
           var h = el('h2', '', 'h3'); h.appendChild(document.createTextNode('Contact request from '));
-          var nm = el('bdi', it.contact.name); h.appendChild(nm); row.appendChild(h);
+          var nm = el('bdi', it.contact.name); h.id = 'from-' + it.contact.id; h.appendChild(nm); row.appendChild(h);
           var m = el('p', it.contact.message); m.dir = 'auto'; m.style.whiteSpace = 'pre-wrap'; row.appendChild(m);
           var out = el('p', '', 'small'); out.setAttribute('aria-live', 'polite');
           var b = el('div', '', 'btns');
@@ -48,9 +48,9 @@
               if(x.code !== 200 || !x.j.email){ out.textContent = x.j.error || 'The address cannot be shown.'; return; }
               out.textContent = 'Reply to: '; var a = el('a', x.j.email); a.href = 'mailto:' + x.j.email; out.appendChild(a); e.target.hidden = true; a.focus();
             });
-          }, 'solid'));
-          b.appendChild(button('Report', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/report', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
-          b.appendChild(button('Delete', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/delete', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }));
+          }, 'solid', h.id));
+          b.appendChild(button('Report', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/report', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }, '', h.id));
+          b.appendChild(button('Delete', function(){ return call('POST', 'account/contacts/' + it.contact.id + '/delete', {}).then(function(x){ note(msg, x.j.message || x.j.error, x.code === 200 ? 'ok' : 'bad'); inbox(); }); }, '', h.id));
           row.appendChild(b); row.appendChild(out);
         } else {
           row.appendChild(el('p', WORDS[it.kind] || 'An update about your account.'));

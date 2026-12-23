@@ -57,6 +57,7 @@
       if(f.kind === 'area' || f.kind === 'list') return areaInput(text, f.kind === 'list' ? 3 : Math.min(12, Math.max(3, Math.ceil(text.length / 70))), f.max);
       i = textInput(f.kind === 'url' ? 'url' : f.kind === 'date' ? 'date' : 'text', text, f.max);
       if(f.kind === 'date' && i.value !== text) i = textInput('text', text);
+      if(f.path === 'provider.name'){ i.spellcheck = false; i.setAttribute('autocorrect', 'off'); }
       if(f.kind === 'whole' || f.kind === 'number') i.inputMode = f.kind === 'whole' ? 'numeric' : 'decimal';
       return i;
     }

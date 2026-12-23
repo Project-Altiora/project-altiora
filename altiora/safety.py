@@ -9,7 +9,7 @@ import re
 import unicodedata
 import urllib.parse
 
-from .forms import _clean_text
+from .forms import NAME_MAX, _clean_text
 from .util import western
 from .wordscreen import AGE, WORD, flag_words, reasons
 
@@ -96,7 +96,7 @@ def clean_words(values, unfinished=False):
             errors[name] = 'Please keep this to %d characters.' % hi
         out[name] = v
 
-    text('name', True, 1, 60)
+    text('name', True, 1, NAME_MAX)
     text('statement', not unfinished, 20, 280)
     text('bio', False, 0, 600)
     acts = values.get('activities') or []

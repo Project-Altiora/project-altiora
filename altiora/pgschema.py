@@ -219,5 +219,12 @@ V8_DECISION_REASONS = """
 alter table altiora_submissions add column reason text not null default '' check (length(reason) <= 300);
 """
 
+V9_LONGER_NAMES = """
+alter table altiora_pending_members drop constraint if exists altiora_pending_members_name_check;
+alter table altiora_pending_members add constraint altiora_pending_members_name_check check (length(name) between 1 and 200);
+alter table altiora_contact_requests drop constraint if exists altiora_contact_requests_sender_name_check;
+alter table altiora_contact_requests add constraint altiora_contact_requests_sender_name_check check (length(sender_name) between 1 and 200);
+"""
+
 MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES),
-              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS)]
+              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS), (9, V9_LONGER_NAMES)]

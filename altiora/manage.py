@@ -37,6 +37,7 @@ from . import safety as S
 from . import site_settings
 from . import stats as T
 from . import tables as X
+from .forms import NAME_MAX
 from .shapes import OPPORTUNITY, storable, typed
 from .store import Taken
 from .util import load_json, same_name, western
@@ -187,13 +188,13 @@ def save_team(app, acc, body):
 
 def name_given(body):
     name = ' '.join(str(body.get('name') or '').split())
-    if not name or len(name) > M.MAX_NAME:
-        return None, (422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}})
+    if not name or len(name) > NAME_MAX:
+        return None, (422, {'error': 'Give the name to show, at most %d characters.' % NAME_MAX, 'fields': {'name': 'Give a name.'}})
     return name, None
 
 
 def username_for(app, body):
-    name = ' '.join(str(body.get('name') or '').split())[:M.MAX_NAME]
+    name = ' '.join(str(body.get('name') or '').split())[:NAME_MAX]
     return 200, {'username': AD.suggest(name, AD.taken_names(app))}
 
 

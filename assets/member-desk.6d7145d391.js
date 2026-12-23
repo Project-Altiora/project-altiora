@@ -6,7 +6,7 @@
   var ACT = {'member-edit': 'The member changed their profile', approved: 'An answer was approved', 'editor-edit': 'Words corrected', 'editor-restore': 'Earlier words brought back',
     'editor-hide': 'Something was hidden', 'editor-show': 'Something was shown again', 'picture-removed': 'Picture removed', programmes: 'Programmes changed'};
   if(K.data.contact_requests) PARTS.push(['contact', 'Contact requests']);
-  var FIELDS = [['name', 'Name to show', 60], ['statement', 'Statement', 280, 3], ['bio', 'Introduction', 600, 5]];
+  var FIELDS = [['name', 'Name to show', 200], ['statement', 'Statement', 280, 3], ['bio', 'Introduction', 600, 5]];
 
   function badge(place){ var p = PLACE[place] || PLACE.none; return el('span', p[1], 'badge ' + p[0]); }
 
@@ -61,6 +61,7 @@
     function field(f){
       var w = el('div', null, 'field'), lab = el('label', f[1]), c = el(f[3] ? 'textarea' : 'input'), err = el('p', '', 'field-error');
       lab.htmlFor = c.id = 'desk-' + f[0]; c.name = f[0]; c.maxLength = f[2]; c.dir = 'auto'; c.autocomplete = 'off'; if(f[3]) c.rows = f[3]; else c.type = 'text';
+      if(f[0] === 'name'){ c.spellcheck = false; c.setAttribute('autocorrect', 'off'); }
       err.id = c.id + '-err'; err.hidden = true; err.setAttribute('data-error-for', f[0]); c.setAttribute('aria-describedby', err.id);
       c.value = card.words[f[0]]; [lab, c, err].forEach(function(x){ w.appendChild(x); });
       return w;

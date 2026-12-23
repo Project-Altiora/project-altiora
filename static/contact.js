@@ -13,7 +13,7 @@
         f.innerHTML = '<p class="small">' + (r.j.screening ? 'An editor reads your message first, then passes it on. ' : '') +
           'Leave out phone numbers, addresses and links. The member decides whether to reply.</p>' +
           '<div class="notice bad" tabindex="-1" hidden></div>' +
-          field(p + 'name', 'Your name', '<input type="text" id="' + p + 'name" name="name" maxlength="80" autocomplete="name" dir="auto" aria-describedby="' + p + 'name-err">') +
+          field(p + 'name', 'Your name', '<input type="text" id="' + p + 'name" name="name" maxlength="200" autocomplete="name" spellcheck="false" autocorrect="off" dir="auto" aria-describedby="' + p + 'name-err">') +
           field(p + 'email', 'Your email address, for the reply', '<input type="email" id="' + p + 'email" name="email" maxlength="200" autocomplete="email" aria-describedby="' + p + 'email-err">') +
           field(p + 'message', 'Your message', '<textarea id="' + p + 'message" name="message" rows="4" maxlength="1000" dir="auto" aria-describedby="' + p + 'message-err"></textarea>') +
           '<div class="hp" aria-hidden="true"><label for="' + p + 'website">Leave this empty</label><input type="text" id="' + p + 'website" name="website" tabindex="-1" autocomplete="off"></div>' +

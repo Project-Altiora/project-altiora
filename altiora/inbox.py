@@ -100,12 +100,12 @@ def contact_send_inner(app, h, member_id, body):
         return 200, {'ok': True, 'message': 'Thank you. Your request was sent.'}, 'rejected', 'spam'
     if age > 6 * 3600:
         return 409, {'error': 'This page was open for a long time. Press Send once more.', 'started': app.started_stamp()}, 'rejected', 'stale'
-    name = F._clean_text(body.get('name') or '', False)[:81]
+    name = F._clean_text(body.get('name') or '', False)[:F.NAME_MAX + 1]
     email = western(body.get('email') or '').strip()
     message = F._clean_text(body.get('message') or '', True)
     fields = {}
-    if not 1 <= len(name) <= 80:
-        fields['name'] = 'Give your name, up to 80 characters.'
+    if not 1 <= len(name) <= F.NAME_MAX:
+        fields['name'] = 'Give your name, up to %d characters.' % F.NAME_MAX
     elif S.contact_in_text(name) or LINK_IN_TEXT.search(name):
         fields['name'] = 'Give only your name here.'
     if not F.EMAIL_RE.match(email) or len(email) > 200:

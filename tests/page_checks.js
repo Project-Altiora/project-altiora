@@ -11,12 +11,12 @@ function look() {
     if (!n.data.trim() || e.closest('script, style, template, option, svg, .sr-only, .skip, [data-over]') || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     const modal = document.querySelector('dialog[open]'); if (modal && !modal.contains(n)) continue;
     const css = getComputedStyle(e), at = boxes(n, 0, n.length); if (!at.length) continue;
-    let scrolls = false, pinned = false;
+    let scrolls = false, pinned = false; const inside = [];
     for (let a = e; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a), box = a.getBoundingClientRect();
       if (['fixed', 'sticky'].includes(s.position)) pinned = true;
       if (/hidden|clip/.test(s.overflowX + s.overflowY)) { if (at.some((r) => r.left < box.left - 2 || r.right > box.right + 2 || r.top + r.height * .25 < box.top || r.bottom - r.height * .25 > box.bottom)) say('is clipped', n); }
-      else if (/auto|scroll/.test(s.overflowX + s.overflowY)) scrolls = true;
+      else if (/auto|scroll/.test(s.overflowX + s.overflowY)) { scrolls = true; inside.push(box); }
     }
     if (!scrolls && at.some((r) => r.left < -1 || r.right > W + 1)) say('leaves the page', n);
     if (ARABIC.test(n.data)) {
@@ -30,7 +30,7 @@ function look() {
       const xs = [...m[0]].map((c, i) => ({ c, r: boxes(n, m.index + i, m.index + i + 1)[0] })).filter((x) => x.c.trim() && x.r);
       if (xs.some((x, i) => i && Math.abs(x.r.top - xs[i - 1].r.top) < 3 && x.r.left < xs[i - 1].r.left)) say('does not read left to right', n);
     }
-    if (!pinned) at.forEach((r) => texts.push({ n, r }));
+    if (!pinned) at.filter((r) => inside.every((b) => r.bottom > b.top + 3 && r.top < b.bottom - 3)).forEach((r) => texts.push({ n, r }));
   }
   for (const e of document.querySelectorAll('.profile-link')) {
     const s = getComputedStyle(e, '::after'), b = e.getBoundingClientRect(), wide = parseFloat(s.width), left = rtl ? b.left + parseFloat(s.left) : b.right - parseFloat(s.right) - wide, mid = (b.top + b.bottom) / 2;
