@@ -94,3 +94,15 @@
 .card-part h3{margin:0 0 6px;font-size:19px}
 .card-part summary{min-height:28px;cursor:pointer}
 .card-part .listing-row{margin-top:10px}
+#account-desk{margin-top:24px}
+.pick-row{display:flex;flex-wrap:wrap;gap:10px}
+.pick-row select{flex:0 1 220px}
+.link-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin-top:14px}
+.link-row label{grid-column:1/-1;font-weight:600;overflow-wrap:anywhere}
+.link-row input{width:100%;min-width:0}
+.log-list{list-style:none;margin:0 0 16px;padding:0}
+.log-list li{padding:10px 0;border-bottom:1px solid var(--line-soft);overflow-wrap:anywhere}
+.log-list p{margin:0}
+@media(max-width:520px){.link-row{grid-template-columns:minmax(0,1fr)}.link-row .btn{justify-self:start}}
+input[type=date]{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--field);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+#log-form{margin-top:18px}

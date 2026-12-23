@@ -40,7 +40,9 @@
       if(D.stats){ $('stats').hidden = false; stats(); }
       $('import-files').hidden = !isAdmin();
       if(!isAdmin()) $('files').querySelector('p').textContent = 'An admin can bring the listing files into the database here.';
-      siteState(); loadRoster(); answers(); if(isAdmin()) pending();
+      accounts.me = me.id;
+      siteState(); loadRoster(); answers();
+      if(isAdmin()){ pending(); window.AltioraAccounts.suggestFor($('add-member')); window.AltioraSite.start(siteState); }
     }).catch(function(e){
       if(e.code === 401){ state.className = 'notice warn'; state.innerHTML = 'Please <a href="../">sign in</a> first.'; return; }
       note(state, 'This page is not available on this copy of the site.', 'warn');
@@ -57,68 +59,47 @@
     var t = $('roster'); while(t.rows.length) t.deleteRow(0);
     [].forEach.call(t.querySelectorAll('thead,tbody'), function(x){ x.remove(); });
     var hr = t.createTHead().insertRow();
-    ['Name', 'Programmes', 'Profile', 'Picture', 'Account', 'Two-step', 'Next step', ''].forEach(function(x, i){ var th = el('th', x); th.scope = 'col'; if(i === 7) th.appendChild(el('span', 'Actions', 'sr-only')); hr.appendChild(th); });
+    ['Name', 'Programmes', 'Profile', 'Picture', 'Account', 'Setup link', 'Two-step', 'Next step', ''].forEach(function(x, i){ var th = el('th', x); th.scope = 'col'; if(i === 8) th.appendChild(el('span', 'Actions', 'sr-only')); hr.appendChild(th); });
     var tb = t.createTBody();
     roster.cards.forEach(function(c){
       var r = tb.insertRow(), name = el('th', c.name); name.scope = 'row'; name.dir = 'auto'; r.appendChild(name);
       r.insertCell().textContent = c.focus.length ? c.focus.map(function(f){ return progTitle(f.programme); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', ') : 'None';
       r.insertCell().textContent = yes(c.profile);
       r.insertCell().textContent = yes(c.picture);
-      r.insertCell().textContent = !c.account ? 'None' : c.account.status !== 'active' ? 'Suspended' : (c.account.role === 'member' ? 'Active' : 'Active, ' + c.account.role) + (c.account.has_password ? '' : ', no password yet');
+      r.insertCell().textContent = !c.account ? 'None' : c.account.status !== 'active' ? 'Suspended' : (c.account.role === 'member' ? 'Active' : 'Active, ' + c.account.role) + (c.account.has_password ? '' : ', no password yet') + (c.locked_until ? ', sign-in locked' : '');
+      r.insertCell().textContent = c.account ? c.link_text : '';
       r.insertCell().textContent = c.account ? yes(c.two_step) : '';
       r.insertCell().textContent = c.next_text;
       var cell = r.insertCell(), box = el('div', null, 'btns'); box.style.marginTop = '0';
-      var edit = button('Edit the card', function(){ return window.AltioraMember.open(c.id, $('card-desk'), {changed: function(){ loadRoster(); answers(); }, closed: function(){ var b = $('roster').querySelector('[data-card="' + c.id + '"]'); if(b) b.focus(); }}); });
+      var edit = button('Edit the card', function(){ return window.AltioraMember.open(c.id, $('card-desk'), {changed: function(){ loadRoster(); answers(); }, closed: function(){ focusRow('card', c.id); }}); });
       edit.setAttribute('data-card', c.id); edit.setAttribute('aria-label', 'Edit the card of ' + c.name); box.appendChild(edit);
       box.appendChild(button('Programmes', function(){ editProgrammes(c, this); }));
       if(isAdmin()) accountButtons(c, box);
       cell.appendChild(box);
     });
+    if(isAdmin()) window.AltioraAccounts.everyone(roster, accounts);
   }
+  var accounts = {me: null, changed: function(){ return loadRoster().then(function(){ pending(); return roster; }); }, closed: function(id){ focusRow('account', id); }};
+  function focusRow(what, id){ var b = $('roster').querySelector('[data-' + what + '="' + id + '"]'); if(b) b.focus(); }
   function accountButtons(c, box){
-    var a = c.account;
-    function act(text, path, body, then){
-      box.appendChild(button(text, function(){
-        call('POST', path, body || {}).then(function(j){ if(then) then(j); else msg(j.message || 'Done.'); loadRoster(); }).catch(function(e){ msg(e.message, true); });
-      }));
-    }
-    if(!a){ act('Make account', 'manage/accounts', {member_id: c.id, role: 'member'}, showLink); return; }
-    act('New setup link', 'manage/accounts/' + a.id + '/setup-link', {}, showLink);
-    if(a.id === me.id) return;
-    if(a.status === 'active') act('Suspend', 'manage/accounts/' + a.id + '/suspend', {reason: 'Suspended in the admin area'});
-    else act('Restore', 'manage/accounts/' + a.id + '/restore');
-    var sel = el('select'), id = 'role-' + c.id, lab = el('label', 'Role for ' + c.name, 'sr-only');
-    lab.htmlFor = id; sel.id = id;
-    ['member', 'editor', 'admin'].forEach(function(r){ var o = el('option', r[0].toUpperCase() + r.slice(1)); o.value = r; sel.appendChild(o); });
-    sel.value = a.role; box.appendChild(lab); box.appendChild(sel);
-    box.appendChild(button('Change role', function(){
-      if(sel.value === a.role) return;
-      call('POST', 'manage/accounts/' + a.id + '/role', {role: sel.value}).then(function(j){ msg(j.message || 'Done.'); loadRoster(); }).catch(function(e){ msg(e.message, true); });
-    }));
-    if(a.totp_on) act('Turn off two-step', 'manage/accounts/' + a.id + '/two-step-off');
-  }
-  function showLink(j){
-    var box = $('new-link'); box.innerHTML = ''; box.className = 'notice ok'; box.hidden = false;
-    var link = location.origin + j.path;
-    box.appendChild(el('p', (j.message || ('Setup link for ' + j.account + '.')) + ' It works once, until ' + j.expires.slice(0, 10) + '. It is shown only now: copy it and send it privately.'));
-    var lab = el('label', 'Setup link', 'sr-only'), inp = el('input'); inp.readOnly = true; inp.value = link; inp.id = 'setup-link-value'; lab.htmlFor = inp.id; inp.style.width = '100%';
-    box.appendChild(lab); box.appendChild(inp);
-    var b = button('Copy the link', function(){ (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ b.textContent = 'Copied'; }, function(){ inp.select(); b.textContent = 'Select the link and copy it'; }); });
-    var row = el('div', null, 'btns'); row.appendChild(b); box.appendChild(row);
-    box.focus(); inp.select();
+    var b = c.account ? button('Account', function(){ window.AltioraAccounts.open(c, accounts); }, '', null)
+                      : button('Make account', function(){ var box = $('account-desk'); box.innerHTML = ''; box.className = ''; box.hidden = false; window.AltioraAccounts.make(c, accounts, function(p){ box.appendChild(p); }); });
+    b.setAttribute('data-account', c.id); b.setAttribute('aria-label', (c.account ? 'Account of ' : 'Make account for ') + c.name); box.appendChild(b);
   }
   $('add-member').addEventListener('submit', function(e){
     e.preventDefault();
     var f = this, s = $('add-summary'), progs = [].filter.call(f.querySelectorAll('[name=programme]'), function(x){ return x.checked; }).map(function(x){ return x.value; });
     s.hidden = true; [].forEach.call(f.querySelectorAll('[data-error-for]'), function(x){ x.hidden = true; });
     f.querySelector('button[type=submit]').disabled = true;
-    call('POST', 'manage/members', {name: f.elements.name.value, programmes: progs, role: f.elements.role.value}).then(function(j){
-      f.reset(); showLink(j); loadRoster();
+    var body = {name: f.elements.name.value, programmes: progs, role: f.elements.role.value};
+    if(f.elements.username.value) body.username = f.elements.username.value;
+    call('POST', 'manage/members', body).then(function(j){
+      f.reset(); window.AltioraAccounts.links(j.links, j.message); loadRoster();
     }).catch(function(err){
       s.textContent = err.message; s.hidden = false;
       var fields = (err.body || {}).fields || {};
       Object.keys(fields).forEach(function(k){ var p = f.querySelector('[data-error-for="' + k + '"]'); if(p){ p.textContent = fields[k]; p.hidden = false; } });
-      (fields.name ? f.elements.name : s).focus();
+      (fields.name ? f.elements.name : fields.username ? f.elements.username : s).focus();
     }).then(function(){ f.querySelector('button[type=submit]').disabled = false; });
   });
 
@@ -220,19 +201,26 @@
     }).catch(function(err){ note.textContent = err.message; }).then(function(){ save.disabled = false; save.focus(); });
   });
 
+  var waitingRows = [];
+  $('approve-all').querySelector('button').addEventListener('click', function(){
+    var row = $('approve-all'); row.hidden = true;
+    window.AltioraAccounts.approve(waitingRows, {place: function(f){ row.after(f); }, back: function(){ row.hidden = false; row.firstElementChild.focus(); }, changed: accounts.changed});
+  });
   function pending(){
-    call('GET', 'manage/pending').then(function(j){
-      $('pending-box').hidden = !j.pending.length;
+    return call('GET', 'manage/pending').then(function(j){
+      $('pending-box').hidden = !j.pending.length; $('approve-all').hidden = j.pending.length < 2; waitingRows = j.pending;
       K.sync($('pending'), j.pending, function(p){
         var row = el('div', null, 'listing-row'), b = el('b', p.name); b.dir = 'auto'; row.appendChild(b);
         row.appendChild(el('p', 'Programmes: ' + (p.focus.length ? p.focus.map(function(f){ return roster ? progTitle(f.programme) : f.programme; }).join(', ') : 'none') + '. From ' + p.source + '.', 'small'));
         if(p.same_name.length) row.appendChild(el('p', 'A card with the same name exists (' + p.same_name.join(', ') + '). Check it is not the same person.', 'notice warn small'));
         var btns = el('div', null, 'btns');
-        btns.appendChild(button('Approve: make card, account and link', function(){
-          call('POST', 'manage/pending/' + p.id + '/approve', {}).then(function(r){ showLink(r); pending(); loadRoster(); }).catch(function(e){ msg(e.message, true); });
+        btns.appendChild(button('Approve', function(){
+          btns.hidden = true;
+          window.AltioraAccounts.approve([p], {place: function(f){ row.appendChild(f); }, back: function(){ btns.hidden = false; btns.firstChild.focus(); }, changed: accounts.changed});
         }, 'solid'));
         btns.appendChild(button('Do not add', function(){
-          call('POST', 'manage/pending/' + p.id + '/reject', {}).then(function(r){ msg(r.message); pending(); }).catch(function(e){ msg(e.message, true); });
+          K.ask({title: 'Do not add ' + p.name + '?', text: 'No card or account is made, and the row leaves this list.', yes: 'Do not add', no: 'Go back', hide: [btns], place: function(x){ btns.before(x); },
+            run: function(){ return K.call('POST', 'manage/pending/' + p.id + '/reject', {}); }, done: function(r){ msg(r.j.message); msgBox.focus(); pending(); }});
         }));
         btns.appendChild(button('Edit', function(){ editPending(p, row, btns); }));
         row.appendChild(btns); return row;

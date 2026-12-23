@@ -37,6 +37,7 @@ import urllib.parse
 
 from . import accounts as A
 from . import images as IMG
+from . import account_desk as AD
 from . import profile_desk as P
 from . import records as R
 from . import safety as S
@@ -886,62 +887,21 @@ def admin(app, h, method, path, body):
     if path == '/api/admin/accounts':
         if method == 'GET':
             return 200, {'accounts': [A.public_account(a) for a in app.store.accounts()], 'cards': app.cards()}
-        return account_create(app, body, who)
+        return AD.account_create(app, body, who)
     m = re.match(r'^/api/admin/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', path)
     if m and method == 'POST':
-        return account_action(app, m.group(1), m.group(2), body, who)
+        return AD.account_action(app, m.group(1), m.group(2), body, who, reason_needed=False)
     if path == '/api/admin/listings/import-files' and method == 'POST':
-        return answer_import(app)
+        return answer_import(app, who)
     if path == '/api/admin/listings/import-ai' and method == 'POST':
         return 200, import_ai(app, body.get('records'), by=who)
     return 404, {'error': 'Not found.'}
 
 
-def account_create(app, body, who):
-    mid = str(body.get('member_id') or '')
-    role = body.get('role') or 'member'
-    if role not in A.ROLES:
-        return 422, {'error': 'Role must be member, editor or admin.'}
-    if not ID_RE.match(mid) or not any(c['id'] == mid for c in app.cards()):
-        return 422, {'error': 'Choose a member card from the team list.'}
-    try:
-        app.store.create_account(mid, role, by=who)
-    except ValueError as e:
-        return 409, {'error': str(e)}
-    return 200, setup_link(app.store, mid, who)
-
-
-def account_action(app, aid, act, body, who):
-    st = app.store
-    if not st.get_account(aid):
-        return 404, {'error': 'No such account.'}
-    if act == 'setup-link':
-        return 200, setup_link(st, aid, who)
-    if act == 'suspend':
-        st.suspend(aid, str(body.get('reason') or '')[:200], by=who)
-        return 200, {'ok': True, 'message': 'Suspended. They were signed out everywhere.'}
-    if act == 'restore':
-        st.unsuspend(aid, by=who)
-        return 200, {'ok': True, 'message': 'Restored. Make them a new setup link if they need one.'}
-    if act == 'role':
-        if body.get('role') not in A.ROLES:
-            return 422, {'error': 'Role must be member, editor or admin.'}
-        st.set_role(aid, body['role'], by=who)
-        return 200, {'ok': True, 'message': 'Role changed to %s.' % body['role']}
-    st.set_totp(aid, None, False)
-    st.end_sessions(aid)
-    return 200, {'ok': True, 'message': 'Two-step sign-in is off for this account. They must turn it on again.'}
-
-
-def setup_link(st, account_id, who):
-    token = secrets.token_urlsafe(32)
-    expires = st.account_link(account_id, token, by=who)
-    # shown once and never stored; send it to the member privately
-    return {'ok': True, 'account': account_id, 'path': '/account/setup/#t=%s' % token, 'expires': expires}
-
-
-def answer_import(app):
+def answer_import(app, by):
     out = import_files(app)
+    if out.get('imported'):
+        app.store.log('listing-files-imported', count=len(out['imported']), by=by)
     return (422 if out.get('error') else 200), out
 
 

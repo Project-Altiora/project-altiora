@@ -21,7 +21,8 @@ class Names:
         if (by or '').startswith('account:'):
             mid = by.split(':', 1)[1]
             return self.cards.get(mid, mid)
-        return {'import from content/opportunities': 'the listing files', 'daily check': 'the daily check', '': 'someone'}.get(by or '', by)
+        return {'import from content/opportunities': 'the listing files', 'daily check': 'the daily check', '': 'someone',
+                'command line': 'the command line', 'review password': 'the old review page', 'admin': 'the old review page'}.get(by or '', by)
 
 
 class Stale(Exception):

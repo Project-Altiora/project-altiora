@@ -187,6 +187,29 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             return [dict(d, at=_t(at), event=e) for at, e, d in
                     c.execute('select at, event, detail from altiora_events order by id').fetchall()]
 
+    def events_page(self, starts, exact, without, person, since, until, before, limit):
+        test, args = ['true'], []
+        if starts:
+            test.append('(%s)' % ' or '.join(['starts_with(event, %s)'] * len(starts)))
+            args += starts
+        if exact:
+            test.append('event = any(%s)')
+            args.append(list(exact))
+        if without:
+            test.append('not event = any(%s)')
+            args.append(list(without))
+        if person:
+            test.append("(detail ->> 'by' = %s or detail ->> 'account' = %s or detail ->> 'member' = %s)")
+            args += ['account:' + person, person, person]
+        for word, value in (("at >= (%s::date)::timestamp at time zone 'UTC'", since), ("at < (%s::date)::timestamp at time zone 'UTC'", until), ('id < %s', before)):
+            if value is not None:
+                test.append(word)
+                args.append(value)
+        with self._conn() as c:
+            return [{'id': i, 'at': _t(at), 'event': e, 'detail': d} for i, at, e, d in c.execute(
+                'select id, at, event, detail from altiora_events where %s order by id desc limit %%s' % ' and '.join(test),
+                args + [limit]).fetchall()]
+
     # -------------------------------------------------------------- links
     @staticmethod
     def _invite(row):
@@ -394,10 +417,10 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 files.setdefault(sid, {})[n] = '%s.%s' % (n, e)
         return [self._sub(r, files.get(r[0], {})) for r in rows]
 
-    def delete(self, sid):
+    def delete(self, sid, by=''):
         with self._conn() as c:
-            c.execute('delete from altiora_submissions where id = %s', (sid,))
-        self.log('deleted', id=sid)
+            row = c.execute('delete from altiora_submissions where id = %s returning member_id', (sid,)).fetchone()
+        self.log('deleted', id=sid, by=by, **({'member': row[0]} if row and row[0] else {}))
 
     def purge(self, retention):
         """Delete answers older than each form's retention_days. retention: {form id: days}."""
@@ -483,13 +506,13 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                   (member_id, [k for k in keep if k] or ['']))
         return new
 
-    def delete_member(self, member_id):
+    def delete_member(self, member_id, by=''):
         with self._conn() as c:
             with c.transaction():
                 n = c.execute('delete from altiora_members where id = %s', (member_id,)).rowcount
                 c.execute('delete from altiora_member_media where member_id = %s', (member_id,))
         if n:
-            self.log('withdrawn', member=member_id)
+            self.log('withdrawn', member=member_id, by=by)
         return bool(n)
 
     def materialize(self, content):

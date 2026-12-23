@@ -229,8 +229,11 @@ Editors and admins do their work in the admin area: sign in on Your account (`/a
 then press **Admin area** (`/account/admin/`). Every action needs an editor or admin account; adding members, accounts
 and roles needs an admin.
 
-**Adding a member.** In the admin area, Members, **Add a member**: their name to show and, if you know them, their
-programmes. It makes their card, their account and a setup link in one step. The link is shown once and never stored:
+**Adding a member.** In the admin area, Members, **Add a member**: their name to show, a username and, if you know them,
+their programmes. The page suggests a username from the name; you can change it, and it cannot be changed later. They sign
+in with it, and it shows in the address of their card, so keep anything private out of it. For a name in Arabic letters
+the suggestion is spelled letter by letter: change it to the way they write their name in English. For other scripts you
+write it yourself. The button makes their card, their account and a setup link in one step, or nothing at all. The link is shown once and never stored:
 send it to them privately (never in the group chat). It works once, for 7 days. With it they choose their own
 password, sign in, and write their profile themselves: name, statement, introduction and picture. Their card stays off
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
@@ -266,18 +269,36 @@ the founder's own card. A card that is not on the Team page (left out, hidden, o
 public at all: nobody can ask for its email.
 
 Every member card lives in the database; there is no hardcoded team list (the file `src/data/scholars.json` was removed
-on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster: make their account and send them
-the setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
-and write their profile. **Members waiting from an import** (the Input button) are approved one by one,
-which makes the card, the account and the link as Add a member does. **Edit** corrects a row's name or programmes first. Importing the same file again never adds anyone twice.
+on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster:
+**Make account** does one, **Make all … missing accounts** does every one at once (all of them, or none), and you send
+each person their setup link. An account whose card is missing still shows in the Roster under its id, and its member can sign in
+and write their profile. **Members waiting from an import** (the Input button) are approved one by one or
+all together, which makes each card, account and link as Add a member does. You see every username first, and someone whose
+name is already on a card is not ticked until you tick them. **Edit** corrects a row's name or programmes first. Importing the same file again never adds anyone twice.
 
 **Programmes** for any card are edited in the browser (Members, Roster, Programmes) and kept on the card. A profile
 appears on a programme page only when its card lists that programme. What you write as an interest goes through the same
 safety checks as a member's words.
 
-**A forgotten password or a lost phone:** in the Roster, make a new setup link, or turn off two-step sign-in for that
-member (they turn it on again). An admin cannot suspend themselves, change their own role or turn off their own
-two-step sign-in, so another admin does it, or you use the command line below.
+**The Roster** shows each person's setup link (no link, waiting until a date, expired, or used) and what comes next,
+words and pictures that wait for an editor included. **Account** opens everything about one account. Each change asks you
+first and says what it does:
+
+- **New setup link**, for a first sign-in or a forgotten password. Any earlier link stops working. The links you made stay
+  on the page until you leave it; a link that no longer works is taken away.
+- **Change role**, **Suspend** (asks for a reason, which only admins see, and signs them out everywhere; their card stays, so
+  hide it too if it should come off the site), **Restore**.
+- **Turn off two-step**, for a lost phone. Be sure that it is them who asks.
+- **Clear the sign-in lock**, shown when five wrong passwords locked the account for 15 minutes.
+
+An admin cannot suspend themselves, change their own role or turn off their own two-step sign-in, so another admin does it,
+or you use the command line below. No change, there or here, may leave the site without an admin who can get in; the one
+exception is `two-step-off` on the command line, which is the way back in after a lost phone.
+
+**Site and Audit log** (admins). **Rebuild site now** makes every page again from the newest records. **Sign everyone out**
+ends every session except the one in your own browser. **Audit log** says who changed what and when: choose what to show, a
+person and the dates. It never shows a password, a setup link or an email address, and a username that does not exist is
+not repeated, in case someone typed their password there.
 
 **Young members:** the profile collects no phone, school or social handles unless the member switches a contact item
 on, and the consent line asks members under 18 to check with a parent or guardian first. The wording is a decision for
@@ -316,7 +337,7 @@ shows every account and ends with "Admins who can use the admin area now". Then,
 | No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
 | An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
 | An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
-| The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. |
+| The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. (The last admin who can get in cannot be suspended or lose the role: make another one first.) |
 | An account should be an admin | `python3 tools/members.py role <id> admin` | They sign in; two-step sign-in must be on. |
 
 Each command needs `DATABASE_URL='<the public address>'` in front, as above. Run `accounts` again to check.

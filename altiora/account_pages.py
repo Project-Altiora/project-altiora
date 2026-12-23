@@ -455,6 +455,7 @@ def admin_page(ctx, assets):
     if on(ctx, 'analytics'):
         sections.append(('stats', 'Site statistics'))
     sections.append(('files', 'Listing files'))
+    sections += [('site', 'Site'), ('audit', 'Audit log')]
     tabs = ''.join('<a class="btn small" href="#%s">%s</a>' % (k, h(t)) for k, t in sections)
     input_html = '''
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
@@ -501,16 +502,22 @@ def admin_page(ctx, assets):
    <p class="small muted">Makes their card, their account and a setup link in one step. The card stays off the team page until they write their profile. The link is shown once and never stored: send it to them privately, never in the group chat.</p>
    <div id="add-summary" class="notice bad" tabindex="-1" hidden></div>
    <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="60" dir="auto" autocomplete="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <div class="field" data-field="username"><label for="m-username">Username</label>
+    <p class="small muted" id="m-username-help">They sign in with it, and it shows in the address of their card on the Team page. It cannot be changed later. Small letters a to z, numbers and hyphens.</p>
+    <input type="text" id="m-username" name="username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="m-username-help m-username-hint m-username-err">
+    <p class="small muted" id="m-username-hint" role="status"></p><p class="field-error" id="m-username-err" data-error-for="username" hidden></p></div>
    <fieldset class="field" data-field="programmes"><legend>Programmes <small>Optional</small></legend>%(progs)s<p class="field-error" data-error-for="programmes" hidden></p></fieldset>
    <div class="field"><label for="m-role">Role</label><select id="m-role" name="role"><option value="member">Member</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
   </form>
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
-  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does. You can check the username first.</p><div id="approve-all" class="btns" style="margin-top:0" hidden><button type="button" class="btn small solid">Approve all of them</button></div><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back; the member sees each change on their account page.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back; the member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
+  <div id="everyone" hidden></div>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
   <div id="card-desk" hidden></div>
+  <div id="account-desk" hidden></div>
   <form id="prog-form" class="form-card" novalidate hidden>
    <h3 id="prog-title">Programmes</h3>
    <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
@@ -560,9 +567,32 @@ def admin_page(ctx, assets):
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>
+
+ <section id="site" class="admin-section" aria-labelledby="site-h" hidden>
+  <h2 id="site-h">Site</h2>
+  <p>The site rebuilds by itself after every change here. Rebuild it by hand if a page looks out of date.</p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="rebuild-now">Rebuild site now</button><button type="button" class="btn" id="sign-out-all">Sign everyone out</button></div>
+  <div id="site-msg" class="notice" role="status" tabindex="-1" hidden></div>
+ </section>
+
+ <section id="audit" class="admin-section" aria-labelledby="audit-h" hidden>
+  <h2 id="audit-h">Audit log</h2>
+  <p>Who changed what, and when. Nothing in it can be edited. It never shows passwords, setup links or email addresses.</p>
+  <form id="log-form" class="map-grid" aria-label="Audit log" novalidate>
+   <div class="field"><label for="log-kind">Show</label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
+   <div class="field"><label for="log-person">Person, by or about them</label><select id="log-person" name="person"><option value="">Anyone</option></select></div>
+   <div class="field"><label for="log-from">From</label><input type="date" id="log-from" name="from"></div>
+   <div class="field"><label for="log-to">To</label><input type="date" id="log-to" name="to"></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn">Show the log</button></div>
+  </form>
+  <p id="log-err" class="field-error" role="alert" hidden></p>
+  <p id="log-count" class="small muted" role="status"></p>
+  <ol id="log" class="log-list"></ol>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="log-more" hidden>Show older entries</button></div>
+ </section>
 </div>
 </div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html}
-    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'admin-accounts.js', 'admin-site.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
                                          data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx)}, noindex=True)
 
 

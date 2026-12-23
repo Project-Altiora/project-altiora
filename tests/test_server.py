@@ -338,7 +338,7 @@ class Server(unittest.TestCase):
         self.assertEqual(self.app.store.get_member('kimberly')['statement'], a['values']['statement'])
         st, j, _ = self.req('GET', '/api/admin/invites', headers={'X-Admin-Token': ADMIN})
         self.assertIn(new_id, [c['id'] for c in j['cards']])
-        self.assertEqual((self.app.new_member_id('New'), self.app.new_member_id('\u0645\u062d\u0645\u062f')), ('new-2', 'member'))
+        self.assertEqual((self.app.new_member_id('New'), self.app.new_member_id('\u0645\u062d\u0645\u062f')), ('new-2', 'mhmd'))
 
     def test_an_approved_profile_reaches_the_built_team_page(self):
         token, h = self.shared()

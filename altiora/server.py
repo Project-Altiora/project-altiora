@@ -346,14 +346,8 @@ class App:
 
     # ------------------------------------------------------------ review
     def new_member_id(self, name):
-        base = unicodedata.normalize('NFKD', str(name or '')).encode('ascii', 'ignore').decode().lower()
-        base = re.sub(r'[^a-z0-9]+', '-', base).strip('-')[:30].strip('-') or 'member'
-        taken = {c['id'] for c in self.cards()} | {'new'}
-        mid, n = base, 1
-        while mid in taken:
-            n += 1
-            mid = '%s-%d' % (base, n)
-        return mid
+        from .account_desk import suggest, taken_names
+        return suggest(name, taken_names(self)) or 'card-%s' % secrets.token_hex(3)
 
     def choose_card(self, rec, member_id=None, replace_live=False):
         """The card a member answer updates. Answers from a link for one member go to that member. Answers from
@@ -474,7 +468,7 @@ class App:
             stats.form_step(self, None, self.funnel_of(rec), 'not-approved', visitor=False)
             inbox.decided(self, rec, False)
             return 200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'}
-        self.store.delete(sid)
+        self.store.delete(sid, by=by)
         return 200, {'ok': True, 'message': 'Deleted.'}
 
     def review_list(self):

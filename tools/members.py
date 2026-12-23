@@ -35,8 +35,9 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 from altiora import accounts as A  # noqa: E402
+from altiora import account_desk as AD  # noqa: E402
 from altiora import api  # noqa: E402
-from altiora.store import Taken  # noqa: E402
+from altiora.store import LastAdmin, Taken  # noqa: E402
 from altiora.util import load_json  # noqa: E402
 
 
@@ -77,8 +78,11 @@ def main(argv=None):
         return a.args[0]
 
     def show_link(aid):
-        r = api.setup_link(st, aid, who)
-        print('Setup link for %s (works once, until %s). Send it privately:\n  %s%s' % (aid, r['expires'], base, r['path']))
+        r = AD.new_link(st, aid, who)
+        print_link(aid, r['expires'], r['path'])
+
+    def print_link(aid, expires, path):
+        print('Setup link for %s (works once, until %s). Send it privately:\n  %s%s' % (aid, expires, base, path))
 
     if a.command == 'accounts':
         accs = st.accounts()
@@ -96,8 +100,12 @@ def main(argv=None):
         if st.get_member(aid):
             if a.name:
                 raise SystemExit('%s already has a card, so leave out --name.' % aid)
-            st.create_account(aid, a.role, by=who)
-            show_link(aid)
+            token = A.new_token()
+            try:
+                expires = st.create_accounts([(aid, token)], a.role, A.SETUP_LINK_DAYS, who)
+            except Taken:
+                raise SystemExit('There is already an account for %s.' % aid)
+            print_link(aid, expires, AD.path_of(token))
         elif a.name:
             name = ' '.join(a.name.split())
             if len(name) > 60:
@@ -106,11 +114,11 @@ def main(argv=None):
             record = {'id': aid, 'name': name, 'status': 'card', 'focus': [], 'added_on': api.today().isoformat(),
                       'added_by': who}
             try:
-                expires = st.create_card_account(aid, record, a.role, token, A.SETUP_LINK_DAYS, who)
+                expires = st.create_card_accounts([{'username': aid, 'name': name, 'record': record, 'role': a.role, 'token': token}], A.SETUP_LINK_DAYS, who)
             except Taken:
                 raise SystemExit('There is already a card or an account called %s.' % aid)
             print('Made a card for %s that stays off the team page until they write their profile and tick the consent box.' % name)
-            print('Setup link for %s (works once, until %s). Send it privately:\n  %s/account/setup/#t=%s' % (aid, expires, base, token))
+            print_link(aid, expires, AD.path_of(token))
         else:
             raise SystemExit('%s has no card yet. For someone new (the first admin, for '
                              'example), add --name "Name to show": the card stays off the team page until they write '
@@ -118,16 +126,23 @@ def main(argv=None):
     elif a.command == 'link':
         show_link(one())
     elif a.command == 'suspend':
-        print('Suspended.' if st.suspend(one(), a.reason, by=who) else 'No such account.')
+        aid = one()
+        try:
+            print('Suspended.' if st.suspend(aid, a.reason, by=who) else 'No such account.')
+        except LastAdmin:
+            raise SystemExit(AD.LAST_ADMIN)
     elif a.command == 'restore':
         print('Restored.' if st.unsuspend(one(), by=who) else 'No such account.')
     elif a.command == 'role':
         if len(a.args) != 2 or a.args[1] not in A.ROLES:
             raise SystemExit('Give the account and a role: member, editor or admin.')
-        print('Done.' if st.set_role(a.args[0], a.args[1], by=who) else 'No such account.')
+        try:
+            print('Done.' if st.set_role(a.args[0], a.args[1], by=who) else 'No such account.')
+        except LastAdmin:
+            raise SystemExit(AD.LAST_ADMIN)
     elif a.command == 'two-step-off':
         aid = one()
-        st.set_totp(aid, None, False)
+        st.set_totp(aid, None, False, by=who)
         st.end_sessions(aid)
         print('Two-step sign-in is off for %s. They must turn it on again.' % aid)
     elif a.command == 'import-files':

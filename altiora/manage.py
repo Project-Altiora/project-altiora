@@ -8,6 +8,10 @@ answers only while its module is on (content/modules.json): admin-area, listing-
     GET  /api/manage/answers               POST /api/manage/members                     (one-step add)
     POST /api/manage/answers/<id>/...      POST /api/manage/accounts                    POST /api/manage/accounts/<id>/...
     GET  /api/manage/roster                GET  /api/manage/pending                     POST /api/manage/pending/<id>/approve | reject | edit
+                                           POST /api/manage/pending/approve             (several, all or nothing)
+                                           POST /api/manage/accounts/everyone           (every card without an account)
+                                           POST /api/manage/members/username            (a suggestion)
+                                           POST /api/manage/log | site/rebuild | sign-out-everyone
     POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
     GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
     POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order)
@@ -19,10 +23,11 @@ import binascii
 import datetime
 import os
 import re
-import secrets
 
+from . import account_desk as AD
 from . import accounts as A
 from . import api
+from . import audit
 from . import importer as M
 from . import listing_desk as desk
 from . import profile_desk as P
@@ -104,47 +109,8 @@ def answers(app, acc, body, sid=None, act=None, name=None):
     return app.decide(sid, act, body, by(acc))
 
 
-def focus_of(rec):
-    return rec['focus'] if isinstance((rec or {}).get('focus'), list) else []
-
-
-def next_step(card, acc, waiting_picture):
-    if not acc:
-        return 'account', 'Make their account and send them the setup link.'
-    if acc['status'] != 'active':
-        return 'suspended', 'Suspended. Restore the account when they may sign in again.'
-    if not acc['has_password']:
-        return 'password', 'Waiting for them to choose a password. Make a new setup link if theirs has expired.'
-    if acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']:
-        return 'two-step', 'They must turn on two-step sign-in before they can use the editors\' tools.'
-    if waiting_picture:
-        return 'picture-waiting', 'A picture waits for an editor.'
-    if not card['profile']:
-        return 'profile', 'Waiting for them to sign in and write their profile.'
-    if not card['picture']:
-        return 'picture', 'Waiting for their picture.'
-    return 'done', 'Nothing to do.'
-
-
-def roster(app):
-    st = app.store
-    members = st.members()
-    accs = {a['member_id']: a for a in st.accounts()}
-    waiting = {s.get('member_id') for s in st.submissions('member-profile', 'waiting')
-               if s.get('member_id') and 'photo_full' in (s.get('files') or {})}
-    out = []
-    for c in app.cards():
-        rec = members.get(c['id']) or {}
-        card = {'id': c['id'], 'name': c['name'], 'focus': focus_of(rec), 'no_card': bool(c.get('no_card')),
-                'profile': rec.get('status') == 'published' and not rec.get('hidden'),
-                'picture': bool(rec.get('photo')) and rec.get('status') == 'published'}
-        acc = accs.get(c['id'])
-        card['account'] = A.public_account(acc) if acc else None
-        card['two_step'] = bool(acc and acc['totp_on'])
-        card['next'], card['next_text'] = next_step(card, acc, c['id'] in waiting)
-        out.append(card)
-    prog = [{'key': k, 'title': a.get('title') or a.get('name') or k, 'sector': a['sector']} for k, a in areas().items()]
-    return {'cards': out, 'programmes': prog}
+def programme_list():
+    return [{'key': k, 'title': a.get('title') or a.get('name') or k, 'sector': a['sector']} for k, a in areas().items()]
 
 
 def clean_focus(items):
@@ -217,26 +183,22 @@ def save_team(app, acc, body):
     return 200, {'ok': True, 'message': 'Team page saved. The site was updated.' if ok else msg}
 
 
-def add_card(app, acc, name, focus, role='member', pending_id=None):
-    for _ in range(20):
-        mid = app.new_member_id(name)
-        record = {'id': mid, 'name': name, 'status': 'card', 'focus': focus, 'added_on': today().isoformat(), 'added_by': by(acc)}
-        token = secrets.token_urlsafe(32)
-        try:
-            expires = app.store.create_card_account(mid, record, role, token, A.SETUP_LINK_DAYS, by(acc), pending_id=pending_id)
-        except Taken:
-            continue
-        except ValueError:
-            return 409, {'error': 'This member was already decided. Reload the page.'}
-        return 200, {'ok': True, 'member_id': mid, 'name': name, 'path': '/account/setup/#t=%s' % token, 'expires': expires,
-                     'message': 'Card and account made for %s. Copy the setup link now: it is shown once.' % name}
-    return 409, {'error': 'A new card could not be made. Try again.'}
+def name_given(body):
+    name = ' '.join(str(body.get('name') or '').split())
+    if not name or len(name) > M.MAX_NAME:
+        return None, (422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}})
+    return name, None
+
+
+def username_for(app, body):
+    name = ' '.join(str(body.get('name') or '').split())[:M.MAX_NAME]
+    return 200, {'username': AD.suggest(name, AD.taken_names(app))}
 
 
 def new_member(app, acc, body):
-    name = ' '.join(str(body.get('name') or '').split())
-    if not name or len(name) > M.MAX_NAME:
-        return 422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}}
+    name, wrong = name_given(body)
+    if wrong:
+        return wrong
     focus, problem = clean_focus(body.get('programmes') or [])
     if problem:
         return 422, {'error': problem, 'fields': {'programmes': problem}}
@@ -245,13 +207,41 @@ def new_member(app, acc, body):
     role = body.get('role') or 'member'
     if role not in A.ROLES:
         return 422, {'error': 'Role must be member, editor or admin.'}
-    return add_card(app, acc, name, focus, role)
+    username = body['username'] if 'username' in body else AD.suggest(name, AD.taken_names(app))
+    return made(AD.make_cards(app, [{'username': username, 'name': name, 'focus': focus, 'role': role}], by(acc)))
+
+
+def made(answer):
+    code, out = answer
+    if code == 200 and len(out['links']) == 1:
+        link = out['links'][0]
+        out.update(link, member_id=link['account'], message='Card and account made for %s. Copy the setup link now: it is shown once.' % link['name'])
+    elif code == 200:
+        out['message'] = '%d members added, each with a card, an account and a setup link. Copy the links now: they are shown once.' % len(out['links'])
+    return code, out
+
+
+def approve_pending(app, acc, rows):
+    waiting = {r['id']: r for r in app.store.pending_members('waiting')}
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) and isinstance(r.get('id'), int) for r in rows) \
+            or len({r['id'] for r in rows}) != len(rows):
+        return 422, {'error': 'Choose who to approve.'}
+    if any(r['id'] not in waiting or r.get('name', waiting[r['id']]['name']) != waiting[r['id']]['name'] for r in rows):
+        return 409, {'error': 'Someone on this list was already decided, or their name was changed. Nobody was added. Reload the page.'}
+    taken = AD.taken_names(app)
+    plan = []
+    for r in sorted(rows, key=lambda r: r['id']):
+        row = waiting[r['id']]
+        plan.append({'pending': row['id'], 'name': row['name'], 'focus': row['focus'] or [], 'role': 'member',
+                     'username': r['username'] if 'username' in r else AD.suggest(row['name'], taken)})
+        taken.add(plan[-1]['username'])
+    return made(AD.make_cards(app, plan, by(acc)))
 
 
 def pending_edit(app, acc, row, body):
-    name = ' '.join(str(body.get('name') or '').split())
-    if not name or len(name) > M.MAX_NAME:
-        return 422, {'error': 'Give the name to show, at most %d characters.' % M.MAX_NAME, 'fields': {'name': 'Give a name.'}}
+    name, wrong = name_given(body)
+    if wrong:
+        return wrong
     focus, problem = clean_focus(body.get('focus') or [])
     if problem:
         return 422, {'error': problem}
@@ -268,9 +258,12 @@ def pending(app, acc, pid=None, act=None, body=None):
     if pid is None:
         cards = app.cards()
         rows = st.pending_members('waiting')
+        taken = AD.taken_names(app)
         for r in rows:
-            key = M.norm(r['name'])
-            r['same_name'] = [c['id'] for c in cards if key and key == M.norm(c['name'])]
+            key = who(r['name'])
+            r['same_name'] = [c['id'] for c in cards if key and key == who(c['name'])]
+            r['username'] = AD.suggest(r['name'], taken)
+            taken.add(r['username'])
         return 200, {'pending': rows}
     row = st.get_pending_member(pid)
     if not row or row['status'] != 'waiting':
@@ -280,7 +273,7 @@ def pending(app, acc, pid=None, act=None, body=None):
     if act == 'reject':
         st.reject_pending_member(pid, by(acc))
         return 200, {'ok': True, 'message': 'Not added. Nothing was made.'}
-    return add_card(app, acc, row['name'], row['focus'] or [], 'member', pending_id=pid)
+    return approve_pending(app, acc, [dict({k: body[k] for k in ('name', 'username') if k in (body or {})}, id=row['id'])])
 
 
 def can_google(acc):
@@ -650,7 +643,7 @@ ROUTES = [
      lambda app, acc, h, m, b: answers(app, acc, b, m.group(1), name=m.group(2))),
     ('POST', r'^/api/manage/answers/([0-9a-f-]+)/(approve|reject|delete)$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: answers(app, acc, b, m.group(1), m.group(2))),
-    ('GET', r'^/api/manage/roster$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, roster(app))),
+    ('GET', r'^/api/manage/roster$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, AD.roster(app, acc, programme_list()))),
     ('POST', r'^/api/manage/cards/([a-z0-9][a-z0-9-]{0,60})/programmes$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: programmes(app, acc, m.group(1), b)),
     ('GET', r'^/api/manage/listings$', 'editor', 'admin_area', lambda app, acc, h, m, b: desk.everything(app)),
@@ -659,19 +652,41 @@ ROUTES = [
      lambda app, acc, h, m, b: (200, dict(T.dashboard(app.store), on=True) if T.is_on(app) else {'on': False})),
     ('GET', r'^/api/manage/stats/csv$', 'editor', 'admin_area', lambda app, acc, h, m, b: stats_csv(app)),
     ('POST', r'^/api/manage/members$', 'admin', 'admin_area', lambda app, acc, h, m, b: new_member(app, acc, b)),
-    ('POST', r'^/api/manage/accounts$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.account_create(app, b, by(acc))),
-    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', 'admin', 'admin_area',
-     lambda app, acc, h, m, b: own_account_guard(acc, m.group(1), m.group(2)) or api.account_action(app, m.group(1), m.group(2), b, by(acc))),
+    ('POST', r'^/api/manage/members/username$', 'admin', 'admin_area', lambda app, acc, h, m, b: username_for(app, b)),
+    ('POST', r'^/api/manage/accounts$', 'admin', 'admin_area', lambda app, acc, h, m, b: AD.account_create(app, b, by(acc))),
+    ('POST', r'^/api/manage/accounts/everyone$', 'admin', 'admin_area', lambda app, acc, h, m, b: AD.everyone_without(app, b, by(acc))),
+    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off|unlock)$', 'admin', 'admin_area',
+     lambda app, acc, h, m, b: own_account_guard(acc, m.group(1), m.group(2)) or AD.account_action(app, m.group(1), m.group(2), b, by(acc))),
+    ('POST', r'^/api/manage/sign-out-everyone$', 'admin', 'admin_area', lambda app, acc, h, m, b: sign_out_everyone(app, acc, h)),
+    ('POST', r'^/api/manage/site/rebuild$', 'admin', 'admin_area', lambda app, acc, h, m, b: rebuild_now(app, acc)),
+    ('POST', r'^/api/manage/log$', 'admin', 'admin_area', lambda app, acc, h, m, b: audit.answer(app, b)),
     ('GET', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: team(app)),
     ('POST', r'^/api/manage/team$', 'admin', 'admin_area', lambda app, acc, h, m, b: save_team(app, acc, b)),
     ('GET', r'^/api/manage/pending$', 'admin', 'admin_area', lambda app, acc, h, m, b: pending(app, acc)),
+    ('POST', r'^/api/manage/pending/approve$', 'admin', 'admin_area', lambda app, acc, h, m, b: approve_pending(app, acc, b.get('rows'))),
     ('POST', r'^/api/manage/pending/([0-9]{1,12})/(approve|reject|edit)$', 'admin', 'admin_area',
      lambda app, acc, h, m, b: pending(app, acc, int(m.group(1)), m.group(2), b)),
-    ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.answer_import(app)),
+    ('POST', r'^/api/manage/listings/import-files$', 'admin', 'admin_area', lambda app, acc, h, m, b: api.answer_import(app, by(acc))),
     ('POST', r'^/api/manage/input/preview$', 'editor', 'input', lambda app, acc, h, m, b: input_preview(app, acc, b)),
     ('POST', r'^/api/manage/input/check$', 'editor', 'input', lambda app, acc, h, m, b: input_check(app, acc, b)),
     ('POST', r'^/api/manage/input/import$', 'editor', 'input', lambda app, acc, h, m, b: input_import(app, acc, b)),
 ]
+
+
+def sign_out_everyone(app, acc, h):
+    n = app.store.end_every_session(api.session_token(h), by(acc))
+    return 200, {'ok': True, 'message': 'Everyone is signed out on every device (%s ended). Only this browser stays signed in.' % (
+        '1 session' if n == 1 else '%d sessions' % n)}
+
+
+def rebuild_now(app, acc):
+    ok, msg = app.rebuild()
+    app.store.log('site-rebuilt', by=by(acc), ok=bool(ok))
+    if not ok:
+        return 200, {'ok': False, 'message': msg}
+    left = len(app.build_state()['left_out'])
+    return 200, {'ok': True, 'message': 'The site was rebuilt from the newest records.' + (
+        ' %s left out or shown without a part: see the note at the top.' % ('1 record was' if left == 1 else '%d records were' % left) if left else '')}
 
 
 def own_account_guard(acc, aid, act):

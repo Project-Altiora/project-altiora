@@ -21,6 +21,7 @@ import tests.test_members as TM
 from tests.test_members import _skip_inherited
 
 Base = TM.Accounts.__bases__[0]
+from altiora import account_desk as AD
 from altiora import accounts as A
 from altiora import api
 from altiora import importer as M
@@ -296,7 +297,7 @@ class AreaBase(Base):
             st.create_account(member_id, role, by='test')
         else:
             st.set_role(member_id, role)
-        token = api.setup_link(st, member_id, 'test')['path'].split('#t=')[1]
+        token = AD.new_link(st, member_id, 'test')['path'].split('#t=')[1]
         self.assertEqual(self.call('POST', '/api/account/setup', {'password': PASSWORD}, token=token)[0], 200)
         st_, j, s, _ = self.sign_in(member_id)
         self.assertEqual(st_, 200, j)
@@ -328,8 +329,11 @@ class RoleLimits(AreaBase):
         editor = self.make('sophia', 'editor')
         no_two_step = self.make('neer', 'editor', two_step=False)
         admin = self.make('simon', 'admin')
+        st, j, _ = self.call('POST', '/api/manage/input/preview', {'kind': 'members', 'google': SHEET}, session=editor)
+        self.assertEqual(st, 403, j)
+        self.assertIn('Only admins', j['error'])
         seen = []
-        for method, pattern, role, module, _ in manage.ROUTES:
+        for method, pattern, role, module, _ in sorted(manage.ROUTES, key=lambda r: 'sign-out-everyone' in r[1]):
             path = sample_path(pattern)
             self.assertRegex(path, pattern)
             seen.append(path)
@@ -348,9 +352,6 @@ class RoleLimits(AreaBase):
             st, j, _ = self.call(method, path, body, session=admin)
             self.assertNotIn(st, (401, 403), (path, j))
         self.assertEqual(len(seen), len(manage.ROUTES))
-        st, j, _ = self.call('POST', '/api/manage/input/preview', {'kind': 'members', 'google': SHEET}, session=editor)
-        self.assertEqual(st, 403, j)
-        self.assertIn('Only admins', j['error'])
 
     def test_every_action_is_off_while_its_module_is_off(self):
         admin = self.make('simon', 'admin')

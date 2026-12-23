@@ -314,7 +314,8 @@ def input_on(ctx):
     return on(ctx, 'input') and admin_area_on(ctx)
 
 
-OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'),
+OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'admin-accounts.js': admin_area_on,
+                    'admin-site.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'),
                     'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
                     'picture-desk.js': lambda ctx: on(ctx, 'accounts'), 'member-desk.js': lambda ctx: on(ctx, 'accounts'),
                     'stats.js': lambda ctx: on(ctx, 'analytics'),

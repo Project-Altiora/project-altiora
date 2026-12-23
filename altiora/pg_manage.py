@@ -6,7 +6,7 @@ import datetime
 
 from psycopg.types.json import Jsonb
 
-from .store import Taken, fingerprint, iso
+from .store import Conflict, Taken, iso
 from .util import same_name
 
 DRAFT_COLS = 'id, account_id, record, sections, created, updated'
@@ -121,23 +121,25 @@ class ManageMixin:
             self.log('member-import-rejected', id=int(pid), by=by)
         return bool(n)
 
-    def create_card_account(self, member_id, record, role, token, days, by, pending_id=None):
+    def create_card_accounts(self, rows, days, by):
+        """A card, an account and a setup link for each row, or nothing at all. rows: username, name, record, role, token
+        and, for someone waiting from an import, pending (the id of that row)."""
+        links = [(r['username'], r['token']) for r in rows]
         with self._conn() as c:
             with c.transaction():
-                if pending_id is not None:
-                    n = c.execute("update altiora_pending_members set status = 'approved', member_id = %s, decided_by = %s, "
-                                  "decided_on = now() where id = %s and status = 'waiting'", (member_id, by, int(pending_id))).rowcount
-                    if not n:
-                        raise ValueError('already decided')
-                if c.execute('select 1 from altiora_members where id = %s', (member_id,)).fetchone() or \
-                        c.execute('select 1 from altiora_accounts where id = %s or member_id = %s', (member_id, member_id)).fetchone():
-                    raise Taken(member_id)
-                self._put_member(c, member_id, record, {}, by=by, action='card-added')
-                c.execute('insert into altiora_accounts (id, member_id, role) values (%s, %s, %s)', (member_id, member_id, role))
-                row = c.execute('insert into altiora_account_links (fingerprint, account_id, expires) '
-                                'values (%s, %s, now() + make_interval(days => %s)) returning expires',
-                                (fingerprint(token), member_id, int(days))).fetchone()
-        self.log('card-added', member=member_id, by=by)
-        self.log('account-created', account=member_id, role=role, by=by)
-        self.log('setup-link-created', account=member_id, ref=fingerprint(token)[:10], by=by)
-        return _t(row[0])
+                for r in rows:
+                    mid = r['username']
+                    if r.get('pending') is not None and not c.execute(
+                            "update altiora_pending_members set status = 'approved', member_id = %s, decided_by = %s, decided_on = now() "
+                            "where id = %s and status = 'waiting' and name = %s", (mid, by, int(r['pending']), r['name'])).rowcount:
+                        raise Conflict('already decided')
+                    if c.execute('select 1 from altiora_members where id = %s', (mid,)).fetchone() or not c.execute(
+                            'insert into altiora_accounts (id, member_id, role) values (%s, %s, %s) on conflict do nothing returning id',
+                            (mid, mid, r['role'])).fetchone():
+                        raise Taken(mid)
+                    self._put_member(c, mid, r['record'], {}, by=by, action='card-added')
+                expires = self._put_links(c, links, days)
+        for r, link in zip(rows, links):
+            self.log('card-added', member=r['username'], by=by)
+            self._log_new_accounts([link], r['role'], by)
+        return expires

@@ -36,6 +36,10 @@ class Conflict(Exception):
     """The answer is no longer in the state the caller expected (for example, someone already decided it)."""
 
 
+class LastAdmin(Exception):
+    """The change would leave nobody who can use the admin area."""
+
+
 class Taken(Exception):
     """A new member card id that another approval took first."""
 
@@ -312,9 +316,9 @@ class Store(_Members):
                 out.append(rec)
         return out
 
-    def delete(self, sid):
+    def delete(self, sid, by=''):
         shutil.rmtree(self._sub_dir(sid), ignore_errors=True)
-        self.log('deleted', id=sid)
+        self.log('deleted', id=sid, by=by)
 
     def purge(self, retention):
         """Delete answers older than each form's retention_days. retention: {form id: days}."""

@@ -273,8 +273,8 @@ its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
 without two-step sign-in, an editor and an admin. Editors: waiting answers (with the picture
 editor), decided answers, all listings, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
-team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, members
-waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
+team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, sign-in locks, signing
+everyone out, rebuilding the site, the audit log, members waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
 themselves, change their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays
 where it is and links to the admin area.
 
@@ -296,7 +296,26 @@ no code change and no deploy (EDITING.md, "If nobody can get into the admin area
 three or nothing). The link is shown once and only its fingerprint is stored. The new card (`status: card` in
 `altiora_members`) is not on the team page until the member writes their profile and ticks the consent box.
 Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`). The
-roster shows every card with its profile, picture, account and two-step state and its next step.
+roster shows every card with its profile, picture, account, setup link and two-step state, and its next step.
+
+**Accounts** (`altiora/account_desk.py`, `static/admin-accounts.js`; admins only):
+
+- `POST /api/manage/members` takes `username`; `POST /api/manage/members/username` with a name answers a suggestion (Latin
+  letters, or Arabic letters spelled one by one, or nothing). A username is 1 to 30 letters, numbers and hyphens, at most 4
+  numbers, not one of the ids the Team page uses (`RESERVED`; a test compares it with the built page).
+- `POST /api/manage/accounts/everyone` with `members` (the ids the admin saw without an account) makes every account and link
+  in one transaction. `POST /api/manage/pending/approve` with `rows` (`id`, `name`, `username`) does the same for members
+  waiting from an import. If anything changed meanwhile, nothing is made and the answer is 409.
+- `POST /api/manage/accounts/<id>/setup-link` takes `seen`, the newest link the admin saw (`link.ref` in the roster). A second
+  press answers 409 and the first link keeps working, so the page never shows a link that is already off.
+- `.../suspend` needs a `reason`; `.../unlock` clears a sign-in lock; `.../role`, `restore`, `two-step-off` as before. A change that
+  would leave no usable admin is undone and answers 409 (`_keeping_an_admin` in `pg_accounts.py` holds a lock while it looks,
+  so two admins who act at the same moment cannot do it either). The command line keeps the same rule, except `two-step-off`.
+- `POST /api/manage/site/rebuild`, `POST /api/manage/sign-out-everyone` (every session but this one), and
+  `POST /api/manage/log` with `kind`, `person`, `from`, `to`, `before`: the audit log as sentences, 50 at a time
+  (`altiora/audit.py`).
+
+Tests: `tests/test_accounts.py` (database, browser, and from Add member to the built Team page).
 
 **Team page** (`GET` and `POST /api/manage/team`, admins only). The list shows who is on the team page, in order, and who
 is not and why; saving sends `{"shown": [ids], "left_out": [ids]}`, replaces the whole order in one transaction, writes
