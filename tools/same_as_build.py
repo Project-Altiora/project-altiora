@@ -17,6 +17,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = '.altiora-build.json'
+SOURCES = {'altiora', 'content', 'docs', 'node_modules', 'src', 'static', 'tests', 'tools'}
 
 
 def files_in(folder):
@@ -25,6 +26,9 @@ def files_in(folder):
 
 def committed(root):
     out = {MANIFEST, 'index.html'} | {os.path.join('assets', f) for f in files_in(os.path.join(root, 'assets'))}
+    for d in os.listdir(root):
+        if os.path.isdir(os.path.join(root, d)) and d not in SOURCES and not d.startswith('.'):
+            out |= {os.path.join(d, f) for f in files_in(os.path.join(root, d)) if f.endswith('.html')}
     try:
         with open(os.path.join(root, MANIFEST), encoding='utf-8') as f:
             out |= set(json.load(f)['files'])

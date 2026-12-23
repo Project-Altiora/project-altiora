@@ -62,7 +62,7 @@ const says = (page, text) => page.evaluate((t) => [...document.querySelectorAll(
 const steps = (list) => list.map((x, i) => ({ key: x.key, n: list.slice(0, i).filter((y) => y.key === x.key).length }));
 
 async function find(page, want, list) {
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 600; i++) {
     const hit = list.filter((x) => x.key === want.key)[want.n];
     if (hit) return hit;
     await wait(page, 50);

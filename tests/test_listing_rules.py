@@ -8,6 +8,7 @@ import unittest
 import tests.test_admin_area as TA
 import tests.test_server as T
 from altiora import api
+from altiora import safety as S
 from altiora.util import dump_json as dump
 from tests.helpers import load
 from tests.test_members import _listing, _skip_inherited
@@ -112,7 +113,7 @@ class ListingRules(TA.RoleLimits.__bases__[0]):
         st, j = self.verify(editor, 'flagged-one', accept_flags=flags)
         self.assertEqual((st, j['listing']['status']), (200, 'published'), j)
         logged = [e for e in self.app.store.events() if e.get('flags_accepted')]
-        self.assertEqual([(e['listing'], e['by'], e['flags_accepted']) for e in logged], [('flagged-one', 'account:sophia', flags)])
+        self.assertEqual([(e['listing'], e['by'], e['flags_accepted']) for e in logged], [('flagged-one', 'account:sophia', S.for_log(flags))])
 
     def test_a_verify_sets_the_next_check_to_ninety_days_or_the_deadline(self):
         author = self.make('victoria')

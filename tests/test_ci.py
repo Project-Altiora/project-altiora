@@ -46,11 +46,15 @@ class Drift(unittest.TestCase):
         os.remove(path('help', 'index.html'))
         with open(path('assets', 'old.0000000000.css'), 'w') as f:
             f.write('a{}')
+        os.mkdir(path('gone'))
+        with open(path('gone', 'index.html'), 'w') as f:
+            f.write('<p>A page nothing builds any more.</p>')
         try:
             self.assertEqual(self.found(), ['assets/old.0000000000.css is left over: the source no longer builds it',
-                                            'help/index.html is missing: the source builds it', 'index.html is not what the source builds'])
+                                            'gone/index.html is left over: the source no longer builds it', 'help/index.html is missing: the source builds it', 'index.html is not what the source builds'])
         finally:
             os.remove(path('assets', 'old.0000000000.css'))
+            shutil.rmtree(path('gone'))
             for p, data in before.items():
                 with open(p, 'wb') as f:
                     f.write(data)

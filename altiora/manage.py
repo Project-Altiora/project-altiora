@@ -162,7 +162,7 @@ def programmes(app, acc, mid, body):
     if stopped(flags, body):
         return stopped(flags, body)
     app.store.change_member(mid, lambda now: dict(dict({'id': mid}, **now), focus=focus), by(acc), 'programmes')
-    app.store.log('programmes-saved', member=mid, by=by(acc), count=len(focus), **({'flags_accepted': flags} if flags else {}))
+    app.store.log('programmes-saved', member=mid, by=by(acc), count=len(focus), **({'flags_accepted': S.for_log(flags)} if flags else {}))
     return 200, {'ok': True, 'focus': focus, 'message': P.saved(app, mid, [], app.rebuild(), done='Programmes saved.')[1]}
 
 

@@ -112,6 +112,11 @@ class MemberCards(Cards, TA.RoleLimits.__bases__[0]):
         st, k = self.correct({'bio': 'My Instagram is synthetic.v, say hello.'}, accept_flags=j['flags'])
         self.assertEqual((st, self.live()['bio']), (200, 'My Instagram is synthetic.v, say hello.'), k)
         self.assertEqual(self.logged('profile-corrected')[-1]['flags_accepted'], j['flags'])
+        st, j = self.correct({'bio': 'I write songs about zombies, a kind of nazi hunter story.'})
+        self.assertEqual((st, j['flags']), (422, ['bio contains: nazi']), j)
+        self.assertEqual(self.correct({'bio': 'I write songs about zombies, a kind of nazi hunter story.'}, accept_flags=j['flags'])[0], 200)
+        self.assertEqual(self.logged('profile-corrected')[-1]['flags_accepted'], ['bio contains a word on the list'])
+        self.assertFalse([e for e in self.app.store.events() if 'nazi' in json.dumps(e)], 'the privacy page says the log never holds the words of a profile')
 
     def test_a_correction_never_publishes_a_card_without_consent(self):
         self.app.store.put_member('victoria', {'id': 'victoria', 'name': 'Synthetic Victoria', 'status': 'card'}, {})

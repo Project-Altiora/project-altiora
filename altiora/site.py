@@ -160,13 +160,17 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
                             'says the site has none.')
     if a and a['on'] and not wording:
         problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
+    legal = load_json(os.path.join(content_dir, 'legal.json'))
+    for part in (x for page in legal.values() if isinstance(page, dict) for s in page['sections'] for x in [s] + [y for b in s['body'] for y in (b if isinstance(b, list) else [b])]):
+        if isinstance(part, dict) and part.get('only', 'contact').removeprefix('no-') not in ('cloudflare', 'contact'):
+            problems.append('content/legal.json: "only" can be cloudflare, no-cloudflare, contact or no-contact, not "%s".' % part['only'])
     spoken = mods.get('search-languages')
     words = search_words(content_dir, preview) if spoken and spoken['on'] else None
     if words and not words['languages']:
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording, 'search_words': words, 'legal': load_json(os.path.join(content_dir, 'legal.json')), 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'languages': load_languages(content_dir), 'legacy': legacy,
+    return {'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'languages': load_languages(content_dir), 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}

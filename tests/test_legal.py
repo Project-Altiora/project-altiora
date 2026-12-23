@@ -84,6 +84,38 @@ class LegalPages(unittest.TestCase):
         self.assertIn('href="../privacy/#under-18"', self.files['account/index.html'])
         self.assertIn('id="under-18"', self.files['privacy/index.html'])
 
+    def test_the_words_follow_whether_there_is_an_address(self):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        site = load(tc.path('site.json'))
+        site['contact']['email'] = 'team@example.org'
+        save(tc.path('site.json'), site)
+        p = tc.build()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        reached, unreached = tc.read_all(), self.files
+        for name in LEGAL:
+            self.assertNotIn('contact page', unreached[name + '/index.html'], name)
+        self.assertEqual([reached[n + '/index.html'].count('<a href="../contact/">contact page</a>') for n in LEGAL], [2, 2, 0])
+        self.assertIn('Altiora has not published a contact address yet', unreached['privacy/index.html'])
+        self.assertIn('id="copyright"', reached['terms/index.html'])
+        for page in (reached['privacy/index.html'], unreached['terms/index.html'], reached['index.html']):
+            self.assertNotIn('has not published a contact address', page)
+        self.assertEqual(['href="contact/"' in x['index.html'] for x in (reached, unreached)], [True, False])
+
+    def test_the_words_say_that_reports_are_no_longer_taken(self):
+        self.assertIn('The site no longer takes reports of profiles.', self.files['privacy/index.html'])
+        self.assertNotRegex(self.files['terms/index.html'], r'(?i)\breports?\b')
+
+    def test_a_mistyped_switch_is_named(self):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        legal = load(tc.path('legal.json'))
+        legal['terms']['sections'][0]['body'][0] = {'only': 'no-email', 'text': 'x'}
+        save(tc.path('legal.json'), legal)
+        p = tc.build()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('"only" can be cloudflare, no-cloudflare, contact or no-contact, not "no-email".', p.stdout + p.stderr)
+
     def test_headings_never_skip_a_level(self):
         for rel, page in self.files.items():
             if not rel.endswith('.html') or rel.startswith('account/'):

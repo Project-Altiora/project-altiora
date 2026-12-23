@@ -1,12 +1,14 @@
 {
- "_about": "The words of the Privacy, Terms and Cookies pages. Each section has a heading and a body: a piece of text is a paragraph, a list is a bullet list. **Two stars** make words bold, and [words](contact/) makes a link to a page of this site. Then run python3 build.py. Everything here describes what the code really does (docs/BACKEND.md, altiora/pgschema.py): when the site starts keeping something new, or stops, change these words in the same commit and set updated to that day. cloudflare_measurement says whether Cloudflare Web Analytics is switched on for the site's domain. It is a setting in the Cloudflare dashboard, not in this repository, so nothing here can check it. Set it to false after switching it off there, and the pages stop mentioning it. A section with \"only\": \"cloudflare\" or \"no-cloudflare\" follows that switch.",
+ "_about": "The words of the Privacy, Terms and Cookies pages. Each section has a heading and a body: a piece of text is a paragraph, a list is a bullet list. **Two stars** make words bold, and [words](contact/) makes a link to a page of this site. Then run python3 build.py. Everything here describes what the code really does (docs/BACKEND.md, altiora/pgschema.py): when the site starts keeping something new, or stops, change these words in the same commit and set updated to that day. cloudflare_measurement says whether Cloudflare Web Analytics is switched on for the site's domain. It is a setting in the Cloudflare dashboard, not in this repository, so nothing here can check it. Set it to false after switching it off there, and the pages stop mentioning it. A section with \"only\": \"cloudflare\" or \"no-cloudflare\" follows that switch. \"contact\" and \"no-contact\" work the same way and follow whether the site has a Contact page, which it has only while contact.email in content/site.json holds an address or a public form is on. One paragraph or bullet can have its own: {\"only\": \"contact\", \"text\": \"...\"}.",
  "updated": "2026-12-23",
  "cloudflare_measurement": true,
  "privacy": {
   "title": "Privacy policy",
   "lede": "What this site keeps, where, and for how long.",
   "sections": [
-   {"heading": "", "body": ["This page covers this website only. The official sites we link to have their own policies.", "Project Altiora, a youth-led project, runs the site and decides what it keeps. To ask about your information, use the [contact page](contact/)."]},
+   {"heading": "", "body": ["This page covers this website only. The official sites we link to have their own policies.", 
+     {"only": "contact", "text": "Project Altiora, a youth-led project, runs the site and decides what it keeps. To ask about your information, use the [contact page](contact/)."},
+     {"only": "no-contact", "text": "Project Altiora, a youth-led project, runs the site and decides what it keeps. Altiora has not published a contact address yet. When it does, it will appear here and in the footer."}]},
    {"heading": "If you only visit", "body": [[
      "You do not need an account, and the public pages set no cookies. The [cookies page](cookies/) lists the few things that can be stored on your device.",
      "**Find local help** keeps nothing: your country and the kind of help you pick are not saved, not added to the page address, and not sent anywhere.",
@@ -14,7 +16,7 @@
      "**Hosting:** Railway runs our server and database, and Cloudflare carries the traffic in front of it. Both handle your IP address and the page you ask for, to deliver it and to stop attacks, and both may keep logs. Our own log records the page and never your address."]]},
    {"heading": "Visit statistics", "slot": "statistics", "only": "cloudflare", "body": ["Altiora runs no statistics of its own. Cloudflare adds a small script to our pages (Cloudflare Web Analytics) that measures how the site loads. It sends Cloudflare the address of the page, the site that linked you here, loading times and technical details of your browser. Cloudflare says that it sets no cookies, stores nothing on your device and does not keep your IP address. There are no advertising trackers."]},
    {"heading": "Visit statistics", "slot": "statistics", "only": "no-cloudflare", "body": ["Altiora runs no statistics of its own, and no other company’s measuring script is loaded. There are no advertising trackers."]},
-   {"heading": "If you report a profile", "body": ["We keep what you write, which profile it is about, the date, and a code made from your IP address that limits how many reports one connection can send. The code does not show your address. Only editors and admins read reports. There is no fixed date yet for deleting them, so please leave out personal details."]},
+   {"heading": "If you reported a profile", "body": ["The site no longer takes reports of profiles. We still keep the reports people sent: what they wrote, which profile it was about, the date, and a code made from their IP address. The code does not show the address. Only editors and admins read reports. There is no fixed date yet for deleting them."]},
    {"heading": "If you are a member", "body": [[
      "**Your account:** your username, your role and when it was made. Your password is stored only as a scrambled code that cannot be turned back into the password. If you use two-step sign-in, we keep its key.",
      "**Sign-ins:** each try, with the username, whether it worked and a code made from the IP address. These are deleted after about 30 days.",
@@ -22,6 +24,7 @@
      "**Listings** you write or check, with your username.",
      "**An activity log** of who did what and when, such as signing in or saving a profile. It never holds passwords or the words of your profile.",
      "**Earlier versions** of your profile, so that an editor can undo a mistake.",
+     "**What editors decide** about words or a picture you sent, with the reason if they gave one. These are deleted after 180 days. If an admin suspends your account, we keep the reason until it is restored.",
      "**Answers from the old shared profile form,** which are deleted after 180 days."],
      "Editors and admins can see what they need for their work. Nobody can see your password."]},
    {"heading": "Why we keep it", "body": ["Your profile is public because you agreed to it, and you can change your mind. We keep the rest because the site needs it to work and to stay secure."]},
@@ -36,7 +39,8 @@
      "Anyone can ask us what we hold about them, and ask us to correct it, delete it or stop using it.",
      "Removing a profile deletes the card and its picture. Earlier versions and your account are kept separately, so tell us if you want those deleted too.",
      "You can also complain to the privacy regulator where you live, for example the OAIC in Australia or the ICO in the United Kingdom."],
-     "Write to us through the [contact page](contact/). We answer as soon as we can, and within the time that the law where you live sets."]},
+     {"only": "contact", "text": "Write to us through the [contact page](contact/). We answer as soon as we can, and within the time that the law where you live sets."},
+     {"only": "no-contact", "text": "Altiora has not published a contact address yet."}]},
    {"heading": "Changes", "body": ["If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live. When anything else here changes, we change the date below."]}
   ]
  },
@@ -54,8 +58,7 @@
    {"heading": "Using the site fairly", "body": ["Please do not:", [
      "try to break or overload the site, or get into parts that are not meant for you",
      "collect members’ names, pictures or email addresses, or use them to send bulk messages",
-     "harass, threaten or pretend to be anyone",
-     "send reports you know are false."]]},
+     "harass, threaten or pretend to be anyone."]]},
    {"heading": "Member accounts", "body": [[
      "Accounts are for team members and are made by an admin.",
      "Keep your password to yourself, and tell the team at once if someone else may know it.",
@@ -69,10 +72,12 @@
      "Some pictures on this site were generated with an AI tool, Higgsfield.",
      "The typefaces are Instrument Serif and Instrument Sans, used under the SIL Open Font License 1.1.",
      "Names and logos of other organisations belong to them."]]},
-   {"heading": "If something here is yours", "id": "copyright", "body": ["If we have used your work without permission, tell us through the [contact page](contact/). Send the page address, what is yours and how we can see that. We will look at it and take it down if you are right."]},
+   {"heading": "If something here is yours", "id": "copyright", "only": "contact", "body": ["If we have used your work without permission, tell us through the [contact page](contact/). Send the page address, what is yours and how we can see that. We will look at it and take it down if you are right."]},
    {"heading": "What we can promise", "body": ["We work to keep the site correct and running. We cannot promise that it is always available, complete or free of mistakes. As far as the law allows, we are not responsible for losses that come from relying on it."]},
    {"heading": "The law where you live", "body": ["People use this site from many countries. These terms never take away a right that the law where you live gives you, and they never limit a responsibility that the law does not let us limit. Some opportunities are not open in every country, so check the official page."]},
-   {"heading": "Changes and questions", "body": ["When these terms change, we change the date below. For questions, use the [contact page](contact/). The [privacy policy](privacy/) says what the site keeps about you."]}
+   {"heading": "Changes and questions", "body": [
+     {"only": "contact", "text": "When these terms change, we change the date below. For questions, use the [contact page](contact/). The [privacy policy](privacy/) says what the site keeps about you."},
+     {"only": "no-contact", "text": "When these terms change, we change the date below. The [privacy policy](privacy/) says what the site keeps about you."}]}
   ]
  },
  "cookies": {

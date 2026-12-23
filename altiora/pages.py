@@ -812,18 +812,23 @@ def legal_prose(ctx, page):
     approved wording (content/analytics-privacy.json) takes the place of the section marked statistics."""
     legal, out, w = ctx['legal'], [], ctx.get('analytics_privacy')
     own = on(ctx, 'analytics') and w
-    cloudflare = bool(legal.get('cloudflare_measurement'))
+    said = {'cloudflare': bool(legal.get('cloudflare_measurement')), 'contact': on(ctx, 'contact')}
+
+    def shown(x):
+        only = isinstance(x, dict) and x.get('only') or ''
+        return not only or said[only.removeprefix('no-')] != only.startswith('no-')
+
     for s in legal[page]['sections']:
-        if s.get('only') and (s['only'] == 'cloudflare') != cloudflare:
+        if not shown(s):
             continue
         title, body = s.get('heading'), s['body']
         if s.get('slot') == 'statistics' and own:
             title, body = w['heading'], [w['intro'], w['items'][:-1], w['items'][-1]]
         if title:
             out.append('<h2 class="h3"%s>%s</h2>' % (' id="%s"' % h(s['id']) if s.get('id') else '', h(title)))
-        for part in body:
-            out.append('<p>%s</p>' % legal_text(ctx, part) if isinstance(part, str) else
-                       '<ul>%s</ul>' % ''.join('<li>%s</li>' % legal_text(ctx, x) for x in part))
+        words = lambda x: legal_text(ctx, x['text'] if isinstance(x, dict) else x)
+        for part in filter(shown, body):
+            out.append('<ul>%s</ul>' % ''.join('<li>%s</li>' % words(x) for x in part if shown(x)) if isinstance(part, list) else '<p>%s</p>' % words(part))
     out.append('<p class="small muted">Last updated on %s.</p>' % h(human_date(legal['updated'])))
     return '\n'.join(out)
 

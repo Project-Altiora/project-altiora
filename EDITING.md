@@ -280,7 +280,10 @@ keeping something, changes these words in the same commit. Set `updated` to the 
 - **No cookie banner.** The only cookie is the members' sign-in cookie, and saved listings are stored only when a visitor
   presses Save. Anything that is not strictly needed (advertising, embeds, other statistics) needs consent before it
   loads, and that has to be built first.
-- **The contact address** (`contact.email` in `content/site.json`) is what people use to ask about their information.
+- **The contact address** (`contact.email` in `content/site.json`) is what people use to ask about their information. While
+  it is empty the site has no Contact page, so the sentences that send people there are left out, and the privacy policy says
+  that no address has been published yet. They come back when an address is set. A paragraph, bullet or section follows
+  this through `"only": "contact"` or `"no-contact"`, the same way as `"cloudflare"` and `"no-cloudflare"`.
 
 ## Members, accounts and the admin area
 

@@ -74,6 +74,10 @@ def screen(text, listing=False):
     return out + (['contains: %s' % ', '.join(words)] if words else [])
 
 
+def for_log(flags):
+    return [re.sub(r'(?s)contains: .*', 'contains a word on the list', f) for f in flags]
+
+
 def clean_words(values, unfinished=False):
     """Check a member's name, statement, introduction and activities. Returns (clean, errors, flags): errors are refused
     with a message for the field; flags are reasons an editor must read the words first. unfinished: a card with no

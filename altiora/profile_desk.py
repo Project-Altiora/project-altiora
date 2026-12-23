@@ -215,7 +215,7 @@ def edit(app, who, mid, body, accepted):
         st.change_member(mid, change, who, 'editor-edit', replaces_waiting_words=True)
     except Stale as e:
         return 409, {'error': str(e)}
-    st.log('profile-corrected', member=mid, by=who, parts=parts, **({'flags_accepted': flags} if flags else {}))
+    st.log('profile-corrected', member=mid, by=who, parts=parts, **({'flags_accepted': S.for_log(flags)} if flags else {}))
     return 200, {'ok': True, 'changed': parts, 'message': saved(app, mid, parts, app.rebuild())[1]}
 
 
@@ -233,7 +233,7 @@ def restore(app, who, mid, body, accepted, fields):
         return stop
     parts = [k for k in changed_words(rec, clean) if k in back]
     app.store.change_member(mid, lambda now: dict(now, **{k: clean[k] for k in back}), who, 'editor-restore', replaces_waiting_words=True)
-    app.store.log('profile-restored', member=mid, by=who, parts=parts, **({'flags_accepted': flags} if flags else {}))
+    app.store.log('profile-restored', member=mid, by=who, parts=parts, **({'flags_accepted': S.for_log(flags)} if flags else {}))
     return 200, {'ok': True, 'message': saved(app, mid, parts, app.rebuild())[1]}
 
 

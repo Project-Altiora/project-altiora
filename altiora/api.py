@@ -569,7 +569,7 @@ def publish_or_hold(app, lid, rec, acc, origin, action, accepted=(), held='', **
         if held:
             note = 'It stays off the site until an editor releases it. The reason: ' + held
         elif flags and is_editor(acc) and set(flags) <= set(accepted):
-            kw['detail'] = dict(kw.get('detail') or {}, flags_accepted=flags)
+            kw['detail'] = dict(kw.get('detail') or {}, flags_accepted=S.for_log(flags))
         elif flags:
             note = 'Waits for an editor: ' + '; '.join(flags)
         if note:
