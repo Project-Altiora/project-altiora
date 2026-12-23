@@ -7,6 +7,7 @@ from .pages import INTERESTS
 STATED = [('any', 'Anyone'), ('list', 'Only some countries'), ('unknown', 'Not stated on the page')]
 COST = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'), ('covered', 'Paid for by the provider'),
         ('not-applicable', 'Does not apply')]
+NEED = [COST[0], ('none', 'None needed'), ('required', 'Needed'), COST[3], COST[4]]
 CODES = 'Country codes, for example EG, QA, MA.'
 
 
@@ -53,10 +54,13 @@ PARTS = {
     'provider': ('Run by', [f('provider.name', 'Provider', most=160), f('provider.url', "Provider's website", 'url', none=True)]),
     'evidence': ('Evidence', [f('evidence', 'Evidence', 'evidence', "The exact words from the provider's page for the deadline, the costs and who can apply. At least one is needed.")]),
 }
-for _k in R.COST_KEYS:
+for _k in R.COST_KEYS + R.MORE_COSTS:
     PARTS['costs.' + _k] = (R.COST_LABEL[_k], [
-        f('costs.%s.status' % _k, R.COST_LABEL[_k], 'choice', options=COST), f('costs.%s.amount' % _k, 'Amount', 'number'),
+        f('costs.%s.status' % _k, R.COST_LABEL[_k], 'choice', options=NEED if _k in R.NEEDED else COST), f('costs.%s.amount' % _k, 'Amount', 'number'),
         f('costs.%s.currency' % _k, 'Currency', hint='Three letters, for example USD.', most=12), notes('costs.%s.notes' % _k)])
+PARTS['payment'] = (R.PAYMENT_LABEL, [f('payment', R.PAYMENT_LABEL, hint='In the words of the provider\u2019s page, for example card or bank transfer. '
+                                                                               'Leave it empty if the page does not say.', most=160)])
+MORE_PARTS = ['costs.' + k for k in R.MORE_COSTS] + ['payment']
 for _k, _label in (('organizer', 'Organised by'), ('tasks', 'What you do'), ('supervision', 'Supervision'), ('permission', 'Permission needed'),
                    ('schedule', 'Time'), ('access_needs', 'Access needs')):
     PARTS['volunteer.' + _k] = ('The role: ' + _label, [f('volunteer.' + _k, _label, 'area', most=600)])
@@ -85,13 +89,15 @@ PROBLEM_PART = [('title', 'title'), ('summary', 'summary'), ('type', 'type'), ('
                 ('dates.starts', 'starts'), ('dates.notes', 'dates.notes'), ('provider', 'provider'), ('evidence', 'evidence')]
 
 
-def part_of(problem):
+def part_of(problem, more=True):
     for k in PARTS:
-        if k.startswith(('costs.', 'volunteer.')) and problem.startswith(k):
-            return k
+        if k.startswith(('costs.', 'volunteer.', 'payment')) and problem.startswith(k):
+            return k if more or k not in MORE_PARTS else ''
     return next((part for start, part in PROBLEM_PART if problem.startswith(start)), '')
 
 
-def for_page():
-    return {'parts': {k: {'label': label, 'fields': fields} for k, (label, fields) in PARTS.items()}, 'hidden': HIDDEN,
-            'not_shown': NOT_SHOWN, 'set_by_checks': SET_BY_CHECKS}
+def for_page(more=True):
+    parts = {k: {'label': label, 'fields': fields} for k, (label, fields) in PARTS.items()}
+    later = [] if more else [{'kind': 'group', 'label': 'More costs', 'hint': 'Visitors see these once the project lead switches them on. '
+                              'Fill them in from the provider\u2019s page.', 'groups': [parts.pop(k) for k in MORE_PARTS]}]
+    return {'parts': parts, 'hidden': HIDDEN + later, 'not_shown': NOT_SHOWN, 'set_by_checks': SET_BY_CHECKS}

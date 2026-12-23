@@ -10,7 +10,7 @@ from . import records as R
 from . import safety as S
 from .profile_desk import Names
 from .shapes import OPPORTUNITY, storable, typed
-from .site import listing_context
+from .site import listing_context, on
 from .util import h
 
 EMPTY = {'id': 'new', 'title': '', 'summary': '', 'type': 'programme', 'apply_url': '', 'source_url': ''}
@@ -20,6 +20,10 @@ def context(app):
     return listing_context(app.content, app.preview)
 
 
+def more_costs(ctx):
+    return on(ctx, 'student-costs')
+
+
 def drawable(record, ctx):
     rec = typed(record, OPPORTUNITY)[0] or {}
     rec = dict(EMPTY, **{k: v for k, v in rec.items() if v is not None or k not in EMPTY})
@@ -27,7 +31,8 @@ def drawable(record, ctx):
     rec['provider'] = dict({'name': '', 'url': None}, **(rec.get('provider') or {}))
     if rec['type'] not in R.TYPE_LABEL:
         rec['type'] = EMPTY['type']
-    rec['costs'] = {k: pick((rec.get('costs') or {}).get(k), 'status', ('none', 'required', 'unknown', 'covered', 'not-applicable'), 'unknown') for k in R.COST_KEYS}
+    costs = rec.get('costs') or {}
+    rec['costs'] = {k: pick(costs.get(k), 'status', R.COST_STATUSES, 'unknown') for k in R.COST_KEYS + [k for k in R.MORE_COSTS if costs.get(k)]}
     rec['funding'] = pick(rec.get('funding'), 'type', ('none', 'partial', 'full', 'unknown'), 'unknown')
     rec['fee_waiver'] = pick(rec.get('fee_waiver'), 'available', ('yes', 'conditional', 'no', 'unknown', 'not-applicable'), 'unknown')
     dates = dict(rec.get('dates') or {})
@@ -40,7 +45,7 @@ def drawable(record, ctx):
     rec['dates'] = dates
     if rec['type'] == 'volunteering' and not rec.get('volunteer'):
         rec['volunteer'] = {'role': None}
-    rec['derived'] = R.derive(rec, ctx['today'], ctx['now'])
+    rec['derived'] = R.derive(rec, ctx['today'], ctx['now'], more_costs(ctx))
     rec.pop('in_review', None)
     return rec
 
@@ -63,9 +68,9 @@ def draw(ctx, record, marks=False):
     return html, missing
 
 
-def problems_of(app, record, cmap):
-    found = R.validate_opportunity(record, cmap)
-    return [{'part': F.part_of(p), 'text': M.plain(p)} for p in found]
+def problems_of(record, ctx):
+    found = R.validate_opportunity(record, ctx['cmap'])
+    return [{'part': F.part_of(p, more_costs(ctx)), 'text': M.plain(p)} for p in found]
 
 
 def closed(record):
@@ -75,7 +80,7 @@ def closed(record):
 def view(app, record, ctx=None, marks=False):
     ctx = ctx or context(app)
     html, missing = draw(ctx, record, marks)
-    return {'html': html, 'missing': missing, 'problems': problems_of(app, record, ctx['cmap']), 'flags': S.listing_flags(typed(record, OPPORTUNITY)[0] or {}),
+    return {'html': html, 'missing': missing, 'problems': problems_of(record, ctx), 'flags': S.listing_flags(typed(record, OPPORTUNITY)[0] or {}),
             'closed': closed(record)}
 
 
@@ -87,11 +92,11 @@ def page(app, acc, lid, marks=True):
     row = app.store.get_listing(lid)
     if not row or (row['status'] == 'archived' and row['added_by'] != api.by(acc) and not api.is_editor(acc)):
         return 404, {'error': 'No such listing.'}
-    names = Names(app)
+    names, ctx = Names(app), context(app)
     edit = may_edit(row, acc)
-    out = dict(view(app, row['record'], marks=edit and marks), listing=state(app, row, names), editable=edit, editor=api.is_editor(acc))
+    out = dict(view(app, row['record'], ctx, edit and marks), listing=state(app, row, names), editable=edit, editor=api.is_editor(acc))
     if edit and marks:
-        out['fields'] = F.for_page()
+        out['fields'] = F.for_page(more_costs(ctx))
     out['listing'] = for_reader(out['listing'], acc)
     return 200, out
 

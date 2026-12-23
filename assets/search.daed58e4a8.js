@@ -15,6 +15,7 @@
   var COSTS = {
     waiver:['fee waiver','fee waivers','waiver','waive','waived','cant afford fee','no money for fee'],
     free:['free','no cost','zero cost','costs nothing','without paying','no money','مجاني','مجانا'],
+    noappfee:['free to apply','free application','free applications','no application fee','no application fees','without an application fee','without application fees','no fee to apply','apply for free','free entry','free to enter','no entry fee','no entry fees'],
     funded:['fully funded','full funding','full scholarship','all expenses paid']
   };
   function digits(s){return String(s==null?'':s).replace(/[\u0660-\u0669\u06F0-\u06F9]/g,function(c){return String.fromCharCode(48+(c.charCodeAt(0)&15))})}
@@ -85,7 +86,7 @@
       var hits=[];
       L[g].forEach(function(p){spots(read,p.words).forEach(function(s){if(g!=='kinds'||free(s,noKinds))hits.push({s:s,is:p.is,sure:p.sure})})});
       got[g]=hits.filter(function(x){return !hits.some(function(y){return inside(x.s,y.s)})&&!(g==='words'&&!free(x.s,eaten))});
-      got[g].forEach(function(x){eaten.push(x.s);sure=sure||x.sure});
+      got[g].forEach(function(x){eaten.push(x.s);sure=sure||x.sure;x.at=[];for(var i=x.s[0];i<x.s[1];i++)x.at.push(read[i].i)});
     });
     countries.forEach(function(c){(L.places[c.code]||[]).forEach(function(n){spots(read,n.words,true).forEach(function(s){
       if(!free(s,noPlaces))return;
@@ -104,20 +105,34 @@
   }
   /* Read a query: which kinds and cost wishes it names, which place it mentions, and what words are left. */
   function understand(q, countries){
-    var out={kinds:[],costs:[],place:null,rest:[],without:'',unread:false}, f=fold(q), list=f.split(' ').filter(Boolean), used={}, gone={}, more=[], places=[];
+    var out={kinds:[],costs:[],place:null,rest:[],without:'',minus:{},unread:false}, f=fold(q), list=f.split(' ').filter(Boolean), used={}, gone={}, more=[], places=[], named={costs:{},kinds:{}};
     function add(to, k){if(to.indexOf(k)<0)to.push(k)}
     var langs=other(), both=langs.some(function(L){return L.lang==='ar'});
-    [[COSTS,out.costs],[KINDS,out.kinds]].forEach(function(g){Object.keys(g[0]).forEach(function(k){g[0][k].forEach(function(p){if(hasPhrase(f,p)&&!(both&&ARABIC.test(p))){add(g[1],k);fold(p).split(' ').forEach(function(w){used[w]=1})}})})});
     var plain=list.map(function(w,i){return {i:i,is:[{w:w,the:false}]}}), foreign=false;
+    [['costs',COSTS],['kinds',KINDS]].forEach(function(g){
+      var hits=[];
+      Object.keys(g[1]).forEach(function(k){g[1][k].forEach(function(p){
+        if(both&&ARABIC.test(p))return;
+        var said=fold(p).split(' ');
+        spots(plain,said.map(function(w){return {w:w}})).forEach(function(s){hits.push({is:k,said:said,s:s})});
+      })});
+      hits.forEach(function(x){
+        if(g[0]==='costs'&&hits.some(function(y){return inside(x.s,y.s)}))return;
+        add(out[g[0]],x.is); x.said.forEach(function(w){used[w]=1}); for(var i=x.s[0];i<x.s[1];i++)named[g[0]][i]=1;
+      });
+    });
     (countries||[]).forEach(function(c){[c.name].concat(c.aliases||[]).forEach(function(n){
       spots(plain,fold(n).split(' ').map(function(w){return {w:w}})).forEach(function(s){var at=[];for(var i=s[0];i<s[1];i++)at.push(i);places.push({c:c,at:at})});
     })});
     langs.forEach(function(L){
       var got=listen(q,list,L,countries||[]); if(!got)return;
-      got.kinds.forEach(function(x){add(out.kinds,x.is)}); got.costs.forEach(function(x){add(out.costs,x.is)}); got.words.forEach(function(x){add(more,x.is)});
+      ['kinds','costs'].forEach(function(g){got[g].forEach(function(x){add(out[g],x.is);x.at.forEach(function(i){named[g][i]=1})})}); got.words.forEach(function(x){add(more,x.is)});
       places=places.concat(got.places); Object.keys(got.gone).forEach(function(i){gone[i]=1});
       if(L.lang!=='ar')foreign=true;
     });
+    var typed=(String(q).match(/[\p{L}\p{N}\p{M}'\u2018\u2019\u02BC]+/gu)||[]).filter(fold);
+    if(typed.length!==list.length)typed=list;
+    ['costs','kinds'].forEach(function(g){out.minus[g]=Object.keys(named[g]).length?typed.filter(function(w,i){return !named[g][i]}).join(' '):q});
     function span(p){return [p.at[0],p.at[p.at.length-1]+1]}
     places=places.filter(function(p){return !places.some(function(x){return inside(span(p),span(x))})});
     (countries||[]).some(function(c){
@@ -125,8 +140,8 @@
       out.place=c; var words={};
       here[0].at.forEach(function(i){words[list[i]]=1;gone[i]=1});
       list.forEach(function(w,i){if(words[w])used[w]=1});
-      var names=[c.name].concat(c.aliases||[]).map(fold).join(' ').split(' '), typed=String(q).match(/[\p{L}\p{N}\p{M}'\u2018\u2019\u02BC]+/gu).filter(fold);
-      out.without=(typed.length===list.length?typed:list).filter(function(w,i){return !words[list[i]]&&names.indexOf(list[i])<0}).join(' ');
+      var names=[c.name].concat(c.aliases||[]).map(fold).join(' ').split(' ');
+      out.without=typed.filter(function(w,i){return !words[list[i]]&&names.indexOf(list[i])<0}).join(' ');
       return true;
     });
     var left=list.filter(function(w,i){return !used[w]&&!gone[i]&&SMALL.indexOf(w)<0});

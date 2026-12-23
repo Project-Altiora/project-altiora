@@ -236,9 +236,11 @@ def lfield(name, label, kind='text', hint='', optional=False, rows=None, maxleng
 def listings_page(ctx, assets):
     from . import records as R
     route = 'account/listings/'
-    cost_status = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'),
-                   ('covered', 'Paid for by the provider'), ('not-applicable', 'Does not apply')]
-    costs = ''.join(select('costs.%s' % k, R.COST_LABEL[k], cost_status) for k in R.COST_KEYS)
+    from .listing_fields import COST, NEED
+    more = on(ctx, 'student-costs')
+    costs = ''.join(select('costs.%s' % k, R.COST_LABEL[k], NEED if k in R.NEEDED else COST) for k in R.COST_KEYS + (R.MORE_COSTS if more else []))
+    if more:
+        costs += lfield('payment', R.PAYMENT_LABEL, hint='In the words of the provider\u2019s page, for example card or bank transfer.', optional=True, maxlength=160)
     evidence = ''.join(
         '<div class="evidence-row">%s%s%s</div>' % (
             lfield('ev%d.fact' % i, 'What it proves', hint='For example: deadline, cost, who can apply' if i == 0 else '', optional=i > 0),

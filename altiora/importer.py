@@ -24,8 +24,10 @@ CHOICES = {
     'fee_waiver.available': [('unknown', 'Not stated'), ('not-applicable', 'No fee to waive'), ('yes', 'Yes'),
                              ('conditional', 'Sometimes'), ('no', 'No')],
 }
-for _k in R.COST_KEYS:
-    CHOICES['costs.' + _k] = COST_STATUS
+NEED_STATUS = [COST_STATUS[0], ('none', 'None needed'), ('required', 'Needed'), COST_STATUS[3], COST_STATUS[4]]
+for _k in R.COST_KEYS + R.MORE_COSTS:
+    CHOICES['costs.' + _k] = NEED_STATUS if _k in R.NEEDED else COST_STATUS
+EARLIER_NAMES = {'type': {'free course': 'course'}}
 
 OPPORTUNITY_FIELDS = [
     ('id', 'Id', 'Leave it empty for a new listing. An admin can correct a listing already here by writing its id.'),
@@ -43,7 +45,9 @@ OPPORTUNITY_FIELDS = [
     ('deadline.date', 'Deadline date', 'YYYY-MM-DD'), ('deadline.time', 'Time', 'HH:MM, 23:59 when empty'),
     ('deadline.tz', 'Time zone the provider states', 'For example Europe/London'),
 ] + [('costs.' + k, R.COST_LABEL[k], 'Free, Must pay, Paid for by the provider, Does not apply, or Not stated on the page')
-     for k in R.COST_KEYS] + [
+     for k in R.COST_KEYS + ['visa']] + [
+    ('costs.' + k, R.COST_LABEL[k], 'None needed, Needed, Paid for by the provider, Does not apply, or Not stated on the page') for k in R.NEEDED] + [
+    ('payment', R.PAYMENT_LABEL, 'For example card or bank transfer'),
     ('funding.type', 'Funding', 'None, Some, Full or Not stated'),
     ('fee_waiver.available', 'Application fee waiver', 'Yes, Sometimes, No, No fee to waive, or Not stated'),
 ] + [f for i in range(3) for f in (
@@ -96,6 +100,7 @@ def choice(field, value, problems, label):
     v = norm(value)
     if not v:
         return None
+    v = EARLIER_NAMES.get(field, {}).get(v, v)
     for key, text in CHOICES[field]:
         if v in (norm(key), norm(text)):
             return key
@@ -186,7 +191,9 @@ def opportunity(values, kind, today):
                              'tz': g('deadline.tz')}
     r['dates'] = dates
     r['costs'] = {k: {'status': choice('costs.' + k, g('costs.' + k), p, lab['costs.' + k]) or 'unknown', 'notes': ''}
-                  for k in R.COST_KEYS}
+                  for k in R.COST_KEYS + [k for k in R.MORE_COSTS if g('costs.' + k)]}
+    if g('payment'):
+        r['payment'] = g('payment')
     r['funding'] = {'type': choice('funding.type', g('funding.type'), p, lab['funding.type']) or 'unknown',
                     'covers': [], 'paid_as': 'unknown', 'notes': ''}
     r['fee_waiver'] = {'available': choice('fee_waiver.available', g('fee_waiver.available'), p, lab['fee_waiver.available']) or 'unknown',
@@ -299,13 +306,25 @@ PLAIN = [
     ('dates.deadline.date must be YYYY', 'Deadline date: write it as YYYY-MM-DD.'),
     ('dates.deadline needs the time zone', 'Time zone: write the time zone the provider states, for example Europe/London.'),
     ('dates.deadline.tz is not', 'Time zone: not a known time zone name. Write one like America/New_York.'),
+    ('dates.opens must be YYYY', 'Opens: write the date as YYYY-MM-DD, or leave it empty.'),
+    ('dates.starts must be YYYY', 'Starts: write the date as YYYY-MM-DD, or leave it empty.'),
+    ('dates.ends must be YYYY', 'End date: write the date as YYYY-MM-DD, or leave it empty.'),
+    ('audience.age_min must be', 'Youngest age: write a whole number from 5 to 120, or leave it empty.'),
+    ('audience.age_max must be', 'Oldest age: write a whole number from 5 to 120, or leave it empty.'),
     ('audience.age_min is above', 'Youngest age is above the oldest age.'),
+    ('residence.mode must be', 'Where applicants may live: choose an answer.'),
     ('residence.mode is list', 'Where applicants may live: list the countries, or choose Anyone.'),
+    ('nationality.mode must be', 'Nationality: choose an answer.'),
     ('nationality.mode is list', 'Nationality: list the countries, or choose Anyone.'),
     ('residence.countries has an unknown', 'Those countries: %s is not a country code.'),
     ('nationality.countries has an unknown', 'Those nationalities: %s is not a country code.'),
     ('location.countries has an unknown', 'Where it takes place: %s is not a country code.'),
-]
+    ('funding.type must be', 'Funding: choose an answer.'),
+    ('funding.paid_as must be', 'How the funding is paid: choose an answer.'),
+    ('fee_waiver.available must be', 'Application fee waiver: choose an answer.'),
+    ('checks needs', 'The day the provider\'s page was read is missing.'),
+    ('a published listing needs', 'It is marked as published, but nobody has ticked that they opened the provider\'s page.'),
+] + [('costs.%s.status must be' % k, R.COST_LABEL[k] + ': choose an answer.') for k in R.COST_KEYS + R.MORE_COSTS]
 
 
 def plain(problem):

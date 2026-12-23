@@ -128,7 +128,8 @@ adult you trust. The words are in `static/search.js` (`URGENT`), with a table of
 - Only facts the provider's own page states. Put the exact words in `evidence`. Every item needs three things: what the quote
   shows (`fact`), the exact words (`quote`) and the full `https://` address of the page (`url`).
 - Unknown is an answer. If a cost or date is not stated, set its status to `unknown`; the site says
-  "not stated" rather than guessing. Never write "free" unless the page says so.
+  "not stated" rather than guessing. Never write "free" unless the page says so. When the site itself uses the word is under
+  **What "free" means** below.
 - Deadlines need the provider's time zone (`tz`, for example `Europe/London`). Without it the site shows
   "Dates not announced", never a countdown.
 - `editor_notes` is for editors only and is never copied to the site.
@@ -191,6 +192,7 @@ Built on 23 December 2026 and off until the project lead switches them on:
 |---|---|---|
 | Search in Arabic and French (`search-languages`) | Start here, Find opportunities and Volunteer understand Arabic and French words. | Someone who reads the language checks its words: "Search in Arabic and French" below. |
 | Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). 11 of the 14 listing files do not state one. |
+| Costs that stop students (`student-costs`) | Every listing page also shows visa or passport costs, required tests, documents, device and data needs, and how payment is taken. | Fill them in on each listing first: "Costs that stop students" below. Until then each one says "Not stated" and no listing says "No costs". |
 
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 
@@ -234,6 +236,23 @@ nobody has checked it yet, so each language stays unused until a person has read
 
 A language nobody has signed for is left out, and with neither signed for the switch does nothing. To try both first:
 `ALTIORA_ENABLE=search-languages python3 build.py --preview --out /tmp/altiora`. The listings themselves stay in English.
+
+**Costs that stop students.** A listing can hold five more things a student needs to know before applying: visa or
+passport costs, required tests, documents, device and data needs, and how payment is taken. Each says "Not stated" until
+someone fills it in from the provider's page. Choose **Needed** for anything a student must have, even something that costs
+nothing such as a letter from school, and say what it is in the notes: a listing that asks for it is never called free.
+
+While the `student-costs` switch is off, visitors see none of this. Editors, and members on their own listings, can already
+fill the five in: open the listing, then **Not shown on the site**, **More costs**. The Input sheet takes a column for each.
+Once the switch is on they stand under "What it costs" on the listing's page, are edited there, and members see them when
+they add a listing.
+
+**What "free" means**, whatever the switch. A listing says "No costs", and answers a search for "free" or "مجاني", only
+when every cost is stated and none has to be paid. A cost the provider covers counts as free only when it is paid directly
+or before the student needs it. If one of the five says something is needed, "No costs" goes even while the switch is off;
+while it is on, one that is not stated has the same effect. How payment is taken is information, not a cost, so it changes
+nothing. "Free to apply" is about the application fee alone. The cost line on a card names the application fee and its
+waiver, then every amount, then whatever else a student pays for.
 
 To try a switched-off module without changing the file:
 `ALTIORA_ENABLE=learn,planner python3 build.py --preview --out /tmp/altiora`.

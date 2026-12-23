@@ -47,7 +47,7 @@ SECTIONS = ('what', 'who', 'dates', 'costs', 'evidence')
 SECTION_OF = [('title', 'what'), ('summary', 'what'), ('type', 'what'), ('provider', 'what'), ('apply_url', 'what'),
               ('source_url', 'what'), ('format', 'what'), ('location', 'what'), ('id', 'what'), ('audience', 'who'),
               ('residence', 'who'), ('nationality', 'who'), ('dates', 'dates'), ('costs', 'costs'), ('funding', 'costs'),
-              ('fee_waiver', 'costs'), ('evidence', 'evidence')]
+              ('fee_waiver', 'costs'), ('payment', 'costs'), ('evidence', 'evidence')]
 SOON_DAYS = R.SOON_DAYS
 MAX_FOCUS = 12
 RANK = {'member': 0, 'editor': 1, 'admin': 2}

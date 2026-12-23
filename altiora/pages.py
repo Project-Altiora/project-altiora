@@ -76,21 +76,29 @@ def money(c):
     return ''
 
 
+COST_SHORT = {'participation': 'tuition or fees', 'travel': 'travel', 'lodging': 'housing', 'materials': 'equipment or materials', 'other': 'some extra costs',
+              'visa': 'visa or passport costs', 'tests': 'required tests', 'documents': 'documents', 'device': 'a device and data'}
+
+
 def cost_line(r):
-    d = r['derived']
+    d, costs = r['derived'], r.get('costs') or {}
     if d['no_required_spending']:
         return 'Free: no costs to apply or take part'
-    app = (r.get('costs') or {}).get('application') or {}
-    if app.get('status') == 'required':
-        s = 'Application fee' + (': ' + money(app) if money(app) else '')
-        if d['fee_waiver'] in ('yes', 'conditional'):
-            s += ' (waiver %s)' % ('available' if d['fee_waiver'] == 'yes' else 'if you qualify')
-        return s
-    if d['no_application_fee'] and d['unknown_costs']:
-        return 'Free to apply; other costs not stated'
-    if d['no_application_fee']:
-        return 'Free to apply'
-    return 'Costs not fully stated'
+    pay = [k for k in R.COST_KEYS + R.MORE_COSTS if R.COST_LABEL[k] in d['required_costs']]
+    said = ['Free to apply'] if d['no_application_fee'] else []
+    if 'application' in pay:
+        pay.remove('application')
+        fee = money(costs['application'])
+        said.append('Application fee' + (': ' + fee if fee else '') + {
+            'yes': ' (waiver available)', 'conditional': ' (waiver if you qualify)'}.get(d['fee_waiver'], ''))
+    said += ['%s: %s' % (COST_SHORT[k], money(costs[k])) for k in pay if money(costs[k])]
+    more = [COST_SHORT[k] for k in pay if not money(costs[k])]
+    if more:
+        said.append('you pay for ' + ' and '.join([x for x in [', '.join(more[:-1]), more[-1]] if x]))
+    if not said:
+        return 'Costs not fully stated' if d['unknown_costs'] else 'Covered by the programme'
+    line = '; '.join(said + (['other costs not stated'] if d['unknown_costs'] else []))
+    return line[:1].upper() + line[1:]
 
 
 def deadline_text(r):
@@ -288,18 +296,25 @@ def small(text):
     return '<br><span class="small">%s</span>' % h(text) if text else ''
 
 
-def cost_rows(r, show=plain):
+COST_WORD = {'none': 'None', 'required': 'You pay', 'unknown': 'Not stated by the provider', 'covered': 'Covered by the programme',
+             'not-applicable': 'Does not apply'}
+COST_TONE = {'none': 'ok', 'covered': 'ok', 'required': 'bad', 'unknown': 'warn', 'not-applicable': ''}
+
+
+def cost_rows(r, show=plain, more=False):
     rows = []
-    for k in R.COST_KEYS:
+    for k in R.COST_KEYS + (R.MORE_COSTS if more else []):
         c = (r.get('costs') or {}).get(k) or {}
-        st = c.get('status', 'unknown')
-        word = {'none': 'None', 'required': 'You pay', 'unknown': 'Not stated by the provider', 'covered': 'Covered by the programme',
-                'not-applicable': 'Does not apply'}[st]
+        st = c.get('status') or 'unknown'
+        word = 'Needed' if st == 'required' and k in R.NEEDED else 'Not stated' if k in R.MORE_COSTS and not c.get('status') else COST_WORD[st]
         if st == 'required' and money(c):
             word += ': ' + money(c)
-        tone = {'none': 'ok', 'covered': 'ok', 'required': 'bad', 'unknown': 'warn', 'not-applicable': ''}[st]
         rows.append('<tr><th scope="row">%s</th><td>%s</td></tr>' % (R.COST_LABEL[k], show(
-            'costs.' + k, '<span class="badge %s">%s</span>%s' % (tone, h(word), small(c.get('notes'))), st == 'unknown')))
+            'costs.' + k, '<span class="badge %s">%s</span>%s' % (COST_TONE[st], h(word), small(c.get('notes'))), st == 'unknown')))
+    if more:
+        paid, nothing = r.get('payment'), r['derived']['no_required_spending']
+        rows.append('<tr><th scope="row">%s</th><td>%s</td></tr>' % (R.PAYMENT_LABEL, show(
+            'payment', h(paid or ('Nothing to pay' if nothing else 'Not stated')), not paid and not nothing)))
     return ''.join(rows)
 
 
@@ -373,7 +388,7 @@ def listing_body(ctx, r, show=plain):
    <tr><th scope="row">Funding</th><td>%(funding)s</td></tr>
    <tr><th scope="row">Fee waiver</th><td>%(waiver)s</td></tr>
   </tbody></table>
-  <p class="small muted" style="margin-top:10px">&ldquo;Not stated&rdquo; means the official page does not say. Ask the provider before you rely on it being free.</p>
+  <p class="small muted" style="margin-top:10px">&ldquo;Not stated&rdquo; means the official page does not say%(unread)s. Ask the provider before you rely on it being free.</p>
   <h2 class="h3" style="margin-top:40px">Dates</h2>
   <table class="kv"><tbody>
    <tr><th scope="row">Deadline</th><td>%(deadline)s</td></tr>
@@ -398,8 +413,9 @@ def listing_body(ctx, r, show=plain):
         'commit': show('commitment', h(r.get('commitment') or 'Not stated'), not r.get('commitment')),
         'langs': show('languages', h(', '.join(languages(ctx, r).values()) or 'Not stated'), not languages(ctx, r)),
         'access': show('accessibility', h(r.get('accessibility') or 'Not stated'), not r.get('accessibility')),
-        'costs': cost_rows(r, show), 'funding': show('funding', money_word, f.get('type', 'unknown') == 'unknown'),
+        'costs': cost_rows(r, show, on(ctx, 'student-costs')), 'funding': show('funding', money_word, f.get('type', 'unknown') == 'unknown'),
         'waiver': show('fee_waiver', h(waiver) + small(fw.get('notes')), fw.get('available', 'unknown') == 'unknown'),
+        'unread': ', or that nobody has looked yet' if on(ctx, 'student-costs') else '',
         'deadline': show('deadline', '<span data-deadline>%s</span><span class="small" data-local-time></span>' % h(deadline_text(r)),
                          not dates.get('deadline') and not dates.get('rolling')),
         'opens': show('opens', h(opens or 'Not stated'), not opens), 'starts': show('starts', h(starts or 'Not stated'), not starts),
@@ -453,10 +469,15 @@ def ics(ctx, r):
 STILL_CHECKING = 'We are still checking services. See what to do if you need help now.'
 
 
+def cost_kinds(d):
+    return [k for k, yes in (('free', d['no_required_spending']), ('noappfee', d['no_application_fee']),
+                             ('waiver', d['fee_waiver'] in ('yes', 'conditional')), ('funded', d['fully_funded'])) if yes]
+
+
 def search_index(ctx):
     items = []
     for r in ctx['opps']:
-        items.append({'type': 'opportunity', 'kind': r['type'], 'title': r['title'], 'summary': r['summary'],
+        items.append({'type': 'opportunity', 'kind': r['type'], 'title': r['title'], 'summary': r['summary'], 'costs': cost_kinds(r['derived']),
                       'url': 'opportunities/%s/' % r['id'], 'words': ' '.join([r['provider']['name']] + (r.get('interests') or [])),
                       'countries': ((r.get('residence') or {}).get('countries') or []) + ((r.get('location') or {}).get('countries') or [])})
     for r in ctx['help']:

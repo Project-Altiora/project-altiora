@@ -239,9 +239,9 @@
     }
   }
   function relax(k){
-    var st = read();
-    if(k === 'q') st.q = ''; if(k === 'cost') st.cost = []; if(k === 'open') st.open = false; if(k === 'where') st.where = ''; if(k === 'language') st.language = '';
-    if(k === 'type') st.type = []; if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
+    var st = read(), left = S.understand(st.q, D.countries).minus;
+    if(k === 'q') st.q = ''; if(k === 'cost'){ st.cost = []; st.q = left.costs; } if(k === 'open') st.open = false; if(k === 'where') st.where = ''; if(k === 'language') st.language = '';
+    if(k === 'type'){ st.type = []; st.q = left.kinds; } if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
     write(st); apply();
   }
 

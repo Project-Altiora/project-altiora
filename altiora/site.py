@@ -85,7 +85,7 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
         if found:
             problems += ['opportunities/%s: %s' % (r['_file'], p) for p in found]
             continue
-        r['derived'] = R.derive(r, day, now)
+        r['derived'] = R.derive(r, day, now, on({'mods': mods}, 'student-costs'))
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             opps.append(r)

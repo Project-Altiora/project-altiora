@@ -7,7 +7,7 @@
     'editor-release': 'an editor released it', 'editor-restore': 'an editor brought back an earlier version'};
   var PART = {title: 'title', summary: 'summary', type: 'kind', provider: 'provider', apply_url: 'where to apply', source_url: 'the page checked',
     format: 'format', location: 'place', audience: 'ages', residence: 'where applicants may live', nationality: 'nationality', dates: 'dates',
-    costs: 'costs', funding: 'funding', fee_waiver: 'fee waiver', evidence: 'evidence', interests: 'interests', languages: 'languages',
+    costs: 'costs', payment: 'how payment is taken', funding: 'funding', fee_waiver: 'fee waiver', evidence: 'evidence', interests: 'interests', languages: 'languages',
     accessibility: 'accessibility', commitment: 'commitment', volunteer: 'the role', editor_notes: 'editor notes'};
   function quoted(l){ return '\u201c' + title(l) + '\u201d'; }
   function title(l){ return l.title || (l.record || {}).title || l.id; }

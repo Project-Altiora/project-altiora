@@ -59,7 +59,10 @@ missing is shown in the roster under its id until its member writes a profile. T
 
 **Listings.** Opportunity listings live in the database (`altiora_listings`), in the same format and checked by the
 same rules as the files (`records.validate_opportunity`): https source page, at least one exact quote, deadline time
-zone, unknown costs shown as "not stated".
+zone, unknown costs shown as "not stated". Six costs must have an answer (`COST_KEYS`). Four more may be left out
+(`MORE_COSTS`: visa, tests, documents, device), as may `payment`, a line of text; left out means nobody has looked yet.
+`records.derive` works out whether a listing is free (`no_required_spending`) from every cost that has an answer, and
+with the `student-costs` module on also from the four when they have none.
 
 - A member who adds a listing can verify it themselves by ticking "I opened the provider's page today and it says
   this". That records today's date and their account, sets the next check at most 90 days ahead, and publishes it.

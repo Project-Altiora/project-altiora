@@ -173,10 +173,19 @@
   }
   function drawHidden(){
     hidden.innerHTML = '';
-    fields.hidden.forEach(function(f){
-      var c = control(f); hidden.appendChild(c.box);
+    function put_(f, into){
+      if(f.kind === 'group'){
+        var d = el('details'), body = el('div', null, 'field-group'); d.appendChild(el('summary', f.label)); body.appendChild(el('p', f.hint, 'small muted')); d.appendChild(body);
+        f.groups.forEach(function(g){
+          var set = el('fieldset', null, 'lp-panel'); set.appendChild(el('legend', g.label)); body.appendChild(set);
+          g.fields.forEach(function(x){ put_(x, set); });
+        });
+        into.appendChild(d); return;
+      }
+      var c = control(f); into.appendChild(c.box);
       c.focus.addEventListener('change', function(){ c.apply(); refresh().then(function(ok){ if(ok && !open) draw(); if(ok) drawAround(); }); });
-    });
+    }
+    fields.hidden.forEach(function(f){ put_(f, hidden); });
   }
 
   function jump(key){ var b = edit(key); if(b){ b.scrollIntoView({block: 'center'}); b.focus(); } }

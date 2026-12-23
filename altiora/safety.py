@@ -156,7 +156,7 @@ def clean_profile(values):
 
 def shown_words(record):
     group = lambda k: record.get(k) or {}
-    out = [(k, record.get(k)) for k in ('title', 'summary', 'commitment', 'accessibility')] + [('provider', group('provider').get('name'))]
+    out = [(k, record.get(k)) for k in ('title', 'summary', 'commitment', 'accessibility', 'payment')] + [('provider', group('provider').get('name'))]
     out += [('%s notes' % k.replace('_', ' '), group(k).get('notes'))
             for k in ('audience', 'residence', 'nationality', 'location', 'dates', 'funding', 'fee_waiver')]
     out += [('city', group('location').get('city')), ('what funding covers', ' '.join(group('funding').get('covers') or []))]

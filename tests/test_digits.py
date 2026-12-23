@@ -85,7 +85,9 @@ class ThreeForms(unittest.TestCase):
         ask = [typed(q, form) for form in FORMS for q in ('CS50', 'summer 2027', 'age 16')]
         p = subprocess.run(['node', os.path.join(REPO, 'tests', 'search_logic.js')], input=json.dumps({'queries': ask}), capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr[-2000:])
-        got = [json.dumps(x['read'], sort_keys=True) for x in json.loads(p.stdout)]
+        read = [x['read'] for x in json.loads(p.stdout)]
+        self.assertEqual([x.pop('minus', {'costs': q})['costs'] for x, q in zip(read, ask)], ask, 'the search box keeps the digits as typed')
+        got = [json.dumps(x, sort_keys=True) for x in read]
         self.assertEqual(got[3:6], got[:3])
         self.assertEqual(got[6:], got[:3])
         self.assertEqual(json.loads(got[0])['rest'], ['cs50'])

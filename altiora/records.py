@@ -9,13 +9,18 @@ from .util import deadline_instant, human_date, is_slug, load_json, parse_date, 
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
 TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
-              'internship': 'Internship', 'fellowship': 'Fellowship', 'volunteering': 'Volunteering', 'course': 'Free course'}
+              'internship': 'Internship', 'fellowship': 'Fellowship', 'volunteering': 'Volunteering', 'course': 'Course'}
 TYPE_PLURAL = {'programme': 'Programmes', 'scholarship': 'Scholarships', 'competition': 'Competitions',
                'internship': 'Internships', 'fellowship': 'Fellowships', 'volunteering': 'Volunteering', 'course': 'Courses'}
 STATUSES = ['draft', 'review', 'published', 'archived']
 COST_KEYS = ['application', 'participation', 'travel', 'lodging', 'materials', 'other']
+MORE_COSTS = ['visa', 'tests', 'documents', 'device']
+NEEDED = ('tests', 'documents', 'device')
 COST_LABEL = {'application': 'Application fee', 'participation': 'Taking part (tuition or fees)', 'travel': 'Travel',
-              'lodging': 'Housing', 'materials': 'Equipment or materials', 'other': 'Other costs'}
+              'lodging': 'Housing', 'materials': 'Equipment or materials', 'other': 'Other costs',
+              'visa': 'Visa or passport costs', 'tests': 'Required tests', 'documents': 'Documents', 'device': 'Device and data needs'}
+PAYMENT_LABEL = 'How payment is taken'
+COST_STATUSES = ('none', 'required', 'unknown', 'covered', 'not-applicable')
 NEEDS = ['emergency', 'wellbeing', 'legal', 'accessibility', 'education', 'food', 'directory']
 NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and mental health', 'legal': 'Legal information and rights',
               'accessibility': 'Disability and accessible services', 'education': 'Free learning and school support',
@@ -132,9 +137,9 @@ def _opportunity_rules(r, countries):
         if dates.get(k) and not _day(dates[k]):
             p.append('dates.%s must be YYYY-MM-DD or null' % k)
     costs = r.get('costs') or {}
-    for k in COST_KEYS:
+    for k in COST_KEYS + [k for k in MORE_COSTS if costs.get(k)]:
         st = (costs.get(k) or {}).get('status')
-        if st not in ('none', 'required', 'unknown', 'covered', 'not-applicable'):
+        if st not in COST_STATUSES:
             p.append('costs.%s.status must be none, required, unknown, covered or not-applicable' % k)
     if (r.get('funding') or {}).get('type') not in ('none', 'partial', 'full', 'unknown'):
         p.append('funding.type must be none, partial, full or unknown')
@@ -200,18 +205,19 @@ def closing_soon(r, now):
     return bool(inst and status_at(r, now) == 'open' and inst - now <= datetime.timedelta(days=SOON_DAYS))
 
 
-def derive(r, today, now=None):
+def derive(r, today, now=None, more=False):
     """Facts worked out from the record, the same way at build time and in the browser. now is the build's instant;
     without it, midday UTC on today."""
     costs = r.get('costs') or {}
     funding = r.get('funding') or {}
-    st = {k: (costs.get(k) or {}).get('status', 'unknown') for k in COST_KEYS}
+    st = {k: (costs.get(k) or {}).get('status') or 'unknown' for k in COST_KEYS + MORE_COSTS}
+    shown = COST_KEYS + (MORE_COSTS if more else [])
     upfront = funding.get('paid_as') in ('upfront', 'direct')
     def free_part(k):
         return st[k] in ('none', 'not-applicable') or (st[k] == 'covered' and upfront)
-    no_spend = all(free_part(k) for k in COST_KEYS)
-    unknown = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'unknown']
-    required = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'required']
+    no_spend = all(free_part(k) for k in st if k in shown or st[k] != 'unknown')
+    unknown = [COST_LABEL[k] for k in shown if st[k] == 'unknown']
+    required = [COST_LABEL[k] for k in shown if st[k] == 'required']
     dates = r.get('dates') or {}
     inst = deadline_instant(dates.get('deadline'))
     opens = opens_instant(dates)

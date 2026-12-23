@@ -155,6 +155,7 @@
     ['residence', 'nationality'].forEach(function(k){ if(r[k]){ f(k + '.mode').value = r[k].mode || 'unknown'; f(k + '.countries').value = (r[k].countries || []).join(', '); } });
     if(r.dates){ f('deadline_kind').value = d ? 'date' : (r.dates.rolling ? 'rolling' : 'none'); if(d){ f('deadline.date').value = d.date || ''; f('deadline.time').value = d.time || ''; f('deadline.tz').value = d.tz || ''; } }
     Object.keys(r.costs || {}).forEach(function(k){ if(f('costs.' + k)) f('costs.' + k).value = r.costs[k].status; });
+    if(f('payment')) f('payment').value = r.payment || '';
     if(r.funding) f('funding.type').value = r.funding.type || 'unknown';
     if(r.fee_waiver) f('fee_waiver.available').value = r.fee_waiver.available || 'unknown';
     (r.evidence || []).slice(0, 4).forEach(function(e, i){ f('ev' + i + '.fact').value = e.fact || ''; f('ev' + i + '.quote').value = e.quote || ''; f('ev' + i + '.url').value = e.url || ''; });
@@ -174,7 +175,7 @@
     r.dates = dates;
     var costs = r.costs || {};
     [].forEach.call(form.querySelectorAll('select[name^="costs."]'), function(s){ var k = s.name.slice(6); costs[k] = Object.assign({notes: ''}, costs[k] || {}, {status: s.value}); });
-    r.costs = costs;
+    r.costs = costs; if(f('payment')) r.payment = f('payment').value.trim();
     r.funding = Object.assign({covers: [], paid_as: 'unknown', notes: ''}, r.funding || {}, {type: f('funding.type').value});
     r.fee_waiver = Object.assign({notes: ''}, r.fee_waiver || {}, {available: f('fee_waiver.available').value});
     r.evidence = [0, 1, 2, 3].map(function(i){ return {fact: f('ev' + i + '.fact').value.trim(), quote: f('ev' + i + '.quote').value.trim(), url: f('ev' + i + '.url').value.trim()}; })
