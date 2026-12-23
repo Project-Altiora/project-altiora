@@ -39,7 +39,6 @@ import secrets
 import sys
 import threading
 import time
-import unicodedata
 import urllib.parse
 
 from . import accounts as A

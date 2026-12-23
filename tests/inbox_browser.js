@@ -59,11 +59,12 @@ async function signIn(page, user, secret) {
           if (l === 'ar') document.addEventListener('DOMContentLoaded', () => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; });
         }, lang);
         const page = await ctx.newPage();
+        let late = false;
         page.on('pageerror', e => out.problems.push(tag + ' pageerror: ' + e));
         page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) out.problems.push(tag + ' console: ' + m.text()); });
         page.on('response', r => {
           const path = new URL(r.url()).pathname;
-          const expected = (r.status() === 401 && (path === '/api/account/me' || path === '/api/account/sign-in')) || (r.status() === 422 && path.startsWith('/api/contact/'));
+          const expected = (late && r.status() === 401 && path === '/api/account/stats') || (r.status() === 401 && (path === '/api/account/me' || path === '/api/account/sign-in')) || (r.status() === 422 && path.startsWith('/api/contact/'));
           if (r.status() >= 400 && !expected) out.problems.push(tag + ' ' + r.status() + ' ' + path);
         });
 
@@ -125,9 +126,25 @@ async function signIn(page, user, secret) {
         await page.locator('#contacts').scrollIntoViewIfNeeded();
         await page.screenshot({ path: cfg.shots + '/editor-contact-requests-' + tag + '.png', fullPage: true });
         await axe(page, 'editor-queue-' + tag);
+        const held = [];
+        let leaving = false;
+        await page.route('**/api/account/stats', (r) => (leaving ? r.continue() : held.push(r)));
+        await page.route('**/api/account/sign-out', async (r) => {
+          leaving = true;
+          const answer = await r.fetch();
+          late = true;
+          for (const h of held) await h.continue();
+          await page.waitForTimeout(400);
+          await r.fulfill({ response: answer });
+        });
         await page.goto(cfg.base + '/account/');
         await page.waitForSelector('#me:not([hidden])', { timeout: 15000 });
+        await page.waitForTimeout(300);
         await page.click('#sign-out');
+        await page.waitForSelector('#signin:not([hidden])', { timeout: 15000 });
+        if (!held.length) out.problems.push(tag + ': the numbers request was not held back');
+        if (await page.locator('dialog.desk-dialog').count()) out.problems.push(tag + ': signing out asked to sign in again');
+        late = false;
 
         await page.goto(cfg.base + '/admin/');
         await page.fill('#pw', cfg.admin);

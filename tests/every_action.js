@@ -27,7 +27,7 @@ async function open(browser, start) {
   const api = (r) => r.url().includes('/api/');
   page.on('request', (r) => { if (api(r)) flying++; });
   for (const end of ['requestfinished', 'requestfailed']) page.on(end, (r) => { if (api(r)) flying--; });
-  net.calm = async () => { for (let i = 0, still = 0; i < 200 && still < 4; i++) { await wait(page, 40); still = flying ? 0 : still + 1; } };
+  net.calm = async (long) => { for (let i = 0, still = 0; i < 300 && still < (long ? 15 : 4); i++) { await wait(page, 40); still = flying ? 0 : still + 1; } };
   const gone = () => null;
   await page.route('**/api/**', async (r) => {
     if (!net.armed || r.request().method() !== 'POST' || r.request().url().endsWith('/members/username')) return r.continue().catch(gone);
@@ -38,7 +38,7 @@ async function open(browser, start) {
   });
   await page.goto(cfg.base + start.url);
   await page.waitForSelector(start.ready);
-  await net.calm();
+  await net.calm(start.slow);
   if (start.before) await start.before(page);
   return { v, page, net };
 }
@@ -59,17 +59,28 @@ async function press(s, b, twice) {
 }
 const says = (page, text) => page.evaluate((t) => [...document.querySelectorAll('main, dialog')].some((x) => x.innerText.includes(t)), text);
 
+const steps = (list) => list.map((x, i) => ({ key: x.key, n: list.slice(0, i).filter((y) => y.key === x.key).length }));
+
+async function find(page, want, list) {
+  for (let i = 0; i < 200; i++) {
+    const hit = list.filter((x) => x.key === want.key)[want.n];
+    if (hit) return hit;
+    await wait(page, 50);
+    list.push(...await fresh(page));
+  }
+  throw new Error('lost the way to ' + want.key);
+}
+
 async function explore(browser, start, route, names, jobs) {
-  const s = await open(browser, start);
+  const s = await open(browser, Object.assign({ slow: !route.length }, start));
   let list = await fresh(s.page), b = null;
   for (let n = 0; n < route.length; n++) {
-    b = list[route[n]];
-    if (!b) throw new Error('lost the way to ' + names.join(' > '));
+    b = await find(s.page, route[n], list);
     await press(s, b);
     if (n < route.length - 1) list = await fresh(s.page);
   }
   const what = start.name + ': ' + names.join(' > ');
-  if (!route.length) list.forEach((x, i) => { if (!start.only || x.key.startsWith(start.only)) jobs.push({ route: [i], names: [x.key] }); });
+  if (!route.length) steps(list).forEach((x) => { if (!start.only || x.key.startsWith(start.only)) jobs.push({ route: [x], names: [x.key] }); });
   else if (s.net.hits.length) {
     const wrong = (why) => out.problems.push(what + ' ' + why);
     if (s.net.hits.length !== 1) wrong('was sent ' + s.net.hits.length + ' times');
@@ -85,7 +96,7 @@ async function explore(browser, start, route, names, jobs) {
   } else {
     const more = await fresh(s.page), inside = names[names.length - 1];
     if (!more.length) out.data.quiet.push(what);
-    else if (route.length < 4) more.forEach((x, i) => jobs.push({ route: route.concat(i), names: names.concat(x.text) }));
+    else if (route.length < 4) steps(more).forEach((x, i) => jobs.push({ route: route.concat(x), names: names.concat(more[i].text) }));
     else out.problems.push(what + ' goes too deep: ' + inside);
   }
   await s.v.close();

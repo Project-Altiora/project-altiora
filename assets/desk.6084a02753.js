@@ -2,7 +2,7 @@
   var D = JSON.parse(document.getElementById('page-data').textContent), API = D.root || D.api;
   var OFFLINE = 'The connection failed. Nothing was saved. Try again.';
   var ODD = 'The site sent an answer this page could not read. Reload the page to see whether your change was saved.';
-  var signedIn = false, who = null, asking = null;
+  var signedIn = false, turn = 0, who = null, asking = null;
   function $(id){ return document.getElementById(id); }
   function el(tag, text, cls){ var e = document.createElement(tag); if(text != null) e.textContent = text; if(cls) e.className = cls; return e; }
   function own(text, tag){ var e = el(tag || 'b', text); e.dir = 'auto'; return e; }
@@ -21,7 +21,9 @@
     }, function(){ return {code: 0, j: {error: OFFLINE}}; });
   }
   function call(method, path, body, token){
+    var mine = path === 'account/sign-out' ? ++turn : turn;
     return send(method, path, body, token).then(function(r){
+      if(mine !== turn) return r;
       if(r.code === 401 && signedIn && path !== 'account/sign-in') return again().then(function(ok){ return ok ? send(method, path, body, token) : r; });
       if(r.code >= 200 && r.code < 300){
         if(path === 'account/sign-out') signedIn = false;

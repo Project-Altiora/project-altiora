@@ -79,10 +79,10 @@ OFF_PAGE = {
 def saved(app, mid, parts, built, reader='editor', done='Saved.'):
     ok, msg = built
     where = place(app, mid)
+    if not ok and where != 'none':
+        return False, msg
     if where != 'page':
         return False, '%s %s' % (done, OFF_PAGE[reader][where])
-    if not ok:
-        return False, msg
     hid = [p for p in parts if p in hidden_parts(app.store.get_member(mid))]
     if hid:
         rest = ' Everything else is on the site.' if len(hid) < len(parts) else ''
