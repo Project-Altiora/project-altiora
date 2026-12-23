@@ -27,6 +27,11 @@ def _visible(status, preview):
     return status == 'published' or (preview and status == 'review')
 
 
+def public_forms(forms):
+    return [f for f in forms if f.get('mode') == 'public' and f.get('target') == 'submissions' and f.get('enabled') is True
+            and f.get('status') == 'published']
+
+
 def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     """Read and check everything in content/. Raises ContentError listing every problem found. without: records to
     leave out, as opportunities/<file>, help/<file> or members/<file>."""
@@ -106,12 +111,19 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
 
     forms_dir = os.path.join(content_dir, 'forms')
     forms = []
+    from . import forms as F
     if os.path.isdir(forms_dir):
-        from . import forms as F
         for f in records('forms'):
             for p in F.validate_config(f):
                 problems.append('forms/%s: %s' % (f.get('_file'), p))
             forms.append(f)
+    address = (site.get('contact') or {}).get('email')
+    if address and not (isinstance(address, str) and F.EMAIL_RE.match(address)):
+        problems.append('site.json: contact.email is not an email address')
+    if not address and not public_forms(forms):
+        for mid in ('contact', 'corrections'):
+            if mid in mods:
+                mods[mid]['on'] = False
     wording_file = os.path.join(content_dir, 'analytics-privacy.json')
     wording = load_json(wording_file) if os.path.exists(wording_file) else None
     a = mods.get('analytics')

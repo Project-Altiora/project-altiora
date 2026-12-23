@@ -1,0 +1,88 @@
+import os
+import re
+import unittest
+
+from tests.helpers import TempContent, load, save
+from tools import check
+
+ADDRESS = 'hello@example.org'
+LINK = re.compile(r'href="[^"]*(?:\bcontact/|\bcorrections/)[^"]*"|mailto:')
+OFFER = re.compile(r'contact page|get in touch|tell us|suggest it|suggestions and corrections|report something out of date|report a problem|'
+                   r'(?:mistake|barrier)[^.<]{0,30}, <a|contact address yet|ready to copy', re.I)
+
+
+class WaysToWrite(unittest.TestCase):
+
+    def setUp(self):
+        self.tc = TempContent()
+        self.addCleanup(self.tc.cleanup)
+        self.tc.publish('opportunities', 'harvard-cs50x')
+        self.tc.publish('help', 'qa-emergency-999')
+
+    def site(self, address='', form=False):
+        path = self.tc.path('site.json')
+        s = load(path)
+        s['contact']['email'] = address
+        save(path, s)
+        path = self.tc.path('forms', 'suggest-listing.json')
+        save(path, dict(load(path), enabled=form, status='published' if form else 'draft'))
+        p = self.tc.build()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return {rel: text for rel, text in self.tc.read_all().items() if rel.endswith(('.html', '.xml')) or rel == 'search-index.json'}
+
+    def test_with_no_way_to_write_no_page_offers_one(self):
+        pages = self.site()
+        self.assertGreater(len(pages), 20)
+        self.assertNotIn('contact/index.html', pages)
+        self.assertNotIn('corrections/index.html', pages)
+        for rel, text in pages.items():
+            self.assertEqual(LINK.findall(text) + OFFER.findall(text), [], rel)
+        for rel in ('sitemap.xml', 'search-index.json'):
+            self.assertNotRegex(pages[rel], r'(?:contact|corrections)/')
+
+    def test_the_links_come_back_with_an_address(self):
+        pages = self.site(ADDRESS)
+        self.assertIn('mailto:' + ADDRESS, pages['contact/index.html'])
+        for rel, words in (('opportunities/index.html', 'suggestions and corrections'), ('opportunities/harvard-cs50x/index.html', 'Report something out of date'),
+                           ('help/index.html', 'Report a problem'), ('help/index.html', 'Suggest it'), ('about/index.html', 'tell us'),
+                           ('privacy/index.html', 'contact page'), ('accessibility/index.html', 'Tell us about a barrier'),
+                           ('team/index.html', 'contact page'), ('programmes/mental-health-wellbeing/index.html', 'get in touch'),
+                           ('corrections/index.html', 'What to send')):
+            self.assertIn(words, pages[rel], rel)
+            self.assertRegex(pages[rel], LINK, rel)
+        for rel in ('start/index.html', 'opportunities/harvard-cs50x/index.html'):
+            foot = re.search('<footer.*?</footer>', pages[rel], re.S).group(0)
+            self.assertRegex(foot, 'contact/')
+            self.assertRegex(foot, 'corrections/')
+        self.assertIn('corrections/', pages['sitemap.xml'])
+
+    def test_a_public_form_is_also_a_way_to_write(self):
+        pages = self.site(form=True)
+        self.assertIn('href="../forms/suggest-listing/"', pages['contact/index.html'])
+        self.assertNotRegex(pages['contact/index.html'], 'mailto:|contact address yet')
+        self.assertIn('Report something out of date', pages['opportunities/harvard-cs50x/index.html'])
+
+    def test_an_address_that_is_not_one_is_a_problem(self):
+        path = self.tc.path('site.json')
+        for bad in ('hello', 'hello at example.org', 'https://example.org', 5, 'a@b'):
+            s = load(path)
+            s['contact']['email'] = bad
+            save(path, s)
+            p = self.tc.build()
+            self.assertNotEqual(p.returncode, 0, bad)
+            self.assertIn('contact.email', p.stdout + p.stderr)
+            self.assertNotIn('Traceback', p.stdout + p.stderr)
+
+    def test_the_check_tool_says_what_really_happens(self):
+        line = lambda: [x for x in check.setup_list(self.tc.content) if x.startswith('Contact email')]
+        self.assertRegex(line()[0], 'stay off the site')
+        self.assertNotIn('instead', line()[0])
+        path = self.tc.path('site.json')
+        s = load(path)
+        s['contact']['email'] = ADDRESS
+        save(path, s)
+        self.assertEqual(line(), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

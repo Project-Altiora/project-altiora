@@ -32,8 +32,8 @@ class Production(unittest.TestCase):
 
     def test_expected_pages_exist(self):
         for rel in ('index.html', 'start/index.html', 'opportunities/index.html', 'opportunities/harvard-cs50x/index.html',
-                    'volunteer/index.html', 'help/index.html', 'team/index.html', 'contact/index.html', 'about/index.html',
-                    'privacy/index.html', 'accessibility/index.html', 'corrections/index.html', '404.html',
+                    'volunteer/index.html', 'help/index.html', 'team/index.html', 'about/index.html',
+                    'privacy/index.html', 'accessibility/index.html', '404.html',
                     'search-index.json', 'sitemap.xml', 'robots.txt'):
             self.assertTrue(rel in self.files, rel)
 

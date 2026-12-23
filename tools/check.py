@@ -114,7 +114,8 @@ def setup_list(content):
     out = []
     site = load_json(os.path.join(content, 'site.json'))
     if not (site.get('contact') or {}).get('email'):
-        out.append('Contact email: empty. The contact page offers the corrections page instead. Set contact.email in content/site.json once the address exists and someone reads it.')
+        out.append('Contact email: empty. Until it is set (or a public form is switched on), the Contact and Corrections pages and every link to them '
+                   'stay off the site. Set contact.email in content/site.json once the address exists and someone reads it.')
     if not site.get('socials'):
         out.append('Social accounts: none listed. Add them to socials in content/site.json with the date you checked each one.')
     media = load_json(os.path.join(content, 'team-media.json'))

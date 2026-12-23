@@ -102,7 +102,7 @@ class Building(unittest.TestCase):
 
     def test_a_live_listing_never_takes_over_another_page(self):
         self.assertEqual(self.tc.build().returncode, 0)
-        before = {n: open(os.path.join(self.tc.out, n, 'index.html')).read() for n in ('help', 'team', 'about', 'contact')}
+        before = {n: open(os.path.join(self.tc.out, n, 'index.html')).read() for n in ('help', 'team', 'about', 'privacy')}
         for lid in ROUTES:
             self.add('opportunities', lid, dict(approved(lid), title=lid.capitalize()))
         p = self.tc.build()

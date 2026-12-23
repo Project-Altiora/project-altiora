@@ -187,7 +187,7 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   `altiora/team.py` decides it for the Team page, the team scroll on the home page and the admin area alike. Activities
   and the links a member chose show on their card. With the module on, each card also
   gets Report and, where the member chose it, Show email (the address is fetched one at a time, never written into
-  the page). Listing pages keep their existing "Report something out of date" link to the corrections page.
+  the page). Listing pages link to the corrections page ("Report something out of date") while a contact address is set.
 - **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
   section to make accounts with their setup link, make a new link, suspend or restore, change a role, and turn off
   two-step sign-in. All of that is now in the admin area.

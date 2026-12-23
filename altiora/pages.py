@@ -2,7 +2,7 @@
 import datetime, json, os, re, struct
 
 from . import home, records as R
-from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on
+from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
 from .util import h, human_date, js_json, parse_date
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
@@ -17,6 +17,10 @@ def ext(url, text, cls=''):
         return text
     return '<a%s href="%s" rel="noopener noreferrer external">%s<span class="sr-only"> (official site)</span></a>' % (
         ' class="%s"' % cls if cls else '', h(url), text)
+
+
+def can_tell(ctx, text, page='corrections'):
+    return text if on(ctx, page) else ''
 
 
 def country_name(ctx, code):
@@ -232,11 +236,12 @@ def finder_page(ctx, assets, mode):
   <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
-  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome <a href="%(pre)scorrections/">suggestions and corrections</a>.</p>
-</div>
+%(tell)s</div>
 </div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
-                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix,
+                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': can_tell(
+                       ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
+                       '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix),
                    'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else ''}
     data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines')}
@@ -333,7 +338,7 @@ def opp_detail(ctx, assets, r):
   %(vol)s
   <div class="panel"><h2>Run by</h2><p>%(provlink)s</p></div>
   <div class="panel"><h2>How we checked this</h2><p class="small">%(check)s</p>%(evidence)s
-   <p class="small" style="margin-top:12px">Next check due by %(next)s. <a href="../../corrections/?ref=%(id)s">Report something out of date</a></p></div>
+   <p class="small" style="margin-top:12px">Next check due by %(next)s.%(tell)s</p></div>
 </aside>
 </div></div>''' % {
         'badges': badges(r, ctx), 'review': review, 'status_note': status_note, 'minor': minor_note,
@@ -350,7 +355,7 @@ def opp_detail(ctx, assets, r):
         'waiver': h(waiver), 'wnote': '<br><span class="small">%s</span>' % h(fw['notes']) if fw.get('notes') else '',
         'deadline': h(deadline_text(r)), 'opens': h(human_date(dates.get('opens')) or 'Not stated'), 'starts': h(human_date(dates.get('starts')) or 'Not stated'),
         'dnotes': h(dates.get('notes') or '—'), 'vol': vol, 'provlink': ext(r['provider'].get('url') or r['source_url'], h(r['provider']['name'])),
-        'check': h(check_line), 'evidence': evidence, 'next': h(human_date(checks.get('next_check_by')) or 'not set'), 'id': h(r['id'])}
+        'check': h(check_line), 'evidence': evidence, 'next': h(human_date(checks.get('next_check_by')) or 'not set'), 'tell': can_tell(ctx, ' <a href="../../corrections/?ref=%s">Report something out of date</a>' % h(r['id']))}
     data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
             'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
     return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,
@@ -477,13 +482,13 @@ def help_card(ctx, r):
 <p style="margin-top:6px">%(what)s</p>
 <ul class="routes">%(routes)s</ul>
 <p class="small" style="margin-top:8px">%(elig)s%(hours)s%(langs)s</p>
-<p class="small muted" style="margin-top:6px">From %(src)s, checked %(when)s. <a href="../corrections/?ref=%(id)s">Report a problem</a></p>
+<p class="small muted" style="margin-top:6px">From %(src)s, checked %(when)s.%(tell)s</p>
 </article>''' % {'c': h(r['country']), 'n': h(r['need']), 'meta': ''.join(meta), 'name': h(r['name']), 'prov': h(r.get('provider', '')),
                   'area': h(r.get('service_area', '')), 'what': h(r.get('what_it_offers', '')), 'routes': ''.join(route_html(c) for c in r.get('contact_routes') or []),
                   'elig': ('Who it is for: %s. ' % h(r['eligibility'])) if r.get('eligibility') and r['eligibility'] != 'not stated' else '',
                   'hours': ('Hours: %s. ' % h(r['hours'])) if r.get('hours') else '', 'langs': ('Languages: %s.' % h(langs)) if langs else '',
                   'src': ext(r['source_url'], 'the official page'), 'when': h(human_date(checked.get('human_checked_on') or checked.get('research_checked_on'))),
-                  'id': h(r['id'])}
+                  'tell': can_tell(ctx, ' <a href="../corrections/?ref=%s">Report a problem</a>' % h(r['id']))}
 
 
 def help_page(ctx, assets):
@@ -512,8 +517,10 @@ def help_page(ctx, assets):
 <div class="section" id="directories"><h2 class="h2">Directories for everywhere</h2>
 <p class="small muted" style="margin-top:8px">Run by recognised organisations. Use them when we have nothing local for you.</p>%(glob)s</div>
 <div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: %(health_progs)s.</p>
-<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it against its official page first.</p></div>
-</div>''' % {'nothing': nothing, 'opts': opts, 'need': need_opts, 'cov': h(', '.join(country_name(ctx, c) for c in covered) or 'none yet'),
+%(tell)s</div>
+</div>''' % {'nothing': nothing, 'opts': opts, 'need': need_opts, 'tell': can_tell(ctx, '<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it '
+                                                   'against its official page first.</p>'),
+             'cov': h(', '.join(country_name(ctx, c) for c in covered) or 'none yet'),
              'local': local, 'glob': glob or '<p class="muted">None published yet.</p>',
              'health_progs': ', '.join('<a href="../programmes/%s/">%s</a>' % (h(a['slug']), h(a['title'])) for a in ctx['areas'].values() if a['sector'] == 'health')}
     return 'help/index.html', layout(ctx, assets, 'help/', 'Find local help', body,
@@ -583,7 +590,7 @@ def team_page(ctx, assets, asset):
     waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
     lede = ' '.join(h(x) for x in words['intro'])
     body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
-        '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s<p>%s</p>' % (h(note['text']), waiting, contact), 'intros')
+        '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
     scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
@@ -609,8 +616,8 @@ def contact_page(ctx, assets):
     if email:
         where = '<p class="notice ok">Write to <a href="mailto:%s"><b>%s</b></a>. %s</p>' % (h(email), h(email), h(c.get('response_note') or ''))
     else:
-        where = ('<p class="notice warn"><b>Altiora has not published a contact address yet.</b> When it does, it will appear here and in the footer. '
-                 'Until then, the templates below are ready to copy.</p>')
+        where = '<p class="notice ok">Write to us with %s.</p>' % ' or '.join(
+            '<a href="../forms/%s/"><b>%s</b></a>' % (h(f['id']), h(f['title'])) for f in public_forms(ctx['forms']))
     soc = ''
     if socials:
         soc = '<div class="section"><h2 class="h3">Find us on</h2><ul class="routes">%s</ul></div>' % ''.join(
@@ -637,10 +644,11 @@ def about_prose(ctx):
 <li><a href="../help/">Find local help</a>: services and official directories we have checked.</li></ul>
 <h2 class="h3">How listings are checked</h2>
 <p>Every listing comes from the provider&rsquo;s own website. We record the page we read, quote it, and note the date. A listing shows &ldquo;checked by a team member&rdquo; only after a person on the team has opened the official page and confirmed it. Anything the provider does not say stays &ldquo;not stated&rdquo;; we never guess that something is free.</p>
-<p>We recheck each listing before its &ldquo;next check&rdquo; date and after its deadline. If you find a mistake, <a href="../corrections/">tell us</a>.</p>
+<p>We recheck each listing before its &ldquo;next check&rdquo; date and after its deadline.%s</p>
 <h2 class="h3">What Altiora is not</h2>
 <p>%s</p>
-<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % (h(ctx['mods']['opportunities']['title']), h(ctx['site'].get('disclaimer', '')))
+<p>Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.</p>''' % (h(ctx['mods']['opportunities']['title']), can_tell(
+        ctx, ' If you find a mistake, <a href="../corrections/">tell us</a>.'), h(ctx['site'].get('disclaimer', '')))
 
 
 def about_built(ctx):
@@ -698,7 +706,7 @@ def privacy_prose(ctx):
 <h2 class="h3">Forms</h2>
 <p>Team members complete their profile through a link that the team shares only in its own group and that stops working after a set time. We keep only what the form asks for, a profile photo is resized and has its hidden details (such as location data) removed before it is stored, and nothing appears on the site until it has been reviewed. Team members can ask for their profile to be changed or removed at any time. Altiora does not publish personal contact details of team members.</p>
 <p>If a public form is ever switched on, this page will say what it asks for, who can read it and how long it is kept, before it goes live.</p>
-<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>''' % {'collect': collect}
+%(ask)s''' % {'collect': collect, 'ask': can_tell(ctx, '<h2 class="h3">Questions</h2><p>See the <a href="../contact/">contact page</a>.</p>', 'contact')}
 
 
 def accessibility_prose(ctx):
@@ -710,7 +718,8 @@ def accessibility_prose(ctx):
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
 <ul><li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
-<h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. We aim to fix barriers before other changes.</p>'''
+%s''' % can_tell(ctx, '<h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. '
+                      'We aim to fix barriers before other changes.</p>', 'contact')
 
 
 def corrections_prose(ctx):
@@ -936,7 +945,7 @@ def all_pages(ctx, assets, asset, extra=()):
     if on(ctx, 'privacy'):
         add(simple(ctx, assets, 'privacy', 'Privacy', 'What this site keeps, where, and for how long.', privacy_prose(ctx)))
     if on(ctx, 'accessibility'):
-        add(simple(ctx, assets, 'accessibility', 'Accessibility', 'How we make the site work for everyone, and how to tell us when it does not.', accessibility_prose(ctx)))
+        add(simple(ctx, assets, 'accessibility', 'Accessibility', 'How we make the site work for everyone%s.' % can_tell(ctx, ', and how to tell us when it does not', 'contact'), accessibility_prose(ctx)))
     if on(ctx, 'corrections'):
         p = simple(ctx, assets, 'corrections', 'Corrections & reports', 'Tell us about an outdated listing or a mistake.', corrections_prose(ctx))
         add((p[0], p[1].replace('</main>', '</main>\n<script src="../%s" defer></script>' % assets['corrections.js'])))
