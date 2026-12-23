@@ -139,6 +139,23 @@ adult you trust. The words are in `static/search.js` (`URGENT`), with a table of
 **Adding a help record:** copy an existing file in the same folder, rename it to the new id (lower-case words joined
 by hyphens), change every field, set `"status": "review"`, and run `python3 build.py`.
 
+**Ways to reach a service** (`contact_routes`). Each has a `type`, a `value` and a short `note`. The type decides the word
+in front of it on the site:
+
+| `type` | The site says | `value` |
+|---|---|---|
+| `phone` | Call | A number. |
+| `text` | Text | A number that takes text messages. |
+| `chat` | Chat | The chat's full `https://` address, or the number to write to in an app. Name the app in the note, for example WhatsApp. |
+| `video` | Video call | A full `https://` address or a number. Name the app in the note. |
+| `sign_language` | Sign language | A number or address for people who sign, when the page does not say what kind of call it is. |
+| `email`, `web`, `in_person` | Email, Website, In person | An address. |
+
+Enter a route only from the service's own page, and only in the way that page gives it: a phone number is not a text or
+WhatsApp number unless the page says so. Every number, email address and chat or video address must also stand in `evidence`,
+or the record is refused. A number under Chat, Video call or Sign language is shown but is not a link, because a link would
+start a voice call.
+
 ## The weekly check
 
 `python3 tools/check.py` changes nothing. It reads the files only, so for opportunities it covers the files, not the
@@ -194,6 +211,7 @@ Built on 23 December 2026 and off until the project lead switches them on:
 | Search in Arabic and French (`search-languages`) | Start here, Find opportunities and Volunteer understand Arabic and French words. | Someone who reads the language checks its words: "Search in Arabic and French" below. |
 | Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). 11 of the 14 listing files do not state one. |
 | Costs that stop students (`student-costs`) | Every listing page also shows visa or passport costs, required tests, documents, device and data needs, and how payment is taken. | Fill them in on each listing first: "Costs that stop students" below. Until then each one says "Not stated" and no listing says "No costs". |
+| Help without a voice call (`help-without-call`) | Find local help gets a box, "Show only services I can reach without a voice call". It keeps the services with at least one route other than a call. The choice is never saved or sent. | Publish help services first: the box appears only while a listed service has such a route. |
 
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 

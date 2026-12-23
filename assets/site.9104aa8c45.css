@@ -277,6 +277,7 @@ dialog::backdrop{background:#16081882}
 
 /* ---------------------------------------------------------------- local help */
 .help-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:28px}
+.help-pick .check{align-self:end}
 .service{padding:22px 0;border-bottom:1px solid var(--line)}
 .service h3{font:400 clamp(24px,1.9vw,30px)/1.12 var(--display);letter-spacing:-.01em}
 .service p{color:var(--body)}

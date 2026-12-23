@@ -544,7 +544,7 @@ def check_output(ctx, out, files):
         base = os.path.dirname(rel)
         for m in HREF_RE.finditer(t):
             u = m.group(1)
-            if not u or "'+" in u or u.startswith(('http:', 'https:', 'mailto:', 'tel:', 'data:', 'blob:', '/')):
+            if not u or "'+" in u or u.startswith(('http:', 'https:', 'mailto:', 'tel:', 'sms:', 'data:', 'blob:', '/')):
                 continue
             target = os.path.normpath(os.path.join(out, base, u))
             if u.endswith('/'):

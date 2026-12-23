@@ -557,13 +557,12 @@ def start_page(ctx, assets):
 def route_html(c):
     t, v = c.get('type'), c.get('value', '')
     note = (' <span class="small muted">%s</span>' % h(c['note'])) if c.get('note') else ''
-    if t == 'phone':
-        return '<li><span class="small muted">Call</span> <a href="%s">%s</a>%s</li>' % (h(R.phone_href(v)), h(v), note)
-    if t == 'email':
-        return '<li><span class="small muted">Email</span> <a href="mailto:%s">%s</a>%s</li>' % (h(v), h(v), note)
-    if t == 'web':
-        return '<li><span class="small muted">Website</span> %s%s</li>' % (ext(v, h(v.replace('https://', '').rstrip('/'))), note)
-    return '<li><span class="small muted">In person</span> <span>%s</span>%s</li>' % (h(v), note)
+    href = {'phone': R.phone_href(v), 'text': R.phone_href(v, 'sms:'), 'email': 'mailto:' + v}.get(t)
+    if t != 'in_person' and not href and R.is_url(v):
+        way = ext(v, h(v.replace('https://', '').rstrip('/')))
+    else:
+        way = '<a href="%s">%s</a>' % (h(href), h(v)) if href else '<span>%s</span>' % h(v)
+    return '<li><span class="small muted">%s</span> %s%s</li>' % (h(R.ROUTES.get(t, R.ROUTES['in_person'])), way, note)
 
 
 def help_card(ctx, r):
@@ -576,7 +575,7 @@ def help_card(ctx, r):
         meta.append('<span class="badge review">Waiting for review</span>')
     langs = ', '.join(languages(ctx, r).values())
     checked = (r.get('checks') or {})
-    return '''<article class="service" data-country="%(c)s" data-need="%(n)s">
+    return '''<article class="service" data-country="%(c)s" data-need="%(n)s"%(quiet)s>
 <div class="opp-top">%(meta)s</div>
 <h3 style="margin-top:6px">%(name)s</h3>
 <p class="small muted">%(prov)s · %(area)s</p>
@@ -584,7 +583,7 @@ def help_card(ctx, r):
 <ul class="routes">%(routes)s</ul>
 <p class="small" style="margin-top:8px">%(elig)s%(hours)s%(langs)s</p>
 <p class="small muted" style="margin-top:6px">From %(src)s, checked %(when)s.%(tell)s</p>
-</article>''' % {'c': h(r['country']), 'n': h(r['need']), 'meta': ''.join(meta), 'name': h(r['name']), 'prov': h(r.get('provider', '')),
+</article>''' % {'c': h(r['country']), 'n': h(r['need']), 'quiet': ' data-without-call' if on(ctx, 'help-without-call') and R.without_call(r) else '', 'meta': ''.join(meta), 'name': h(r['name']), 'prov': h(r.get('provider', '')),
                   'area': h(r.get('service_area', '')), 'what': h(r.get('what_it_offers', '')), 'routes': ''.join(route_html(c) for c in r.get('contact_routes') or []),
                   'elig': ('Who it is for: %s. ' % h(r['eligibility'])) if r.get('eligibility') and r['eligibility'] != 'not stated' else '',
                   'hours': ('Hours: %s. ' % h(r['hours'])) if r.get('hours') else '', 'langs': ('Languages: %s.' % h(langs)) if langs else '',
@@ -604,17 +603,19 @@ def help_page(ctx, assets):
     tell = can_tell(ctx, '<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it '
                          'against its official page first.</p>')
     where = ' Try the <a href="#directories">directories below</a>.' if glob else ''
+    quiet = ('\n <label class="check"><input type="checkbox" data-help-quiet> Show only services I can reach without a voice call</label>'
+             if on(ctx, 'help-without-call') and any(R.without_call(r) for r in recs if r['country'] != 'GLOBAL') else '')
     checked = '''
-<form class="help-pick" onsubmit="return false" aria-label="Choose what to show">
+<form class="help-pick" autocomplete="off" onsubmit="return false" aria-label="Choose what to show">
  <div class="field"><label for="hc">Country</label><select id="hc" data-help-country>%s</select></div>
- <div class="field"><label for="hn">Kind of help</label><select id="hn" data-help-need>%s</select></div>
+ <div class="field"><label for="hn">Kind of help</label><select id="hn" data-help-need>%s</select></div>%s
 </form>
 <p id="help-count" class="small muted" style="margin-top:12px" aria-live="polite"></p>
 <div class="section" id="local"><h2 class="h2">Services we have checked</h2>
 <p class="small muted" style="margin-top:8px">We list a service only when its own website, or a government or UN page, publishes the contact details. Coverage today: %s.</p>
 <div id="help-list">%s</div>
 <p id="help-none" class="notice" hidden><span>We have not checked a service for that choice yet.</span>%s</p></div>''' % (
-        opts, need_opts, h(', '.join(country_name(ctx, c) for c in covered)), local, where) if local else ''
+        opts, need_opts, quiet, h(', '.join(country_name(ctx, c) for c in covered)), local, where) if local else ''
     everywhere = '''
 <div class="section" id="directories"><h2 class="h2">Directories for everywhere</h2>
 <p class="small muted" style="margin-top:8px">Run by recognised organisations.%s</p>%s</div>''' % (

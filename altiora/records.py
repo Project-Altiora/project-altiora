@@ -25,6 +25,10 @@ NEEDS = ['emergency', 'wellbeing', 'legal', 'accessibility', 'education', 'food'
 NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and mental health', 'legal': 'Legal information and rights',
               'accessibility': 'Disability and accessible services', 'education': 'Free learning and school support',
               'food': 'Food support', 'directory': 'Official directories'}
+ROUTES = {'phone': 'Call', 'text': 'Text', 'chat': 'Chat', 'video': 'Video call', 'sign_language': 'Sign language', 'email': 'Email',
+          'web': 'Website', 'in_person': 'In person'}
+NOT_SPOKEN = ('text', 'chat', 'video', 'sign_language')
+NUMBER = re.compile(r'\+?[0-9][0-9 ().-]{1,24}')
 # Fields that never leave the content folder: they are for editors only.
 PRIVATE_FIELDS = ['editor_notes']
 RESERVED_IDS = ('mine', 'queue', 'preview')
@@ -285,12 +289,15 @@ def _help_rules(r, countries):
     if not routes:
         p.append('contact_routes needs at least one way to reach the service')
     for c in routes:
-        if c.get('type') not in ('phone', 'web', 'email', 'in_person'):
-            p.append('contact_routes type must be phone, web, email or in_person')
-        if c.get('type') == 'web' and not is_url(c.get('value')):
+        kind, value = c.get('type'), c.get('value') or ''
+        if kind not in ROUTES:
+            p.append('contact_routes type must be one of ' + ', '.join(ROUTES))
+        if kind == 'web' and not is_url(value):
             p.append('a web contact route must be a full https:// address')
-        if c.get('type') in ('phone', 'email') and c.get('value') and western(c['value']) not in western(r.get('evidence')):
-            p.append('%s %s is not quoted in evidence; quote the official page' % (c['type'], c['value']))
+        if kind in NOT_SPOKEN and not (is_url(value) and kind != 'text' or NUMBER.fullmatch(western(value))):
+            p.append('a %s contact route must be a number%s' % (kind, '' if kind == 'text' else ' or a full https:// address'))
+        if kind in ('phone', 'email') + NOT_SPOKEN and value and western(value) not in western(r.get('evidence')):
+            p.append('%s %s is not quoted in evidence; quote the official page' % (kind, value))
     if r.get('sensitive') and r.get('status') == 'published' and not parse_date((r.get('checks') or {}).get('human_checked_on')):
         p.append('a sensitive service needs a human check before it is published (tools/approve.py)')
     return p
@@ -321,6 +328,10 @@ def load_dir(path, problems=None, without=()):
     return out
 
 
-def phone_href(value):
+def phone_href(value, scheme='tel:'):
     digits = re.sub(r'[^0-9+]', '', western(value))
-    return 'tel:' + digits if digits else ''
+    return scheme + digits if digits else ''
+
+
+def without_call(r):
+    return any(c.get('type') != 'phone' for c in r.get('contact_routes') or [])
