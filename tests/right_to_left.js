@@ -1,5 +1,5 @@
 const { cfg, out, visit, run } = require('./browser_kit.js');
-const { look, all, USE } = require('./page_checks.js');
+const { look, all, sizes, borders, names, tall, walk, USE } = require('./page_checks.js');
 
 async function side(v, rtl) {
   if (!rtl) return;
@@ -60,6 +60,10 @@ const signedIn = (browser) => all(each(cfg.desks), async ({ width, rtl, it: s })
     await check(page, s.name + (rtl ? ' rtl ' : ' ltr ') + width);
     if (rtl) await v.axe('desk');
     await v.shot('desk', s.shot);
+    if (rtl) return;
+    const say = (list) => { for (const x of list) out.problems.push(s.name + ' ' + width + ' ' + x); };
+    say((await page.evaluate(sizes)).found); say((await names(page)).filter((x) => !/2 times .*"Read it, then verify"/.test(x))); say(await borders(page)); if (width === 360) say(await page.evaluate(tall));
+    say((await walk(page)).found);
   });
   await v.close();
 });

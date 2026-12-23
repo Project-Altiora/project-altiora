@@ -64,8 +64,8 @@ def field_html(fl):
 <div class="avatar-editor" data-avatar="%(n)s">
  <div class="drop" data-drop>
   <p><b>Drag a picture here</b>, or</p>
-  <label class="btn small dark" for="%(fid)s">Choose a picture</label>
   <input type="file" id="%(fid)s" accept="image/jpeg,image/png,image/webp" class="sr-only"%(desc)s>
+  <label class="btn small dark" for="%(fid)s">Choose a picture</label>
   <p class="small muted">JPEG, PNG or WebP, up to 15 MB</p>
  </div>
 %(editor)s <p class="small" data-current hidden></p>

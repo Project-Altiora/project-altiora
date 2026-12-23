@@ -846,10 +846,27 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
 });
+menu.addEventListener('focusout', (e) => {
+  if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+});
 addEventListener('pageshow', () => (menu.open = false));
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => location.reload());
 
+function over(s, room) {
+  const words = s.querySelector('.words'), next = s.querySelector('.onward');
+  return words.offsetTop + words.offsetHeight - (next ? next.offsetTop : room);
+}
+
+function grow() {
+  for (const s of scenes) {
+    s.style.minHeight = '';
+    for (let i = 0; i < 8 && over(s, s.offsetHeight) > 0; i++) s.style.minHeight = s.offsetHeight + Math.ceil(over(s, s.offsetHeight)) + 24 + 'px';
+  }
+}
+
 function stills() {
+  const fits = new ResizeObserver(grow);
+  scenes.forEach((s) => fits.observe(s.querySelector('.words')));
   const eye = new IntersectionObserver((list) => {
     for (const e of list) if (e.isIntersecting) scene = scenes.indexOf(e.target);
     note();
@@ -1237,7 +1254,14 @@ function play() {
   });
   document.addEventListener('focusin', (e) => {
     const s = e.target.closest('.scene');
-    if (!s || dead) return;
+    if (dead) return;
+    if (!s) {
+      if (drive && e.target.closest('.page,.foot')) {
+        drive = null;
+        loose = true;
+      }
+      return;
+    }
     const i = scenes.indexOf(s);
     if (!(drive && drive.to === i) && (words[i] < .5 || Math.abs(real() - REST[i]) > HOLD + FADE)) travel(i, false);
   });
@@ -1253,9 +1277,19 @@ function play() {
     if (W !== w || V !== v) wake();
   });
 
+  const fits = new ResizeObserver(() => {
+    if (scenes.some((s) => over(s, stage.offsetHeight) > 0)) return giveUp();
+    const b = bar.getBoundingClientRect();
+    if (b.width === glass.width && b.height === glass.height) return;
+    measure();
+    wake();
+  });
+  [bar, ...scenes.map((s) => s.querySelector('.words'))].forEach((e) => fits.observe(e));
+
   function giveUp() {
     if (dead) return;
     dead = true;
+    fits.disconnect();
     guard();
     cancelAnimationFrame(frame);
     const i = scene;

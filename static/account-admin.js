@@ -73,7 +73,7 @@
       var cell = r.insertCell(), box = el('div', null, 'btns'); box.style.marginTop = '0';
       var edit = button('Edit the card', function(){ return window.AltioraMember.open(c.id, $('card-desk'), {changed: function(){ loadRoster(); answers(); }, closed: function(){ focusRow('card', c.id); }}); });
       edit.setAttribute('data-card', c.id); edit.setAttribute('aria-label', 'Edit the card of ' + c.name); box.appendChild(edit);
-      box.appendChild(button('Programmes', function(){ editProgrammes(c, this); }));
+      var areas = button('Programmes', function(){ editProgrammes(c, this); }); areas.setAttribute('aria-label', 'Programmes of ' + c.name); box.appendChild(areas);
       if(isAdmin()) accountButtons(c, box);
       cell.appendChild(box);
     });

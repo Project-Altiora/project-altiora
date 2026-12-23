@@ -11,12 +11,12 @@ INTERESTS = ['science', 'health', 'technology', 'writing', 'leadership', 'commun
              'languages', 'maths', 'law', 'policy']
 
 
-def ext(url, text, cls=''):
+def ext(url, text, cls='', about=''):
     """A link that leaves the site. Opens in the same tab: visitors keep their back button."""
     if not R.is_url(url):
         return text
-    return '<a%s href="%s" rel="noopener noreferrer external">%s<span class="sr-only"> (official site)</span></a>' % (
-        ' class="%s"' % cls if cls else '', h(url), text)
+    return '<a%s href="%s" rel="noopener noreferrer external">%s<span class="sr-only">%s (official site)</span></a>' % (
+        ' class="%s"' % cls if cls else '', h(url), text, h(about))
 
 
 def can_tell(ctx, text, page='corrections'):
@@ -155,12 +155,12 @@ def opp_card(ctx, r, prefix):
     url = '%sopportunities/%s/' % (prefix, r['id'])
     return '''<article class="opp" id="o-%(id)s" data-id="%(id)s">
 <div class="opp-top">%(badges)s</div>
-<h3><a href="%(url)s">%(title)s</a></h3>
+<h3><a href="%(url)s" id="t-%(id)s">%(title)s</a></h3>
 <p class="by">%(prov)s</p>
 <p class="sum">%(sum)s</p>
 <div class="facts-row"><span><b>Who:</b> %(who)s</span><span><b>Age:</b> %(age)s</span><span><b>Where:</b> %(where)s</span><span><b>Cost:</b> %(cost)s</span><span><b>Deadline:</b> <span data-deadline>%(dl)s</span></span></div>
 <p class="why" data-why></p>%(checked)s
-<div class="opp-actions"><a class="btn small dark" href="%(url)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false">Compare</button></div>
+<div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false" id="s-%(id)s" aria-labelledby="s-%(id)s t-%(id)s">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false" id="c-%(id)s" aria-labelledby="c-%(id)s t-%(id)s">Compare</button></div>
 </article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
                   'sum': h(r['summary']), 'who': h(who_line(ctx, r)), 'age': h(age_line(r)), 'where': h(where_line(ctx, r)),
                   'cost': h(cost_line(r)), 'dl': h(deadline_text(r)),
@@ -353,7 +353,7 @@ def listing_body(ctx, r, show=plain):
         minor_note = '<p class="notice warn"><b>For adults only.</b> You must be %d or over. Under 18? %s</p>' % (
             a['age_min'], 'See <a href="../../volunteer/">volunteering</a> for other routes%s.' % (
                 ' or plan your own with <a href="../../start-a-project/">Start a local project</a>' if on(ctx, 'planner') else ''))
-    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h((e.get('fact') or '').capitalize()), h(e.get('quote') or ''), ext(e.get('url'), 'source'))
+    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h((e.get('fact') or '').capitalize()), h(e.get('quote') or ''), ext(e.get('url'), 'source', about=' for ' + (e.get('fact') or 'this')))
                        for e in r.get('evidence') or [])
     human = checks.get('human_checked_on')
     check_line = ('Checked by a team member on %s.' % human_date(human)) if human else \
@@ -540,9 +540,10 @@ def start_page(ctx, assets):
 <label for="ask-q" class="sr-only">Search Altiora</label>
 <input type="search" id="ask-q" name="q" dir="auto" placeholder="Search Altiora" autocomplete="off">
 <button type="submit" aria-label="Search">%s</button></form>
-<div id="ask-now" aria-live="polite"></div>
-<div id="ask-suggest" class="suggest" aria-live="polite"></div>
-<div id="ask-results" class="results" aria-label="Search results" role="region" aria-live="polite"></div>
+<p id="ask-count" class="sr-only" role="status"></p>
+<div id="ask-now"></div>
+<div id="ask-suggest" class="suggest"></div>
+<div id="ask-results" class="results" aria-label="Search results" role="region"></div>
 <div class="tasks">%s</div>
 <p class="small" style="margin-top:18px">Want to know who we are? Meet the <a href="../team/">team</a> or read <a href="../about/">about Altiora</a>.</p>
 </div></div></div>%s%s''' % ('<img class="art" src="../%s" alt="" width="1280" height="720" fetchpriority="high" data-decoration>' % h(start_art) if start_art else '',
@@ -588,8 +589,8 @@ def help_card(ctx, r):
                   'area': h(r.get('service_area', '')), 'what': h(r.get('what_it_offers', '')), 'routes': ''.join(route_html(c) for c in r.get('contact_routes') or []),
                   'elig': ('Who it is for: %s. ' % h(r['eligibility'])) if r.get('eligibility') and r['eligibility'] != 'not stated' else '',
                   'hours': ('Hours: %s. ' % h(r['hours'])) if r.get('hours') else '', 'langs': ('Languages: %s.' % h(langs)) if langs else '',
-                  'src': ext(r['source_url'], 'the official page'), 'when': h(human_date(checked.get('human_checked_on') or checked.get('research_checked_on'))),
-                  'tell': can_tell(ctx, ' <a href="../corrections/?ref=%s">Report a problem</a>' % h(r['id']))}
+                  'src': ext(r['source_url'], 'the official page', about=' of ' + r['name']), 'when': h(human_date(checked.get('human_checked_on') or checked.get('research_checked_on'))),
+                  'tell': can_tell(ctx, ' <a href="../corrections/?ref=%s">Report a problem<span class="sr-only"> with %s</span></a>' % (h(r['id']), h(r['name'])))}
 
 
 def help_page(ctx, assets):
@@ -647,14 +648,14 @@ def member_extra(ctx, p):
     links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
     if links:
         out += '<p class="member-links">%s</p>' % ' '.join(
-            '<a href="%s" rel="nofollow noopener noreferrer">%s</a>' % (h(ln['url']), h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
-            for ln in links[:4])
+            '<a href="%s" rel="nofollow noopener noreferrer" aria-label="%s: %s">%s</a>' % (h(ln['url']), kind, h(p['name']), kind)
+            for ln in links[:4] for kind in [h(ln.get('kind') if ln.get('kind') != 'website' else 'Website')])
     if on(ctx, 'accounts'):
         btns = ''
         if p.get('email_shown'):
-            btns += '<button type="button" class="btn small" data-show-email="%s">Show email</button>' % h(p['id'])
+            btns += '<button type="button" class="btn small" data-show-email="%s" aria-label="Show email of %s">Show email</button>' % (h(p['id']), h(p['name']))
         if contact_requests_on(ctx) and p.get('contact_open'):
-            btns += '<button type="button" class="btn small" data-contact="%s">Ask to contact</button>' % h(p['id'])
+            btns += '<button type="button" class="btn small" data-contact="%s" aria-label="Ask to contact %s">Ask to contact</button>' % (h(p['id']), h(p['name']))
         if btns:
             out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
     return out
@@ -735,10 +736,10 @@ def contact_page(ctx, assets):
     if socials:
         soc = '<div class="section"><h2 class="h3">Find us on</h2><ul class="routes">%s</ul></div>' % ''.join(
             '<li><span class="small muted">%s</span> %s</li>' % (h(s['network']), ext(s['url'], h(s.get('handle') or s['url']))) for s in socials)
-    tpl = ''.join('''<div class="section" id="%(id)s"><h2 class="h3">%(t)s</h2>
+    tpl = ''.join('''<div class="section" id="%(id)s"><h2 class="h3" id="h-%(id)s">%(t)s</h2>
 <label class="sr-only" for="t-%(id)s">Message template: %(t)s</label><textarea id="t-%(id)s" readonly rows="7">%(body)s</textarea>
-<div class="btns" style="margin-top:10px"><button type="button" class="btn small no-js-hide" data-copy-from="t-%(id)s">Copy this message</button>%(mail)s</div></div>''' % {
-        'id': k, 't': h(t), 'body': h(b), 'mail': '<a class="btn small" href="mailto:%s?subject=%s">Open in my email app</a>' % (h(email), h(t)) if email else ''}
+<div class="btns" style="margin-top:10px"><button type="button" class="btn small no-js-hide" data-copy-from="t-%(id)s" aria-describedby="h-%(id)s">Copy this message</button>%(mail)s</div></div>''' % {
+        'id': k, 't': h(t), 'body': h(b), 'mail': '<a class="btn small" href="mailto:%s?subject=%s" aria-describedby="h-%s">Open in my email app</a>' % (h(email), h(t), k) if email else ''}
         for k, t, b in TEMPLATES)
     body = head('Contact', 'Questions, partnerships, volunteering, corrections and listing suggestions.', crumbs=(('Home', '../'), ('Contact', '')),
                 eyebrow='Get in touch') + '<div class="wrap narrow">%s%s%s<p class="small muted" style="margin-top:16px">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, who, soc, tpl)
@@ -840,12 +841,12 @@ def legal_prose(ctx, page):
 def accessibility_prose(ctx):
     return '''<p>We want everyone to be able to use Altiora, including people using a screen reader, a keyboard, a slow connection or an older phone.</p>
 <h2 class="h3">What we do</h2>
-<ul><li>Pages work without JavaScript; filters and saving need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
+<ul><li>Pages can be read without JavaScript; search, filters, saving, forms and accounts need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
 <li>Text and controls meet WCAG 2.2 AA contrast, and buttons and menu links are at least 44 pixels tall on a phone.</li>
 <li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
-<ul><li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
+<ul><li>The site is in English only. Arabic is planned; every page but the home page already supports right-to-left text.</li></ul>
 %s''' % can_tell(ctx, '<h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. '
                       'We aim to fix barriers before other changes.</p>', 'contact')
 
@@ -989,7 +990,7 @@ def programme_page(ctx, assets, asset, a):
         if mine:
             apps = psection('Apps from this programme', ''.join('<div class="panel"><h3 class="h3">%s</h3><p>%s</p>%s%s</div>' % (
                 h(x['title']), h(x.get('summary', '')), '<p class="small">Cost: %s. What it collects: %s.</p>' % (h(x.get('cost') or 'not stated'), h(x.get('data_it_collects') or 'not stated')),
-                '<p><a class="textlink" href="%s">Open the app%s</a></p>' % (h(x['url']), NE_SVG) if x.get('url') else '') for x in mine), 'apps')
+                '<p><a class="textlink" href="%s">Open the app<span class="sr-only"> %s</span>%s</a></p>' % (h(x['url']), h(x['title']), NE_SVG) if x.get('url') else '') for x in mine), 'apps')
     help_link = ' <a href="%shelp/">Find local help</a> lists checked services and official directories.' % prefix if on(ctx, 'help') and ctx['help'] and k == 'health' else ''
     care = '<p class="notice"><b>Please note.</b> %s%s%s</p>' % (h(a['caveat']) + ' ' if a.get('caveat') else '', h(ctx['site'].get('disclaimer', '')), help_link)
     needed = '<p>The programme&rsquo;s proposal lists what it still needs:</p>%s%s' % (

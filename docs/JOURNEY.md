@@ -49,13 +49,15 @@ The film is locked to its stages. One turn of the wheel, one flick on a trackpad
 
 After Opportunity the next push goes on to the founder's letter, and from there the page scrolls as any page does. Scrolling back up into the film stops at Opportunity first. The two listeners that hold the page still (`guard()`) are only there while the film is on the screen.
 
-`AHEAD` and `BACK` in `journey.js` give the length of each trip in seconds, forwards and backwards. `haste` shortens a trip that passes more than one stage. Such a trip does not stop at the stages it passes and does not show their words. Dragging the scrollbar is followed, with 85 ms of damping, and the page comes to rest at a stage when it is let go. Home goes to the hero and End to the end of the page. Back, forward and links such as `/#knowledge` work the same way.
+`AHEAD` and `BACK` in `journey.js` give the length of each trip in seconds, forwards and backwards. `haste` shortens a trip that passes more than one stage. Such a trip does not stop at the stages it passes and does not show their words. Dragging the scrollbar is followed, with 85 ms of damping, and the page comes to rest at a stage when it is let go. Home goes to the hero and End to the end of the page. Back, forward and links such as `/#knowledge` work the same way. Tab does too: the film travels to the stage of the link that gets the focus, and a trip ends at once when the focus goes on to a link below the film.
 
 ## Loading
 
 The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film's layers load and are prepared out of sight, the nearest shot first. The film replaces the still when the visitor first moves, scrolls, touches or tabs. If a later shot has not arrived, a trip waits for it for 450 ms, then shows the still and the words of the stage it was going to. The film takes over again once the shot is there. `NEEDS` in `film.js` lists every layer a shot draws, including the ones it shares with other shots, because a link such as `/#knowledge` can open the film in the middle. If a download fails or the graphics are lost for more than four seconds, the page falls back to the stills. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness.
 
 Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page as four stills with their text, one under the other. Keep that version complete.
+
+The film cannot grow, so it gives way to the stills when the words of a stage do not fit on the screen, for example because a visitor has set wider letters and lines (WCAG 1.4.12). A still grows with its words (`over()` and `grow()` in `journey.js`). With the site's own type every stage fits at every size the tests try, so nobody sees this without such a setting.
 
 ## Changing things
 
@@ -67,4 +69,4 @@ Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page 
 - **Any other layer, or the direction:** run `node tools/stills.js` too, or the still will jump when the film replaces it. It needs Playwright. The site and the build do not.
 - **Sharper pictures:** the layers come from a 1920 by 1080 film, so they cannot be sharper than that on a large or dense screen. A larger export of the same framing can replace a layer. Keep its proportions, since `film.js` places layers in 1920 by 1080 units.
 
-Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still and fits the screen, that one push moves one stage however hard it is, travel by header, history, keyboard and touch, a slow download, the team scroll, reduced motion, no JavaScript and no WebGL, and that no shot jumps into the next.
+Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the links, that text stays still and fits the screen, that one push moves one stage however hard it is, travel by header, history, keyboard and touch, tabbing out of the film, wider letters and lines, a slow download, the team scroll, reduced motion, no JavaScript and no WebGL, and that no shot jumps into the next.

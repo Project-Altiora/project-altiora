@@ -431,6 +431,45 @@ const checks = {
     assert.deepEqual(page.errors, []);
   },
 
+  async tabbing(browser) {
+    const page = await quick(browser);
+    const seen = () => page.evaluate(() => { const e = document.activeElement, b = e.getBoundingClientRect(), over = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { what: e.textContent.trim(), inside: !!over && (e.contains(over) || over.contains(e)) }; });
+    await page.locator('.scene.opportunity .words a').last().focus();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await seen(), { what: copy.work.title, inside: true }, 'the film pulls the page away from a link below it');
+    await page.keyboard.press('Shift+Tab');
+    await at(page, 3);
+    assert.deepEqual(await seen(), { what: copy.opportunity.link, inside: true });
+    assert.deepEqual(page.errors, []);
+  },
+
+  async spaced(browser) {
+    const css = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
+    for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+      const page = await quick(browser, '', { viewport: { width, height } });
+      await page.addStyleTag({ content: css });
+      await page.waitForTimeout(400);
+      const wrong = await page.evaluate(() => {
+        const film = document.documentElement.classList.contains('film'), wide = document.documentElement.clientWidth;
+        const right = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; };
+        return [...document.querySelectorAll('.scene')].filter((s) => {
+          const w = s.querySelector('.words'), next = s.querySelector('.onward');
+          return w.offsetTop + w.offsetHeight > (next ? next.offsetTop : film ? innerHeight : s.offsetHeight) || [...w.querySelectorAll('h1,h2,p,a')].some((e) => right(e) > wide);
+        }).map((s) => s.className.replace(/ on$/, ''));
+      });
+      assert.deepEqual(wrong, [], `text with more space is cut off at ${width} by ${height}`);
+      await page.locator('.scene.opportunity .button').focus();
+      if (await page.evaluate(() => document.documentElement.classList.contains('film'))) await at(page, 3);
+      else await page.waitForTimeout(300);
+      assert.ok(await page.evaluate(() => { const e = document.activeElement, b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }), `the button is out of reach at ${width} by ${height}`);
+      await page.keyboard.press('Enter');
+      await page.waitForURL('**/opportunities/');
+      assert.deepEqual(page.errors, []);
+    }
+  },
+
   async quiet(browser) {
     const page = await open(browser, { reducedMotion: 'reduce' }, '', false);
     const none = await open(browser, { javaScriptEnabled: false }, '', false);

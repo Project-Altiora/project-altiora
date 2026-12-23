@@ -160,7 +160,7 @@ class SignedIn(TC.People, BrowserArea):
         listing['provider']['name'] = PLACE
         listing['evidence'][0]['quote'] = WORDS
         st.put_listing('synthetic-arabic', listing, 'member', 'account:pat', 'account:pat')
-        st.put_listing('synthetic-live', dict(listing, id='synthetic-live', status='published'), 'member', 'account:pat', 'account:pat')
+        st.put_listing('synthetic-live', dict(listing, id='synthetic-live', title=TITLE + ' الثاني', status='published'), 'member', 'account:pat', 'account:pat')
         self.assertEqual(self.post('/api/editor/listings/synthetic-live/hide', {'reason': WORDS})[0], 200)
         st.notify('pat', 'profile_approved', note=WORDS)
         admin = {'who': 'ada', 'at': '/account/admin/', 'ready': '#roster tbody tr'}

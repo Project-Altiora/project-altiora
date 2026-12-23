@@ -43,7 +43,7 @@ function look() {
     if (x > 3 && y > .45 * Math.min(a.r.height, b.r.height)) say('lies over "' + b.n.data.trim().slice(0, 40) + '"', a.n);
   } });
   for (const s of document.querySelectorAll('a svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1') !== rtl) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
-  const over = root.scrollWidth - W, brand = document.querySelector('.top .brand').getBoundingClientRect();
+  const over = root.scrollWidth - W, brand = document.querySelector('header .brand').getBoundingClientRect();
   if (over > 0) found.push('scrolls sideways by ' + over + 'px');
   if (((brand.left + brand.right) / 2 > W / 2) !== rtl) found.push('the logo is on the wrong side');
   return [...new Set(found)];
@@ -62,4 +62,142 @@ const USE = {
   },
 };
 
-module.exports = { look, all, USE };
+function sizes() {
+  const found = [], inline = [], modal = document.querySelector('dialog[open]');
+  for (const e of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex="0"]')) {
+    if (!e.getClientRects().length || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .skip') || (modal && !modal.contains(e))) continue;
+    const r = e.getBoundingClientRect(), what = `${Math.round(r.width * 10) / 10} by ${Math.round(r.height * 10) / 10}: ${e.outerHTML.slice(0, 110)} "${e.innerText.trim().slice(0, 40)}"`;
+    if (r.width >= 24 && r.height >= 24) continue;
+    let block = e.parentElement; while (getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
+    if (e.matches('a') && getComputedStyle(e).display === 'inline' && block.innerText.replace(e.innerText, '').trim()) inline.push(what); else found.push('is smaller than 24 by 24, ' + what);
+  }
+  return { found, inline };
+}
+
+async function borders(page) {
+  const seen = new Set(), found = [], fields = await page.$$('input:not([type=hidden], [type=file]), select, textarea');
+  for (const field of fields) {
+    const at = await field.evaluate((e) => {
+      const modal = document.querySelector('dialog[open]');
+      if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
+      const box = getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
+      const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      if (!box.contains(over)) return null;
+      return { x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, box.closest('section, form, div[class]').className].join(), what: e.outerHTML.slice(0, 100) };
+    });
+    if (!at || seen.has(at.kind)) continue; seen.add(at.kind);
+    const clip = { x: Math.max(0, at.x - 6), y: Math.max(0, at.y - 6), width: at.width + 12, height: at.height + 12 }, shot = (await page.screenshot({ clip })).toString('base64');
+    const worst = await page.evaluate(async ([data, f]) => {
+      const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d', { willReadFrequently: true }), k = devicePixelRatio;
+      g.drawImage(pic, 0, 0);
+      const at = (x, y) => [...g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3).map((v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+      const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      const side = (x, y, dx, dy) => { let best = 0; const out = at(x - 3 * dx, y - 3 * dy); for (let i = -1; i <= 2; i += .5) best = Math.max(best, ratio(at(x + i * dx, y + i * dy), out)); return best; };
+      const mx = f.x + f.w / 2, my = f.y + f.h / 2;
+      return Math.min(side(mx, f.y, 0, 1), side(mx, f.y + f.h, 0, -1), side(f.x, my, 1, 0), side(f.x + f.w, my, -1, 0));
+    }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height }]);
+    if (worst < 3) found.push('has a border of ' + worst.toFixed(2) + ' to 1: ' + at.what);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return found;
+}
+
+const ROLES = ['link', 'button', 'checkbox', 'radio', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'DisclosureTriangle'];
+async function names(page) {
+  const cdp = await page.context().newCDPSession(page), { nodes } = await cdp.send('Accessibility.getFullAXTree'), seen = {}, found = [];
+  await cdp.detach();
+  const up = Object.fromEntries(nodes.map((n) => [n.nodeId, n])), inDate = (n) => { for (let a = up[n.parentId]; a; a = up[a.parentId]) if (a.role && /^(Date|DateTime|InputTime)$/.test(a.role.value)) return true; return false; };
+  for (const n of nodes) {
+    const role = n.role && n.role.value; if (n.ignored || !ROLES.includes(role) || inDate(n)) continue;
+    const name = ((n.name && n.name.value) || '').trim(), url = ((n.properties || []).find((p) => p.name === 'url') || { value: {} }).value.value || '', about = (n.description && n.description.value) || '';
+    if (!name) { found.push('has no name: a ' + role + ' ' + url); continue; }
+    const key = role + ' "' + name + '"' + (about ? ', ' + about : ''); (seen[key] = seen[key] || []).push(url.replace(/#.*/, ''));
+  }
+  for (const k in seen) if (seen[k].length > 1 && (!seen[k][0] || new Set(seen[k]).size > 1)) found.push('is there ' + seen[k].length + ' times with nothing to tell them apart: ' + k);
+  return found;
+}
+
+const SAME = `(async ([a, b]) => {
+  const px = async (d) => { const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + d)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d'); g.drawImage(pic, 0, 0); return g.getImageData(0, 0, pic.width, pic.height).data; };
+  const light = (p, i) => [.2126, .7152, .0722].reduce((s, w, j) => { const v = p[i + j] / 255; return s + w * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
+  const [p, q] = [await px(a), await px(b)]; let n = 0;
+  for (let i = 0; i < p.length; i += 4) { if (p[i] === q[i] && p[i + 1] === q[i + 1] && p[i + 2] === q[i + 2]) continue; const x = light(p, i), y = light(q, i); if ((Math.max(x, y) + .05) / (Math.min(x, y) + .05) >= 3) n++; }
+  return n;
+})`;
+async function ring(page) {
+  const box = await page.evaluate(() => {
+    const e = document.activeElement, label = e.classList.contains('sr-only') && document.querySelector(`label[for="${e.id}"]`), r = (label || e).getBoundingClientRect(), grow = 12, x = Math.max(0, r.x - grow), y = Math.max(0, r.y - grow);
+    return { x, y, width: Math.min(innerWidth, r.right + grow) - x, height: Math.min(innerHeight, r.bottom + grow) - y, round: 2 * (r.width + r.height) };
+  });
+  if (box.width < 4 || box.height < 4) return true;
+  const clip = { x: box.x, y: box.y, width: box.width, height: box.height }, shot = async () => (await page.screenshot({ clip, animations: 'disabled', caret: 'hide' })).toString('base64');
+  const on = await shot(); await page.evaluate(() => { window.held = document.activeElement; held.blur(); });
+  const off = await shot(); await page.evaluate(() => held.focus({ preventScroll: true }));
+  const k = await page.evaluate(() => devicePixelRatio), changed = await page.evaluate(SAME + '(' + JSON.stringify([on, off]) + ')');
+  return changed >= .5 * Math.min(box.round, 2 * (box.width + box.height)) * k * k * .9;
+}
+
+function reach() {
+  const found = [], root = document.documentElement;
+  for (const e of document.querySelectorAll('a[href], button:not(:disabled), input:not([type=hidden]), select, textarea, summary')) {
+    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .skip, header, dialog')) continue;
+    for (const [from, way] of [[0, 'down'], [root.scrollHeight, 'up']]) {
+      window.scrollTo(0, from); e.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const r = e.getBoundingClientRect(); let clear = false;
+      for (let i = 0; i < 25 && !clear; i++) {
+        const x = r.left + r.width * (.1 + .2 * (i % 5)), y = r.top + r.height * (.1 + .2 * Math.floor(i / 5)), over = document.elementFromPoint(x, y);
+        clear = !!over && (e.contains(over) || over.contains(e));
+      }
+      if (!clear) found.push('is covered when the page scrolls ' + way + ' to it: ' + e.outerHTML.slice(0, 100));
+    }
+  }
+  window.scrollTo(0, 0);
+  return found;
+}
+
+function tall() {
+  return [...document.querySelectorAll('button, .btn, summary, header a, .menu-box a, input[type=submit]')]
+    .filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('.sr-only, .skip') && e.getBoundingClientRect().height < 43.9)
+    .map((e) => 'is under 44 pixels tall: ' + e.outerHTML.slice(0, 100) + ' "' + e.innerText.trim().slice(0, 40) + '"');
+}
+
+const rest = (page) => page.evaluate(() => new Promise((done) => {
+  let was = scrollY, still = 0; const until = performance.now() + 9000, words = document.activeElement.closest('.words, .onward');
+  const step = () => { still = scrollY === was && (!words || +words.style.opacity === 1) ? still + 1 : 0; was = scrollY; if (still > 8 || performance.now() > until) done(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}));
+
+const RINGS = {};
+async function walk(page) {
+  const found = new Set(), kinds = RINGS[page.viewportSize().width] = RINGS[page.viewportSize().width] || new Set(), film = await page.evaluate(() => document.documentElement.classList.contains('film')); let stops = 0;
+  const at = () => page.evaluate(() => {
+    const e = document.activeElement; if (!e || e === document.body || e === document.documentElement) return null;
+    const label = e.classList.contains('sr-only') && document.querySelector(`label[for="${e.id}"]`), target = label || e, r = target.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
+    let clear = 0, hit = '';
+    for (let i = 0; i < 25; i++) {
+      const x = r.left + r.width * (.1 + .2 * (i % 5)), y = r.top + r.height * (.1 + .2 * Math.floor(i / 5));
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      const over = document.elementFromPoint(x, y); if (over && (target.contains(over) || over.contains(target))) clear++; else if (over) hit = over.outerHTML.slice(0, 80);
+    }
+    const s = getComputedStyle(target), near = target.parentElement, under = []; for (let a = near; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)') { under.push(a.tagName + a.className + c.backgroundColor); break; } }
+    const kind = [e.tagName, e.className, e.type, s.outlineColor, s.outlineWidth, near.className, near.parentElement && near.parentElement.className, under].join('|');
+    e.dataset.stop = e.dataset.stop || String(document.querySelectorAll('[data-stop]').length + 1);
+    return { id: e.dataset.stop, clear, kind, hit, what: e.outerHTML.replace(/ data-stop="\d+"/, '').slice(0, 110) };
+  });
+  for (const key of ['Tab', 'Shift+Tab']) {
+    let last = null, first = null;
+    for (let i = 0; i < 400; i++) {
+      await page.keyboard.press(key); if (film) await rest(page); const s = await at();
+      if (!s) { if (i > 0) break; continue; }
+      if (first === s.id && i > 1) break; first = first || s.id;
+      if (s.id === last) break; last = s.id; stops++;
+      if (!s.clear) found.add('is covered when it gets the focus with ' + key + ': ' + s.what + (s.hit ? ' by ' + s.hit : ''));
+      else if (!film && !kinds.has(s.kind)) { kinds.add(s.kind); if (!(await ring(page))) found.add('does not show clearly that it has the focus: ' + s.what); }
+    }
+  }
+  return { found: [...found], stops };
+}
+
+const SPACED = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
+
+module.exports = { look, all, sizes, borders, names, reach, ring, tall, walk, USE, SPACED };

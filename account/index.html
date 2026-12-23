@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="stylesheet" href="../assets/account-extra.a39afbc3b9.css">
-<link rel="stylesheet" href="../assets/site.cb2d76bed8.css">
+<link rel="stylesheet" href="../assets/account-extra.563369a248.css">
+<link rel="stylesheet" href="../assets/site.daa26c1fa1.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -63,7 +63,7 @@
    <label class="check"><input type="checkbox" name="email_mine"> This is my own email address.</label>
    <label class="check"><input type="checkbox" name="email_show"> Show my email. Visitors see it only when they press Show email.</label>
    <p class="small muted" style="margin-top:10px">Links to LinkedIn, GitHub, Instagram or your own website (https only). A website link is checked by an editor first.</p>
-   <div class="link-row"><input type="url" name="link" aria-label="Link 1" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> Show</label></div><div class="link-row"><input type="url" name="link" aria-label="Link 2" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> Show</label></div><div class="link-row"><input type="url" name="link" aria-label="Link 3" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> Show</label></div><div class="link-row"><input type="url" name="link" aria-label="Link 4" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> Show</label></div>
+   <div class="link-row"><input type="url" name="link" aria-label="Link 1" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link 1</span></span></label></div><div class="link-row"><input type="url" name="link" aria-label="Link 2" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link 2</span></span></label></div><div class="link-row"><input type="url" name="link" aria-label="Link 3" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link 3</span></span></label></div><div class="link-row"><input type="url" name="link" aria-label="Link 4" placeholder="https://" autocomplete="off"><label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link 4</span></span></label></div>
    <p class="field-error" data-error-for="links" hidden></p></fieldset>
   <div class="field" data-field="consent" id="consent-field" hidden><label class="check"><input type="checkbox" name="consent"> I agree that my name, statement, introduction, activities and what I switch on below can appear on the Project Altiora website. If I am under 18, a parent or guardian agrees too.</label>
    <p class="field-error" data-error-for="consent" hidden></p></div>
@@ -78,8 +78,8 @@
 <div class="avatar-editor" data-avatar="photo">
  <div class="drop" data-drop>
   <p><b>Drag a picture here</b>, or</p>
-  <label class="btn small dark" for="f-photo">Choose a picture</label>
   <input type="file" id="f-photo" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-describedby="f-photo-help f-photo-err">
+  <label class="btn small dark" for="f-photo">Choose a picture</label>
   <p class="small muted">JPEG, PNG or WebP, up to 15 MB</p>
  </div>
  <div class="edit" data-edit hidden>
@@ -142,6 +142,7 @@
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
 <script type="application/json" id="page-data">{"page":"account","root":"../api/","api":"../api/account/"}</script><script src="../assets/arabic.bcaf69730c.js" defer></script><script src="../assets/desk.3cda0e39e9.js" defer></script><script src="../assets/account.2f03ec1200.js" defer></script><script src="../assets/avatar.33d289fc47.js" defer></script>

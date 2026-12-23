@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="stylesheet" href="../assets/site.cb2d76bed8.css">
+<link rel="stylesheet" href="../assets/site.daa26c1fa1.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="accessibility">
@@ -29,12 +29,12 @@
 <main id="main" tabindex="-1">
 <div class="page-head"><div class="wrap"><nav class="crumb" aria-label="You are here"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Accessibility</span></nav><h1 class="page-title">Accessibility</h1><p class="lede">How we make the site work for everyone.</p></div></div><div class="wrap narrow prose" style="padding-bottom:40px"><p>We want everyone to be able to use Altiora, including people using a screen reader, a keyboard, a slow connection or an older phone.</p>
 <h2 class="h3">What we do</h2>
-<ul><li>Pages work without JavaScript; filters and saving need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
+<ul><li>Pages can be read without JavaScript; search, filters, saving, forms and accounts need it.</li><li>Every control can be reached and used with a keyboard, and focus is always visible.</li>
 <li>Text and controls meet WCAG 2.2 AA contrast, and buttons and menu links are at least 44 pixels tall on a phone.</li>
 <li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
-<ul><li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
+<ul><li>The site is in English only. Arabic is planned; every page but the home page already supports right-to-left text.</li></ul>
 </div>
 </main>
 <footer class="site-foot">
@@ -51,6 +51,7 @@
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
 

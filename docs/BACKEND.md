@@ -269,6 +269,30 @@ No page reads right to left yet. `tests/test_right_to_left.py` turns every inner
 the page, be cut off or lie over something else, and every arrow must point the right way. To see one yourself, change the first tag
 of the page in the browser's developer tools. The home page is not part of this.
 
+### What every public page is checked for
+
+`tests/test_every_page.py` opens every page of the committed site, the home page included, and every page of a preview with every
+module on, at 320 and 1440 pixels. It runs with the other tests, in CI too, and fails when:
+
+- axe finds anything against the A and AA rules of WCAG 2.0, 2.1 or 2.2, or the page scrolls sideways;
+- text is cut off, runs off the page or lies over other text once a visitor spaces it out as WCAG 1.4.12 describes;
+- a button, link or field is smaller than 24 by 24 pixels (a link inside a sentence may be), or, at 320 pixels, a button or a link in
+  the menu is less than 44 pixels tall;
+- the edge of a field, a tick box or a round button is weaker than 3 to 1 against what is around it (`--field` in `static/site.css`);
+- the page looks the same with and without the focus on a control, or a control that gets the focus lies under the header, the open
+  menu or the finder's tray;
+- a control has no name, or two controls with the same name do different things. A button that is repeated for each listing or person
+  points at the item with `aria-labelledby` or `aria-describedby`, or names it in an `aria-label`.
+
+The signed-in pages get the same checks in `tests/test_right_to_left.py`. axe alone finds none of the last four.
+
+On Start here, `#ask-count` is the only thing read out while somebody types: the number of results, half a second after the last key,
+together with the heading of the "Need help now?" line when that shows. Enter opens the first result when it is a page of this site.
+When it leads somewhere else, or when the words are about a crisis, Enter only moves the focus there.
+
+If a change makes a sentence on the Accessibility page untrue (`accessibility_prose` in `altiora/pages.py`), fix the page or the
+sentence in the same commit. The build refuses a published team video without captions and a transcript, because that page promises both.
+
 ## Inbox and contact requests
 
 Two modules, both off (`content/modules.json`), both needing member accounts and the database. The build writes

@@ -57,7 +57,7 @@ def account_page(ctx, assets):
         '<input type="text" name="activity" aria-label="Activity %d" maxlength="80" dir="auto" autocomplete="off">' % (i + 1) for i in range(8))
     links = ''.join(
         '<div class="link-row"><input type="url" name="link" aria-label="Link %d" placeholder="https://" autocomplete="off">'
-        '<label class="check"><input type="checkbox" name="link_show"> Show</label></div>' % (i + 1) for i in range(4))
+        '<label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link %d</span></span></label></div>' % (i + 1, i + 1) for i in range(4))
     body = head('Your account', 'Sign in to change your profile on the team page.',
                 crumbs=(('Home', '../'), ('Your account', '')), eyebrow='Members') + '''
 <div class="wrap narrow">
@@ -557,7 +557,7 @@ def admin_page(ctx, assets):
   <p id="only-files" class="notice warn" hidden></p>
   <form id="all-form" class="map-grid" role="search" aria-label="All listings">
    <div class="field"><label for="all-find">Find by title</label><input type="search" id="all-find" dir="auto" autocomplete="off"></div>
-   <div class="field"><label for="all-state">Show</label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
+   <div class="field"><label for="all-state">Show<span class="sr-only"> these listings</span></label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
   </form>
   <p id="all-count" class="small muted" role="status"></p>
   <div id="all-closed" hidden><button type="button" class="btn small" id="archive-closed">Archive all closed listings</button></div>
@@ -599,7 +599,7 @@ def admin_page(ctx, assets):
   <h2 id="audit-h">Audit log</h2>
   <p>Who changed what, and when. Nothing in it can be edited. It never shows passwords, setup links or email addresses.</p>
   <form id="log-form" class="map-grid" aria-label="Audit log" novalidate>
-   <div class="field"><label for="log-kind">Show</label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
+   <div class="field"><label for="log-kind">Show<span class="sr-only"> these entries</span></label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
    <div class="field"><label for="log-person">Person, by or about them</label><select id="log-person" name="person"><option value="">Anyone</option></select></div>
    <div class="field"><label for="log-from">From</label><input type="date" id="log-from" name="from"></div>
    <div class="field"><label for="log-to">To</label><input type="date" id="log-to" name="to"></div>

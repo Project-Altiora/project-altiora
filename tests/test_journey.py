@@ -134,7 +134,7 @@ class Film(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
             try:
-                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet', 'waiting'), ('locked', 'through', 'pace'), ('swiping', 'outside', 'fits', 'people')):
+                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet', 'waiting'), ('locked', 'through', 'pace'), ('swiping', 'outside', 'fits', 'people'), ('tabbing', 'spaced')):
                     runs = [(n, subprocess.Popen(base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in pair]
                     for name, run in runs:
                         try:

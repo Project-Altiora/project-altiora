@@ -65,6 +65,7 @@
 .desk-dialog::backdrop{background:#341825b3}
 #hidden-part{margin-bottom:22px}
 #provider{margin:14px 0 0}
+#provider a{display:inline-block;padding:2px 0}
 #listings>.map-grid,#listings>.notice{margin-top:14px}
 #all-count{margin:12px 0}
 #all-closed{margin-bottom:14px}
@@ -93,6 +94,7 @@
 .card-part{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
 .card-part h3{margin:0 0 6px;font-size:19px}
 .card-part summary{min-height:28px;cursor:pointer}
+@media (max-width:960px){.as-link,main summary{min-height:44px;padding-block:10px}}
 .card-part .listing-row{margin-top:10px}
 #account-desk{margin-top:24px}
 .pick-row{display:flex;flex-wrap:wrap;gap:10px}

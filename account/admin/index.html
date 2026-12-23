@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="stylesheet" href="../../assets/account-extra.a39afbc3b9.css">
-<link rel="stylesheet" href="../../assets/site.cb2d76bed8.css">
+<link rel="stylesheet" href="../../assets/account-extra.563369a248.css">
+<link rel="stylesheet" href="../../assets/site.daa26c1fa1.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -95,7 +95,7 @@
   <p id="only-files" class="notice warn" hidden></p>
   <form id="all-form" class="map-grid" role="search" aria-label="All listings">
    <div class="field"><label for="all-find">Find by title</label><input type="search" id="all-find" dir="auto" autocomplete="off"></div>
-   <div class="field"><label for="all-state">Show</label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
+   <div class="field"><label for="all-state">Show<span class="sr-only"> these listings</span></label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
   </form>
   <p id="all-count" class="small muted" role="status"></p>
   <div id="all-closed" hidden><button type="button" class="btn small" id="archive-closed">Archive all closed listings</button></div>
@@ -157,7 +157,7 @@
   <h2 id="audit-h">Audit log</h2>
   <p>Who changed what, and when. Nothing in it can be edited. It never shows passwords, setup links or email addresses.</p>
   <form id="log-form" class="map-grid" aria-label="Audit log" novalidate>
-   <div class="field"><label for="log-kind">Show</label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
+   <div class="field"><label for="log-kind">Show<span class="sr-only"> these entries</span></label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
    <div class="field"><label for="log-person">Person, by or about them</label><select id="log-person" name="person"><option value="">Anyone</option></select></div>
    <div class="field"><label for="log-from">From</label><input type="date" id="log-from" name="from"></div>
    <div class="field"><label for="log-to">To</label><input type="date" id="log-to" name="to"></div>
@@ -199,8 +199,9 @@
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/desk.3cda0e39e9.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.33d289fc47.js" defer></script><script src="../../assets/picture-desk.2afd1331d6.js" defer></script><script src="../../assets/member-desk.cce13bc895.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.91687d1853.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/desk.3cda0e39e9.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.33d289fc47.js" defer></script><script src="../../assets/picture-desk.2afd1331d6.js" defer></script><script src="../../assets/member-desk.cce13bc895.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.5a855a929f.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
 </body>
 </html>

@@ -120,6 +120,8 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     media_file = os.path.join(content_dir, 'team-media.json')
     clips = [c for c in (load_json(media_file).get('clips', []) if os.path.exists(media_file) else [])
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
+    problems += ['team-media.json: the clip %s needs captions and a transcript, as the Accessibility page promises' % c.get('id')
+                 for c in clips if c.get('file') and not (c.get('captions') and c.get('transcript'))]
 
     areas = {}
     for a in load_json(os.path.join(src, 'data', 'programmes.json'))['programmes']:
@@ -247,7 +249,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
 
 
 # The phone menu is a details element, so it opens without JavaScript. The small script only closes it
-# with Escape or a tap outside, as the home page's menu box closes.
+# with Escape, a tap outside or a Tab past its last link, as the home page's menu box closes.
 TEMPLATE = '''<!doctype html>
 <html lang="en" dir="ltr">
 <head>
@@ -292,6 +294,7 @@ TEMPLATE = '''<!doctype html>
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
+m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
 %(data)s%(scripts)s

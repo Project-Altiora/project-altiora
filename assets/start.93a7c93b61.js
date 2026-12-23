@@ -2,7 +2,7 @@
 (function(){
   var S = window.AltioraSearch, el = document.getElementById('page-data'); if(!S || !el) return;
   var D = JSON.parse(el.textContent), form = document.getElementById('ask'), input = document.getElementById('ask-q');
-  var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest'), now = document.getElementById('ask-now'), urgent = false;
+  var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest'), now = document.getElementById('ask-now'), count = document.getElementById('ask-count'), urgent = false, later;
   var TYPE = {opportunity:'Listing', help:'Local help', programme:'Programme', page:'Page', app:'App'};
   var LISTINGS = ['opportunities/', 'volunteer/'];
   function score(it, w){
@@ -21,14 +21,17 @@
     return D.index.map(function(it){ return [score(it, w), it]; }).filter(function(x){ return x[0] > 0 && !(urgent && (x[1].type === 'opportunity' || LISTINGS.indexOf(x[1].url) > -1)); })
       .sort(function(a, b){ return b[0] - a[0]; }).slice(0, 8);
   }
+  function tell(text){ clearTimeout(later); later = setTimeout(function(){ count.textContent = text; }, 500); }
   function render(){
     var q = input.value.trim(); out.innerHTML = ''; sug.innerHTML = '';
     urgent = S.urgent(q);
-    if(!q){ S.needNow(now, false); return; }
+    if(!q){ S.needNow(now, false); tell(''); return; }
     var w = S.understand(q, D.countries), hits = find(w), costly = false;
     if(!hits.length && w.costs.length){ hits = find(Object.assign({}, w, {costs: []})); costly = hits.some(function(x){ return x[1].type === 'opportunity'; }); }
     var go = new URLSearchParams(); go.set('q', costly ? w.minus.costs : q);
     S.needNow(now, urgent || !hits.length, w.place);
+    var help = now.querySelector('b'), found = (hits.length || 'No') + (hits.length === 1 ? ' result' : ' results');
+    tell(!help ? found : urgent ? help.textContent + ' ' + found : found + '. ' + help.textContent);
     if(urgent || !hits.length) sug.innerHTML = '';
     else if(w.kinds.indexOf('volunteering') > -1){
       sug.innerHTML = '<p>Looking to volunteer? <a href="' + D.prefix + 'volunteer/">See volunteering roles and ways to help locally</a>.</p>';
@@ -83,8 +86,8 @@
     e.preventDefault();
     update();
     var first = urgent ? null : out.querySelector('a.result');
-    if(first) first.click();
-    else (now.querySelector('a') || input).focus();
+    if(first && first.origin === location.origin) first.click();
+    else (first || now.querySelector('a') || input).focus();
   });
   window.addEventListener('pageshow', update);
   input.value = new URLSearchParams(location.search).get('q') || input.value;
