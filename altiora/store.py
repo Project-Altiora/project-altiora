@@ -284,7 +284,10 @@ class Store(_Members):
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
 
-    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+    def words_changed(self, member_id):
+        return None
+
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False, seen=None):
         """Publish a profile and mark its answer approved together. The answer must still be waiting;
         create_only refuses a card id that already has a profile."""
         with self.lock:

@@ -40,9 +40,13 @@ missing is shown in the roster under its id until its member writes a profile. T
 - **Text** goes live at once unless a check flags it; a flagged edit waits for an editor and the live profile
   stays as it was. Refused outright: phone numbers or email addresses typed into the text. Flagged: what looks like
   a street address, a list of words (`altiora/safety.py`, `FLAG_WORDS`), and any personal website link.
-- **Pictures** always wait for one editor tap, because no automatic check can judge a picture.
+- **Pictures** always wait for one editor tap, because no automatic check can judge a picture. A waiting picture carries
+  only the picture, and a waiting change of words only the words: each is approved by itself.
+- **An old answer never overwrites a newer profile.** A live edit replaces any older words still waiting. An answer sent
+  before the newest live words brings only its picture; without one it is refused.
 - **Consent:** the first time, the member must tick the same consent line as the profile form.
-- **History:** every replaced profile is kept; an editor can restore any earlier version's words.
+- **History:** every replaced profile is kept; an editor can restore any earlier version's words (name,
+  statement, introduction, activities). What is hidden, the contact settings, programmes and picture stay as they are now.
 
 **Listings.** Opportunity listings live in the database (`altiora_listings`), in the same format and checked by the
 same rules as the files (`records.validate_opportunity`): https source page, at least one exact quote, deadline time

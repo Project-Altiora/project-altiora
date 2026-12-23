@@ -417,14 +417,21 @@ class App:
         for _ in range(50):
             mid = self.choose_card(rec, member_id, replace_live)
             old = self.store.get_member(mid) or {}
+            words = [k for k in ('name', 'statement', 'bio', 'activities', 'contact') if k in rec['values']]
+            if words and old and self.newer_words(mid, rec):
+                if 'photo_full' not in rec['files']:
+                    self.store.set_status(sid, 'replaced', by=by, expect='waiting')
+                    raise Refused(409, 'The live profile was changed after this was sent, so the newer words stay. Nothing was published.')
+                words = []
             # fields the answer does not carry (for example activities or contact links a member set while
             # signed in) are kept; the answer's own fields replace the old ones
             new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small', 'hidden', 'hidden_fields')}
             new.update({'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
                         'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')})
-            for k in ('name', 'statement', 'bio', 'activities', 'contact'):
-                if k in rec['values']:
-                    new[k] = rec['values'][k]
+            for k in words:
+                new[k] = rec['values'][k]
+            if words and self.store.kind == 'database':
+                new['words_at'] = rec['received']
             for k in ('hidden', 'hidden_fields'):
                 if old.get(k):
                     new[k] = old[k]
@@ -434,13 +441,17 @@ class App:
                     ext, data = edited[size] if edited else self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
             try:
-                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card)
+                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card, seen=old)
             except Taken:
-                continue                       # another approval took this new id first: take the next one
+                continue                       # the card changed or another approval took this new id: look again
             if edited:
                 self.store.log('picture_edited', id=sid, member=mid, by=by)
             return mid
         raise Refused(409, 'A new card could not be made for these answers. Try again.')
+
+    def newer_words(self, member_id, rec):
+        changed, sent = self.store.words_changed(member_id), rec['received']
+        return bool(changed) and (changed > sent if len(changed) > 10 else changed >= sent[:10])
 
     def decide(self, sid, act, body, by):
         """Approve, do not publish, or delete one answer, as the review page always has. Returns (code, reply)."""
@@ -469,12 +480,13 @@ class App:
         subs = self.store.submissions()
         cards = self.cards()
         edited = {e.get('id') for e in self.store.events() if e.get('event') == 'picture_edited'}
-        waiting = {}
+        waiting, named = {}, {c['id']: c['name'] for c in cards}
         for s in subs:
             form = self.forms.get(s['form']) or {}
             s['form_title'] = form.get('title', s['form'])
             s['picture_edited'] = s['id'] in edited
             s['needs_card'] = form.get('target') == 'member' and not s.get('member_id')
+            s['shown_name'] = s['values'].get('name') or named.get(s.get('member_id')) or s.get('member_id') or ''
             if s['needs_card'] and s['status'] == 'waiting':
                 waiting.setdefault((s['form'], same_name(s['values'].get('name'))), []).append(s['id'])
         for s in subs:

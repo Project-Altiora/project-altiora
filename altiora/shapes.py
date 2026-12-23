@@ -34,7 +34,7 @@ HELP = {
 
 MEMBER = {
     'id': TEXT, 'status': TEXT, 'name': TEXT, 'statement': TEXT, 'bio': TEXT, 'photo': TEXT, 'photo_small': TEXT,
-    'approved_on': TEXT, 'activities': [TEXT], 'links': [{'url': TEXT, 'kind': TEXT, 'show': FLAG}], 'hidden_fields': [TEXT],
+    'approved_on': TEXT, 'words_at': TEXT, 'activities': [TEXT], 'links': [{'url': TEXT, 'kind': TEXT, 'show': FLAG}], 'hidden_fields': [TEXT],
     'contact': {'email': {'value': TEXT, 'show': FLAG}, 'links': [{'url': TEXT, 'kind': TEXT, 'show': FLAG}], 'requests': FLAG},
     'team': {'shown': FLAG, 'place': WHOLE},
 }

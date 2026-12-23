@@ -314,7 +314,7 @@
   function answer(s, cards){
     var box = el('div', null, 'listing-row answer'), left = el('div', null, 'answer-pic-box'), right = el('div'), pick = null, pic = null;
     if(s.files && s.files.photo_full) pic = picture(s, box, left);
-    right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.member_id : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
+    right.appendChild(el('p', s.form_title + (s.member_id ? ' \u00b7 ' + s.shown_name + ' (' + s.member_id + ')' : '') + ' \u00b7 received ' + s.received.replace('T', ' ').slice(0, 16) + ' UTC', 'small muted'));
     if(s.needs_card && s.status === 'waiting'){
       var who = el('p', 'Says it is from: '), nm = el('b', s.values.name || '(no name)'); nm.dir = 'auto'; who.appendChild(nm); right.appendChild(who);
       right.appendChild(el('p', 'Anyone with the shared link could send this and type any name. Before you publish, check with the member that they sent it.', 'notice warn small'));

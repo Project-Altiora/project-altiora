@@ -31,7 +31,7 @@ import secrets
 import urllib.parse
 
 from . import accounts as A
-from . import images as I
+from . import images as IMG
 from . import records as R
 from . import safety as S
 from . import stats as T
@@ -56,6 +56,7 @@ PREFIXES = ('/api/account/', '/api/listings', '/api/editor/', '/api/profile/', '
             '/api/admin/accounts', '/api/admin/listings/', '/api/manage/', '/api/drafts')
 PROFILE_FIELDS = ('name', 'statement', 'bio', 'activities', 'contact')
 HIDEABLE = ('statement', 'bio', 'activities', 'links', 'email', 'photo', 'contact')
+RESTORED = ('name', 'statement', 'bio', 'activities')
 
 
 class Picture(Exception):
@@ -431,22 +432,20 @@ def edit_profile(app, acc, body):
         clean['contact'] = dict(clean['contact'], requests=True)
     if flags:
         # saved, but an editor looks before it goes live; the live profile stays as it is meanwhile
-        keep_files = pending_files(st, mid)
-        st.add_submission('member-profile', dict(clean, consent=True), keep_files, member_id=mid)
+        st.add_submission('member-profile', dict(clean, consent=True), {}, member_id=mid, part='words')
         st.log('profile-flagged', member=mid, account=acc['id'], reasons=len(flags))
         I.queue(app, 'A profile change waits for an editor.')
         return 200, {'ok': True, 'live': False,
                      'message': 'Saved. An editor will check it before it appears, because: %s.' % '; '.join(flags)}
-    base = app.member_profile(mid) or {}
-    new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small')}
-    new.update(clean)
-    new.update({'id': mid, 'status': 'published', 'approved_on': datetime.date.today().isoformat(),
-                'approved_by': by(acc), 'edited_by_member': True})
-    if not new.get('consent_recorded_on'):
-        new['consent_recorded_on'] = datetime.date.today().isoformat()
-    if not old and not base:
+    if not old and not app.member_profile(mid):
         return 404, {'error': 'Your profile card could not be found. Ask the team.'}
-    st.put_member(mid, new, {}, by=by(acc), action='member-edit')
+
+    def change(now):
+        day = datetime.date.today().isoformat()
+        contact = dict(clean['contact'], requests=True) if (now.get('contact') or {}).get('requests') is True else clean['contact']
+        return dict({'consent_recorded_on': day}, **dict(now, **dict(clean, contact=contact, id=mid, status='published', approved_on=day,
+                                                                      approved_by=by(acc), edited_by_member=True)))
+    st.change_member(mid, change, by(acc), 'member-edit', replaces_waiting_words=True)
     ok, msg = app.rebuild()
     if ok:
         shown = any(p['id'] == mid for p in app.team()[0])
@@ -454,32 +453,15 @@ def edit_profile(app, acc, body):
     return 200, {'ok': True, 'live': ok, 'message': msg}
 
 
-def pending_files(st, mid):
-    """Pictures still waiting for this member, carried into a newer waiting answer so they are not lost."""
-    for s in st.submissions('member-profile', 'waiting'):
-        if s.get('member_id') == mid and {'photo_full', 'photo_small'} <= set(s['files']):
-            return {n: st.file(s['id'], n) for n in ('photo_full', 'photo_small')}
-    return {}
-
-
 def send_photo(app, acc, body):
     from .server import clean_photo
     st = app.store
     try:
         pics = clean_photo(body if isinstance(body, dict) else {})
-    except (I.ImageError, ValueError) as e:
-        return 422, {'error': 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')}
-    mid = acc['member_id']
-    values = {}
-    for s in st.submissions('member-profile', 'waiting'):
-        if s.get('member_id') == mid:
-            values = {k: v for k, v in s['values'].items()}     # a text edit still waiting stays with the picture
-            break
-    if not values:
-        cur = st.get_member(mid) or {}
-        values = {k: cur[k] for k in ('name', 'statement', 'bio', 'activities', 'contact') if k in cur}
-    values['consent'] = True
-    st.add_submission('member-profile', values, {'photo_full': pics['full'], 'photo_small': pics['small']}, member_id=mid)
+    except (IMG.ImageError, ValueError) as e:
+        return 422, {'error': 'The picture could not be used: %s.' % (str(e) if isinstance(e, IMG.ImageError) else 'it arrived damaged')}
+    st.add_submission('member-profile', {'consent': True}, {'photo_full': pics['full'], 'photo_small': pics['small']},
+                      member_id=acc['member_id'], part='picture')
     I.queue(app, 'A new picture waits for an editor.')
     return 200, {'ok': True, 'live': False, 'message': 'Thank you. An editor will check your new picture before it appears.'}
 
@@ -670,6 +652,7 @@ def editor(app, h, method, path, body):
         waiting = [s for s in st.submissions('member-profile', 'waiting') if s.get('member_id')]
         for s in waiting:
             s['current'] = st.get_member(s['member_id']) or {}
+            s['shown_name'] = s['values'].get('name') or s['current'].get('name') or s['member_id']
         from .manage import waiting_by_urgency
         archived = sorted(st.listings(status='archived'), key=lambda x: x['updated'], reverse=True)
         return 200, {'reports': st.reports('open'), 'profiles_waiting': waiting,
@@ -713,28 +696,23 @@ def editor(app, h, method, path, body):
         rec = st.get_member(mid)
         if not rec:
             return 404, {'error': 'No such profile.'}
-        new = dict(rec)
         field = body.get('field')
-        if act == 'restore':
-            hist = {x['id']: x for x in st.member_history(mid)}.get(body.get('history_id'))
-            if not hist:
-                return 404, {'error': 'No such earlier version.'}
-            # the words come back; the current picture stays (earlier pictures are not kept)
-            new = {k: v for k, v in hist['record'].items() if k not in ('photo', 'photo_small')}
-            for k in ('photo', 'photo_small'):
-                if rec.get(k):
-                    new[k] = rec[k]
-        elif field is None:
-            new['hidden'] = act == 'hide'
-        elif field in HIDEABLE:
-            hidden = set(new.get('hidden_fields') or [])
-            hidden.add(field) if act == 'hide' else hidden.discard(field)
-            new['hidden_fields'] = sorted(hidden)
-            if field == 'photo':
-                new['hidden_fields'] += ['photo_small'] if act == 'hide' else []
-        else:
+        hist = {x['id']: x for x in st.member_history(mid)}.get(body.get('history_id')) if act == 'restore' else None
+        if act == 'restore' and not hist:
+            return 404, {'error': 'No such earlier version.'}
+        if act != 'restore' and field is not None and field not in HIDEABLE:
             return 422, {'error': 'Choose a field to hide: %s.' % ', '.join(HIDEABLE)}
-        st.put_member(mid, new, {}, by=by(acc), action='editor-' + act)
+
+        def change(now):
+            if act == 'restore':
+                kept = {k: v for k, v in now.items() if k not in RESTORED}
+                return dict(kept, **{k: hist['record'][k] for k in RESTORED if k in hist['record']})
+            if field is None:
+                return dict(now, hidden=act == 'hide')
+            parts = {field, 'photo_small'} if field == 'photo' else {field}
+            hidden = set(now.get('hidden_fields') or [])
+            return dict(now, hidden_fields=sorted(hidden | parts if act == 'hide' else hidden - parts))
+        st.change_member(mid, change, by(acc), 'editor-' + act, replaces_waiting_words=act == 'restore')
         ok, msg = app.rebuild()
         return 200, {'ok': True, 'message': 'Done. The site was updated.' if ok else msg}
     m = re.match(r'^/api/editor/listings/([a-z0-9-]+)/(hide|archive|restore)$', path)

@@ -131,6 +131,10 @@ def build_member(rec, media, pics):
     return rec
 
 
+WORDS = ('name', 'statement', 'bio', 'activities', 'contact')
+WORDS_ACTIONS = ('member-edit', 'editor-edit', 'editor-restore')
+
+
 class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin):
     kind = 'database'
     left_out = ()
@@ -283,7 +287,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         d['files'] = files
         return {k: v for k, v in d.items() if v is not None or k in ('member_id', 'invite_ref')}
 
-    def add_submission(self, form_id, values, files, invite=None, member_id=None):
+    def add_submission(self, form_id, values, files, invite=None, member_id=None, part=None):
         sid = '%s-%s' % (datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f'), secrets.token_hex(4))
         received = now()
         with self._conn() as c:
@@ -294,7 +298,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 for name, (ext, data) in files.items():
                     c.execute('insert into altiora_files (submission, name, ext, data) values (%s, %s, %s, %s)', (sid, name, ext, data))
                 replaced = []
-                if member_id:
+                if member_id and part:
+                    replaced = self._supersede(c, form_id, member_id, part, sid)
+                elif member_id:
                     # a member who sends again replaces what was still waiting, so reviewers see one, the newest
                     replaced = [r[0] for r in c.execute(
                         "update altiora_submissions set status = 'replaced', decided = now(), decided_by = %s "
@@ -304,6 +310,23 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         for old in replaced:
             self.log('decided', id=old, status='replaced', by='newer answers from the same member')
         return self.get(sid)
+
+    def _supersede(self, c, form_id, member_id, part, newest=''):
+        replaced = []
+        rows = c.execute('select id, answers from altiora_submissions where form = %s and member_id = %s and status = %s '
+                         'and id <> %s for update', (form_id, member_id, 'waiting', newest)).fetchall()
+        for sid, answers in rows:
+            has_words = any(k in answers for k in WORDS)
+            has_picture = bool(self._files(c, sid))
+            if part == 'words' and has_words and has_picture:
+                c.execute('update altiora_submissions set answers = %s where id = %s',
+                          (Jsonb({k: v for k, v in answers.items() if k not in WORDS}), sid))
+            elif part == 'picture' and has_words and has_picture:
+                c.execute('delete from altiora_files where submission = %s', (sid,))
+            elif (part == 'words' and has_words) or (part == 'picture' and has_picture):
+                self._set_status(c, sid, 'replaced', 'newer answers from the same member', None, 'waiting')
+                replaced.append(sid)
+        return replaced
 
     def _files(self, c, sid):
         return {n: '%s.%s' % (n, e) for n, e in c.execute(
@@ -341,7 +364,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 raise KeyError(sid)
             raise Conflict(row[0])
 
-    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False, seen=None):
         """Publish a profile and mark its answer approved in one transaction. The answer must still be waiting
         (a second tab or a repeated request is refused); create_only refuses a card id another approval took."""
         with self._conn() as c:
@@ -352,6 +375,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 if st[0] != 'waiting':
                     raise Conflict(st[0])
                 if create_only and c.execute('select 1 from altiora_members where id = %s', (member_id,)).fetchone():
+                    raise Taken(member_id)
+                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+                if seen is not None and (row[0] if row else {}) != seen:
                     raise Taken(member_id)
                 new = self._put_member(c, member_id, record, pictures, by=by, action='approved')
                 self._set_status(c, sid, 'approved', by, member_id, 'waiting')
@@ -402,6 +428,28 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         with self._conn() as c:
             with c.transaction():
                 return self._put_member(c, member_id, record, pictures, by=by, action=action)
+
+    def change_member(self, member_id, change, by, action, replaces_waiting_words=False):
+        with self._conn() as c:
+            with c.transaction():
+                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+                new = change(dict(row[0]) if row else {})
+                if action in WORDS_ACTIONS:
+                    new['words_at'] = iso(now())
+                new = self._put_member(c, member_id, new, {}, by=by, action=action)
+                replaced = self._supersede(c, 'member-profile', member_id, 'words') if replaces_waiting_words else []
+        for sid in replaced:
+            self.log('decided', id=sid, status='replaced', by=by)
+        return new
+
+    def words_changed(self, member_id):
+        current = self.get_member(member_id) or {}
+        if current.get('words_at'):
+            return current['words_at']
+        history = self.member_history(member_id)
+        when = next((x['at'] for x in history if x['action'] in WORDS_ACTIONS), None)
+        first = [x['record'] for x in reversed(history)] + [current]
+        return when or next((r.get('approved_on') for r in first if r.get('edited_by_member')), None)
 
     @staticmethod
     def _put_member(c, member_id, record, pictures, by='', action='saved'):

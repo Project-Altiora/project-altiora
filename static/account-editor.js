@@ -43,7 +43,7 @@
     if(!q.profiles_waiting.length) empty(pro, 'Nothing is waiting.');
     q.profiles_waiting.forEach(function(s){
       var row = el('div', '', 'listing-row'), v = s.values || {}, cur = s.current || {};
-      row.appendChild(el('b', (v.name || s.member_id) + ' (' + s.member_id + ')'));
+      row.appendChild(el('b', s.shown_name + ' (' + s.member_id + ')'));
       ['statement', 'bio'].forEach(function(k){
         if(v[k] && v[k] !== cur[k]) row.appendChild(el('p', (k === 'statement' ? 'New statement: ' : 'New introduction: ') + v[k], 'small'));
       });
