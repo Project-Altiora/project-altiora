@@ -4,6 +4,8 @@
 .admin-section h3{margin-top:28px}
 .admin-section p+.form-card{margin-top:16px}
 .admin-tabs{margin-top:0}
+#site-stopped{margin-top:20px}
+#site-stopped ul{margin:8px 0 0;padding-inline-start:1.2em;overflow-wrap:anywhere}
 .roster th[scope=row]{font-weight:600}
 .roster td,.roster th{min-width:90px}
 .roster select{min-height:44px}

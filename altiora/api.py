@@ -451,7 +451,7 @@ def edit_profile(app, acc, body):
     if ok:
         shown = any(p['id'] == mid for p in app.team()[0])
         msg = 'Saved. Your profile is updated on the site.' if shown else 'Saved. Your profile is not on the team page now. Ask an admin to add it.'
-    return 200, {'ok': True, 'live': True, 'message': msg}
+    return 200, {'ok': True, 'live': ok, 'message': msg}
 
 
 def pending_files(st, mid):
@@ -544,8 +544,18 @@ def publish_or_hold(app, lid, rec, acc, origin, action, **kw):
     if note:
         I.queue(app, 'A listing waits for an editor.')
     if saved['status'] == 'published' or action != 'added':
-        app.rebuild()
-    return saved, note
+        ok, msg = app.rebuild()
+        if not ok:
+            return saved, (note + '. ' if note else '') + msg
+    return saved, note or listing_message(app, saved)
+
+
+def listing_message(app, saved):
+    if saved['status'] != 'published':
+        return 'Saved. It goes live once a member verifies it.'
+    if app.on_site('opportunities/%s/index.html' % saved['id']):
+        return 'Published.'
+    return 'Saved, but it is not on the site: the site could not show it. An editor needs to look at it.'
 
 
 def listings(app, h, method, path, body):
@@ -561,7 +571,7 @@ def listings(app, h, method, path, body):
     if code == 200:
         st = data['listing']['status']
         T.form_step(app, h, 'listing', 'verified' if verifying and st == 'published' else
-                    ('published' if st == 'published' else 'waiting'), 'flagged' if 'editor' in data.get('message', '') else '')
+                    ('published' if st == 'published' else 'waiting'), 'flagged' if data['message'].startswith('Waits for an editor') else '')
     else:
         T.form_step(app, h, 'listing', 'rejected', {409: 'conflict', 403: 'off', 404: 'not-found'}.get(code, 'fields'))
     return code, data
@@ -589,11 +599,10 @@ def listings_inner(app, h, acc, method, path, body):
         if not isinstance(lid, str) or not SLUG_RE.match(lid):
             return 422, {'error': 'Give the listing an id: lower-case words joined by hyphens.'}
         check_listing(app, rec)
-        saved, note = publish_or_hold(app, lid, rec, acc, 'member', 'added', create_only=True)
+        saved, message = publish_or_hold(app, lid, rec, acc, 'member', 'added', create_only=True)
         if saved is None:
             return 409, {'error': 'There is already a listing with this id. Choose another, or edit that one.'}
-        return 200, {'ok': True, 'listing': saved, 'message': note or ('Published.' if saved['status'] == 'published'
-                                                                        else 'Saved. It goes live once a member verifies it.')}
+        return 200, {'ok': True, 'listing': saved, 'message': message}
     m = re.match(r'^/api/listings/([a-z0-9-]+)(/verify)?$', path)
     if not m:
         return 404, {'error': 'Not found.'}
@@ -618,11 +627,10 @@ def listings_inner(app, h, acc, method, path, body):
         rec = prepare(dict(body.get('record') or {}, id=lid), acc, verify)
         action = 'edited'
     check_listing(app, rec)
-    saved, note = publish_or_hold(app, lid, rec, acc, cur['origin'], action, expect_version=version)
+    saved, message = publish_or_hold(app, lid, rec, acc, cur['origin'], action, expect_version=version)
     if saved is None:
         return 409, {'error': 'Someone changed this listing while you were working on it. Reload it and try again.'}
-    return 200, {'ok': True, 'listing': saved, 'message': note or ('Published.' if saved['status'] == 'published' else
-                                                                    'Saved. It goes live once a member verifies it.')}
+    return 200, {'ok': True, 'listing': saved, 'message': message}
 
 
 def sweep_listings(store, when=None, notify=False):

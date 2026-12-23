@@ -213,6 +213,12 @@ introduction, activities, links, email, picture) at once. When a member asks for
 Railway (the site is rebuilt on every start). `python3 tools/forms.py purge` deletes stored answers older than each
 form's `retention_days`; the server also does this once a day by itself.
 
+### If the admin area says the site has stopped updating
+
+Visitors still see the site as it was at the last good build, and everything saved since is kept. The notice lists what
+is wrong, in the same words as the server's log on Railway. Once it is fixed, the next change rebuilds the site; the
+daily check also tries again by itself.
+
 ### If nobody can get into the admin area
 
 If there is no active admin with a password and two-step sign-in (everyone lost their phone, the only admin was

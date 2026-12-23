@@ -12,12 +12,23 @@
   function call(method, path, body){
     return fetch(D.api + path, {method: method, cache: 'no-store', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
       body: body === undefined ? undefined : JSON.stringify(body)}).then(function(r){
+      if(method === 'POST') siteState();
       var ct = r.headers.get('Content-Type') || '';
       if(ct.indexOf('json') < 0) return r.ok ? r.blob() : Promise.reject(new Error('Failed'));
       return r.json().then(function(j){ if(!r.ok){ var e = new Error(j.error || j.message || 'Failed'); e.code = r.status; e.body = j; throw e; } return j; });
     });
   }
   function isAdmin(){ return me && me.role === 'admin'; }
+  function when(iso){ return new Date(iso).toLocaleString('en-GB', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}); }
+  function siteState(){
+    return call('GET', 'manage/site').then(function(j){
+      var box = $('site-stopped'); box.innerHTML = ''; box.hidden = j.updating;
+      if(j.updating) return;
+      box.appendChild(el('b', 'The site has stopped updating.'));
+      box.appendChild(el('p', 'Since ' + when(j.stopped_since) + ' the website could not be rebuilt, so visitors see it as it was before. Changes are saved and will appear once this is fixed:'));
+      var list = el('ul'); j.problems.forEach(function(p){ list.appendChild(el('li', p)); }); box.appendChild(list);
+    }).catch(function(){});
+  }
 
   function start(){
     call('GET', 'account/me').then(function(j){
@@ -30,7 +41,7 @@
       if(D.stats){ $('stats').hidden = false; stats(); }
       $('import-files').hidden = !isAdmin();
       if(!isAdmin()) $('files').querySelector('p').textContent = 'An admin can bring the listing files into the database here.';
-      loadRoster(); answers(); if(isAdmin()) pending();
+      siteState(); loadRoster(); answers(); if(isAdmin()) pending();
     }).catch(function(e){
       if(e.code === 401){ state.className = 'notice warn'; state.innerHTML = 'Please <a href="../">sign in</a> first.'; return; }
       note(state, 'This page is not available on this copy of the site.', 'warn');

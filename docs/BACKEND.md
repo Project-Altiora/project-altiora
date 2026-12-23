@@ -123,6 +123,22 @@ Tests: `tests/test_integrity.py` (14 of its 17 fail on the code before the fixes
 `tests/test_safety.py`. Run with a throwaway database: `ALTIORA_TEST_DATABASE_URL=... python3 -m unittest
 discover -s tests`.
 
+## Rebuilding the site
+
+Every change that shows on the site rebuilds it (`App.rebuild`, `altiora/rebuild.py`):
+
+1. The build writes into `.altiora-next/` inside the served folder. The server never serves that folder.
+2. Only when `build.py` ends without a single problem are the finished files moved into place, pictures first and the
+   file list last. Pages and pictures the new build no longer has are removed after that.
+3. A build that fails changes no served file. Its problem lines go to the server's log, each starting with
+   `site build failed:`, and to `GET /api/manage/site` (editors and admins), which the admin area shows as "The site has
+   stopped updating".
+4. The person who made the change is told it is saved but not on the site yet. Nobody sees build output outside the
+   admin area, and nothing says "Published" unless the listing's page is really on the site.
+5. The daily check tries the build again for as long as the last one failed.
+
+Tests: `tests/test_rebuild.py`.
+
 ## Pages
 
 Built (behind the `accounts` module, now switched on in `content/modules.json`):

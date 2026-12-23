@@ -535,6 +535,7 @@ ROUTES = [
     ('GET', r'^/api/manage/roster$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, roster(app))),
     ('POST', r'^/api/manage/cards/([a-z0-9][a-z0-9-]{0,60})/programmes$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: programmes(app, acc, m.group(1), b)),
+    ('GET', r'^/api/manage/site$', 'editor', 'admin_area', lambda app, acc, h, m, b: (200, app.build_state())),
     ('GET', r'^/api/manage/stats$', 'editor', 'admin_area',
      lambda app, acc, h, m, b: (200, dict(T.dashboard(app.store), on=True) if T.is_on(app) else {'on': False})),
     ('GET', r'^/api/manage/stats/csv$', 'editor', 'admin_area', lambda app, acc, h, m, b: stats_csv(app)),

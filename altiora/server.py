@@ -36,8 +36,6 @@ import mimetypes
 import os
 import re
 import secrets
-import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -46,6 +44,7 @@ import urllib.parse
 
 from . import accounts as A
 from . import api
+from . import rebuild
 from . import stats
 from . import inbox
 from . import forms as F
@@ -114,6 +113,7 @@ class App:
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
         self.limits = RateLimit()
         self.build_lock = threading.Lock()
+        self.builds = rebuild.Rebuilder(self.site)
         self.approve_lock = threading.Lock()
         self.stats, self.stats_lock = None, threading.Lock()
         self.load_forms()
@@ -488,19 +488,23 @@ class App:
         if not self.build_enabled:
             return True, 'Saved. The site was not rebuilt (building is switched off for this server).'
         with self.build_lock:
-            # the build reads the approved profiles from the store: with the database store, a temporary
-            # copy of content/ with the profiles written in; with the folder store, content/ itself
-            content, cleanup = self.store.materialize(self.content) if self.store else (self.content, lambda: None)
+            cleanup = lambda: None
             try:
-                cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', content]
-                if self.preview:
-                    cmd.append('--preview')
-                p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                # the build reads the approved profiles from the store: with the database store, a temporary
+                # copy of content/ with the profiles written in; with the folder store, content/ itself
+                content, cleanup = self.store.materialize(self.content) if self.store else (self.content, cleanup)
+                problems = self.builds.attempt(content, self.preview)
+            except Exception as e:
+                problems = ['%s: %s' % (type(e).__name__, str(e)[:300])]
             finally:
                 cleanup()
-        if p.returncode:
-            return False, 'Saved, but the site could not be rebuilt: ' + (p.stdout + p.stderr)[-600:]
-        return True, 'Saved and the site was rebuilt.'
+            return self.builds.finished(problems)
+
+    def build_state(self):
+        return self.builds.state()
+
+    def on_site(self, rel):
+        return not self.build_enabled or rel in self.allowed_files()
 
 
 class _NoBody:
@@ -775,20 +779,26 @@ def stats_daily(app):
         sys.stderr.write('statistics roll-up failed: %r\n' % type(e).__name__)
 
 
+def daily(app):
+    stats_daily(app)
+    try:
+        app.purge()
+    except Exception as e:
+        sys.stderr.write('purge failed: %r\n' % e)
+    hidden = 0
+    try:
+        hidden = app.sweep_listings()
+    except Exception as e:
+        sys.stderr.write('listing check failed: %r\n' % e)
+    if hidden or not app.build_state()['updating']:
+        app.rebuild()
+
+
 def purge_daily(app):
     stats_daily(app)
     while True:
         time.sleep(24 * 3600)
-        stats_daily(app)
-        try:
-            app.purge()
-        except Exception as e:
-            sys.stderr.write('purge failed: %r\n' % e)
-        try:
-            if app.sweep_listings():
-                app.rebuild()
-        except Exception as e:
-            sys.stderr.write('listing check failed: %r\n' % e)
+        daily(app)
 
 
 def review_state(app):
@@ -848,12 +858,8 @@ def main(argv=None):
             print('The database cannot be reached yet (%s); trying again.' % type(e).__name__)
             time.sleep(10)
     if a.railway:
-        # remove what a previous start built, then build the site with the approved profiles
-        if os.listdir(app.site) and not os.path.exists(os.path.join(app.site, '.altiora-build.json')):
-            raise SystemExit('%s is not empty and was not built by Altiora: not clearing it.' % app.site)
-        for name in os.listdir(app.site):
-            p = os.path.join(app.site, name)
-            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        if set(os.listdir(app.site)) - {rebuild.STAGE} and not os.path.exists(os.path.join(app.site, rebuild.MANIFEST)):
+            raise SystemExit('%s is not empty and was not built by Altiora: not building into it.' % app.site)
         try:
             hidden = app.sweep_listings()
             if hidden:
@@ -862,7 +868,7 @@ def main(argv=None):
             print('The daily listing check could not run (%s).' % type(e).__name__)
         ok, msg = app.rebuild()
         print(msg)
-        if not ok:
+        if not ok and not os.path.exists(os.path.join(app.site, rebuild.MANIFEST)):
             raise SystemExit(1)
     if app.store:
         threading.Thread(target=purge_daily, args=(app,), daemon=True).start()
