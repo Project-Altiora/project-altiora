@@ -23,6 +23,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
 | `content/legal.json` | The words of the Privacy, Terms and Cookies pages ("The legal pages", below). |
+| `content/i18n/` | The site's words in ten more languages, one file each ("Languages", below). |
 | `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
 | `content/help/` | One file per local help service or official directory. `_gaps.json` lists what is still missing. |
 | `content/members/` | On a laptop without a database only: approved member profiles and pictures, written by the server. On Railway they live in the database. Do not edit by hand. |
@@ -170,6 +171,29 @@ To try a switched-off module without changing the file:
 `content/site.json` holds the contact email, social accounts and similar details. Leave a value empty
 until it is real and checked. Empty values are not shown to visitors, and `tools/check.py` lists them.
 Never fill a slot with a guess, a placeholder address or an account you have not opened yourself.
+
+## Languages
+
+The site is written in English and shown in ten more languages: Chinese, Hindi, Spanish, Arabic, French, Bengali,
+Portuguese, Indonesian, Urdu and Russian. Each has its own addresses (`/es/`, `/ar/team/` and so on), a place in the
+language list in the menu, and one file, `content/i18n/<code>.json`. The build makes the pages; nothing is translated in
+the visitor's browser and no other company's service is used.
+
+- **A file** pairs each English sentence with its translation, under `strings`. `{}` is a blank the site fills in (a
+  date, a country, a number); write `{1}` and `{2}` when the order has to change. `<0>` and `</0>` mark where a link or
+  italics begins and ends: keep every one of them.
+- **When you change English words,** their translation no longer matches and that sentence shows in English on the other
+  languages' pages. `python3 tools/translations.py es` lists what has no Spanish yet; add those lines to the file and
+  build again. `tests/test_languages.py` fails while a public page has words without a translation.
+- **Checked by a person.** The translations of 23 December 2026 were made with AI. Until somebody who speaks the language has
+  read them, every page says so at the bottom. When they have, write their first name and the date in `reviewed_by` in that
+  language's file and build: the note goes away. Start with the pages about health and help.
+- **What stays in English:** the words of the privacy, terms and cookies pages (a note at the top says why), listings and
+  services in their provider's words, members' profiles, and the signed-in pages. The project's name is never translated.
+- **To add a language,** copy a file, change `code`, `name` and `dir` (`rtl` for languages written from right to left),
+  translate it, and add the code and name to `languages` in `content/site.json`. To switch one off, take it out of that list and
+  move its file away.
+- The addresses given to search engines need `base_url` in `content/site.json`.
 
 ## The legal pages
 

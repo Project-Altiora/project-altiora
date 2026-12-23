@@ -3,7 +3,7 @@
   var S = window.AltioraSearch, el = document.getElementById('page-data'); if(!S || !el) return;
   var D = JSON.parse(el.textContent), form = document.getElementById('ask'), input = document.getElementById('ask-q');
   var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest');
-  var TYPE = {opportunity:'Listing', help:'Local help', programme:'Programme', page:'Page', app:'App'};
+  var TYPE = {opportunity:T('Listing'), help:T('Local help'), programme:T('Programme'), page:T('Page'), app:T('App')};
   function score(it, w){
     var text = [it.title, it.summary, it.kind, it.words].join(' '), s = 0;
     if(w.rest.length && !S.matches(text, w.rest)) return 0;
@@ -23,15 +23,15 @@
       .sort(function(a, b){ return b[0] - a[0]; }).slice(0, 8);
     var go = new URLSearchParams(); if(q) go.set('q', q);
     if(w.kinds.indexOf('volunteering') > -1){
-      sug.innerHTML = '<p>Looking to volunteer? <a href="' + D.prefix + 'volunteer/">See volunteering roles and ways to help locally</a>.</p>';
+      sug.innerHTML = '<p>' + T('Looking to volunteer?') + ' <a href="' + D.prefix + 'volunteer/">' + T('See volunteering roles and ways to help locally') + '</a></p>';
     } else if(w.place){
-      var p = document.createElement('p'); p.textContent = 'Showing what we have for ' + w.place.name + '. ';
-      var a = document.createElement('a'); a.href = D.prefix + 'help/'; a.textContent = 'Find local help'; p.appendChild(a);
-      p.appendChild(document.createTextNode(' lets you choose a country without saving it.')); sug.appendChild(p);
+      var p = document.createElement('p'); p.textContent = T('Showing what we have for {}.', w.place.name) + ' ';
+      var a = document.createElement('a'); a.href = D.prefix + 'help/'; a.textContent = T('Choose a country in Find local help'); p.appendChild(a);
+      sug.appendChild(p);
     }
     if(!hits.length){
       var none = document.createElement('p'); none.className = 'notice';
-      none.innerHTML = 'Nothing on Altiora matches that yet. Try <a href="' + D.prefix + 'opportunities/">all opportunities</a> or the <a href="' + D.prefix + 'help/#directories">official directories</a>.';
+      none.innerHTML = T('Nothing on Altiora matches that yet.') + ' <a href="' + D.prefix + 'opportunities/">' + T('See all opportunities') + '</a> · <a href="' + D.prefix + 'help/#directories">' + T('See the official directories') + '</a>';
       out.appendChild(none); return;
     }
     hits.forEach(function(x){
@@ -43,7 +43,7 @@
       out.appendChild(a);
     });
     var all = document.createElement('a'); all.className = 'btn small'; all.style.marginTop = '12px';
-    all.href = D.prefix + 'opportunities/?' + go.toString(); all.textContent = 'See matching opportunities';
+    all.href = D.prefix + 'opportunities/?' + go.toString(); all.textContent = T('See matching opportunities');
     out.appendChild(all);
   }
   // Keep results as ordinary links. Arrow keys move focus and Enter

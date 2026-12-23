@@ -5,6 +5,7 @@ load() reads content/ and src/data/ into one context. layout() is the shared pag
 leaks (records waiting for review, editor notes) and broken internal links."""
 import datetime, json, os, re
 
+from . import i18n
 from . import records as R
 from .team import arrange, founder
 from .util import h, js_json, load_json, today as today_of
@@ -107,7 +108,7 @@ def load(content_dir, src, preview=False, today=None, enable=()):
         problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording, 'legal': load_json(os.path.join(content_dir, 'legal.json')), 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'languages': i18n.languages(content_dir), 'analytics_privacy': wording, 'legal': load_json(os.path.join(content_dir, 'legal.json')), 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -201,15 +202,16 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');
+function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
-  <nav class="nav" aria-label="Main">%(nav)s</nav>
+  <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
-    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s</nav>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s<!--LANGS:box--></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
@@ -225,7 +227,7 @@ TEMPLATE = '''<!doctype html>
     <div class="foot-row">
       <div>%(aff)s</div>
       <div>%(disc)s</div>
-    </div>
+    </div><!--AI-NOTE-->
   </div>
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
@@ -323,17 +325,23 @@ def write(out, rel, text, written):
     written.append(rel)
 
 
-def build_pages(ctx, out, asset, extra=()):
-    """Write every page other than the home page. extra: (path, text) pages built elsewhere (build.py)."""
+def build_pages(ctx, out, asset, extra=(), home=None):
+    """Write every page, in every language. home: the finished home page, which build.py makes. extra: (path, text)
+    pages built elsewhere."""
     from . import pages
     assets = static_assets(ctx, asset)
     written = []
     swaps = (ctx.get('analytics_privacy') or {}).get('replace', []) if on(ctx, 'analytics') else []
-    for rel, text in pages.all_pages(ctx, assets, asset, extra):
+    made = []
+    for rel, text in ([('index.html', home)] if home else []) + list(pages.all_pages(ctx, assets, asset, extra)):
         if swaps and isinstance(text, str):
             for old, new in swaps:
                 text = text.replace(old, new)
+        made.append((rel, text))
+    for rel, text in [x for x in made if not x[0].endswith('.html')] + i18n.pages(ctx, made, i18n.public_scripts(STATIC)):
         write(out, rel, text, written)
+    if home:
+        written.remove('index.html')   # build.py lists the home page itself
     # remove pages an earlier build wrote that are no longer part of the site (a module switched off)
     man = os.path.join(out, MANIFEST)
     if os.path.exists(man):

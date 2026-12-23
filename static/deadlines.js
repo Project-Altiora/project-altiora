@@ -5,6 +5,7 @@
    countdown that could have gone stale. */
 (function(root){
   var DAY = 86400000, SOON_DAYS = 14;
+  var T = root.T || function(s, n){ return s.replace('{}', n); };
   var LABEL = {open:'Open now', rolling:'Open all year', upcoming:'Opens soon', closed:'Closed', unconfirmed:'Dates not announced'};
   var TONE = {open:'ok', rolling:'ok', upcoming:'warn', closed:'bad', unconfirmed:'warn'};
 
@@ -26,7 +27,7 @@
     var d = instant(o.deadline_utc), days = localDay(d) - localDay(now);
     return {
       days: days,
-      text: days <= 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : 'Closes in ' + days + ' days',
+      text: days <= 0 ? T('Closes today') : days === 1 ? T('Closes tomorrow') : T('Closes in {} days', days),
       soon: d - now <= SOON_DAYS * DAY
     };
   }
@@ -34,7 +35,10 @@
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function opensWords(iso){
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-    return m ? 'Opens ' + parseInt(m[3], 10) + ' ' + MONTHS[parseInt(m[2], 10) - 1] + ' ' + m[1] : LABEL.upcoming;
+    if(!m) return T(LABEL.upcoming);
+    var lang = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
+    if(lang && lang !== 'en') return T('Opens {}', new Date(m[0] + 'T12:00:00Z').toLocaleDateString(lang, {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'}));
+    return 'Opens ' + parseInt(m[3], 10) + ' ' + MONTHS[parseInt(m[2], 10) - 1] + ' ' + m[1];
   }
 
   function stamp(ms){ return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/[-:]/g, ''); }
@@ -78,8 +82,8 @@
     var st = status(o, now), b = box.querySelector('[data-status-badge]'), c = box.querySelector('[data-countdown]');
     var cd = on ? countdown(o, now) : null;
     if(b){
-      var label = st === 'upcoming' && on ? opensWords(o.opens) : LABEL[st], tone = TONE[st];
-      if(cd && cd.soon){ label = 'Closing soon'; tone = 'soon'; }
+      var label = st === 'upcoming' && on ? opensWords(o.opens) : T(LABEL[st]), tone = TONE[st];
+      if(cd && cd.soon){ label = T('Closing soon'); tone = 'soon'; }
       if(b.textContent !== label) b.textContent = label;
       b.className = 'badge ' + tone;
     }

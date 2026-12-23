@@ -399,7 +399,7 @@ def search_index(ctx):
         items.append({'type': 'programme', 'kind': a['sector'], 'title': a['title'], 'summary': a['mission'], 'url': 'programmes/%s/' % a['slug'],
                       'words': ' '.join([a['flagship']] + [x['name'] for x in a['initiatives']] + a.get('short', '').split()), 'countries': []})
     for m in ctx['modules']:
-        if m['on'] and m.get('route'):
+        if m['on'] and m.get('route') and not m['route'].startswith('account/'):   # signed-in pages describe themselves to editors
             items.append({'type': 'page', 'kind': m['type'], 'title': m['title'], 'summary': m.get('summary', ''), 'url': m['route'],
                           'words': '', 'countries': []})
     for a in ctx['apps'] if on(ctx, 'apps') else []:
@@ -720,7 +720,7 @@ def accessibility_prose(ctx):
 <li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
-<ul><li>The site is in English only. Arabic is planned; the layout already supports right-to-left text.</li></ul>
+<ul><li>The site can be read in eleven languages. The translations were made with AI and are waiting for a person to check them. Listings, team profiles and the legal pages are in English.</li></ul>
 <h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. We aim to fix barriers before other changes.</p>'''
 
 
@@ -743,7 +743,8 @@ def not_found(ctx, assets):
 
 def sitemap(ctx, routes):
     base = ctx['site'].get('base_url', '').rstrip('/') + '/'
-    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith(('forms/', 'account/')))
+    routes = [r for r in [''] + routes if not r.startswith(('forms/', 'account/'))]
+    urls = ''.join('<url><loc>%s%s%s</loc></url>' % (h(base), c, h(r)) for c in [''] + [l.code + '/' for l in ctx['languages']] for r in routes)
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 

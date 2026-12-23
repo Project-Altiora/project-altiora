@@ -92,7 +92,7 @@ class Production(unittest.TestCase):
         film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
         with open(os.path.join(self.tc.out, film), encoding='utf-8') as f:
             code = f.read()
-        media = json.loads(re.search(r'MEDIA=(\{.*?\});', code).group(1))
+        media = json.loads(re.search(r'MEDIA=.*?return m\}\)\((\{.*?\}),', code).group(1))
         self.assertIn('person', media)
         for url in list(media.values()) + re.findall(r'(?:src|srcset)="(assets/[^"]+)"', html):
             self.assertRegex(url, r'^assets/[a-z0-9-]+\.[0-9a-f]{10}\.[a-z0-9]+$')

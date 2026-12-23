@@ -12,9 +12,9 @@
       s.hidden = !ok; if(ok) shown++;
     });
     none.hidden = shown > 0 || !list.length;
-    if(cv === 'other') none.textContent = 'We have only checked services in a few countries so far. The directories below cover most countries.';
-    else none.textContent = 'We have not checked a service for that choice yet. The directories below cover most countries.';
-    count.textContent = (cv || nv) ? shown + ' checked service' + (shown === 1 ? '' : 's') + ' for that choice.' : '';
+    if(cv === 'other') none.textContent = T('We have only checked services in a few countries so far. The directories below cover most countries.');
+    else none.textContent = T('We have not checked a service for that choice yet. The directories below cover most countries.');
+    count.textContent = (cv || nv) ? T(shown === 1 ? '{} checked service for that choice.' : '{} checked services for that choice.', shown) : '';
   }
   c.addEventListener('change', apply); n.addEventListener('change', apply);
   /* clear any choice the browser restored from history */

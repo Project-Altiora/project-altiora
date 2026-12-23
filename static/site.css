@@ -101,6 +101,45 @@ img{max-width:100%}
   .menu{display:block}
 }
 
+/* ---------------------------------------------------------------- languages (altiora/i18n.py): in the bar on wide
+   screens, in the phone menu's box on small ones */
+.langs summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.langs summary::-webkit-details-marker{display:none}
+.langs svg{flex:none;width:1.25em;height:1.25em}
+.langs ul{list-style:none;margin:0;padding:0}
+.langs a{display:flex;align-items:center;min-height:44px;text-decoration:none;font:450 16px/1.3 var(--text);letter-spacing:0}
+.langs a:hover{text-decoration:underline;text-underline-offset:.3em;color:inherit}
+.langs a[aria-current]{font-weight:650}
+.langs-bar{position:relative;margin-inline-start:-.6vw;font-size:clamp(13px,1.09vw,25px);font-weight:510}
+.langs-bar summary{padding:0 .7em;border-radius:99px}
+.langs-bar summary:hover{background:#50263512}
+.langs-bar ul{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:41;width:max-content;min-width:360px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px;padding:14px 24px;
+  color:#321e2a;background:var(--panel);border-radius:16px;box-shadow:0 14px 76px #18020d36}
+@media (max-width:1240px){.langs-bar summary span:not(.sr-only){display:none}}
+.langs-box{border-top:1px solid var(--line-soft)}
+.langs-box summary{min-height:54px;justify-content:flex-start;gap:12px;font-size:17px}
+.langs-box ul{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-bottom:10px}
+.menu-box .langs a{padding:0;border:0;justify-content:flex-start;font:450 16.5px/1.3 var(--text);letter-spacing:0}
+@media (max-aspect-ratio:1/1),(max-width:940px){.langs-bar{display:none}}
+.ai-note{margin-top:22px;font-size:14px;line-height:1.55;opacity:.86}
+.ai-note a{text-decoration:underline;text-underline-offset:.2em}
+
+/* other writing systems: the site's two typefaces hold Latin letters only, so these use the device's own fonts. Tight
+   letter-spacing and slanted emphasis are for Latin; joined and stacked letters need neither, and more height. */
+:root:lang(zh){--display:Display,'Songti SC','STSong','Noto Serif CJK SC','Noto Serif SC',SimSun,serif;--text:Text,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif}
+:root:lang(hi){--display:Display,'Kohinoor Devanagari','Noto Serif Devanagari','Nirmala UI',serif;--text:Text,'Kohinoor Devanagari','Noto Sans Devanagari','Nirmala UI',sans-serif}
+:root:lang(bn){--display:Display,'Kohinoor Bangla','Noto Serif Bengali','Nirmala UI',serif;--text:Text,'Kohinoor Bangla','Noto Sans Bengali','Nirmala UI',sans-serif}
+:root:lang(ar){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Geeza Pro','Noto Sans Arabic','Segoe UI',sans-serif}
+:root:lang(ur){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Noto Naskh Arabic','Geeza Pro','Segoe UI',sans-serif}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur),:lang(ru)) body *:not(:lang(en),.brand,.brand *){letter-spacing:0}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur)) em{font-style:normal}
+:root:is(:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(h1,h2,h3,strong,.mission,.steps b,.facts dd,.menu-box a):not(:lang(en)){line-height:1.36}
+[dir="rtl"] :is(.member-acts,.member-acts li){direction:rtl}
+[dir="rtl"] .member :is(h3,p,li){text-align:right;unicode-bidi:plaintext}
+[dir="rtl"] .turn{display:inline-block;transform:scaleX(-1)}
+[dir="rtl"] :is(.btn,.row-link,.nav,.menu-box,.crumb) svg{transform:scaleX(-1)}
+[dir="rtl"] .langs svg{transform:none}
+
 /* ---------------------------------------------------------------- page top (V4 .team background and .other type) */
 .page-head{background:var(--hero);padding:clamp(21px,5vh,76px) 0 clamp(36px,6vh,80px);border-bottom:1px solid #e9cfc566}
 .eyebrow{display:inline-flex;align-items:center;gap:.6em;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label);letter-spacing:.01em}
@@ -266,7 +305,7 @@ dialog::backdrop{background:#16081882}
 .panel+.panel{margin-top:14px}
 .panel h2{font:400 26px/1.1 var(--display);letter-spacing:-.01em;margin-bottom:8px}
 .kv{width:100%;border-collapse:collapse;font-size:15.5px}
-.kv th,.kv td{padding:12px 8px 12px 0;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.kv th,.kv td{padding-block:12px;padding-inline:0 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .kv th{width:42%;font-weight:560}
 .evidence{font-size:14.5px;color:var(--body);padding-inline-start:1.1em}
 .evidence li{margin-top:6px}
@@ -434,12 +473,12 @@ main a:not(.btn){overflow-wrap:anywhere}
   .results:focus-within{scroll-padding:10px}
   .results .result:focus-visible{outline-offset:-1px}
   .result:focus-visible strong{color:var(--hover)}
-  .directory .member{position:relative;align-items:center;min-height:105px;padding-right:48px}
+  .directory .member{position:relative;align-items:center;min-height:105px;padding-inline-end:48px}
   .directory .member-top>.avatar{grid-row:1;align-self:center}
   .directory .member>p{display:none}
   .directory .member:hover h3{color:var(--hover)}
   .directory .profile-link{position:absolute;inset:0;grid-column:1/-1;cursor:pointer;background:none;border:0}
-  .directory .profile-link:after{content:"→";position:absolute;top:50%;right:4px;transform:translateY(-50%);font:24px var(--text);color:var(--ink)}
+  .directory .profile-link:after{content:"→";position:absolute;top:50%;inset-inline-end:4px;transform:translateY(-50%);font:24px var(--text);color:var(--ink)}
   .directory .profile-link:focus-visible{outline-offset:-3px}
   .directory .member-actions{position:relative;z-index:1;justify-self:start}   /* above .profile-link, which covers the card, so Report and Show email can be pressed */
   .profile{position:fixed;inset:0 0 0 auto;width:min(560px,100%);height:100dvh;max-height:100%;max-width:100%;
@@ -448,11 +487,12 @@ main a:not(.btn){overflow-wrap:anywhere}
   .profile[open]{animation:unfold 235ms cubic-bezier(.21,.8,.38,1)}
   @keyframes unfold{from{transform:translateX(100%)}}
   .profile button{color:inherit;background:none;border:0;min-height:48px;cursor:pointer}
-  .profile-close{position:sticky;top:0;display:block;margin-left:auto;padding:0 5px 0 12px;background:#301a26!important}
+  .profile-close{position:sticky;top:0;display:block;margin-inline-start:auto;padding-inline:12px 5px;background:#301a26!important}
   .profile-close:focus-visible{outline-offset:-2px}
   .profile h2{margin:22px 0 12px;font:400 clamp(45px,5vw,78px)/1.04 var(--display);letter-spacing:-.03em}
   .profile .avatar{width:clamp(128px,22vh,225px);height:auto;aspect-ratio:1;color:var(--wine)}
-  .profile .profile-next{margin-top:32px;border-top:1px solid #ffdabb66;width:100%;text-align:left}
+  .profile .profile-next{margin-top:32px;border-top:1px solid #ffdabb66;width:100%;text-align:start}
+  [dir="rtl"] .directory .profile-link:after{transform:translateY(-50%) scaleX(-1)}
   .profile .statement{color:var(--night-soft);margin:24px 0;font:italic 400 clamp(25px,2.3vw,38px)/1.2 var(--display)}
   .profile-text p{white-space:pre-line}
   html:has(dialog[open]){overflow:hidden}
@@ -470,7 +510,8 @@ main a:not(.btn){overflow-wrap:anywhere}
     .prog-hero .page-title{font-size:clamp(35px,10vw,58px)}
     .prog-hero .art{height:clamp(175px,52vw,300px)}
     .prog-hero .art img{object-position:50% 32%}
-    .directory .member{column-gap:12px;padding-right:30px}
+    .directory .member{column-gap:12px;padding-inline-end:30px}
+
     .directory .member h3{font-size:29px}
     .profile{padding-bottom:calc(35px + env(safe-area-inset-bottom))}
     .panel,.form-card,.filters{padding:16px}
@@ -501,7 +542,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 .activity-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .link-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
 .link-row input[type=url]{flex:1 1 260px}
-.member-acts{margin:10px 0 0;padding-left:1.2em;font-size:15px}
+.member-acts{margin:10px 0 0;padding-inline-start:1.2em;font-size:15px}
 .member-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:15px}
 .member-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
 .member-actions [data-member-msg]{flex-basis:100%;margin:0}

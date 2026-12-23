@@ -70,6 +70,18 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 .nav a[data-page="start"]::after{display:none}
 .nav a[data-page="start"]:hover{box-shadow:inset 0 0 0 2px currentColor}
 .menu{display:none}
+.langs summary{display:flex;align-items:center;gap:.45em;min-height:44px;cursor:pointer;list-style:none}
+.langs summary::-webkit-details-marker{display:none}
+.langs svg{flex:none;width:1.25em;height:1.25em;stroke-width:1.55}
+.langs a{display:flex;align-items:center;min-height:44px;font:450 16px/1.3 var(--text);letter-spacing:0}
+.langs a:hover{text-decoration:underline;text-underline-offset:.3em}
+.langs a[aria-current]{font-weight:650}
+.langs-bar{position:relative;margin-inline-start:calc(-22*var(--w));font-size:clamp(13px,19.6*var(--w),25px);font-weight:520}
+.langs-bar ul{position:absolute;top:calc(100% + 12px);inset-inline-end:0;width:max-content;min-width:360px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px;padding:14px 24px;border-radius:22px;color:var(--ink);background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
+@media (max-width:1320px){.langs-bar summary span:not(.sr-only){display:none}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.ai-note{margin-top:clamp(18px,26*var(--w),36px);font-size:14px;line-height:1.55;opacity:.86}
+.ai-note a{text-decoration:underline;text-underline-offset:.2em}
 
 .stage{position:relative}
 .picture{display:none}
@@ -86,7 +98,7 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 .hero h1{font-size:clamp(44px,212*var(--u),300px);line-height:1;letter-spacing:-.0255em;word-spacing:.095em}
 h1 span,.ask span{display:block}
 em{font-style:italic;color:var(--accent)}
-.words h2{font-size:clamp(56px,176*var(--u),248px);line-height:.94;letter-spacing:-.03em;margin-left:-.035em}
+.words h2{font-size:calc(var(--long,1)*clamp(56px,176*var(--u),248px));line-height:.94;letter-spacing:-.03em;margin-left:-.035em}
 .words p{font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em;text-wrap:pretty}
 .words .ask{margin-top:calc(40*var(--u));font:400 clamp(27px,61*var(--u),86px)/1.06 var(--display);letter-spacing:-.018em;word-spacing:.07em}
 .ways{display:flex;flex-wrap:wrap;align-items:center;gap:12px calc(39*var(--u));margin-top:calc(32*var(--u))}
@@ -124,7 +136,7 @@ em{font-style:italic;color:var(--accent)}
 .film .page{margin-top:-100lvh}
 
 .page{position:relative;z-index:5;background:var(--paper);padding:max(172*var(--w),var(--bar-y) + var(--bar-h) + 44px) var(--edge) var(--gap)}
-.page h2{font-size:clamp(46px,89.5*var(--w),124px);line-height:1.05;letter-spacing:-.022em}
+.page h2{font-size:calc(var(--long,1)*clamp(46px,89.5*var(--w),124px));line-height:1.05;letter-spacing:-.022em}
 .page h2 a:hover{text-decoration:underline;text-decoration-thickness:.03em;text-underline-offset:.14em}
 .letter{--l:clamp(29px,38*var(--w),52px);display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));align-items:start;padding-bottom:calc(var(--gap)*1.4)}
 .cover{position:sticky;top:calc(var(--bar-y) + var(--bar-h) + 40*var(--w))}
@@ -207,6 +219,11 @@ em{font-style:italic;color:var(--accent)}
  .menu-box{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:calc(100svh - 90px);overflow:auto;padding:10px 22px 14px;border-radius:26px;color:var(--ink);background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
  .menu-box a{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-top:1px solid #e6d9cd;font:400 27px/1.1 var(--display);letter-spacing:-.01em}
  .menu-box a:first-child{border-top:0}
+ .langs-bar{display:none}
+ .langs-box{border-top:1px solid #e6d9cd}
+ .langs-box summary{min-height:54px;gap:12px;font-size:17px}
+ .langs-box ul{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-bottom:8px}
+ .menu-box .langs a{min-height:44px;border:0;justify-content:flex-start;font:450 16.5px/1.3 var(--text);letter-spacing:0}
  .menu-box i{width:9px;height:9px;margin-right:12px;vertical-align:.2em}
 }
 @media (max-height:500px){
@@ -214,7 +231,7 @@ em{font-style:italic;color:var(--accent)}
  .words{width:52vw}
  .film .words,.film .knowledge .words{top:64px}
  .film .hero .words{top:70px;padding:0 24px}
- .words h2{font-size:clamp(34px,13svh,56px)}
+ .words h2{font-size:calc(var(--long,1)*clamp(34px,13svh,56px))}
  .scene .words .ask{font-size:clamp(20px,6svh,28px);margin-top:5px}.scene .words .more{margin-top:7px;font-size:14.5px;line-height:1.45}.scene .ways{margin-top:11px;gap:0 16px}
  .button{min-height:44px;padding:0 18px}
  .hero .words p{margin-top:10px}.hero .words .by{margin-top:8px}
@@ -223,9 +240,9 @@ em{font-style:italic;color:var(--accent)}
  .words,.knowledge .words{left:max(22px,5.6vw);right:max(22px,5.6vw);width:auto;top:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
  .film .words,.film .knowledge .words{top:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
  .film .health .words{padding-bottom:1.2svh}
- .words h2{font-size:clamp(46px,min(18vw,9.4svh),150px)}
+ .words h2{font-size:calc(var(--long,1)*clamp(46px,min(18vw,9.4svh),150px))}
  .words p{font-size:clamp(16px,min(4.2vw,2.3svh),26px)}
- .scene .words .ask{font-size:clamp(25px,min(7.6vw,4.1svh),62px);margin-top:max(14px,1.8svh)}
+ .scene .words .ask{font-size:calc(var(--ask,1)*clamp(25px,min(7.6vw,4.1svh),62px));margin-top:max(14px,1.8svh)}
  .scene .words .more{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42;margin-top:max(10px,1.4svh);max-width:27em}
  .scene .ways{margin-top:max(16px,2.3svh);gap:6px 24px}
  .button,.link{font-size:clamp(15px,min(4vw,2.1svh),24px)}
@@ -247,7 +264,7 @@ em{font-style:italic;color:var(--accent)}
 @media (max-width:760px){
  :root{--edge:20px}
  .page{padding:108px 20px var(--gap)}
- .page h2{font-size:52px}
+ .page h2{font-size:calc(var(--long,1)*52px)}
  .letter{--w:.72px;grid-template-columns:1fr;gap:44px}
  .cover{position:static}
  .photo{width:min(76%,300px);margin:44px auto 0}
@@ -271,6 +288,28 @@ em{font-style:italic;color:var(--accent)}
  .foot-top{flex-wrap:wrap;gap:14px}.foot-brand{gap:12px}
  .aff{margin-top:14px}.disc{margin-top:28px;padding-top:22px}
 }
+/* other writing systems and right-to-left: see static/site.css, "languages" */
+:root:lang(zh){--display:Display,'Songti SC','STSong','Noto Serif CJK SC','Noto Serif SC',SimSun,serif;--text:Text,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif}
+:root:lang(hi){--display:Display,'Kohinoor Devanagari','Noto Serif Devanagari','Nirmala UI',serif;--text:Text,'Kohinoor Devanagari','Noto Sans Devanagari','Nirmala UI',sans-serif}
+:root:lang(bn){--display:Display,'Kohinoor Bangla','Noto Serif Bengali','Nirmala UI',serif;--text:Text,'Kohinoor Bangla','Noto Sans Bengali','Nirmala UI',sans-serif}
+:root:lang(ar){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Geeza Pro','Noto Sans Arabic','Segoe UI',sans-serif}
+:root:lang(ur){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Noto Naskh Arabic','Geeza Pro','Segoe UI',sans-serif}
+:root:lang(ru){--long:.74;--ask:.84}
+:root:not(:lang(en)) .scene .button{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur),:lang(ru)) body *:not(:lang(en),.brand,.foot-brand,.hero h1,.hero h1 *){letter-spacing:0}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(em,.motto):not(.hero h1 em){font-style:normal}
+[dir="rtl"] :is(.nav a[data-scene]::after){left:0;right:clamp(13px,20*var(--w),26px)}
+@media not all and (max-aspect-ratio:6/5){[dir="rtl"] .opportunity .words{width:calc(770*var(--w))}}
+[dir="rtl"] .nav i{margin:0 0 0 clamp(6px,10*var(--w),13px)}
+[dir="rtl"] .nav a{margin:0 calc(46.4*var(--w)) 0 0}
+[dir="rtl"] .menu-box i{margin:0 0 0 12px}
+[dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
+[dir="rtl"] .langs svg{transform:none}
+[dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
+[dir="rtl"] .sheet::before{left:auto;right:13%;margin:0 calc(-75*var(--w)) 0 0;transform:rotate(4deg)}
+[dir="rtl"] .stamp{float:left;margin:calc(-34*var(--w)) calc(34*var(--w)) calc(18*var(--w)) calc(-34*var(--w))}
+[dir="rtl"] .reach{padding-right:0;padding-left:calc(148*var(--w))}
+[dir="rtl"] .roster a{padding-right:0;padding-left:clamp(12px,24*var(--w),32px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.bar::before{background:Canvas;border:1px solid}.nav i,.card i{forced-color-adjust:none}}
 @media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
@@ -287,14 +326,26 @@ em{font-style:italic;color:var(--accent)}
   d.setAttribute('data-scene', first);
   if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
 })(document.documentElement, window, location);</script>
+<link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
+<link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
+<link rel="alternate" hreflang="hi" href="https://projectaltiora.org/hi/">
+<link rel="alternate" hreflang="es" href="https://projectaltiora.org/es/">
+<link rel="alternate" hreflang="ar" href="https://projectaltiora.org/ar/">
+<link rel="alternate" hreflang="fr" href="https://projectaltiora.org/fr/">
+<link rel="alternate" hreflang="bn" href="https://projectaltiora.org/bn/">
+<link rel="alternate" hreflang="pt" href="https://projectaltiora.org/pt/">
+<link rel="alternate" hreflang="id" href="https://projectaltiora.org/id/">
+<link rel="alternate" hreflang="ur" href="https://projectaltiora.org/ur/">
+<link rel="alternate" hreflang="ru" href="https://projectaltiora.org/ru/">
+<link rel="alternate" hreflang="x-default" href="https://projectaltiora.org/">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <a class="brand" href="./" data-scene="hero"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="">Project Altiora</a>
-  <nav class="nav" aria-label="Main"><a href="#health" data-scene="health"><i data-sector="health"></i>Health</a><a href="#knowledge" data-scene="knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="#opportunity" data-scene="opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="programmes/" data-page="programmes">What we do</a><a href="team/" data-page="team">Team</a><a href="start/" data-page="start">Start here</a></nav>
+  <nav class="nav" aria-label="Main"><a href="#health" data-scene="health"><i data-sector="health"></i>Health</a><a href="#knowledge" data-scene="knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="#opportunity" data-scene="opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="programmes/" data-page="programmes">What we do</a><a href="team/" data-page="team">Team</a><a href="start/" data-page="start">Start here</a></nav><details class="langs langs-bar"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">Language: </span><span lang="en">English</span></summary><ul><li><a href="./" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="es/" lang="es" hreflang="es">Español</a></li><li><a href="ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details><script>(function(l){document.addEventListener('keydown',function(e){if(e.key==='Escape'&&l.open){l.open=false;l.firstChild.focus()}});document.addEventListener('click',function(e){if(l.open&&!l.contains(e.target))l.open=false})})(document.querySelector('.langs-bar'))</script>
   <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
-    <nav class="menu-box" aria-label="Menu"><a href="#health" data-scene="health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a></nav>
+    <nav class="menu-box" aria-label="Menu"><a href="#health" data-scene="health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><details class="langs langs-box"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">Language: </span><span lang="en">English</span></summary><ul><li><a href="./" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="es/" lang="es" hreflang="es">Español</a></li><li><a href="ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
@@ -378,7 +429,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</p>
   <nav class="foot-links" aria-label="Site information"><a href="contact/">Contact</a><a href="accessibility/">Accessibility</a><a href="privacy/">Privacy</a><a href="terms/">Terms &amp; conditions</a><a href="cookies/">Cookies</a></nav>
 </footer>
-<script src="assets/film.50b71e0bb3.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="assets/film.15505e8c2a.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 

@@ -39,7 +39,7 @@
     var o = byId[card.getAttribute('data-id')], b = card.querySelector('[data-status-badge]');
     if(!o) return;
     if(D.deadlines){ DL.paint(card.querySelector('.opp-top'), facts(o), now, true); return; }
-    if(b && o.status !== o.derived.status){ b.textContent = STATUS_LABEL[o.status]; b.className = 'badge ' + STATUS_TONE[o.status]; }
+    if(b && o.status !== o.derived.status){ b.textContent = T(STATUS_LABEL[o.status]); b.className = 'badge ' + STATUS_TONE[o.status]; }
   });
 
   /* ---- read and write the filters ---- */
@@ -81,36 +81,36 @@
   function test(o, st, words){
     var why = [], fail = [];
     if(words.rest.length){
-      var text = [o.title, o.provider, o.summary, o.type, o.interests.join(' '), o.where, o.who].join(' ');
-      if(S.matches(text, words.rest)) why.push('matches \u201c' + words.rest.join(' ') + '\u201d'); else fail.push('q');
+      var text = [o.title, o.provider, o.summary, o.type, o.interests.join(' '), o.where, o.who, o.search || ''].join(' ');
+      if(S.matches(text, words.rest)) why.push(T('matches {}', '\u201c' + words.rest.join(' ') + '\u201d')); else fail.push('q');
     }
-    if(st.type.length){ if(st.type.indexOf(o.type) > -1) why.push(o.type === 'volunteering' ? 'a volunteering role' : 'the kind you chose'); else fail.push('type'); }
+    if(st.type.length){ if(st.type.indexOf(o.type) > -1) why.push(o.type === 'volunteering' ? T('a volunteering role') : T('the kind you chose')); else fail.push('type'); }
     if(st.age){
       var lo = o.age_min, hi = o.age_max;
       if((lo && st.age < lo) || (hi && st.age > hi)) fail.push('age');
-      else if(lo || hi) why.push('fits age ' + st.age);
-      else why.push('no age limit stated, so check the official page');
+      else if(lo || hi) why.push(T('fits age {}', st.age));
+      else why.push(T('no age limit stated, so check the official page'));
     }
     if(st.live){
       var r = o.residence || {};
       if(r.mode === 'list' && r.countries.indexOf(st.live) < 0) fail.push('live');
-      else if(r.mode === 'list') why.push('open to people living in ' + countryName[st.live]);
-      else if(r.mode === 'any') why.push('open to people living anywhere');
-      else why.push('where you must live is not stated, so check');
+      else if(r.mode === 'list') why.push(T('open to people living in {}', countryName[st.live]));
+      else if(r.mode === 'any') why.push(T('open to people living anywhere'));
+      else why.push(T('where you must live is not stated, so check'));
     }
-    if(st.where === 'online'){ if(o.format === 'online') why.push('online'); else fail.push('where'); }
+    if(st.where === 'online'){ if(o.format === 'online') why.push(T('online')); else fail.push('where'); }
     if(st.where === 'near'){
-      if(!st.live) {} else if(o.location.indexOf(st.live) > -1 || o.format === 'online') why.push(o.format === 'online' ? 'online, so you can join from ' + countryName[st.live] : 'takes place in ' + countryName[st.live]);
+      if(!st.live) {} else if(o.location.indexOf(st.live) > -1 || o.format === 'online') why.push(o.format === 'online' ? T('online, so you can join from {}', countryName[st.live]) : T('takes place in {}', countryName[st.live]));
       else fail.push('where');
     }
     var d = o.derived;
     st.cost.forEach(function(c){
-      if(c === 'free'){ if(d.no_required_spending) why.push('no costs'); else fail.push('cost'); }
-      if(c === 'noappfee'){ if(d.no_application_fee) why.push('free to apply'); else fail.push('cost'); }
-      if(c === 'waiver'){ if(['yes','conditional'].indexOf(d.fee_waiver) > -1) why.push('offers a fee waiver'); else fail.push('cost'); }
-      if(c === 'funded'){ if(d.fully_funded) why.push('fully funded'); else fail.push('cost'); }
+      if(c === 'free'){ if(d.no_required_spending) why.push(T('no costs')); else fail.push('cost'); }
+      if(c === 'noappfee'){ if(d.no_application_fee) why.push(T('free to apply')); else fail.push('cost'); }
+      if(c === 'waiver'){ if(['yes','conditional'].indexOf(d.fee_waiver) > -1) why.push(T('offers a fee waiver')); else fail.push('cost'); }
+      if(c === 'funded'){ if(d.fully_funded) why.push(T('fully funded')); else fail.push('cost'); }
     });
-    if(st.open){ if(o.status === 'open' || o.status === 'rolling') why.push(o.status === 'rolling' ? 'open all year' : 'open now'); else fail.push('open'); }
+    if(st.open){ if(o.status === 'open' || o.status === 'rolling') why.push(o.status === 'rolling' ? T('open all year') : T('open now')); else fail.push('open'); }
     if(showOnly === 'saved' && saved.indexOf(o.id) < 0) fail.push('saved');
     return { ok: !fail.length, why: why, fail: fail };
   }
@@ -150,11 +150,11 @@
     shown.forEach(function(o){
       var c = inPage[o.id]; c.hidden = false; cardsBox.appendChild(c);
       var w = c.querySelector('[data-why]');
-      if(w) w.textContent = o._r.why.length ? 'Shown because it is ' + o._r.why.join(', ') + '.' : '';
+      if(w) w.textContent = o._r.why.length ? T('Shown because it is {}.', o._r.why.join(T(', '))) : '';
     });
     var total = cards.length;
-    countEl.textContent = shown.length === total ? total + ' listing' + (total === 1 ? '' : 's')
-      : shown.length + ' of ' + total + ' listing' + (total === 1 ? '' : 's');
+    countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
+      : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);
     place(words, st);
     empty(shown.length, failCounts, st, total);
     toUrl(st);
@@ -166,9 +166,9 @@
     suggestEl.innerHTML = ''; suggestEl.hidden = true;
     if(words.place && st.live !== words.place.code){
       var p = document.createElement('p'); p.className = 'notice';
-      p.appendChild(document.createTextNode('Do you live in ' + words.place.name + '? '));
+      p.appendChild(document.createTextNode(T('Do you live in {}?', words.place.name) + ' '));
       var b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn';
-      b.textContent = 'Yes, show what I can apply for from ' + words.place.name;
+      b.textContent = T('Yes, show what I can apply for from {}', words.place.name);
       b.addEventListener('click', function(){
         form.live.value = words.place.code;
         var rest = S.fold(form.q.value).split(' ').filter(function(w){ return (words.place.aliases.concat([words.place.name])).map(S.fold).join(' ').split(' ').indexOf(w) < 0; }).join(' ');
@@ -176,40 +176,40 @@
       });
       p.appendChild(b);
       var small = document.createElement('span'); small.className = 'small muted';
-      small.textContent = ' Listings in or about ' + words.place.name + ' are still shown. We never treat where you live as your citizenship.';
+      small.textContent = ' ' + T('Listings in or about {} are still shown. We never treat where you live as your citizenship.', words.place.name);
       p.appendChild(small);
       suggestEl.appendChild(p); suggestEl.hidden = false;
     }
   }
 
   /* ---- nothing matched: say which filter emptied the list and offer one-tap ways out ---- */
-  var LABEL = { q: 'your search words', type: 'the kind of listing', age: 'your age', live: 'where you live', where: 'where it happens', cost: 'the cost filters', open: '\u201copen now\u201d', saved: 'saved only' };
+  var LABEL = { q: T('Remove your search words'), type: T('Remove the kind of listing'), age: T('Remove your age'), live: T('Remove where you live'), where: T('Remove where it happens'), cost: T('Remove the cost filters'), open: T('Remove \u201copen now\u201d'), saved: T('Remove saved only') };
   function empty(n, failCounts, st, total){
     emptyEl.innerHTML = ''; emptyEl.hidden = n > 0;
     if(n > 0 || !total){ emptyEl.hidden = true; return; }
     var h = document.createElement('h3');
-    h.textContent = total ? 'Nothing matches all of those.' : 'No listings are published yet.';
+    h.textContent = total ? T('Nothing matches all of those.') : T('No listings are published yet.');
     emptyEl.appendChild(h);
     var p = document.createElement('p');
-    p.textContent = 'Try removing one filter. These would bring listings back:'; emptyEl.appendChild(p);
-    if(/[\u0600-\u06FF]/.test(st && st.q || '')){
+    p.textContent = T('Try removing one filter. These would bring listings back:'); emptyEl.appendChild(p);
+    if(st.q && (document.documentElement.lang !== 'en' || /[\u0600-\u06FF]/.test(st.q))){
       var ar = document.createElement('p'); ar.className = 'notice';
-      ar.textContent = 'Listings are written in English for now, so search in English, for example "scholarship", "volunteering" or "Egypt".';
+      ar.textContent = T('Listings are written in English for now, so search in English, for example "scholarship", "volunteering" or "Egypt".');
       emptyEl.insertBefore(ar, p);
     }
     var row = document.createElement('div'); row.className = 'btns';
     ['q','cost','open','where','type','age','live','saved'].forEach(function(k){
       if(!failCounts[k]) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small';
-      b.textContent = 'Remove ' + LABEL[k];
+      b.textContent = LABEL[k];
       b.addEventListener('click', function(){ relax(k); });
       row.appendChild(b);
     });
-    var all = document.createElement('button'); all.type = 'button'; all.className = 'btn small dark'; all.textContent = 'Show everything';
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'btn small dark'; all.textContent = T('Show everything');
     all.addEventListener('click', function(){ showOnly = null; write({q:'',live:'',age:null,where:'',type:D.mode==='volunteer'?['volunteering']:[],cost:[],open:false,sort:''}); apply(); countEl.focus && countEl.focus(); });
     row.appendChild(all); emptyEl.appendChild(row);
     var more = document.createElement('p'); more.className = 'small';
-    more.innerHTML = 'Still nothing? The official directories on <a href="' + D.prefix + 'help/#directories">Find local help</a> cover most countries.';
+    more.innerHTML = '<a href="' + D.prefix + 'help/#directories">' + T('Still nothing? See the official directories, which cover most countries.') + '</a>';
     emptyEl.appendChild(more);
   }
   function relax(k){
@@ -223,21 +223,21 @@
   function syncButtons(){
     cards.forEach(function(c){
       var id = c.getAttribute('data-id'), s = c.querySelector('[data-save]'), m = c.querySelector('[data-compare]');
-      if(s){ var on = saved.indexOf(id) > -1; s.setAttribute('aria-pressed', on); s.textContent = on ? 'Saved' : 'Save'; }
-      if(m){ var on2 = compare.indexOf(id) > -1; m.setAttribute('aria-pressed', on2); m.textContent = on2 ? 'In compare' : 'Compare'; }
+      if(s){ var on = saved.indexOf(id) > -1; s.setAttribute('aria-pressed', on); s.textContent = on ? T('Saved') : T('Save'); }
+      if(m){ var on2 = compare.indexOf(id) > -1; m.setAttribute('aria-pressed', on2); m.textContent = on2 ? T('In compare') : T('Compare'); }
     });
     var tray = $('tray'), t = $('tray-text');
     var bits = [], ahead = savedAhead();
-    if(saved.length) bits.push(saved.length + ' saved');
+    if(saved.length) bits.push(T('{} saved', saved.length));
     if(D.deadlines && saved.length){
       var soon = ahead.filter(function(o){ return o.soon; }).length;
-      bits.push(soon === 1 ? '1 closes within ' + DL.SOON_DAYS + ' days' : soon + ' close within ' + DL.SOON_DAYS + ' days');
+      bits.push(soon === 1 ? T('1 closes within {} days', DL.SOON_DAYS) : T('{} close within {} days', soon, DL.SOON_DAYS));
     }
-    if(compare.length) bits.push(compare.length + ' to compare' + (compare.length < 2 ? ' (pick one more)' : ''));
+    if(compare.length) bits.push(T(compare.length < 2 ? '{} to compare (pick one more)' : '{} to compare', compare.length));
     tray.hidden = !bits.length;
-    t.textContent = bits.join(' \u00b7 ') + (store.ok ? '' : ' (this browser blocks saving, so the list goes when you leave)');
+    t.textContent = bits.join(' \u00b7 ') + (store.ok ? '' : ' ' + T('(this browser blocks saving, so the list goes when you leave)'));
     $('show-saved').hidden = !saved.length; $('clear-saved').hidden = !saved.length;
-    $('show-saved').textContent = showOnly === 'saved' ? 'Show all' : 'Show saved';
+    $('show-saved').textContent = showOnly === 'saved' ? T('Show all') : T('Show saved');
     $('show-compare').hidden = compare.length < 2;
     if(D.deadlines) $('saved-ics').hidden = !ahead.length;
   }
@@ -259,14 +259,14 @@
   $('clear-saved').addEventListener('click', function(){ saved = []; store.del(KEY); showOnly = null; apply(); });
   $('forget').addEventListener('click', function(){
     saved = []; compare = []; store.del(KEY); showOnly = null; apply();
-    this.textContent = 'Deleted. Nothing from this site is stored in this browser now.';
+    this.textContent = T('Deleted. Nothing from this site is stored in this browser now.');
   });
   var box = $('compare-box');
   $('show-compare').addEventListener('click', function(){
-    var rows = [['Kind', function(o){ return o.type.charAt(0).toUpperCase() + o.type.slice(1); }], ['Status', function(o){ return STATUS_LABEL[o.status]; }],
-      ['Deadline', function(o){ return o.deadline; }], ['Who', function(o){ return o.who; }], ['Age', function(o){ return o.age; }],
-      ['Where', function(o){ return o.where; }], ['Cost', function(o){ return o.cost; }],
-      ['Funding', function(o){ return o.derived.fully_funded ? 'Fully funded' : (o.funding ? o.funding.charAt(0).toUpperCase() + o.funding.slice(1) : 'Not stated'); }]];
+    var rows = [[T('Kind'), function(o){ return T(o.type.charAt(0).toUpperCase() + o.type.slice(1)); }], [T('Status'), function(o){ return T(STATUS_LABEL[o.status]); }],
+      [T('Deadline'), function(o){ return o.deadline; }], [T('Who'), function(o){ return o.who; }], [T('Age'), function(o){ return o.age; }],
+      [T('Where'), function(o){ return o.where; }], [T('Cost'), function(o){ return o.cost; }],
+      [T('Funding'), function(o){ return T(o.derived.fully_funded ? 'Fully funded' : (o.funding ? o.funding.charAt(0).toUpperCase() + o.funding.slice(1) : 'Not stated')); }]];
     var list = compare.map(function(id){ return byId[id]; });
     var t = document.createElement('table'), thead = t.createTHead().insertRow(), th0 = document.createElement('th');
     th0.scope = 'col'; th0.textContent = ''; thead.appendChild(th0);
@@ -286,7 +286,7 @@
   if(narrow()) form.classList.add('closed');
   tog.addEventListener('click', function(){
     var open = form.classList.toggle('closed') === false;
-    tog.setAttribute('aria-expanded', open); tog.textContent = open ? 'Hide filters' : 'More filters';
+    tog.setAttribute('aria-expanded', open); tog.textContent = open ? T('Hide filters') : T('More filters');
     if(open){ form.scrollIntoView({block:'start'}); form.live.focus({preventScroll:true}); }
   });
 
