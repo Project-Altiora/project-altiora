@@ -38,9 +38,10 @@
     function build(){
       panel = el('div', null, 'form-card picture-edit'); panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Edit the picture');
       panel.appendChild(el('h4', 'Edit the picture'));
-      panel.appendChild(el('p', 'Drag the picture, or use the arrow keys, to move it inside the circle. Zoom goes up to 2 times, so the picture stays sharp. Back to the sent picture puts it back exactly as the member sent it. Nothing is saved until you approve.', 'small muted'));
+      panel.appendChild(el('p', 'Press the arrows, drag the picture or use the arrow keys to move it inside the circle. Zoom goes up to 2 times, so the picture stays sharp. Back to the sent picture puts it back exactly as the member sent it. Nothing is saved until you approve.', 'small muted'));
       var frag = tpl.content.cloneNode(true), root = frag.querySelector('[data-avatar]'), zoom = root.querySelector('[data-zoom]');
       root.setAttribute('data-avatar', 'review-' + o.id); zoom.id = 'zoom-' + o.id; root.querySelector('.zoom label').htmlFor = zoom.id;
+      if(o.about) [].forEach.call(root.querySelectorAll('button, input, [data-crop]'), function(e){ e.setAttribute('aria-describedby', o.about); });
       panel.appendChild(frag);
       var btns = el('div', null, 'btns'), cancel = button('Cancel', close);
       use = button('Use this picture', function(){

@@ -278,8 +278,15 @@ dialog::backdrop{background:#16081882}
 .previews .big{width:128px;height:128px;border-radius:50%;overflow:hidden;background:var(--tint)}
 .previews .tiny{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tint)}
 .previews canvas{width:100%;height:100%;display:block}
-.zoom{display:flex;align-items:center;gap:10px;margin-top:12px;max-width:360px}
-.zoom input{flex:1;accent-color:var(--ink);min-height:44px}
+.moves,.zoom{display:flex;align-items:center;gap:6px;margin-top:12px;max-width:360px;font-weight:540}
+.moves{direction:ltr;flex-wrap:wrap}
+.moves span,.zoom label{min-width:2.9em}
+.zoom input{flex:1;min-width:0;padding:0;accent-color:var(--ink);min-height:44px}
+.told{margin:10px 0 0;min-height:1.6em;max-width:360px}
+.tap{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--rose);border-radius:8px;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+.tap svg{width:20px;height:20px}
+.tap[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+@media (forced-colors:active){.crop .mask,.crop .ring{forced-color-adjust:none}.tap[aria-disabled="true"]{opacity:1;color:GrayText;border-color:GrayText}}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;padding:24px;border:2px dashed var(--rose);border-radius:var(--r-md);text-align:center;background:var(--bg)}
 .drop.over{border-color:var(--ink);background:var(--tint)}
 
@@ -461,7 +468,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 @media (forced-colors:active){
   .top{background:Canvas}
   .logo,.foot-brand .logo{background:LinkText}
-  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i,.crop .mask,.crop .ring{forced-color-adjust:none}
+  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
   .nav a[aria-current="page"]::after{background:LinkText}
   .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
   .menu-box,.tray,.results:not(:empty),#compare-box{border:1px solid!important}

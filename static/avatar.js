@@ -1,10 +1,11 @@
-/* Picture editor for profile photos: choose or drop a picture, drag to place it, zoom, and see the
-   round result straight away. The browser makes two square copies (512 and 128 pixels), as WebP
+/* Picture editor for profile photos: choose or drop a picture, place it by dragging, with the buttons or
+   with the keyboard, zoom, and see the round result straight away. The browser makes two square copies (512 and 128 pixels), as WebP
    where the browser can write it and JPEG otherwise. Only those copies are sent: never the original
    file, so its location and camera details never leave the device. */
 (function(){
   var editors = {};
   var V = 720, MAXFILE = 15 * 1024 * 1024, TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  var WAYS = {left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]}, MOVE = 48, ZOOM = .2;
   window.AltioraAvatar = { all: function(){ return editors; }, attach: attach };
 
   function attach(root){
@@ -16,11 +17,20 @@
     var img = null, url = null, z = 1, ox = 0, oy = 0;
     var api = editors[name] = { error: '', export: function(){ return Promise.resolve(null); }, load: load, view: view };
 
-    function say(t){ status.textContent = t; }
+    var told = root.querySelector('[data-told]');
+    function say(t){ status.textContent = t; told.textContent = ''; }
+    function tell(t){ told.textContent = t; }
     function base(){ return Math.max(V / img.naturalWidth, V / img.naturalHeight); }
-    function clamp(){
-      var s = base() * z, mx = Math.max(0, (img.naturalWidth * s - V) / 2), my = Math.max(0, (img.naturalHeight * s - V) / 2);
-      ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy));
+    function room(){ var s = base() * z; return [Math.max(0, (img.naturalWidth * s - V) / 2), Math.max(0, (img.naturalHeight * s - V) / 2)]; }
+    function clamp(){ var r = room(); ox = Math.max(-r[0], Math.min(r[0], ox)); oy = Math.max(-r[1], Math.min(r[1], oy)); }
+    var moves = [].slice.call(root.querySelectorAll('[data-move]')), zooms = [].slice.call(root.querySelectorAll('[data-by]')), most = +zoomEl.max || 4;
+    function way(b){ return WAYS[b.getAttribute('data-move')]; }
+    function movable(b){ var w = way(b), r = room(); return w[0] ? r[0] - w[0] * ox > .5 : r[1] - w[1] * oy > .5; }
+    function zoomable(b){ return +b.getAttribute('data-by') < 0 ? z > 1 : z < most; }
+    function times(){ return z === 1 ? 'Not zoomed' : Math.round(z * 10) / 10 + ' times'; }
+    function limits(){
+      moves.forEach(function(b){ b.setAttribute('aria-disabled', !movable(b)); }); zooms.forEach(function(b){ b.setAttribute('aria-disabled', !zoomable(b)); });
+      zoomEl.setAttribute('aria-valuetext', times());
     }
     function paint(ctx, size){
       var k = size / V, s = base() * z * k, w = img.naturalWidth * s, h = img.naturalHeight * s;
@@ -32,7 +42,7 @@
     function draw(){
       if(raf) return;
       raf = requestAnimationFrame(function(){
-        raf = 0; if(!img) return; clamp();
+        raf = 0; if(!img) return; clamp(); limits();
         paint(cx2, V); paint(big.getContext('2d'), big.width); paint(tiny.getContext('2d'), tiny.width);
       });
     }
@@ -63,7 +73,7 @@
         img = im; z = 1; ox = 0; oy = 0; zoomEl.value = 1;
         if(drop) drop.hidden = true;
         edit.hidden = false;
-        say('Drag the picture to place it inside the circle, and use the slider to zoom.');
+        say(''); tell('Place the picture inside the circle: press the arrows or drag it. Plus and minus zoom in and out.');
         draw(); crop.focus();
         api.export = exportPics;
         done('');
@@ -115,6 +125,17 @@
     });
     root.querySelector('[data-reset]').addEventListener('click', function(){ z = 1; ox = 0; oy = 0; zoomEl.value = 1; draw(); crop.focus(); });
     zoomEl.addEventListener('input', function(){ setZoom(+zoomEl.value); });
+    moves.forEach(function(b){ b.addEventListener('click', function(){
+      if(!img) return; clamp();
+      if(!movable(b)){ tell('The picture cannot move further that way.' + (z < most ? ' Zoom in to move it more.' : '')); return; }
+      ox += way(b)[0] * MOVE; oy += way(b)[1] * MOVE; draw(); tell('Moved ' + b.getAttribute('data-move') + '.');
+    }); });
+    zooms.forEach(function(b){ b.addEventListener('click', function(){
+      if(!img) return;
+      var by = +b.getAttribute('data-by');
+      if(!zoomable(b)){ tell(by < 0 ? 'The picture already fills the circle. It cannot get smaller.' : 'This is the closest the picture can be zoomed.'); return; }
+      setZoom(Math.round((z + by * ZOOM) * 100) / 100); tell('Zoom: ' + times().toLowerCase() + '.');
+    }); });
 
     /* drag with mouse, pen or finger; pinch with two fingers */
     var pts = {}, last = null, pinch = null;

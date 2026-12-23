@@ -324,7 +324,7 @@ send it to them privately (never in the group chat). It works once, for 7 days. 
 password, sign in, and write their profile themselves: name, statement, introduction and picture. Their card stays off
 the team page until they write their profile and tick the consent box. A picture always waits for an editor: it
 appears in the Editors' queue (`/account/editor/`) and in the admin area under Waiting answers, both with **Edit
-picture** to fix the crop before approving.
+picture** to fix the crop before approving: press the arrows, plus and minus, drag the picture, or use the arrow keys.
 
 **Correcting a member's card.** Editors and admins open a card in two places: the Editors' queue, **A member's card**, or
 the admin area, Members, Roster, **Edit the card**. There you can:

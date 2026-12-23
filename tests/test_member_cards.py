@@ -1,12 +1,13 @@
 import base64
 import http.client
 import json
+import os
 import unittest
 
 import tests.test_admin_area as TA
 import tests.test_server as T
-from tests.browser_kit import BrowserArea
-from tests.helpers import fixture
+from tests.browser_kit import SHOTS, BrowserArea
+from tests.helpers import fixture, png
 from tests.test_members import _skip_inherited
 from altiora import api
 
@@ -282,6 +283,23 @@ class MemberCards(Cards, TA.RoleLimits.__bases__[0]):
         rec = self.live(j['member_id'])
         self.assertEqual((rec['name'], [f['programme'] for f in rec['focus']], rec['status']), ('Synthetic Row', ['health/mental-health-wellbeing'], 'card'))
         self.assertEqual(self.post(path + 'edit', {'name': 'Late', 'focus': []}, self.admin)[0], 409)
+
+
+class PictureByTaps(Cards, BrowserArea):
+
+    def test_a_member_and_an_editor_place_a_picture_with_taps_alone(self):
+        photo = os.path.join(SHOTS, 'wide-gradient.png')
+        with open(photo, 'wb') as f:
+            f.write(png(800, 600, lambda y: bytes(v for x in range(800) for v in (x * 255 // 799, y * 255 // 599, 128))))
+        for width in (390, 1440):
+            with self.subTest(width=width):
+                self.setUp()
+                self.edit()
+                sent = self.drive('picture_taps.js', part='member', width=width, member=self.member, photo=photo)['data']['sent']
+                self.assertEqual(len(self.waiting()), 1)
+                self.drive('picture_taps.js', part='queue', width=width, editor=self.editor, sent=sent)
+                self.assertEqual(self.waiting(), [])
+                self.assertTrue(self.live()['photo'])
 
 
 class MemberCardsInTheBrowser(Cards, BrowserArea):

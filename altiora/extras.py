@@ -3,7 +3,7 @@ Start a local project). Each page here is only written when its module or form i
 content/modules.json and content/forms/."""
 import os
 
-from .site import layout, head, on
+from .site import ICON, layout, head, on
 from .util import h, load_json
 from . import forms as F
 
@@ -16,8 +16,10 @@ EDITOR = ''' <div class="edit" data-edit hidden>
   <div class="edit-row">
    <div>
     <div class="crop" data-crop tabindex="0" role="application" aria-roledescription="picture editor"
-         aria-label="Picture position. Drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
-    <div class="zoom"><label for="%(fid)s-zoom">Zoom</label><input type="range" id="%(fid)s-zoom" min="1" max="%(zoom)s" step="0.01" value="1" data-zoom></div>
+         aria-label="Picture position. Use the buttons below, drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
+    <div class="moves" role="group" aria-label="Move the picture"><span aria-hidden="true">Move</span>%(moves)s</div>
+    <div class="zoom"><label for="%(fid)s-zoom">Zoom</label>%(out)s<input type="range" id="%(fid)s-zoom" min="1" max="%(zoom)s" step="0.01" value="1" data-zoom>%(in)s</div>
+    <p class="small told" data-told aria-live="polite"></p>
     <div class="btns" style="margin-top:8px">%(buttons)s</div>
    </div>
    <div class="previews" aria-hidden="true"><div class="big"><canvas width="256" height="256"></canvas></div><div class="tiny"><canvas width="80" height="80"></canvas></div><p class="small muted">%(look)s</p></div>
@@ -25,12 +27,19 @@ EDITOR = ''' <div class="edit" data-edit hidden>
  </div>
 '''
 MEMBER_BUTTONS = ('<button type="button" class="btn small" data-reset>Reset position</button>'
-                  '<button type="button" class="btn small" data-change>Choose another</button>'
-                  '<button type="button" class="btn small" data-remove>Remove</button>')
+                  '<button type="button" class="btn small" data-change>Choose another<span class="sr-only"> picture</span></button>'
+                  '<button type="button" class="btn small" data-remove>Remove<span class="sr-only"> this picture</span></button>')
+MOVES = (('left', '<path d="M20 12H4m6-6-6 6 6 6"/>'), ('right', '<path d="M4 12h16m-6-6 6 6-6 6"/>'),
+         ('up', '<path d="M12 20V4m-6 6 6-6 6 6"/>'), ('down', '<path d="M12 4v16m-6-6 6 6 6-6"/>'))
+
+
+def tap(kind, value, name, path):
+    return '<button type="button" class="tap" data-%s="%s" aria-label="%s">%s</button>' % (kind, value, name, ICON(path))
 
 
 def picture_editor(fid, zoom=4, buttons=MEMBER_BUTTONS, look='How it will look'):
-    return EDITOR % {'fid': fid, 'zoom': zoom, 'buttons': buttons, 'look': look}
+    return EDITOR % {'fid': fid, 'zoom': zoom, 'buttons': buttons, 'look': look, 'moves': ''.join(tap('move', way, 'Move ' + way, path) for way, path in MOVES),
+                     'out': tap('by', '-1', 'Zoom out', '<path d="M5 12h14"/>'), 'in': tap('by', '1', 'Zoom in', '<path d="M5 12h14M12 5v14"/>')}
 
 
 def field_html(fl):

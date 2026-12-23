@@ -510,7 +510,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 @media (forced-colors:active){
   .top{background:Canvas}
   .logo,.foot-brand .logo{background:LinkText}
-  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i,.crop .mask,.crop .ring{forced-color-adjust:none}
+  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
   .nav a[aria-current="page"]::after{background:LinkText}
   .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
   .menu-box,.tray,.results:not(:empty),#compare-box{border:1px solid!important}

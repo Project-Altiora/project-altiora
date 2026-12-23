@@ -284,6 +284,11 @@ module on, at 320 and 1440 pixels. It runs with the other tests, in CI too, and 
 - a control has no name, or two controls with the same name do different things. A button that is repeated for each listing or person
   points at the item with `aria-labelledby` or `aria-describedby`, or names it in an `aria-label`.
 
+**The picture editor** (`static/avatar.js`, markup in `altiora/extras.py`) works with single taps, without a drag or a keyboard (WCAG
+2.5.7): four arrows move the picture by a fifteenth of the circle, minus and plus zoom by a fifth. A button that is at its limit stays
+in reach (`aria-disabled`) and says why when it is pressed. `PictureByTaps` in `tests/test_member_cards.py` places, sends, corrects and
+approves a picture on a touch screen with nothing but taps.
+
 The signed-in pages get the same checks in `tests/test_right_to_left.py`. axe alone finds none of the last four.
 
 On Start here, `#ask-count` is the only thing read out while somebody types: the number of results, half a second after the last key,

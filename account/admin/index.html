@@ -15,7 +15,7 @@
 <link rel="preload" href="../../assets/instrument-serif-regular.5eb09b5ac0.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../../assets/instrument-sans-variable.2ee17598a9.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="stylesheet" href="../../assets/account-extra.563369a248.css">
-<link rel="stylesheet" href="../../assets/site.490ece6767.css">
+<link rel="stylesheet" href="../../assets/site.8358037297.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body data-page="">
@@ -175,8 +175,10 @@
   <div class="edit-row">
    <div>
     <div class="crop" data-crop tabindex="0" role="application" aria-roledescription="picture editor"
-         aria-label="Picture position. Drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
-    <div class="zoom"><label for="review-zoom">Zoom</label><input type="range" id="review-zoom" min="1" max="2" step="0.01" value="1" data-zoom></div>
+         aria-label="Picture position. Use the buttons below, drag, or use the arrow keys to move it, and plus or minus to zoom."><canvas width="720" height="720"></canvas><div class="mask"></div><div class="ring"></div></div>
+    <div class="moves" role="group" aria-label="Move the picture"><span aria-hidden="true">Move</span><button type="button" class="tap" data-move="left" aria-label="Move left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button><button type="button" class="tap" data-move="right" aria-label="Move right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button type="button" class="tap" data-move="up" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></button><button type="button" class="tap" data-move="down" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></button></div>
+    <div class="zoom"><label for="review-zoom">Zoom</label><button type="button" class="tap" data-by="-1" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button><input type="range" id="review-zoom" min="1" max="2" step="0.01" value="1" data-zoom><button type="button" class="tap" data-by="1" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5v14"/></svg></button></div>
+    <p class="small told" data-told aria-live="polite"></p>
     <div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-reset>Back to the sent picture</button></div>
    </div>
    <div class="previews" aria-hidden="true"><div class="big"><canvas width="256" height="256"></canvas></div><div class="tiny"><canvas width="80" height="80"></canvas></div><p class="small muted">How it will look</p></div>
@@ -202,6 +204,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.o
 m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
 document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
 window.addEventListener('pageshow',function(){m.open=false});})()</script>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/desk.3cda0e39e9.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.33d289fc47.js" defer></script><script src="../../assets/picture-desk.2afd1331d6.js" defer></script><script src="../../assets/member-desk.cce13bc895.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.5a855a929f.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/arabic.bcaf69730c.js" defer></script><script src="../../assets/desk.3cda0e39e9.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.d15e36f05b.js" defer></script><script src="../../assets/picture-desk.c5824f0bf3.js" defer></script><script src="../../assets/member-desk.cce13bc895.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.5a855a929f.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
 </body>
 </html>
