@@ -44,6 +44,45 @@ const { studio, SHAPES } = require('../tools/stills.js');
       }, [...size, clear]);
       faults.push(...found.map((f) => `${name}: ${f}`));
     }
+    faults.push(...await page.evaluate((shapes) => {
+      const DRAWN = { WARM: ['sky'], SEA: ['sea'], PERSON: ['person'], RANGES: ['ranges'], MOUNTAIN: ['mountain'], BANK: ['clouda', 'cloudb'], DECK: ['deck'] };
+      const out = [], { SHOTS, SCENES } = studio;
+      for (const [w, clear] of shapes) {
+        const pose = studio.direct(w, clear);
+        for (let i = 0; i <= 30000; i++) {
+          const p = i / 10000, s = pose(p), needs = SCENES[s.scene].split(' ').flatMap((d) => DRAWN[d] || []);
+          if (s.globe) needs.push('earth' + s.globe.far, ...(s.globe.blend > 1e-6 ? ['earth' + s.globe.near] : []));
+          const shots = SHOTS.filter(([, a, b]) => a <= p && (p < b || b === 3));
+          if (!shots.length || shots.some(([scene, , , names]) => scene !== s.scene || (p < 3 && needs.some((n) => !names.includes(n))))) out.push(`at ${p} the film draws ${s.scene} with ${needs}, and the list says ${JSON.stringify(shots)}`);
+        }
+        if (SHOTS.some((s, i) => i && s[1] !== SHOTS[i - 1][2])) out.push('the list of shots has a gap');
+      }
+      return out.slice(0, 5);
+    }, SHAPES.map(({ name, clear }) => [name === 'wide' ? 1728 : 499, clear])));
+    faults.push(...await page.evaluate(async (clear) => {
+      const out = [], gl = canvas.getContext('webgl2'), H = 1080, B = 16, { CUTS, NARROW } = studio;
+      const steps = [0, .3, .7, 1.2, 1.6, 1.9, 2.1, 2.25, 2.34, 2.45, 2.6, 2.72], widths = [450, 499, 607, NARROW];
+      const shoot = () => widths.map((w) => {
+        const pose = studio.direct(w, clear);
+        canvas.width = w;
+        canvas.height = H;
+        return steps.map((p) => {
+          film.draw(pose(p), { width: w, height: H }, null);
+          const data = new Uint8Array(w * H * 4);
+          gl.readPixels(0, 0, w, H, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          return data;
+        });
+      });
+      const whole = shoot();
+      for (const name of Object.keys(CUTS)) film.keep(name, studio.uncut(await picture(name + '-narrow'), CUTS[name]));
+      shoot().forEach((list, i) => list.forEach((data, k) => {
+        const w = widths[i], row = Math.ceil(w / B), blocks = new Float64Array(row * Math.ceil(H / B));
+        for (let o = 0; o < data.length; o++) if (o % 4 < 3) blocks[Math.floor((o >> 2) / w / B) * row + Math.floor((o >> 2) % w / B)] += Math.abs(data[o] - whole[i][k][o]) / (B * B * 3);
+        const worst = Math.max(...blocks), mean = blocks.reduce((a, b) => a + b, 0) / blocks.length;
+        if (worst > 3.5 || mean > .5) out.push(`a screen ${w} units wide shows other pictures at ${steps[k]}: ${mean.toFixed(2)} apart, ${worst.toFixed(1)} at the worst place`);
+      }));
+      return out;
+    }, SHAPES[1].clear));
   } finally {
     await close();
   }

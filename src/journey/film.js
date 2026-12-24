@@ -351,16 +351,9 @@ const SCENES = {
   deck: 'HIGH DECK PLANET',
   orbit: 'HIGH PLANET',
 };
-const NEEDS = {
-  shore: ['sky', 'sea', 'person'],
-  restage: ['sky', 'sea', 'person', 'mountain', 'ranges'],
-  climb: ['sky', 'mountain', 'ranges', 'clouda', 'cloudb'],
-  above: ['sky', 'mountain', 'clouda', 'cloudb', 'deck'],
-  deck: ['deck', 'earth6', 'earth5'],
-  orbit: ['earth6', 'earth5', 'earth4', 'earth3', 'earth2', 'earth1', 'earth0'],
-};
+const MIRRORED = new Set(['sky', 'sea', 'ranges', 'deck', 'clouda', 'cloudb']);
 
-function createFilm(canvas, media, stars, plates) {
+function createFilm(canvas, stars, plates) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const textures = new Map(), programs = new Map(), units = ['tSky', 'tAir', 'tSea', 'tRanges', 'tPerson', 'tMountain', 'tCloudA', 'tCloudB', 'tDeck', 'tNear', 'tFar'];
@@ -385,7 +378,6 @@ function createFilm(canvas, media, stars, plates) {
     const look = () => (gl.isContextLost() || test() ? go() : setTimeout(look, 12));
     look();
   });
-  const linked = ({ p, at }) => until(() => at || !compile || gl.getProgramParameter(p, compile.COMPLETION_STATUS_KHR));
   function finished() {
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
@@ -415,21 +407,28 @@ function createFilm(canvas, media, stars, plates) {
     return programs.get(scene);
   }
   const dots = link(...POINTS), glass = link(...GLASS);
+  async function linked(scene) {
+    for (const entry of [program(scene), dots, glass]) {
+      await until(() => entry.at || !compile || gl.getProgramParameter(entry.p, compile.COMPLETION_STATUS_KHR));
+      use(entry);
+    }
+  }
 
-  function keep(name, source, options = {}) {
-    const t = gl.createTexture();
+  function keep(name, source) {
+    const t = gl.createTexture(), flat = !!source.data, wrap = MIRRORED.has(name) ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D, t);
-    if (source.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
+    if (flat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
     else {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !(self.ImageBitmap && source instanceof ImageBitmap));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     }
-    if (!options.flat) gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, options.flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
+    if (!flat) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    if (textures.has(name)) gl.deleteTexture(textures.get(name));
     textures.set(name, t);
     if (source.close) source.close();
   }
@@ -441,51 +440,8 @@ function createFilm(canvas, media, stars, plates) {
     from.forEach((v, j) => (air[i * 4 + j] = mix(v, to[j], t)));
     air[i * 4 + 3] = 255;
   }
-  keep('air', { data: air, width: 256 }, { flat: true });
-
-  const mirrored = { sky: 1, sea: 1, ranges: 1, deck: 1, clouda: 1, cloudb: 1 };
-  async function picture(url) {
-    const blob = await (await fetch(url, live ? {} : { priority: 'low' })).blob();
-    try {
-      return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    } catch {
-      const image = new Image();
-      image.src = URL.createObjectURL(blob);
-      await image.decode();
-      URL.revokeObjectURL(image.src);
-      return image;
-    }
-  }
-  const waiting = new Map(), ready = new Set(), queue = [];
-  const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
-  const held = new Map();
-  function hold(name) {
-    if (!held.has(name)) held.set(name, picture(media[name]).then(async (source) => {
-      await idle();
-      keep(name, source, { mirror: mirrored[name] });
-    }));
-    return held.get(name);
-  }
-  function load(scene, poses = []) {
-    if (!waiting.has(scene)) waiting.set(scene, (async () => {
-      program(scene);
-      await Promise.all(NEEDS[scene].map(hold));
-      await finished();
-      for (const entry of [program(scene), dots, glass]) {
-        await linked(entry);
-        use(entry);
-      }
-      for (const s of poses) {
-        if (live) queue.push(s);
-        else {
-          rehearse(s);
-          await finished();
-        }
-      }
-      ready.add(scene);
-    })());
-    return waiting.get(scene);
-  }
+  keep('air', { data: air, width: 256 });
+  const blank = textures.get('air'), queue = [];
 
   const cloud = gl.createBuffer(), spots = gl.createVertexArray();
   gl.bindVertexArray(spots);
@@ -513,9 +469,9 @@ function createFilm(canvas, media, stars, plates) {
   function layers(s, view, bare, pixels) {
     const u = use(program(s.scene));
     files.forEach((name, i) => {
-      if (!u[units[i]] || !textures.has(name)) return;
+      if (!u[units[i]]) return;
       gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, textures.get(name));
+      gl.bindTexture(gl.TEXTURE_2D, textures.get(name) || blank);
     });
     const put = (name, ...v) => u[name] && gl['uniform' + v.length + 'f'](u[name], ...v);
     put('uView', ...view);
@@ -525,7 +481,7 @@ function createFilm(canvas, media, stars, plates) {
       const { near, far, blend, matrices } = s.globe;
       [near, far].forEach((k, j) => {
         gl.activeTexture(gl.TEXTURE9 + j);
-        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || null);
+        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || blank);
         const tag = j ? 'uFar' : 'uNear';
         gl.uniformMatrix3fv(u[tag], true, matrices[j]);
         put(tag + 'Box', ...plates[k].box);
@@ -596,5 +552,5 @@ function createFilm(canvas, media, stars, plates) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { gl, load, ready, queue, draw, finished, start: () => (live = true) };
+  return { gl, queue, linked, keep, has: (name) => textures.has(name), rehearse, draw, finished, start: () => (live = true), live: () => live };
 }

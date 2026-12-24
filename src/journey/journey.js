@@ -4,9 +4,8 @@ const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
 const REST = [0, 1.35, 3.35, 6], COVER = 6.25, END = COVER + 1, STOPS = [...REST, END], HOLD = .2, FADE = .16;
 const AHEAD = { legs: [1.15, 1.75, 2.2], haste: [1, .72, .62] }, BACK = { legs: [.8, 1, 1.2], haste: [1, .66, .56] };
-const PAUSE = 600, DWELL = 800;
+const PAUSE = 600, DWELL = 800, LATE = 450, BLANK = 3000;
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0 };
-const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
 const place = track(
   [0, 0], [HOLD, .03],
   [0.358, 0.2014], [0.517, 0.4055], [0.675, 0.5846], [0.833, 0.7525], [0.992, 0.8785],
@@ -19,16 +18,6 @@ const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1]
 const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
 const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
 const menu = document.querySelector('.menu');
-
-function undo(f, value) {
-  let a = 0, b = 6;
-  for (let i = 0; i < 26; i++) {
-    const m = (a + b) / 2;
-    if (f(m) < value) a = m;
-    else b = m;
-  }
-  return (a + b) / 2;
-}
 
 function here(name) {
   for (const a of all('.nav a,.menu-box a')) {
@@ -98,9 +87,9 @@ function stills() {
 }
 
 function play() {
-  let film, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
+  let film, loader, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
   let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, lens = false, dead = false;
-  let wanted = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
+  let wanted = false, eager = false, steady = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
   let loose = false, gripped = false, touching = false, guarded = false, way = 1, placed = -9, was = scrollY, moved = -1e4, stirred = -1e4, lit = -1e4;
   let lost = 0, tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
   const wheel = { at: -1e4, way: 0, gap: 0, rate: 0, peak: 0, low: 0, falls: 0, sum: 0, strong: true, spent: false, free: false };
@@ -113,8 +102,10 @@ function play() {
     const box = e.target.closest && e.target.closest('.menu-box');
     return !!box && box.scrollHeight > box.clientHeight + 1;
   };
-  const has = (p) => film.ready.has(SHOTS.find((s) => p < s[2] || s[2] === 3)[0]);
+  const covers = ([, a, b], p) => a <= p && (p < b || b === 3);
+  const has = (p) => SHOTS.some((s) => covers(s, p) && loader.ready.has(s));
   const showable = (p) => [p, p - 1e-4].find(has);
+  const now = () => place(Math.min(shown, COVER));
 
   function put(y) {
     placed = Math.round(top + y * V);
@@ -149,11 +140,12 @@ function play() {
     if (!film) return posed;
     const q = drawn < 0 ? posed : drawn;
     if (p > q) {
-      for (const [name, a, b] of SHOTS) if (b > q && a < p && !film.ready.has(name)) return Math.max(q, a - 1e-4);
+      for (const s of SHOTS) if (s[2] > q && s[1] < p && !loader.ready.has(s)) return Math.max(q, s[1] - 1e-4);
     } else {
-      for (const [name, a, b] of [...SHOTS].reverse()) if (a < q && b > p && !film.ready.has(name)) return Math.min(q, b);
+      for (const s of [...SHOTS].reverse()) if (s[1] < q && s[2] > p && !loader.ready.has(s)) return Math.min(q, s[2]);
     }
-    return has(p) ? p : q;
+    const at = showable(p);
+    return at === undefined ? q : at;
   }
 
   function lettering(y, p, at) {
@@ -195,7 +187,8 @@ function play() {
     const t = Math.min(drive.t + dt / 1000, drive.time), y = t < drive.time ? drive.path(t) : STOPS[drive.to], p = place(Math.min(y, COVER));
     if (y < REST[3] && Math.abs(reach(p) - p) > .04) {
       drive.wait += dt;
-      if (drive.wait > ('lost' in root.dataset ? 0 : 450)) stand(drive.to);
+      if (drive.wait > ('lost' in root.dataset ? 0 : LATE)) still(drive);
+      if (drive.still || drive.wait > BLANK) stand(drive.to);
       return true;
     }
     drive.t = t;
@@ -271,6 +264,7 @@ function play() {
     }
     address();
     frame = 0;
+    if (loader) loader.look();
   }
 
   function wake() {
@@ -330,6 +324,7 @@ function play() {
         return STOPS[to];
       },
     };
+    approach();
     guard();
     wake();
   }
@@ -338,6 +333,15 @@ function play() {
     const from = drive ? STOPS[drive.to] : loose ? shown : STOPS[stop];
     const to = by > 0 ? STOPS.findIndex((s) => s > from + .02) : STOPS.filter((s) => s < from - .02).length - 1;
     if (to >= 0) travel(to, false);
+  }
+
+  function still(trip) {
+    if (trip.asked) return;
+    trip.asked = true;
+    const image = scenes[Math.min(trip.to, 3)].querySelector('.still img');
+    image.fetchPriority = 'high';
+    image.loading = 'eager';
+    image.decode().then(() => (trip.still = true), () => {});
   }
 
   function stand(i) {
@@ -351,6 +355,7 @@ function play() {
     root.dataset.scene = NAMES[i];
     root.dataset.lost = '';
     canvas.classList.remove('shown');
+    if (loader) loader.look();
   }
 
   function guard() {
@@ -419,6 +424,7 @@ function play() {
   addEventListener('scroll', () => {
     const y = scrollY, now = performance.now();
     if (!drive && Math.abs(y - placed) > 1.5) {
+      if (steady) approach();
       if (gripped) loose = true;
       else if (now - moved > 400 || now - stirred < 60) loose = zoomed() || !(touching || now - stirred < 300);
       moved = now;
@@ -490,6 +496,7 @@ function play() {
     if (dead) return;
     const y = drive || stop < 4 ? shown : real(), w = W, v = V;
     measure();
+    if (loader && !narrow()) loader.widen();
     if (Math.abs(V - v) > 1 && y <= END + .01) put(y);
     if (W !== w || V !== v) wake();
   });
@@ -506,6 +513,7 @@ function play() {
   function giveUp() {
     if (dead) return;
     dead = true;
+    if (loader) loader.close();
     fits.disconnect();
     guard();
     cancelAnimationFrame(frame);
@@ -517,11 +525,47 @@ function play() {
     stills();
   }
 
-  const load = (made, [name, a, b]) => made.load(name, [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
+  const narrow = () => W * 1080 / V <= NARROW;
+  const poses = ([name, a, b]) => (a === b ? [pose(a)] : [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
+
+  function needed() {
+    const p = now(), aim = drive ? drive.to : nearest(shown), way = drive ? Math.sign(Math.min(aim, 3) - p) || 1 : 1;
+    if (!eager || aim === 4) {
+      const here = SHOTS.filter((s) => covers(s, p) || covers(s, p - 1e-4)).sort((a, b) => a[3].length - b[3].length || b[1] - a[1]);
+      return showable(p) === undefined ? here.slice(0, 1) : [];
+    }
+    const away = ([, a, b]) => {
+      const d = a > p ? a - p : b < p ? b - p : 0;
+      return Math.abs(d) + (d * way < 0 ? (drive ? 3 : .05) : 0);
+    };
+    return SHOTS.filter((s) => s[2] > Math.min(p, aim - 1) && s[1] < Math.max(p, aim + 1) && !loader.ready.has(s)).sort((a, b) => away(a) - away(b) || a[3].length - b[3].length);
+  }
+  const calm = () => !drive && !loose;
+  function free([, a, b]) {
+    const p = now(), to = drive ? Math.min(drive.to, 3) : p;
+    return calm() || !live || (b > Math.min(p, to) && a < Math.max(p, to));
+  }
+
+  function approach() {
+    eager = true;
+    if (loader) loader.look();
+  }
+
+  async function arm() {
+    const made = film, p = showable(now());
+    if (armed || p === undefined) return wake();
+    size();
+    film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
+    await film.finished();
+    if (film !== made) return;
+    armed = true;
+    reveal();
+    wake();
+  }
 
   function reveal() {
     if (!armed || live || !wanted) return;
-    const p = showable(place(Math.min(shown, COVER)));
+    const p = showable(now());
     if (p === undefined) return;
     live = true;
     film.start();
@@ -540,37 +584,23 @@ function play() {
     reveal();
   }
 
-  async function open() {
+  function open() {
     if (film || dead) return;
     try {
-      const made = createFilm(canvas, MEDIA, STARS, PLATES);
-      const now_ = () => SHOTS.findIndex((s) => place(Math.min(real(), COVER)) < s[2] || s[2] === 3);
-      await load(made, SHOTS[now_()]);
-      film = made;
-      sharp = true;
-      drawn = -1;
-      const p = showable(place(Math.min(real(), COVER)));
-      if (p !== undefined) {
-        size();
-        film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
-        await made.finished();
-      }
-      if (film !== made) return;
-      armed = true;
-      reveal();
-      for (;;) {
-        const i = now_(), rest = SHOTS.map((s, j) => j).filter((j) => !made.ready.has(SHOTS[j][0])).sort((a, b) => Math.abs(a - i) - (a > i) * .5 - Math.abs(b - i) + (b > i) * .5);
-        if (!rest.length || film !== made) break;
-        await load(made, SHOTS[rest[0]]);
-        wake();
-      }
-    } catch (e) {
-      if (!canvas.getContext('webgl2') || !canvas.getContext('webgl2').isContextLost()) giveUp();
+      film = createFilm(canvas, STARS, PLATES);
+    } catch {
+      film = null;
     }
+    if (!film) return giveUp();
+    sharp = true;
+    drawn = -1;
+    loader = createLoader(film, MEDIA, { narrow: narrow(), needed, free, calm, poses, changed: arm, failed: () => film.gl.isContextLost() || giveUp() });
+    loader.look();
   }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    film = null;
+    if (loader) loader.close();
+    film = loader = null;
     live = armed = false;
     posed = scene;
     drawn = -1;
@@ -613,6 +643,7 @@ function play() {
     open();
   };
   for (const n of ['wheel', 'touchstart', 'keydown', 'pointermove', 'pointerdown', 'scroll', 'focusin']) addEventListener(n, want, { once: true, passive: true });
+  for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(n, approach, { once: true, passive: true });
   if (shown > .001) wanted = true;
   const loaded = new Promise((go) => (document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true })));
   const firstPaint = new Promise((go) => {
@@ -629,6 +660,7 @@ function play() {
   });
   Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
   addEventListener('load', () => {
+    setTimeout(() => (steady = true), 300);
     if (!drive && kind === 'reload') {
       begun();
       wake();

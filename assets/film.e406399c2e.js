@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const PLATES=[{"c":[1484.34,670.87],"R":395.86,"box":[1082,269,805,804],"turn":[0,0],"theta":-2.425},{"c":[1384.86,830.7],"R":473.44,"box":[905,351,960,729],"turn":[0.001833,0.04788],"theta":-1.99865},{"c":[1282.14,1013.3],"R":571.28,"box":[704,436,1156,644],"turn":[0.002021,0.070976],"theta":-1.73236},{"c":[1171.25,1347.55],"R":813.7,"box":[351,527,1569,553],"turn":[0.002084,0.085183],"theta":-1.54533},{"c":[1092.56,2003.05],"R":1403.22,"box":[0,593,1920,487],"turn":[0.002652,0.089061],"theta":-1.5008},{"c":[1048.15,3168.64],"R":2531.64,"box":[0,630,1920,450],"turn":[0.001043,0.087295],"theta":-1.51557},{"c":[1023.91,5660.06],"R":5001.76,"box":[0,652,1920,428],"turn":[0.000297,0.081434],"theta":-1.53939}],STARS=[[567,162,186],[72,297,175],[1206,1022,174],[259,293,170],[438,232,167],[1,222,165],[53,958,164],[933,625,162],[636,412,160],[584,425,160],[1918,795,160],[158,573,157],[920,850,156],[425,917,151],[434,726,149],[324,1060,148],[480,504,147],[909,438,145],[1168,1042,145],[594,994,143],[1188,246,141],[678,497,141],[297,1028,141],[908,660,139],[791,857,139],[1874,887,139],[1173,232,134],[973,813,134],[1538,192,133],[1826,150,132],[499,681,127],[769,754,127],[1918,747,124],[79,404,122],[362,838,119],[1868,220,118],[1749,300,118],[206,810,116],[977,170,114],[294,354,114],[141,424,112],[268,498,111],[485,204,110],[1262,306,110],[1759,344,110],[766,376,108],[268,429,106],[976,653,106],[761,392,102],[1910,887,101],[83,787,99],[296,376,97],[689,499,94],[1895,1037,94],[132,952,93],[800,702,92],[204,826,91],[187,391,90],[1083,878,90],[609,982,90],[1850,1044,88],[1828,395,86],[1848,430,86],[307,301,84],[754,466,84],[1004,966,82],[853,767,81],[780,302,78],[958,1074,77],[302,230,75],[153,571,75],[1001,351,74],[393,849,73],[1849,892,72],[553,988,72],[492,836,71],[246,473,70],[560,347,69],[196,993,68],[1918,629,66],[787,562,61],[184,781,59],[833,904,57],[583,346,56],[638,381,55],[1077,385,55],[1886,1072,54],[616,728,50],[1730,1074,48],[1155,167,47],[412,1067,45],[755,625,44],[342,621,38],[1118,939,36],[700,302,35],[124,450,34],[743,885,34],[1168,1003,33],[974,386,31],[164,1052,31],[958,662,30],[1262,294,29],[480,592,29],[687,757,26],[507,217,24],[376,238,24],[998,310,23],[4,182,22],[4,722,22],[384,275,21],[594,378,21],[1209,208,20],[488,338,19],[492,1004,15]],MEDIA=((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})({"sky":"assets/sky.f019fd42c4.webp","sea":"assets/sea.9f677d125d.webp","person":"assets/person.4fd29a9e6f.webp","mountain":"assets/mountain.1b5dd2f2b6.webp","ranges":"assets/ranges.165e3350dc.webp","deck":"assets/deck.34081b8dd8.webp","clouda":"assets/clouda.72c03eb3b5.webp","cloudb":"assets/cloudb.6e09afbe15.webp","earth0":"assets/earth0.15e8e84e68.webp","earth1":"assets/earth1.6e3b9b9251.webp","earth2":"assets/earth2.8577825f05.webp","earth3":"assets/earth3.709499c994.webp","earth4":"assets/earth4.16d8863f44.webp","earth5":"assets/earth5.2d49773017.webp","earth6":"assets/earth6.03928e503e.webp"},((document.currentScript||{}).src||'').replace(/assets\/[^/]*$/,''));
+const PLATES=[{"c":[1484.34,670.87],"R":395.86,"box":[1082,269,805,804],"turn":[0,0],"theta":-2.425},{"c":[1384.86,830.7],"R":473.44,"box":[905,351,960,729],"turn":[0.001833,0.04788],"theta":-1.99865},{"c":[1282.14,1013.3],"R":571.28,"box":[704,436,1156,644],"turn":[0.002021,0.070976],"theta":-1.73236},{"c":[1171.25,1347.55],"R":813.7,"box":[351,527,1569,553],"turn":[0.002084,0.085183],"theta":-1.54533},{"c":[1092.56,2003.05],"R":1403.22,"box":[0,593,1920,487],"turn":[0.002652,0.089061],"theta":-1.5008},{"c":[1048.15,3168.64],"R":2531.64,"box":[0,630,1920,450],"turn":[0.001043,0.087295],"theta":-1.51557},{"c":[1023.91,5660.06],"R":5001.76,"box":[0,652,1920,428],"turn":[0.000297,0.081434],"theta":-1.53939}],STARS=[[567,162,186],[72,297,175],[1206,1022,174],[259,293,170],[438,232,167],[1,222,165],[53,958,164],[933,625,162],[636,412,160],[584,425,160],[1918,795,160],[158,573,157],[920,850,156],[425,917,151],[434,726,149],[324,1060,148],[480,504,147],[909,438,145],[1168,1042,145],[594,994,143],[1188,246,141],[678,497,141],[297,1028,141],[908,660,139],[791,857,139],[1874,887,139],[1173,232,134],[973,813,134],[1538,192,133],[1826,150,132],[499,681,127],[769,754,127],[1918,747,124],[79,404,122],[362,838,119],[1868,220,118],[1749,300,118],[206,810,116],[977,170,114],[294,354,114],[141,424,112],[268,498,111],[485,204,110],[1262,306,110],[1759,344,110],[766,376,108],[268,429,106],[976,653,106],[761,392,102],[1910,887,101],[83,787,99],[296,376,97],[689,499,94],[1895,1037,94],[132,952,93],[800,702,92],[204,826,91],[187,391,90],[1083,878,90],[609,982,90],[1850,1044,88],[1828,395,86],[1848,430,86],[307,301,84],[754,466,84],[1004,966,82],[853,767,81],[780,302,78],[958,1074,77],[302,230,75],[153,571,75],[1001,351,74],[393,849,73],[1849,892,72],[553,988,72],[492,836,71],[246,473,70],[560,347,69],[196,993,68],[1918,629,66],[787,562,61],[184,781,59],[833,904,57],[583,346,56],[638,381,55],[1077,385,55],[1886,1072,54],[616,728,50],[1730,1074,48],[1155,167,47],[412,1067,45],[755,625,44],[342,621,38],[1118,939,36],[700,302,35],[124,450,34],[743,885,34],[1168,1003,33],[974,386,31],[164,1052,31],[958,662,30],[1262,294,29],[480,592,29],[687,757,26],[507,217,24],[376,238,24],[998,310,23],[4,182,22],[4,722,22],[384,275,21],[594,378,21],[1209,208,20],[488,338,19],[492,1004,15]],MEDIA=((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})({"sky":"assets/sky.f019fd42c4.webp","sea":"assets/sea.9f677d125d.webp","person":"assets/person.4fd29a9e6f.webp","mountain":"assets/mountain.1b5dd2f2b6.webp","ranges":"assets/ranges.165e3350dc.webp","deck":"assets/deck.34081b8dd8.webp","clouda":"assets/clouda.72c03eb3b5.webp","cloudb":"assets/cloudb.6e09afbe15.webp","sky-narrow":"assets/sky-narrow.3683645a97.webp","sea-narrow":"assets/sea-narrow.ae2b6c283e.webp","deck-narrow":"assets/deck-narrow.74e072119c.webp","earth0":"assets/earth0.15e8e84e68.webp","earth1":"assets/earth1.6e3b9b9251.webp","earth2":"assets/earth2.8577825f05.webp","earth3":"assets/earth3.709499c994.webp","earth4":"assets/earth4.16d8863f44.webp","earth5":"assets/earth5.2d49773017.webp","earth6":"assets/earth6.03928e503e.webp"},((document.currentScript||{}).src||'').replace(/assets\/[^/]*$/,''));
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -26,6 +26,16 @@ function track(...keys) {
   };
 }
 
+function undo(f, value) {
+  let a = 0, b = 6;
+  for (let i = 0; i < 26; i++) {
+    const m = (a + b) / 2;
+    if (f(m) < value) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+}
+
 const DAWN = [1, .988, .745], GOLD = [1, .985, .62], DUSK = [1, .86, .62];
 const LIMB = PLATES.map((p) => [Math.log(p.R), p.c[0], p.c[1] - p.R, p.theta, p.turn]);
 const alongLimb = (k) => {
@@ -44,6 +54,19 @@ function rotation(x, y) {
 const transpose = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 const times = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[c + 3] + a[r * 3 + 2] * b[c + 6]));
 const PLATE_TURNS = PLATES.map((p) => rotation(...p.turn));
+
+const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
+const meets = (k) => 2 + undo((t) => -growth(t), -LIMB[k][0]) - 1e-5;
+const SHOTS = [
+  ['shore', 0, 1, ['sky', 'sea', 'person']],
+  ['restage', 1, 2, ['sky', 'sea', 'person', 'mountain', 'ranges']],
+  ['climb', 2, 2.2, ['sky', 'mountain', 'ranges', 'clouda', 'cloudb']],
+  ['above', 2.2, 2.57, ['sky', 'mountain', 'clouda', 'cloudb', 'deck']],
+  ['deck', 2.57, 2.76, ['deck', 'earth6', 'earth5']],
+  ...[6, 5, 4, 3, 2, 1].map((k) => ['orbit', k === 6 ? 2.76 : meets(k), k === 1 ? 3 : meets(k - 1), ['earth' + k, 'earth' + (k - 1)]]),
+  ['orbit', 3, 3, ['earth0']],
+];
+const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
 
 function direct(width, clear) {
   const tall = width < 1296, dx = width - 1920;
@@ -85,7 +108,6 @@ function direct(width, clear) {
   const sunX = track([0, morning[0]], [.4, at(tall ? width * .76 : 965, .55)], [.62, at(tall ? width * .66 : 1181, .6)]);
   const sunY = track([0, morning[1]], [.24, tall ? 590 : 575], [.46, 646], [.6, 650]);
   const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.012, -60], [.075, 560], [.15, 1080], [.2, 1500], [.4, 2600]);
-  const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
   const rise = track([.2, .7], [.46, 1], [.78, 1.25]);
   const spreadDeck = track([.2, 1.34], [.5, 1.08], [.6, 1], [.8, .84]);
   const part = track([.56, -.34], [.64, .26], [.757, 1.32]);
@@ -130,7 +152,7 @@ function direct(width, clear) {
     };
   }
 
-  function climb(t) {
+  function climb(t, p) {
     const h = high(t), e = flare(t), below = 669;
     const warm = {
       ...empty,
@@ -144,7 +166,7 @@ function direct(width, clear) {
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: 0,
     };
-    if (t < .2) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
+    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];
@@ -152,7 +174,7 @@ function direct(width, clear) {
     const loose = [at(tall ? width * .66 - 1181 : 0, .6), below - limbTop(Infinity)];
     const move = [mix(loose[0], settled[0], v), mix(loose[1], settled[1], v)];
     const globe = [middle[0] * zoom + move[0], middle[1] * zoom + move[1], R * zoom];
-    if (t < .57) return { ...warm, scene: 'above', uGlobe: [...globe, 0] };
+    if (p < DECK) return { ...warm, scene: 'above', uGlobe: [...globe, 0] };
     const angle = limbSun(size), sx = R > 5001 ? -Math.PI / 2 + Math.asin((1181 - middle[0]) / R) : angle;
     const low = ramp(t, .57, .74), lift = globe[2] + 19 * (1 - low);
     const sun = [globe[0] + lift * Math.cos(sx), globe[1] + lift * Math.sin(sx)];
@@ -163,7 +185,7 @@ function direct(width, clear) {
     const turn = rotation(limbTilt(size), limbTurn(size) + .035 * (t - 1));
     const back = transpose(turn);
     return {
-      ...warm, scene: t < .76 ? 'deck' : 'orbit',
+      ...warm, scene: p < ORBIT ? 'deck' : 'orbit',
       uSun: seen,
       uSea: [0, limbTop(size) * zoom + move[1], 0, 0],
       uGlobe: [...globe, ramp(8.9 - size, 0, .5) * (1 - ramp(8.6 - size, 0, 1.2))],
@@ -177,7 +199,7 @@ function direct(width, clear) {
       tone: 1,
     };
   }
-  return (p, slip = 0) => (p < 1 ? shoreShot(clamp(p), slip) : p < 2 ? restage(p - 1) : climb(clamp(p - 2)));
+  return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
 }
 
 const VERTEX = `#version 300 es
@@ -533,16 +555,9 @@ const SCENES = {
   deck: 'HIGH DECK PLANET',
   orbit: 'HIGH PLANET',
 };
-const NEEDS = {
-  shore: ['sky', 'sea', 'person'],
-  restage: ['sky', 'sea', 'person', 'mountain', 'ranges'],
-  climb: ['sky', 'mountain', 'ranges', 'clouda', 'cloudb'],
-  above: ['sky', 'mountain', 'clouda', 'cloudb', 'deck'],
-  deck: ['deck', 'earth6', 'earth5'],
-  orbit: ['earth6', 'earth5', 'earth4', 'earth3', 'earth2', 'earth1', 'earth0'],
-};
+const MIRRORED = new Set(['sky', 'sea', 'ranges', 'deck', 'clouda', 'cloudb']);
 
-function createFilm(canvas, media, stars, plates) {
+function createFilm(canvas, stars, plates) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const textures = new Map(), programs = new Map(), units = ['tSky', 'tAir', 'tSea', 'tRanges', 'tPerson', 'tMountain', 'tCloudA', 'tCloudB', 'tDeck', 'tNear', 'tFar'];
@@ -567,7 +582,6 @@ function createFilm(canvas, media, stars, plates) {
     const look = () => (gl.isContextLost() || test() ? go() : setTimeout(look, 12));
     look();
   });
-  const linked = ({ p, at }) => until(() => at || !compile || gl.getProgramParameter(p, compile.COMPLETION_STATUS_KHR));
   function finished() {
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
@@ -597,21 +611,28 @@ function createFilm(canvas, media, stars, plates) {
     return programs.get(scene);
   }
   const dots = link(...POINTS), glass = link(...GLASS);
+  async function linked(scene) {
+    for (const entry of [program(scene), dots, glass]) {
+      await until(() => entry.at || !compile || gl.getProgramParameter(entry.p, compile.COMPLETION_STATUS_KHR));
+      use(entry);
+    }
+  }
 
-  function keep(name, source, options = {}) {
-    const t = gl.createTexture();
+  function keep(name, source) {
+    const t = gl.createTexture(), flat = !!source.data, wrap = MIRRORED.has(name) ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D, t);
-    if (source.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
+    if (flat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
     else {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !(self.ImageBitmap && source instanceof ImageBitmap));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     }
-    if (!options.flat) gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, options.flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
+    if (!flat) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    if (textures.has(name)) gl.deleteTexture(textures.get(name));
     textures.set(name, t);
     if (source.close) source.close();
   }
@@ -623,51 +644,8 @@ function createFilm(canvas, media, stars, plates) {
     from.forEach((v, j) => (air[i * 4 + j] = mix(v, to[j], t)));
     air[i * 4 + 3] = 255;
   }
-  keep('air', { data: air, width: 256 }, { flat: true });
-
-  const mirrored = { sky: 1, sea: 1, ranges: 1, deck: 1, clouda: 1, cloudb: 1 };
-  async function picture(url) {
-    const blob = await (await fetch(url, live ? {} : { priority: 'low' })).blob();
-    try {
-      return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    } catch {
-      const image = new Image();
-      image.src = URL.createObjectURL(blob);
-      await image.decode();
-      URL.revokeObjectURL(image.src);
-      return image;
-    }
-  }
-  const waiting = new Map(), ready = new Set(), queue = [];
-  const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
-  const held = new Map();
-  function hold(name) {
-    if (!held.has(name)) held.set(name, picture(media[name]).then(async (source) => {
-      await idle();
-      keep(name, source, { mirror: mirrored[name] });
-    }));
-    return held.get(name);
-  }
-  function load(scene, poses = []) {
-    if (!waiting.has(scene)) waiting.set(scene, (async () => {
-      program(scene);
-      await Promise.all(NEEDS[scene].map(hold));
-      await finished();
-      for (const entry of [program(scene), dots, glass]) {
-        await linked(entry);
-        use(entry);
-      }
-      for (const s of poses) {
-        if (live) queue.push(s);
-        else {
-          rehearse(s);
-          await finished();
-        }
-      }
-      ready.add(scene);
-    })());
-    return waiting.get(scene);
-  }
+  keep('air', { data: air, width: 256 });
+  const blank = textures.get('air'), queue = [];
 
   const cloud = gl.createBuffer(), spots = gl.createVertexArray();
   gl.bindVertexArray(spots);
@@ -695,9 +673,9 @@ function createFilm(canvas, media, stars, plates) {
   function layers(s, view, bare, pixels) {
     const u = use(program(s.scene));
     files.forEach((name, i) => {
-      if (!u[units[i]] || !textures.has(name)) return;
+      if (!u[units[i]]) return;
       gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, textures.get(name));
+      gl.bindTexture(gl.TEXTURE_2D, textures.get(name) || blank);
     });
     const put = (name, ...v) => u[name] && gl['uniform' + v.length + 'f'](u[name], ...v);
     put('uView', ...view);
@@ -707,7 +685,7 @@ function createFilm(canvas, media, stars, plates) {
       const { near, far, blend, matrices } = s.globe;
       [near, far].forEach((k, j) => {
         gl.activeTexture(gl.TEXTURE9 + j);
-        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || null);
+        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || blank);
         const tag = j ? 'uFar' : 'uNear';
         gl.uniformMatrix3fv(u[tag], true, matrices[j]);
         put(tag + 'Box', ...plates[k].box);
@@ -778,7 +756,165 @@ function createFilm(canvas, media, stars, plates) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { gl, load, ready, queue, draw, finished, start: () => (live = true) };
+  return { gl, queue, linked, keep, has: (name) => textures.has(name), rehearse, draw, finished, start: () => (live = true), live: () => live };
+}
+
+const TOGETHER = 4, AGAIN = [500, 1500], NARROW = 740, SMALL = 4, GAP = 16;
+const CUTS = {
+  sky: { x: 632, width: 1124, height: 1080, full: [1920, 1080] },
+  sea: { x: 740, width: 1020, height: 264, full: [1920, 330] },
+  deck: { x: 0, width: 784, height: 411, full: [1920, 411] },
+};
+
+function uncut(source, { x, width, height, full }) {
+  const whole = document.createElement('canvas'), small = full.map((v) => Math.round(v / SMALL));
+  [whole.width, whole.height] = full;
+  const pen = whole.getContext('2d', { alpha: false });
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(source, 0, height + GAP, ...small, 0, 0, ...full);
+  pen.drawImage(source, 0, 0, width, height, x, 0, width, height);
+  if (source.close) source.close();
+  return whole;
+}
+
+function createLoader(film, media, { narrow, needed, free, calm, poses, changed, failed }) {
+  const asked = new Map(), decoded = new Map(), stale = new Set(), ready = new Set();
+  const compiling = new Set(), linked = new Set(), prepared = new Set();
+  let flying = 0, busy = false, over = false;
+  const address = (name) => media[narrow && CUTS[name] ? name + '-narrow' : name];
+  const pause = (ms) => new Promise((go) => setTimeout(go, ms));
+  const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
+  const next = () => (calm() ? idle() : new Promise((go) => requestAnimationFrame(() => setTimeout(go))));
+
+  async function picture(url, priority) {
+    const answer = await fetch(url, { priority });
+    if (!answer.ok) throw new Error(answer.status + ' ' + url);
+    const blob = await answer.blob();
+    try {
+      return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+    } catch {
+      const image = new Image();
+      image.src = URL.createObjectURL(blob);
+      await image.decode();
+      URL.revokeObjectURL(image.src);
+      return image;
+    }
+  }
+
+  async function bring(name, priority) {
+    const url = address(name), cut = narrow && CUTS[name];
+    asked.set(name, url);
+    flying++;
+    let source;
+    for (let i = 0; !source; i++) {
+      try {
+        source = await picture(url, priority);
+      } catch (e) {
+        if (i === AGAIN.length) throw e;
+        await pause(AGAIN[i]);
+      }
+    }
+    flying--;
+    if (asked.get(name) === url) decoded.set(name, { source, cut });
+    look();
+  }
+
+  function look() {
+    if (over) return;
+    const list = needed(), now = film.live() && list.length ? list[0][3] : [];
+    for (const name of new Set([...stale, ...list.flatMap((part) => part[3])])) {
+      if (flying === TOGETHER) break;
+      if (asked.get(name) !== address(name)) bring(name, now.includes(name) ? 'high' : 'low').catch(stop);
+    }
+    work();
+  }
+
+  function compiled(scene) {
+    if (!compiling.has(scene)) {
+      compiling.add(scene);
+      film.linked(scene).then(() => {
+        linked.add(scene);
+        work();
+      }, stop);
+    }
+    return linked.has(scene);
+  }
+
+  async function practise(part) {
+    if (film.live()) return film.queue.push(...poses(part));
+    for (const s of poses(part)) {
+      film.rehearse(s);
+      await film.finished();
+    }
+  }
+
+  async function prepare(part) {
+    await practise(part);
+    prepared.add(part[0]);
+    changed();
+  }
+
+  async function finish(part) {
+    await practise(part);
+    ready.add(part);
+    changed();
+  }
+
+  async function hang(name) {
+    const { source, cut } = decoded.get(name);
+    decoded.delete(name);
+    film.keep(name, cut ? uncut(source, cut) : source);
+    await film.finished();
+    if (stale.delete(name)) changed();
+  }
+
+  function job() {
+    const list = needed();
+    for (const name of stale) if (decoded.has(name)) return () => hang(name);
+    for (const part of list) {
+      if (!free(part)) continue;
+      const name = part[3].find((n) => decoded.has(n));
+      if (name) return () => hang(name);
+      if (!part[3].every(film.has)) continue;
+      if (prepared.has(part[0])) return () => finish(part);
+      if (compiled(part[0])) return () => prepare(part);
+    }
+    const left = (ready.size ? SHOTS : list.slice(0, 1)).find((part) => !prepared.has(part[0]));
+    return left && compiled(left[0]) && calm() ? () => prepare(left) : null;
+  }
+
+  async function work() {
+    if (busy) return;
+    busy = true;
+    try {
+      while (!over && job()) {
+        await next();
+        const task = !over && job();
+        if (task) await task();
+      }
+    } catch (e) {
+      stop(e);
+    }
+    busy = false;
+  }
+
+  function stop(e) {
+    if (over) return;
+    over = true;
+    failed(e);
+  }
+
+  function widen() {
+    if (!narrow) return;
+    for (const name in CUTS) {
+      if (!asked.has(name)) continue;
+      stale.add(name);
+      decoded.delete(name);
+    }
+    narrow = false;
+    look();
+  }
+  return { ready, look, widen, close: () => (over = true) };
 }
 
 const root = document.documentElement;
@@ -787,9 +923,8 @@ const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
 const REST = [0, 1.35, 3.35, 6], COVER = 6.25, END = COVER + 1, STOPS = [...REST, END], HOLD = .2, FADE = .16;
 const AHEAD = { legs: [1.15, 1.75, 2.2], haste: [1, .72, .62] }, BACK = { legs: [.8, 1, 1.2], haste: [1, .66, .56] };
-const PAUSE = 600, DWELL = 800;
+const PAUSE = 600, DWELL = 800, LATE = 450, BLANK = 3000;
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0 };
-const SHOTS = [['shore', 0, 1], ['restage', 1, 2], ['climb', 2, 2.2], ['above', 2.2, 2.57], ['deck', 2.57, 2.76], ['orbit', 2.76, 3]];
 const place = track(
   [0, 0], [HOLD, .03],
   [0.358, 0.2014], [0.517, 0.4055], [0.675, 0.5846], [0.833, 0.7525], [0.992, 0.8785],
@@ -802,16 +937,6 @@ const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1]
 const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
 const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
 const menu = document.querySelector('.menu');
-
-function undo(f, value) {
-  let a = 0, b = 6;
-  for (let i = 0; i < 26; i++) {
-    const m = (a + b) / 2;
-    if (f(m) < value) a = m;
-    else b = m;
-  }
-  return (a + b) / 2;
-}
 
 function here(name) {
   for (const a of all('.nav a,.menu-box a')) {
@@ -881,9 +1006,9 @@ function stills() {
 }
 
 function play() {
-  let film, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
+  let film, loader, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
   let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, lens = false, dead = false;
-  let wanted = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
+  let wanted = false, eager = false, steady = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
   let loose = false, gripped = false, touching = false, guarded = false, way = 1, placed = -9, was = scrollY, moved = -1e4, stirred = -1e4, lit = -1e4;
   let lost = 0, tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
   const wheel = { at: -1e4, way: 0, gap: 0, rate: 0, peak: 0, low: 0, falls: 0, sum: 0, strong: true, spent: false, free: false };
@@ -896,8 +1021,10 @@ function play() {
     const box = e.target.closest && e.target.closest('.menu-box');
     return !!box && box.scrollHeight > box.clientHeight + 1;
   };
-  const has = (p) => film.ready.has(SHOTS.find((s) => p < s[2] || s[2] === 3)[0]);
+  const covers = ([, a, b], p) => a <= p && (p < b || b === 3);
+  const has = (p) => SHOTS.some((s) => covers(s, p) && loader.ready.has(s));
   const showable = (p) => [p, p - 1e-4].find(has);
+  const now = () => place(Math.min(shown, COVER));
 
   function put(y) {
     placed = Math.round(top + y * V);
@@ -932,11 +1059,12 @@ function play() {
     if (!film) return posed;
     const q = drawn < 0 ? posed : drawn;
     if (p > q) {
-      for (const [name, a, b] of SHOTS) if (b > q && a < p && !film.ready.has(name)) return Math.max(q, a - 1e-4);
+      for (const s of SHOTS) if (s[2] > q && s[1] < p && !loader.ready.has(s)) return Math.max(q, s[1] - 1e-4);
     } else {
-      for (const [name, a, b] of [...SHOTS].reverse()) if (a < q && b > p && !film.ready.has(name)) return Math.min(q, b);
+      for (const s of [...SHOTS].reverse()) if (s[1] < q && s[2] > p && !loader.ready.has(s)) return Math.min(q, s[2]);
     }
-    return has(p) ? p : q;
+    const at = showable(p);
+    return at === undefined ? q : at;
   }
 
   function lettering(y, p, at) {
@@ -978,7 +1106,8 @@ function play() {
     const t = Math.min(drive.t + dt / 1000, drive.time), y = t < drive.time ? drive.path(t) : STOPS[drive.to], p = place(Math.min(y, COVER));
     if (y < REST[3] && Math.abs(reach(p) - p) > .04) {
       drive.wait += dt;
-      if (drive.wait > ('lost' in root.dataset ? 0 : 450)) stand(drive.to);
+      if (drive.wait > ('lost' in root.dataset ? 0 : LATE)) still(drive);
+      if (drive.still || drive.wait > BLANK) stand(drive.to);
       return true;
     }
     drive.t = t;
@@ -1054,6 +1183,7 @@ function play() {
     }
     address();
     frame = 0;
+    if (loader) loader.look();
   }
 
   function wake() {
@@ -1113,6 +1243,7 @@ function play() {
         return STOPS[to];
       },
     };
+    approach();
     guard();
     wake();
   }
@@ -1121,6 +1252,15 @@ function play() {
     const from = drive ? STOPS[drive.to] : loose ? shown : STOPS[stop];
     const to = by > 0 ? STOPS.findIndex((s) => s > from + .02) : STOPS.filter((s) => s < from - .02).length - 1;
     if (to >= 0) travel(to, false);
+  }
+
+  function still(trip) {
+    if (trip.asked) return;
+    trip.asked = true;
+    const image = scenes[Math.min(trip.to, 3)].querySelector('.still img');
+    image.fetchPriority = 'high';
+    image.loading = 'eager';
+    image.decode().then(() => (trip.still = true), () => {});
   }
 
   function stand(i) {
@@ -1134,6 +1274,7 @@ function play() {
     root.dataset.scene = NAMES[i];
     root.dataset.lost = '';
     canvas.classList.remove('shown');
+    if (loader) loader.look();
   }
 
   function guard() {
@@ -1202,6 +1343,7 @@ function play() {
   addEventListener('scroll', () => {
     const y = scrollY, now = performance.now();
     if (!drive && Math.abs(y - placed) > 1.5) {
+      if (steady) approach();
       if (gripped) loose = true;
       else if (now - moved > 400 || now - stirred < 60) loose = zoomed() || !(touching || now - stirred < 300);
       moved = now;
@@ -1273,6 +1415,7 @@ function play() {
     if (dead) return;
     const y = drive || stop < 4 ? shown : real(), w = W, v = V;
     measure();
+    if (loader && !narrow()) loader.widen();
     if (Math.abs(V - v) > 1 && y <= END + .01) put(y);
     if (W !== w || V !== v) wake();
   });
@@ -1289,6 +1432,7 @@ function play() {
   function giveUp() {
     if (dead) return;
     dead = true;
+    if (loader) loader.close();
     fits.disconnect();
     guard();
     cancelAnimationFrame(frame);
@@ -1300,11 +1444,47 @@ function play() {
     stills();
   }
 
-  const load = (made, [name, a, b]) => made.load(name, [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
+  const narrow = () => W * 1080 / V <= NARROW;
+  const poses = ([name, a, b]) => (a === b ? [pose(a)] : [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
+
+  function needed() {
+    const p = now(), aim = drive ? drive.to : nearest(shown), way = drive ? Math.sign(Math.min(aim, 3) - p) || 1 : 1;
+    if (!eager || aim === 4) {
+      const here = SHOTS.filter((s) => covers(s, p) || covers(s, p - 1e-4)).sort((a, b) => a[3].length - b[3].length || b[1] - a[1]);
+      return showable(p) === undefined ? here.slice(0, 1) : [];
+    }
+    const away = ([, a, b]) => {
+      const d = a > p ? a - p : b < p ? b - p : 0;
+      return Math.abs(d) + (d * way < 0 ? (drive ? 3 : .05) : 0);
+    };
+    return SHOTS.filter((s) => s[2] > Math.min(p, aim - 1) && s[1] < Math.max(p, aim + 1) && !loader.ready.has(s)).sort((a, b) => away(a) - away(b) || a[3].length - b[3].length);
+  }
+  const calm = () => !drive && !loose;
+  function free([, a, b]) {
+    const p = now(), to = drive ? Math.min(drive.to, 3) : p;
+    return calm() || !live || (b > Math.min(p, to) && a < Math.max(p, to));
+  }
+
+  function approach() {
+    eager = true;
+    if (loader) loader.look();
+  }
+
+  async function arm() {
+    const made = film, p = showable(now());
+    if (armed || p === undefined) return wake();
+    size();
+    film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
+    await film.finished();
+    if (film !== made) return;
+    armed = true;
+    reveal();
+    wake();
+  }
 
   function reveal() {
     if (!armed || live || !wanted) return;
-    const p = showable(place(Math.min(shown, COVER)));
+    const p = showable(now());
     if (p === undefined) return;
     live = true;
     film.start();
@@ -1323,37 +1503,23 @@ function play() {
     reveal();
   }
 
-  async function open() {
+  function open() {
     if (film || dead) return;
     try {
-      const made = createFilm(canvas, MEDIA, STARS, PLATES);
-      const now_ = () => SHOTS.findIndex((s) => place(Math.min(real(), COVER)) < s[2] || s[2] === 3);
-      await load(made, SHOTS[now_()]);
-      film = made;
-      sharp = true;
-      drawn = -1;
-      const p = showable(place(Math.min(real(), COVER)));
-      if (p !== undefined) {
-        size();
-        film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
-        await made.finished();
-      }
-      if (film !== made) return;
-      armed = true;
-      reveal();
-      for (;;) {
-        const i = now_(), rest = SHOTS.map((s, j) => j).filter((j) => !made.ready.has(SHOTS[j][0])).sort((a, b) => Math.abs(a - i) - (a > i) * .5 - Math.abs(b - i) + (b > i) * .5);
-        if (!rest.length || film !== made) break;
-        await load(made, SHOTS[rest[0]]);
-        wake();
-      }
-    } catch (e) {
-      if (!canvas.getContext('webgl2') || !canvas.getContext('webgl2').isContextLost()) giveUp();
+      film = createFilm(canvas, STARS, PLATES);
+    } catch {
+      film = null;
     }
+    if (!film) return giveUp();
+    sharp = true;
+    drawn = -1;
+    loader = createLoader(film, MEDIA, { narrow: narrow(), needed, free, calm, poses, changed: arm, failed: () => film.gl.isContextLost() || giveUp() });
+    loader.look();
   }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    film = null;
+    if (loader) loader.close();
+    film = loader = null;
     live = armed = false;
     posed = scene;
     drawn = -1;
@@ -1396,6 +1562,7 @@ function play() {
     open();
   };
   for (const n of ['wheel', 'touchstart', 'keydown', 'pointermove', 'pointerdown', 'scroll', 'focusin']) addEventListener(n, want, { once: true, passive: true });
+  for (const n of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(n, approach, { once: true, passive: true });
   if (shown > .001) wanted = true;
   const loaded = new Promise((go) => (document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true })));
   const firstPaint = new Promise((go) => {
@@ -1412,6 +1579,7 @@ function play() {
   });
   Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
   addEventListener('load', () => {
+    setTimeout(() => (steady = true), 300);
     if (!drive && kind === 'reload') {
       begun();
       wake();

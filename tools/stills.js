@@ -22,19 +22,47 @@ async function studio() {
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + server.address().port + '/');
   const plates = JSON.parse(read('plates.json'));
-  await page.addScriptTag({ content: `(() => {const PLATES=${JSON.stringify(plates.earth)},STARS=${JSON.stringify(plates.stars)};\n${read('story.js')}\n${read('film.js')}\nwindow.studio={createFilm,direct,STARS,PLATES,NEEDS,SCENES};})()` });
+  await page.addScriptTag({ content: `(() => {const PLATES=${JSON.stringify(plates.earth)},STARS=${JSON.stringify(plates.stars)};\n${['story.js', 'film.js', 'loading.js'].map(read).join('\n')}\nwindow.studio={createFilm,direct,uncut,STARS,PLATES,SHOTS,SCENES,CUTS,NARROW,SMALL,GAP};})()` });
   await page.evaluate(async () => {
-    const media = Object.fromEntries(Object.values(studio.NEEDS).flat().map((n) => [n, '/' + n + '.webp']));
     window.canvas = document.querySelector('canvas');
-    window.film = studio.createFilm(canvas, media, studio.STARS, studio.PLATES);
-    for (const shot of Object.keys(studio.SCENES)) await film.load(shot);
+    window.film = studio.createFilm(canvas, studio.STARS, studio.PLATES);
+    window.picture = async (name) => createImageBitmap(await (await fetch('/' + name + '.webp')).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
+    for (const name of new Set(studio.SHOTS.flatMap((shot) => shot[3]))) film.keep(name, await picture(name));
+    for (const scene of Object.keys(studio.SCENES)) await film.linked(scene);
   });
   return { page, close: async () => { await browser.close(); server.close(); } };
+}
+
+async function cuts(page) {
+  for (const name of await page.evaluate(() => Object.keys(studio.CUTS))) {
+    const data = await page.evaluate(async (name) => {
+      const { x, width, height, full } = studio.CUTS[name], small = full.map((v) => Math.round(v / studio.SMALL));
+      const source = await picture(name), cut = document.createElement('canvas'), pen = cut.getContext('2d', { alpha: false });
+      const y = height + studio.GAP, half = studio.GAP / 2;
+      [cut.width, cut.height] = [Math.max(width, small[0]), y + small[1]];
+      pen.imageSmoothingQuality = 'high';
+      pen.drawImage(source, full[0] - 1, 0, 1, full[1], 0, y, cut.width, small[1]);
+      pen.drawImage(source, 0, 0, full[0], 1, 0, y - half, small[0], half);
+      pen.drawImage(source, x, height - 1, width, 1, 0, height, width, half);
+      pen.drawImage(source, x, 0, width, height, 0, 0, width, height);
+      pen.drawImage(source, 0, 0, ...full, 0, y, ...small);
+      return cut.toDataURL('image/webp', .92);
+    }, name);
+    save(name + '-narrow.webp', data);
+  }
+}
+
+function save(name, data) {
+  const file = path.join(pictures, name);
+  fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
+  console.log(name, Math.round(fs.statSync(file).size / 1024) + ' KB');
 }
 
 async function stills() {
   const { page, close } = await studio();
   try {
+    await cuts(page);
+    if (process.argv.includes('--cuts')) return;
     for (const { name, size, clear } of SHAPES) {
       for (const [i, scene] of SCENES.entries()) {
         const data = await page.evaluate(([w, h, clear, i, quality]) => {
@@ -43,9 +71,7 @@ async function stills() {
           film.draw(studio.direct(w * 1080 / h, clear)(i), { width: w, height: h }, null);
           return canvas.toDataURL('image/webp', quality);
         }, [...size(scene), clear, i, scene === 'opportunity' ? .88 : .84]);
-        const file = path.join(pictures, `still-${scene}-${name}.webp`);
-        fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
-        console.log(path.basename(file), Math.round(fs.statSync(file).size / 1024) + ' KB');
+        save(`still-${scene}-${name}.webp`, data);
       }
     }
   } finally {

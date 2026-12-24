@@ -13,7 +13,7 @@ The website for Project Altiora, a global youth-led organisation uniting young p
 | `content/` | Everything editors change: the home page's words (`home.json`), listings, local help, modules, forms, organisation details. |
 | `altiora/` | The page generator and the optional forms server. |
 | `static/` | Scripts and styles for the inner pages. |
-| `tools/` | `stills.js` (renders the home page's stills after a change to its film; needs Node and Playwright) and the editor tools: `members.py` (accounts and database listings from the command line, and the way back in if nobody can open the admin area), `check.py` (weekly check), `approve.py` (publish checked help records), `forms.py` (forms). |
+| `tools/` | `stills.js` (renders the home page's stills and its narrow pictures for phones after a change to its film; needs Node and Playwright) and the editor tools: `members.py` (accounts and database listings from the command line, and the way back in if nobody can open the admin area), `check.py` (weekly check), `approve.py` (publish checked help records), `forms.py` (forms). |
 | `tests/` | Automated tests. |
 | `EDITING.md` | **The editor guide.** Start here to change anything. |
 

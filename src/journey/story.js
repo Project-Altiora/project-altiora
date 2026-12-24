@@ -24,6 +24,16 @@ function track(...keys) {
   };
 }
 
+function undo(f, value) {
+  let a = 0, b = 6;
+  for (let i = 0; i < 26; i++) {
+    const m = (a + b) / 2;
+    if (f(m) < value) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+}
+
 const DAWN = [1, .988, .745], GOLD = [1, .985, .62], DUSK = [1, .86, .62];
 const LIMB = PLATES.map((p) => [Math.log(p.R), p.c[0], p.c[1] - p.R, p.theta, p.turn]);
 const alongLimb = (k) => {
@@ -42,6 +52,19 @@ function rotation(x, y) {
 const transpose = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 const times = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[c + 3] + a[r * 3 + 2] * b[c + 6]));
 const PLATE_TURNS = PLATES.map((p) => rotation(...p.turn));
+
+const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
+const meets = (k) => 2 + undo((t) => -growth(t), -LIMB[k][0]) - 1e-5;
+const SHOTS = [
+  ['shore', 0, 1, ['sky', 'sea', 'person']],
+  ['restage', 1, 2, ['sky', 'sea', 'person', 'mountain', 'ranges']],
+  ['climb', 2, 2.2, ['sky', 'mountain', 'ranges', 'clouda', 'cloudb']],
+  ['above', 2.2, 2.57, ['sky', 'mountain', 'clouda', 'cloudb', 'deck']],
+  ['deck', 2.57, 2.76, ['deck', 'earth6', 'earth5']],
+  ...[6, 5, 4, 3, 2, 1].map((k) => ['orbit', k === 6 ? 2.76 : meets(k), k === 1 ? 3 : meets(k - 1), ['earth' + k, 'earth' + (k - 1)]]),
+  ['orbit', 3, 3, ['earth0']],
+];
+const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
 
 function direct(width, clear) {
   const tall = width < 1296, dx = width - 1920;
@@ -83,7 +106,6 @@ function direct(width, clear) {
   const sunX = track([0, morning[0]], [.4, at(tall ? width * .76 : 965, .55)], [.62, at(tall ? width * .66 : 1181, .6)]);
   const sunY = track([0, morning[1]], [.24, tall ? 590 : 575], [.46, 646], [.6, 650]);
   const bankTop = track([.05, -1500], [.2, -300], [.42, 1130]), bankEnd = track([.012, -60], [.075, 560], [.15, 1080], [.2, 1500], [.4, 2600]);
-  const growth = track([.42, 14.5], [.52, 10.6], [.6, 9.1], [.7, 8.45], [.8, 7.5], [1, LIMB[0][0]]);
   const rise = track([.2, .7], [.46, 1], [.78, 1.25]);
   const spreadDeck = track([.2, 1.34], [.5, 1.08], [.6, 1], [.8, .84]);
   const part = track([.56, -.34], [.64, .26], [.757, 1.32]);
@@ -128,7 +150,7 @@ function direct(width, clear) {
     };
   }
 
-  function climb(t) {
+  function climb(t, p) {
     const h = high(t), e = flare(t), below = 669;
     const warm = {
       ...empty,
@@ -142,7 +164,7 @@ function direct(width, clear) {
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: 0,
     };
-    if (t < .2) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
+    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];
@@ -150,7 +172,7 @@ function direct(width, clear) {
     const loose = [at(tall ? width * .66 - 1181 : 0, .6), below - limbTop(Infinity)];
     const move = [mix(loose[0], settled[0], v), mix(loose[1], settled[1], v)];
     const globe = [middle[0] * zoom + move[0], middle[1] * zoom + move[1], R * zoom];
-    if (t < .57) return { ...warm, scene: 'above', uGlobe: [...globe, 0] };
+    if (p < DECK) return { ...warm, scene: 'above', uGlobe: [...globe, 0] };
     const angle = limbSun(size), sx = R > 5001 ? -Math.PI / 2 + Math.asin((1181 - middle[0]) / R) : angle;
     const low = ramp(t, .57, .74), lift = globe[2] + 19 * (1 - low);
     const sun = [globe[0] + lift * Math.cos(sx), globe[1] + lift * Math.sin(sx)];
@@ -161,7 +183,7 @@ function direct(width, clear) {
     const turn = rotation(limbTilt(size), limbTurn(size) + .035 * (t - 1));
     const back = transpose(turn);
     return {
-      ...warm, scene: t < .76 ? 'deck' : 'orbit',
+      ...warm, scene: p < ORBIT ? 'deck' : 'orbit',
       uSun: seen,
       uSea: [0, limbTop(size) * zoom + move[1], 0, 0],
       uGlobe: [...globe, ramp(8.9 - size, 0, .5) * (1 - ramp(8.6 - size, 0, 1.2))],
@@ -175,5 +197,5 @@ function direct(width, clear) {
       tone: 1,
     };
   }
-  return (p, slip = 0) => (p < 1 ? shoreShot(clamp(p), slip) : p < 2 ? restage(p - 1) : climb(clamp(p - 2)));
+  return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
 }

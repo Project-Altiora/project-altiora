@@ -38,6 +38,25 @@ const quick = async (browser, path = '', options = {}) => {
   return page;
 };
 const place = (page) => page.evaluate(() => scrollY / document.querySelector('.stage').offsetHeight);
+const LAYER = /assets\/((?:sky|sea|deck)(?:-narrow)?|person|ranges|mountain|cloud[ab]|earth\d)\.[0-9a-f]+\.webp$/;
+const SCREENS = [['', { viewport: { width: 1440, height: 900 } }], ['-narrow', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]];
+const cut = (list, narrow) => list.split(' ').filter(Boolean).map((n) => (/^(sky|sea|deck)$/.test(n) ? n + narrow : n)).sort();
+const watched = async (browser, options) => {
+  const page = await (await browser.newContext(options)).newPage();
+  page.layers = [];
+  page.errors = [];
+  page.on('request', (r) => { const m = r.url().match(LAYER); if (m) page.layers.push(m[1]); });
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
+  page.brought = async (wanted, what, after = 1500) => {
+    for (let i = 0; i < 300 && page.layers.length < wanted.length; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(after);
+    assert.deepEqual([...page.layers].sort(), wanted, what);
+    page.layers.length = 0;
+  };
+  return page;
+};
+const shown = (page) => page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
 const at = (page, i, timeout = 20000) => page.waitForFunction(([y, i]) => {
   const words = [...document.querySelectorAll('.scene .words')].map((w) => +(w.style.opacity || 1));
   return Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .002 && words.every((o, j) => o === (i === j ? 1 : 0));
@@ -276,7 +295,17 @@ const checks = {
     let open = () => {};
     const gate = new Promise((go) => { open = go; });
     await page.route(/\/(person|mountain|deck|earth\d|clouda|cloudb|aerial|sky[^/]*)\.[0-9a-f]+\.webp/, async (r) => { await gate; await r.continue(); });
+    await page.route(/\/still-(?!hero)[a-z]+-wide\.[0-9a-f]+\.webp/, async (r) => { await new Promise((go) => setTimeout(go, 500)); await r.continue(); });
     await page.goto(url);
+    await page.evaluate(() => {
+      window.blank = [];
+      const tick = () => {
+        const scene = document.documentElement.dataset.scene, image = scene && document.querySelector('.scene.' + scene + ' .still img');
+        if (image && !document.querySelector('.picture').classList.contains('shown') && !(image.complete && image.naturalWidth)) blank.push(scene);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await page.mouse.move(640, 400);
     for (const i of [1, 2, 3]) {
       await wheel(page, 100, 3);
@@ -289,16 +318,82 @@ const checks = {
     open();
     await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
     assert.ok(Math.abs(await place(page) - REST[3]) < .002, 'the film took over somewhere else');
+    assert.deepEqual(await page.evaluate(() => [...new Set(blank)]), [], 'a stage was shown before its picture was there');
     await slow.close();
 
     const cut = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const poor = await cut.newPage();
     await poor.route('**/earth*', (r) => r.abort());
     await poor.goto(url + '#knowledge');
+    await wheel(poor, 100);
     await poor.waitForFunction(() => !document.documentElement.classList.contains('film'), null, { timeout: 45000 });
     const last = poor.locator('.scene.opportunity .words');
     await last.scrollIntoViewIfNeeded();
     assert.ok(await last.isVisible() && await last.evaluate((e) => +getComputedStyle(e).opacity) === 1, 'words missing after a failed download');
+  },
+
+  async lighter(browser) {
+    const FIRST = { '': 'person sea sky', '#health': 'person sea sky', '#knowledge': 'clouda cloudb mountain ranges sky', '#opportunity': 'earth0' };
+    await Promise.all(SCREENS.flatMap(([narrow, options]) => Object.entries(FIRST).map(async ([hash, list]) => {
+      const page = await watched(browser, options), where = `${options.viewport.width} ${hash || 'the hero'}`;
+      await page.goto(url + hash);
+      await page.brought(cut(list, narrow), where + ' brings other pictures before anyone has touched the page', 2500);
+      await page.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await shown(page);
+      await page.brought([], where + ' brings more pictures when a pointer only moves');
+      if (hash) return page.context().close();
+      for (const [i, more] of [[1, 'mountain ranges'], [2, 'clouda cloudb deck earth0 earth1 earth2 earth3 earth4 earth5 earth6'], [3, '']]) {
+        await page.keyboard.press('PageDown');
+        await at(page, i);
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.scene), undefined, where + ' shows a still picture at stage ' + i);
+        await page.brought(cut(more, narrow), where + ' brings other pictures on the way to stage ' + i);
+      }
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    })));
+    for (const options of [{ reducedMotion: 'reduce' }, { saving: true }]) {
+      const page = await watched(browser, options.saving ? {} : options);
+      if (options.saving) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }));
+      await page.goto(url);
+      await page.mouse.move(200, 200);
+      await wheel(page, 300, 8);
+      await page.waitForLoadState('networkidle');
+      await page.brought([], 'the film loads for someone who asked for less');
+      await page.context().close();
+    }
+  },
+
+  async again(browser) {
+    const page = await watched(browser, SCREENS[0][1]);
+    let failed = 0;
+    await page.route(/\/mountain\.[0-9a-f]+\.webp/, (r) => (failed++ < 2 ? (failed === 1 ? r.abort() : r.fulfill({ status: 503, body: '' })) : r.continue()));
+    await page.goto(url);
+    await page.brought(cut('person sea sky', ''), 'the hero needs other pictures');
+    await page.mouse.move(400, 300);
+    await shown(page);
+    await page.keyboard.press('PageDown');
+    await at(page, 1);
+    await page.brought(cut('mountain mountain mountain ranges', ''), 'a picture that did not arrive is asked for twice more');
+    await page.keyboard.press('PageDown');
+    await at(page, 2);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('film') && !document.documentElement.dataset.scene), true, 'one lost picture ends the film');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+
+    const phone = await watched(browser, SCREENS[1][1]);
+    await phone.goto(url);
+    await phone.brought(cut('person sea sky', '-narrow'), 'a phone gets other pictures');
+    await phone.evaluate(() => dispatchEvent(new Event('pointermove')));
+    await shown(phone);
+    await phone.setViewportSize({ width: 844, height: 390 });
+    await phone.brought(['sea', 'sky'], 'a phone on its side gets the whole pictures');
+    await phone.keyboard.press('PageDown');
+    await at(phone, 1);
+    await phone.brought(['mountain', 'ranges'], 'the whole pictures come again');
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.brought([], 'a phone turned back gets the cut pictures again');
+    assert.deepEqual(phone.errors, []);
+    await phone.context().close();
   },
 
   async travelling(browser) {
@@ -311,9 +406,12 @@ const checks = {
       assert.ok(first.every((v, j) => Math.abs(v - later[j]) < 9), name + ' opened before its pictures were ready');
       await link.context().close();
     }
-    const page = await open(browser, {}, '#opportunity');
+    const page = await quick(browser, '#opportunity');
     await at(page, 3);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.tone), 'dark');
+    await page.keyboard.press('Shift');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(2000);
     await record(page);
     await page.locator('.nav a[data-scene="health"]').click();
     await at(page, 1);

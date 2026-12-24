@@ -80,7 +80,7 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb') + tuple('earth%d' % i for i in range(7))
+FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb', 'sky-narrow', 'sea-narrow', 'deck-narrow') + tuple('earth%d' % i for i in range(7))
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
@@ -112,14 +112,14 @@ def build_home(asset, ctx):
     page = home.render(ctx, page, art, asset)
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
-    page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png'))).replace('/*LOGO:full*/', asset(media('logo', 'full-mark.png')))
+    page = re.sub(r'/\*LOGO:([a-z0-9-]+)\*/', lambda m: asset(media('logo', m[1] + '.png')), page)
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
     page = page.replace('<!--GLOBE-->', read('media', 'home', 'film', 'globe.svg').strip())
     plates = json.loads(read('journey', 'plates.json'))
     tidy = lambda x: json.dumps(x, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
         tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
-        '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'journey.js')))
+        '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'journey.js')))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []

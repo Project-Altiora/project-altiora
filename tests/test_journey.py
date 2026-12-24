@@ -103,7 +103,7 @@ class HomePage(unittest.TestCase):
         self.assertEqual([n for n in os.listdir(folder) if 'person' in n or 'hair' in n], ['person.webp'])
 
 
-class Film(unittest.TestCase):
+class Shots(unittest.TestCase):
     def test_no_shot_jumps_into_the_next(self):
         if not shutil.which('node'):
             self.skipTest('Node.js is needed for the browser checks')
@@ -112,17 +112,22 @@ class Film(unittest.TestCase):
             self.skipTest('Playwright and Chromium are needed for the browser checks')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_in_a_browser(self):
+
+class Film(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
         if not shutil.which('node'):
-            self.skipTest('Node.js is needed for the browser checks')
+            raise unittest.SkipTest('Node.js is needed for the browser checks')
         site = TempContent()
-        self.addCleanup(site.cleanup)
+        cls.addClassCleanup(site.cleanup)
         sign_as(site.content, 'Synthetic Founder')
         for name in ['Person %s' % x for x in 'ABCDEFGHIJK'] + ['Synthetic Founder']:
             mid = name.lower().replace(' ', '-')
             save(site.path('members', mid + '.json'), {'id': mid, 'name': name, 'status': 'published', 'statement': 'A synthetic statement by %s.' % mid})
         result = site.build()
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        if result.returncode:
+            raise AssertionError(result.stdout + result.stderr)
 
         class Handler(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *args, **kwargs):
@@ -131,21 +136,44 @@ class Film(unittest.TestCase):
             def log_message(self, *args):
                 pass
 
-        with WebServer(('127.0.0.1', 0), Handler) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
+        server = WebServer(('127.0.0.1', 0), Handler)
+        cls.addClassCleanup(server.server_close)
+        cls.addClassCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        cls.base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
+
+    def together(self, *names):
+        runs = [(n, subprocess.Popen(self.base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in names]
+        for name, run in runs:
             try:
-                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet', 'waiting'), ('locked', 'through', 'pace'), ('swiping', 'outside', 'fits', 'people'), ('tabbing', 'spaced')):
-                    runs = [(n, subprocess.Popen(base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in pair]
-                    for name, run in runs:
-                        try:
-                            said = run.communicate(timeout=120)[0]
-                        except subprocess.TimeoutExpired:
-                            run.kill()
-                            said = run.communicate()[0] + '\ntimed out'
-                        with self.subTest(name):
-                            if run.returncode == 77:
-                                self.skipTest('Playwright and Chromium are needed for the browser checks')
-                            self.assertEqual(run.returncode, 0, said)
-            finally:
-                server.shutdown()
+                said = run.communicate(timeout=120)[0]
+            except subprocess.TimeoutExpired:
+                run.kill()
+                said = run.communicate()[0] + '\ntimed out'
+            with self.subTest(name):
+                if run.returncode == 77:
+                    self.skipTest('Playwright and Chromium are needed for the browser checks')
+                self.assertEqual(run.returncode, 0, said)
+                self.assertIn(name + ' ok', said)
+
+    def test_scrolling_and_trips(self):
+        self.together('scrolling', 'travelling')
+
+    def test_the_keyboard_and_the_still_versions(self):
+        self.together('keyboard', 'quiet', 'tabbing')
+
+    def test_one_push_moves_one_stage(self):
+        self.together('locked', 'through', 'pace')
+
+    def test_touch_and_scrollbar(self):
+        self.together('swiping', 'outside')
+
+    def test_every_size(self):
+        self.together('fits', 'people', 'spaced')
+
+    def test_what_is_fetched_and_when(self):
+        self.together('lighter', 'again', 'waiting')
+
+
+if __name__ == '__main__':
+    unittest.main()
