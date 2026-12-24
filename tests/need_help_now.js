@@ -67,7 +67,7 @@ run(async (browser) => {
       await k.axe('help-nothing-published');
       await k.page.goto(cfg.full + '/help/');
       await k.page.selectOption('#hc', 'other');
-      expect(/only checked services in a few countries so far\. Try the directories below\./.test(await text('#help-none')), await text('#help-none'));
+      expect(await text('#help-none') === 'We have only checked services in a few countries so far. See the official directories', await text('#help-none'));
       await k.axe('help-published');
     });
     await k.close();

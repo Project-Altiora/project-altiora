@@ -1,0 +1,120 @@
+{
+ "id": "sony-world-photography-awards-single-image-2027",
+ "status": "review",
+ "title": "Sony World Photography Awards: Single Image",
+ "provider": {
+  "name": "World Photography Organisation",
+  "url": "https://www.worldphoto.org/"
+ },
+ "type": "competition",
+ "summary": "A free contest for single photographs taken in 2026, open to anyone. You can enter up to three.",
+ "interests": [
+  "arts"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "Anyone."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "Up to three photographs taken in 2026",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-01-05",
+   "time": "16:00",
+   "tz": "Europe/London"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Enter up to three single images for free”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A camera or phone camera of your own."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "The page says \"you could win $5,000, a range of top Sony Digital Imaging equipment\"."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.worldphoto.org/sony-world-photography-awards/open",
+ "source_url": "https://www.worldphoto.org/sony-world-photography-awards/open",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Enter up to three single images for free",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/open"
+  },
+  {
+   "fact": "who",
+   "quote": "Free to enter and open to anyone submitting single images taken in 2026",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/open"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Deadline is 5 January, 2027 at 16.00 GMT",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/open"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: World Photography Organisation, with Sony as sponsor. Prize: $5,000 and Sony camera kit. Deadline: 5 Jan 2027, 16:00 London time."
+}

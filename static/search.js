@@ -18,10 +18,22 @@
     noappfee:['free to apply','free application','free applications','no application fee','no application fees','without an application fee','without application fees','no fee to apply','apply for free','free entry','free to enter','no entry fee','no entry fees'],
     funded:['fully funded','full funding','full scholarship','all expenses paid']
   };
+  var ABROAD = {
+    kinds:{
+      volunteering:['voluntariado','voluntario','voluntária','bénévolat','bénévole','relawan','志愿者','志愿','स्वयंसेवा','स्वयंसेवक','স্বেচ্ছাসেবা','স্বেচ্ছাসেবক','رضاکار','رضاکارانہ','волонтёр','волонтёрство'],
+      scholarship:['beca','becas','bolsa','bolsas','bourse','bourses','beasiswa','奖学金','छात्रवृत्ति','বৃত্তি','وظیفہ','اسکالرشپ','стипендия','стипендии'],
+      competition:['concurso','concursos','concours','lomba','kompetisi','竞赛','比赛','प्रतियोगिता','প্রতিযোগিতা','مسابقة','مقابلہ','конкурс','олимпиада'],
+      internship:['prácticas','pasantía','estágio','estágios','magang','实习','इंटर्नशिप','ইন্টার্নশিপ','تدريب','انٹرنشپ','стажировка'],
+      course:['curso','cursos','cours','kursus','课程','कोर्स','কোর্স','دورة','دورات','کورس','курс','курсы'],
+      programme:['programa','programas','项目','कार्यक्रम','কর্মসূচি','برنامج','پروگرام','программа','программы']
+    },
+    costs:{free:['gratis','gratuito','gratuita','gratuit','gratuite','免费','मुफ़्त','বিনামূল্যে','مفت','бесплатно']}
+  };
+  var HERE = {fr:{internship:['stage','stages']}, ur:{scholarship:['وظائف']}};
   function digits(s){return String(s==null?'':s).replace(/[\u0660-\u0669\u06F0-\u06F9]/g,function(c){return String.fromCharCode(48+(c.charCodeAt(0)&15))})}
   function fold(s){
     return digits(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u064B-\u065F]/g,'')
-      .replace(/[‘’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      .replace(/[‘’'\u00AD\u2060]/g,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
   }
   function stem(w){
     if(w.length>5&&/ings$/.test(w))return w.slice(0,-4);
@@ -31,7 +43,17 @@
     return w;
   }
   function words(s){return fold(s).split(' ').filter(Boolean).map(stem)}
-  function hasPhrase(text, phrase){return (' '+fold(text)+' ').indexOf(' '+fold(phrase)+' ')>-1}
+  var HAN = /\p{Script=Han}/u, INSIDE = /[\p{Script=Han}\p{Script=Arabic}]/u;
+  function each(groups, use){Object.keys(groups).forEach(function(k){groups[k].forEach(function(p){use(p,k)})})}
+  function apart(f, countries){
+    if(!HAN.test(f))return f;
+    var known=[];
+    function keep(p){if(HAN.test(p))known.push(fold(p))}
+    [ABROAD.kinds,ABROAD.costs].forEach(function(g){each(g,keep)});
+    countries.forEach(function(c){[c.name].concat(c.aliases||[]).forEach(keep)});
+    known.sort(function(a,b){return b.length-a.length});
+    return f.replace(new RegExp(known.join('|'),'gu'),' $& ').replace(/ +/g,' ').trim();
+  }
   var SMALL = ['in','for','the','a','an','of','to','i','want','me','my','and','find','near','with','some','any','looking','am'];
   var ARABIC = /[\u0600-\u06FF]/, AL = '\u0627\u0644', LL = '\u0644\u0644', BL = '\u0628\u0644', WA = '\u0648', APART = /['\u2018\u2019\u02BC]/g;
   function arabic(w){return w.replace(/\u0640/g,'').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A')}
@@ -65,7 +87,7 @@
   function other(){
     if(known)return known;
     var given=window.AltioraWords||{languages:{},countries:{}}, english={};
-    [KINDS,COSTS].forEach(function(g){Object.keys(g).forEach(function(k){g[k].forEach(function(p){english[fold(p)]=1})})});
+    [KINDS,COSTS].forEach(function(g){each(g,function(p){english[fold(p)]=1})});
     known=Object.keys(given.languages).map(function(lang){
       var L=given.languages[lang], unsure={};
       (L.unsure||[]).forEach(function(p){unsure[fold(p)]=1});
@@ -73,7 +95,8 @@
       function plain(l){return (l||[]).map(function(p){return phrase(p,lang)})}
       var places={};
       Object.keys(given.countries).forEach(function(code){places[code]=(given.countries[code][lang]||[]).map(function(n){return {words:phrase(n,lang),sure:!unsure[fold(n)]}})});
-      return {lang:lang,kinds:group(L.kinds),costs:group(L.costs),words:group(L.words),notKinds:plain((L.not||{}).kinds),notPlaces:plain((L.not||{}).places),small:plain(L.small_words),places:places};
+      function said(g){var all={};each(g||{},function(p){all[lang==='ar'?arabic(fold(p)):fold(p)]=1});return all}
+      return {lang:lang,has:{kinds:said(L.kinds),costs:said(L.costs)},kinds:group(L.kinds),costs:group(L.costs),words:group(L.words),notKinds:plain((L.not||{}).kinds),notPlaces:plain((L.not||{}).places),small:plain(L.small_words),places:places};
     });
     return known;
   }
@@ -105,20 +128,25 @@
   }
   /* Read a query: which kinds and cost wishes it names, which place it mentions, and what words are left. */
   function understand(q, countries){
-    var out={kinds:[],costs:[],place:null,rest:[],without:'',minus:{},unread:false}, f=fold(q), list=f.split(' ').filter(Boolean), used={}, gone={}, more=[], places=[], named={costs:{},kinds:{}};
+    var out={kinds:[],costs:[],place:null,rest:[],without:'',minus:{},unread:false}, list=apart(fold(q),countries||[]).split(' ').filter(Boolean), used={}, gone={}, more=[], places=[], named={costs:{},kinds:{}};
     function add(to, k){if(to.indexOf(k)<0)to.push(k)}
     var langs=other(), both=langs.some(function(L){return L.lang==='ar'});
     var plain=list.map(function(w,i){return {i:i,is:[{w:w,the:false}]}}), foreign=false;
+    var here=typeof document==='undefined'?'':document.documentElement.lang;
     [['costs',COSTS],['kinds',KINDS]].forEach(function(g){
-      var hits=[];
-      Object.keys(g[1]).forEach(function(k){g[1][k].forEach(function(p){
-        if(both&&ARABIC.test(p))return;
+      var hits=[], name=g[0];
+      function look(p, k, abroad){
         var said=fold(p).split(' ');
-        spots(plain,said.map(function(w){return {w:w}})).forEach(function(s){hits.push({is:k,said:said,s:s})});
-      })});
+        if(abroad?langs.some(function(L){return L.has[name][L.lang==='ar'?arabic(said.join(' ')):said.join(' ')]}):both&&ARABIC.test(p))return;
+        spots(plain,said.map(function(w){return {w:w}})).forEach(function(s){hits.push({is:k,said:said,s:s,abroad:abroad})});
+      }
+      each(g[1],function(p,k){look(p,k)});
+      each(ABROAD[name],function(p,k){look(p,k,true)});
+      if(name==='kinds'&&HERE[here])each(HERE[here],function(p,k){look(p,k,true)});
       hits.forEach(function(x){
-        if(g[0]==='costs'&&hits.some(function(y){return inside(x.s,y.s)}))return;
-        add(out[g[0]],x.is); x.said.forEach(function(w){used[w]=1}); for(var i=x.s[0];i<x.s[1];i++)named[g[0]][i]=1;
+        if(name==='costs'&&hits.some(function(y){return inside(x.s,y.s)}))return;
+        add(out[name],x.is); x.said.forEach(function(w){used[w]=1}); for(var i=x.s[0];i<x.s[1];i++)named[name][i]=1;
+        if(x.abroad)foreign=true;
       });
     });
     (countries||[]).forEach(function(c){[c.name].concat(c.aliases||[]).forEach(function(n){
@@ -152,7 +180,7 @@
   function matches(text, rest){
     if(!rest.length)return true;
     var hay=' '+words(text).join(' ')+' ';
-    return rest.every(function(w){return hay.indexOf(' '+w)>-1});
+    return rest.every(function(w){return hay.indexOf((INSIDE.test(w)?'':' ')+w)>-1});
   }
   var URGENT = new RegExp(' (?:' + [
     '(?:suicid|sucid|suisid|suicde|suacid|unaliv)\\w*', 'kms', 'kill(?:ing)? my ?self', 'kill me', '(?:end|ending|take|taking) my (?:own )?life', 'end(?:ing)? it all',

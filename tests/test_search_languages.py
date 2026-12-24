@@ -174,7 +174,8 @@ class Switch(unittest.TestCase):
         self.assertEqual({k for names in words['countries'].values() for k in names}, {'fr'})
         self.assertNotIn('Test Reader', json.dumps(words))
         self.assertEqual({f for f, text in files.items() if f.endswith('.html') and 'search-words.' in text},
-                         {'start/index.html', 'opportunities/index.html', 'volunteer/index.html'})
+                         {lang + page for lang in [''] + [x['code'] + '/' for x in load(os.path.join(REPO, 'content', 'site.json'))['languages'] if x['code'] != 'en']
+                          for page in ('start/index.html', 'opportunities/index.html', 'volunteer/index.html')})
         self.assertIn('search-languages', load(os.path.join(self.tc.out, W.MANIFEST))['modules'])
         self.assertEqual(set(self.build(on=True, signed=('ar', 'fr'))[0]['languages']), {'ar', 'fr'})
 

@@ -1,0 +1,120 @@
+{
+ "id": "sony-world-photography-awards-youth-2027",
+ "status": "review",
+ "title": "Sony World Photography Awards: Youth",
+ "provider": {
+  "name": "World Photography Organisation",
+  "url": "https://www.worldphoto.org/"
+ },
+ "type": "competition",
+ "summary": "A free photography contest for people aged 19 and under. You enter one photo online.",
+ "interests": [
+  "arts"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 19,
+  "stages": [
+   "any"
+  ],
+  "notes": "Anyone aged 19 or under."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One photograph",
+ "dates": {
+  "opens": "2026-06-01",
+  "deadline": {
+   "date": "2027-01-05",
+   "time": "16:00",
+   "tz": "Europe/London"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Entry is free and you could win top Sony Digital Imaging equipment”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A camera or phone camera of your own."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "The winner receives the Youth Competition Winner title and Sony Digital Imaging kit."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.worldphoto.org/sony-world-photography-awards/youth",
+ "source_url": "https://www.worldphoto.org/sony-world-photography-awards/youth",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Entry is free and you could win top Sony Digital Imaging equipment",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/youth"
+  },
+  {
+   "fact": "who",
+   "quote": "open to all members of the public aged 19 and under on the closing date of the competition",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/youth"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Deadline for entries is 5 January 2027 at 16:00 (GMT)",
+   "url": "https://www.worldphoto.org/sony-world-photography-awards/youth"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: World Photography Organisation, with Sony as sponsor. Prize: Sony camera kit, London exhibition and yearly book. Deadline: 5 Jan 2027, 16:00 London time."
+}

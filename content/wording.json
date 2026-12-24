@@ -18,6 +18,7 @@
   {"what": "The accessibility page", "seen": "Accessibility", "file": "altiora/pages.py", "part": "accessibility_prose", "module": "accessibility"},
   {"what": "Start here", "seen": "Start here", "file": "altiora/pages.py", "part": "start_page", "module": "start"},
   {"what": "The words around the listings", "seen": "Find opportunities and I want to volunteer", "file": "altiora/pages.py", "part": "finder_page", "module": "opportunities"},
+  {"what": "The ten translations of the site", "seen": "The other languages' pages", "file": "content/i18n", "decides": "whoever changes the English words brings the translation along; the person who reads a language and writes their name in reviewed_by checks it", "note": "Made with AI. Every translated page says so until somebody has checked it."},
   {"what": "The Arabic and French words the search understands", "seen": "Not shown; they help the search once Search in Arabic and French is on", "file": "content/search-words.json", "decides": "the person who checks each language and writes their name there"},
   {"what": "What each listing says", "seen": "Every listing's page", "place": "The database. Edit it under All listings. content/opportunities/ holds the starting copies.", "decides": "the member or editor who verifies it against the provider's own page"},
   {"what": "The words around local help, and the line Need help now?", "seen": "Find local help and Start here", "file": "altiora/pages.py", "part": "help_page", "module": "help"},

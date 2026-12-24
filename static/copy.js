@@ -5,7 +5,7 @@
     var ta = document.getElementById(b.getAttribute('data-copy-from')); if(!ta) return;
     var label = b.getAttribute('data-label') || b.textContent; b.setAttribute('data-label', label);
     function done(ok){
-      b.textContent = ok ? 'Copied' : 'Select the text and copy it';
+      b.textContent = ok ? T('Copied') : T('Select the text and copy it');
       if(!ok){ ta.focus(); ta.select(); }
       setTimeout(function(){ b.textContent = label; }, 2500);
     }

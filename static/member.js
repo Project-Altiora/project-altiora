@@ -7,10 +7,10 @@
     btn.addEventListener('click', function(){
       var msg = msgOf(btn);
       fetch(D.api + 'profile/' + encodeURIComponent(btn.getAttribute('data-show-email')) + '/email', {cache: 'no-store'}).then(json).then(function(r){
-        if(r.code !== 200){ msg.textContent = r.j.error || 'The email cannot be shown right now.'; return; }
+        if(r.code !== 200){ msg.textContent = document.documentElement.lang === 'en' && r.j.error || T('The email cannot be shown right now.'); return; }
         var a = document.createElement('a'); a.href = 'mailto:' + r.j.email; a.textContent = r.j.email;
         msg.textContent = ''; msg.appendChild(a); btn.hidden = true;
-      }).catch(function(){ msg.textContent = 'The email cannot be shown right now.'; });
+      }).catch(function(){ msg.textContent = T('The email cannot be shown right now.'); });
     });
   });
 })();

@@ -3,6 +3,7 @@ member here is synthetic, or a copy of a file in content/opportunities/."""
 import base64
 import copy
 import datetime
+import os
 import threading
 import unittest
 
@@ -11,6 +12,7 @@ import tests.test_server as T
 from altiora import api
 from altiora import importer as M
 from tests.browser_kit import BrowserArea
+from tests.helpers import REPO
 from tests.test_members import _listing, _skip_inherited
 
 DAY = datetime.date.today()
@@ -81,7 +83,7 @@ class SheetCorrections(Sheets, TA.RoleLimits.__bases__[0]):
         rows = []
         for x in self.app.store.listings():
             rows.append(dict({'Id': x['id']}, **{label: M.in_words(x['record'], k) for k, label, _ in M.OPPORTUNITY_FIELDS if k != 'id'}))
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), len([n for n in os.listdir(os.path.join(REPO, 'content', 'opportunities')) if n.endswith('.json') and n[0] != '_']))
         j = self.read(admin, rows)
         self.assertEqual([(r['id'], r['changes'], r['problems']) for r in j['preview'] if r['changes'] or r['problems']], [])
         self.assertFalse(any(r['ok'] for r in j['preview']))

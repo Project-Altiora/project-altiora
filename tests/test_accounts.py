@@ -218,6 +218,21 @@ class Accounts(People, TA.RoleLimits.__bases__[0]):
         self.assertEqual(st, 200)
         self.assertEqual([self.call('GET', '/api/account/me', session=s)[0] for s in (pat, self.admin)], [401, 200])
 
+    def test_the_admin_also_clears_the_lock_on_the_password_a_member_types_while_signed_in(self):
+        self.card('pat', 'Synthetic Pat')
+        pat = self.make('pat')
+        change = lambda now: self.post('/api/account/password', {'current': now, 'new': 'a second long password'}, session=pat)[0]
+        self.assertEqual([change('wrong password here') for _ in range(5)], [403] * 5)
+        self.assertEqual(change(PASSWORD), 429)
+        self.assertEqual(self.row('pat')['locked_until'], '')
+        self.assertEqual(self.post('/api/manage/accounts/pat/unlock')[0], 200)
+        self.assertEqual(change(PASSWORD), 200)
+        said = lambda kind: [r['what'] for r in self.log(kind=kind, person='pat')]
+        self.assertEqual(said('sign-ins').count('Typed a wrong password while signed in.'), 5)
+        self.assertEqual(said('sign-ins').count('Typed their password again before a change to their account.'), 1)
+        self.assertFalse([s for s in said('changes') + said('accounts') if s.startswith('Typed ')])
+        self.assertTrue(all(r['who'] == 'Synthetic Pat' for r in self.log(kind='sign-ins', person='pat') if r['what'].startswith('Typed ')))
+
     def test_every_change_by_an_admin_is_in_the_log_with_their_name(self):
         self.card('pat', 'Synthetic Pat')
         self.make('pat', 'editor')

@@ -1,7 +1,7 @@
 const { cfg } = require('./browser_kit.js');
 
 function look() {
-  const root = document.documentElement, rtl = root.dir === 'rtl', W = root.clientWidth, found = [], texts = [];
+  const root = document.documentElement, rtl = root.dir === 'rtl', W = root.clientWidth, found = [], texts = [], home = /^(ar|ur)$/.test(root.lang);
   const ARABIC = /[\u0620-\u064a\u0671-\u06d3]/, PHONE = /(?<![\p{L}\p{N}_+])\+?\p{Nd}(?:[ ().-]*\p{Nd}){6,14}(?![\p{L}\p{N}_])/gu;
   const say = (what, n) => found.push(what + ': <' + n.parentElement.outerHTML.slice(1, 90) + ' ... "' + n.data.trim().slice(0, 50) + '"');
   const boxes = (n, a, b) => { const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); return [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1); };
@@ -20,8 +20,10 @@ function look() {
     }
     if (!scrolls && at.some((r) => r.left < -1 || r.right > W + 1)) say('leaves the page', n);
     if (ARABIC.test(n.data)) {
-      const own = e.closest('[lang="ar"], [lang="und-Arab"]');
-      if (!own || own === root) say('has no language of its own', n);
+      const own = e.closest('[lang="ar"], [lang="ur"], [lang="und-Arab"]');
+      const alone = own && own.textContent.trim() === n.data.trim() && !/\s/.test(n.data.trim()) && getComputedStyle(own).display !== 'inline';
+      if (alone || (home && own && own.lang === root.lang)) ;
+      else if (!own || own === root) say('has no language of its own', n);
       else if (getComputedStyle(own).direction !== 'rtl' || !/isolate/.test(getComputedStyle(own).unicodeBidi) && getComputedStyle(own).display === 'inline') say('is not isolated', n);
       if (!['normal', '0px'].includes(css.letterSpacing)) say('is spaced', n);
       if (css.fontStyle !== 'normal') say('is slanted', n);
@@ -42,7 +44,7 @@ function look() {
     const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (x > 3 && y > .45 * Math.min(a.r.height, b.r.height)) say('lies over "' + b.n.data.trim().slice(0, 40) + '"', a.n);
   } });
-  for (const s of document.querySelectorAll('a svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1') !== rtl) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
+  for (const s of document.querySelectorAll('a:not(.onward) svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1' || new DOMMatrix(getComputedStyle(s).transform).a < 0) !== rtl) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
   const over = root.scrollWidth - W, brand = document.querySelector('header .brand').getBoundingClientRect();
   if (over > 0) found.push('scrolls sideways by ' + over + 'px');
   if (((brand.left + brand.right) / 2 > W / 2) !== rtl) found.push('the logo is on the wrong side');
@@ -94,8 +96,8 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
       const at = (x, y) => [...g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3).map((v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
       const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       const side = (x, y, dx, dy) => { let best = 0; const out = at(x - 3 * dx, y - 3 * dy); for (let i = -1; i <= 2; i += .5) best = Math.max(best, ratio(at(x + i * dx, y + i * dy), out)); return best; };
-      const mx = f.x + f.w / 2, my = f.y + f.h / 2;
-      return Math.min(...[[mx, f.y, 0, 1], [mx, f.y + f.h, 0, -1], [f.x, my, 1, 0], [f.x + f.w, my, -1, 0]].filter((s, i) => f.sides[i]).map((s) => side(...s)));
+      const along = (go) => [.38, .5, .62].map(go).sort((a, b) => a - b)[1], x = (k) => f.x + f.w * k, y = (k) => f.y + f.h * k;
+      return Math.min(...[(k) => side(x(k), f.y, 0, 1), (k) => side(x(k), f.y + f.h, 0, -1), (k) => side(f.x, y(k), 1, 0), (k) => side(f.x + f.w, y(k), -1, 0)].filter((s, i) => f.sides[i]).map(along));
     }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height, sides: at.sides }]);
     if (worst < 3) found.push('has a border of ' + worst.toFixed(2) + ' to 1: ' + at.what);
   }

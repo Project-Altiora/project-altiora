@@ -1,0 +1,127 @@
+{
+ "id": "cern-beamline-for-schools-2027",
+ "status": "review",
+ "title": "CERN Beamline for Schools 2027",
+ "provider": {
+  "name": "CERN",
+  "url": "https://beamlineforschools.cern/"
+ },
+ "type": "competition",
+ "summary": "A free physics competition for high school teams worldwide. You propose an experiment; winning teams run it at a real particle physics lab.",
+ "interests": [
+  "science"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "High school teams worldwide."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "hybrid",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [
+  "en"
+ ],
+ "accessibility": null,
+ "commitment": "One written proposal as a team",
+ "dates": {
+  "opens": "2026-12-01",
+  "deadline": {
+   "date": "2027-03-12",
+   "time": "23:59",
+   "tz": "Europe/Zurich"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“There are no fees or anything similar; taking part is completely free.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "For winners."
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "For winners."
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Winning teams travel to CERN, DESY or ELSA with travel, rooms and meals paid."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://beamlineforschools.cern/",
+ "source_url": "https://beamlineforschools.cern/faqs",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There are no fees or anything similar; taking part is completely free.",
+   "url": "https://beamlineforschools.cern/faqs"
+  },
+  {
+   "fact": "who",
+   "quote": "Participation in the competition is completely free of charge for all eligible students, teachers, and schools worldwide.",
+   "url": "https://beamlineforschools.cern/"
+  },
+  {
+   "fact": "winners’ costs",
+   "quote": "BL4S will cover the full costs of the winners’ participation in the competition, including travel, accommodation and three meals per day",
+   "url": "https://beamlineforschools.cern/faqs"
+  },
+  {
+   "fact": "deadline",
+   "quote": "12 March 2027 at 23:59 CET (Geneva time)",
+   "url": "https://beamlineforschools.cern/faqs"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: CERN, with DESY and the University of Bonn. Proposals must be in English. Team members must be 16 to travel. Prize: A trip to CERN, DESY or ELSA to run the experiment. Deadline: 12 Mar 2027, 23:59 Geneva time."
+}

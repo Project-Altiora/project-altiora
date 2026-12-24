@@ -11,12 +11,16 @@ INTERESTS = ['science', 'health', 'technology', 'writing', 'leadership', 'commun
              'languages', 'maths', 'law', 'policy']
 
 
-def ext(url, text, cls='', about=''):
+def ext(url, text, cls='', about='', names=''):
     """A link that leaves the site. Opens in the same tab: visitors keep their back button."""
     if not R.is_url(url):
         return text
-    return '<a%s href="%s" rel="noopener noreferrer external">%s<span class="sr-only">%s (official site)</span></a>' % (
-        ' class="%s"' % cls if cls else '', h(url), text, h(about))
+    return '<a%s href="%s" rel="noopener noreferrer external"%s>%s<span class="sr-only">%s (official site)</span></a>' % (
+        ' class="%s"' % cls if cls else '', h(url), names, text, h(about))
+
+
+def named(own, name):
+    return ' id="%s" aria-labelledby="%s %s"' % (h(own), h(own), h(name))
 
 
 def can_tell(ctx, text, page='corrections'):
@@ -77,7 +81,7 @@ def money(c):
 
 
 COST_SHORT = {'participation': 'tuition or fees', 'travel': 'travel', 'lodging': 'housing', 'materials': 'equipment or materials', 'other': 'some extra costs',
-              'visa': 'visa or passport costs', 'tests': 'required tests', 'documents': 'documents', 'device': 'a device and data'}
+              'visa': 'visa or passport costs', 'tests': 'required tests', 'documents': 'documents', 'device': 'a device or data'}
 
 
 def cost_line(r):
@@ -118,7 +122,7 @@ def languages(ctx, r):
     for x in r.get('languages') or []:
         text = ' '.join(x.split())
         key = text.casefold()
-        code, name = ctx['languages'].get(key) or ctx['languages'].get(re.sub(r'^([a-z]{2})[-_]\w+$', r'\1', key)) or (key, text)
+        code, name = ctx['language_names'].get(key) or ctx['language_names'].get(re.sub(r'^([a-z]{2})[-_]\w+$', r'\1', key)) or (key, text)
         if key:
             out.setdefault(code, name)
     return out
@@ -242,7 +246,7 @@ def finder_page(ctx, assets, mode):
   <div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
   <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div>
   <div class="field" id="own-link" hidden><button type="button" class="link-btn" id="own-copy">Copy a link with your age and country</button>
-    <span class="small" id="own-said" role="status"></span><input type="text" id="own-text" aria-label="The link to copy" readonly hidden></div>
+    <span class="small" id="own-said" role="status"></span><input type="text" id="own-text" aria-labelledby="own-copy" readonly hidden></div>
   <fieldset class="field"><legend>Where it happens</legend>
     <label class="check"><input type="radio" name="where" value="" checked> Anywhere</label>
     <label class="check"><input type="radio" name="where" value="online"> Online only</label>
@@ -353,8 +357,10 @@ def listing_body(ctx, r, show=plain):
         minor_note = '<p class="notice warn"><b>For adults only.</b> You must be %d or over. Under 18? %s</p>' % (
             a['age_min'], 'See <a href="../../volunteer/">volunteering</a> for other routes%s.' % (
                 ' or plan your own with <a href="../../start-a-project/">Start a local project</a>' if on(ctx, 'planner') else ''))
-    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h((e.get('fact') or '').capitalize()), h(e.get('quote') or ''), ext(e.get('url'), 'source', about=' for ' + (e.get('fact') or 'this')))
-                       for e in r.get('evidence') or [])
+    facts = [e.get('fact') or 'this' for e in r.get('evidence') or []]
+    which = lambda i: facts[i] + (', quote %d' % facts[:i + 1].count(facts[i]) if facts.count(facts[i]) > 1 else '')
+    evidence = ''.join('<li>%s: &ldquo;%s&rdquo; (%s)</li>' % (h((e.get('fact') or '').capitalize()), h(e.get('quote') or ''), ext(e.get('url'), 'source', about=' for ' + which(i)))
+                       for i, e in enumerate(r.get('evidence') or []))
     human = checks.get('human_checked_on')
     check_line = ('Checked by a team member on %s.' % human_date(human)) if human else \
         'Checked against the official website on %s. Not yet checked by a team member.' % human_date(checks.get('research_checked_on'))
@@ -468,6 +474,7 @@ def ics(ctx, r):
 # ---------------------------------------------------------------- start hub
 
 STILL_CHECKING = 'We are still checking services. See what to do if you need help now.'
+NEED_HELP = '<b>Need help now?</b> Contact your local emergency services or an adult you trust.'
 
 
 def cost_kinds(d):
@@ -490,7 +497,7 @@ def search_index(ctx):
         items.append({'type': 'programme', 'kind': a['sector'], 'title': a['title'], 'summary': a['mission'], 'url': 'programmes/%s/' % a['slug'],
                       'words': ' '.join([a['flagship']] + [x['name'] for x in a['initiatives']] + a.get('short', '').split()), 'countries': []})
     for m in ctx['modules']:
-        if m['on'] and m.get('route'):
+        if m['on'] and m.get('route') and not m['route'].startswith('account/'):   # signed-in pages describe themselves to editors
             items.append({'type': 'page', 'kind': m['type'], 'title': m['title'], 'url': m['route'],
                           'summary': STILL_CHECKING if m['id'] == 'help' and not ctx['help'] else m.get('summary', ''),
                           'words': '', 'countries': []})
@@ -510,9 +517,10 @@ def need_now(ctx, prefix):
     near = [r for need in ('emergency', 'wellbeing') for r in ctx['help'] if r['need'] == need and r['country'] != 'GLOBAL']
     rows = ''.join('<li data-country="%s"><b>%s</b><ul class="routes">%s</ul></li>' % (
         h(r['country']), h(r['name']), ''.join(route_html(c) for c in r.get('contact_routes') or [])) for r in near)
-    return '''<template id="need-now"><div class="emergency"><p><b>Need help now?</b> Contact your local emergency services or an adult you trust.
+    return '''<template id="need-now"><div class="emergency"><p>%s<br>
 <a href="%shelp/">Find local help</a>%s</p>%s</div></template>''' % (
-        prefix, ' lists the services we have checked.' if ctx['help'] else '', '<ul class="now-list" data-now>%s</ul>' % rows if rows else '')
+        NEED_HELP, prefix, ': services and official directories we have checked.' if directories(ctx) and any(r['country'] != 'GLOBAL' for r in ctx['help']) else '',
+        '<ul class="now-list" data-now>%s</ul>' % rows if rows else '')
 
 
 def start_page(ctx, assets):
@@ -579,18 +587,18 @@ def help_card(ctx, r):
     checked = (r.get('checks') or {})
     return '''<article class="service" data-country="%(c)s" data-need="%(n)s"%(quiet)s>
 <div class="opp-top">%(meta)s</div>
-<h3 style="margin-top:6px">%(name)s</h3>
+<h3 style="margin-top:6px" id="name-%(id)s">%(name)s</h3>
 <p class="small muted">%(prov)s · %(area)s</p>
 <p style="margin-top:6px">%(what)s</p>
 <ul class="routes">%(routes)s</ul>
 <p class="small" style="margin-top:8px">%(elig)s%(hours)s%(langs)s</p>
 <p class="small muted" style="margin-top:6px">From %(src)s, checked %(when)s.%(tell)s</p>
-</article>''' % {'c': h(r['country']), 'n': h(r['need']), 'quiet': ' data-without-call' if on(ctx, 'help-without-call') and R.without_call(r) else '', 'meta': ''.join(meta), 'name': h(r['name']), 'prov': h(r.get('provider', '')),
+</article>''' % {'id': h(r['id']), 'c': h(r['country']), 'n': h(r['need']), 'quiet': ' data-without-call' if on(ctx, 'help-without-call') and R.without_call(r) else '', 'meta': ''.join(meta), 'name': h(r['name']), 'prov': h(r.get('provider', '')),
                   'area': h(r.get('service_area', '')), 'what': h(r.get('what_it_offers', '')), 'routes': ''.join(route_html(c) for c in r.get('contact_routes') or []),
                   'elig': ('Who it is for: %s. ' % h(r['eligibility'])) if r.get('eligibility') and r['eligibility'] != 'not stated' else '',
                   'hours': ('Hours: %s. ' % h(r['hours'])) if r.get('hours') else '', 'langs': ('Languages: %s.' % h(langs)) if langs else '',
-                  'src': ext(r['source_url'], 'the official page', about=' of ' + r['name']), 'when': h(human_date(checked.get('human_checked_on') or checked.get('research_checked_on'))),
-                  'tell': can_tell(ctx, ' <a href="../corrections/?ref=%s">Report a problem<span class="sr-only"> with %s</span></a>' % (h(r['id']), h(r['name'])))}
+                  'src': ext(r['source_url'], 'the official page', names=named('from-' + r['id'], 'name-' + r['id'])), 'when': h(human_date(checked.get('human_checked_on') or checked.get('research_checked_on'))),
+                  'tell': can_tell(ctx, ' <a href="../corrections/?ref=%s"%s>Report a problem</a>' % (h(r['id']), named('tell-' + r['id'], 'name-' + r['id'])))}
 
 
 def help_page(ctx, assets):
@@ -604,7 +612,7 @@ def help_page(ctx, assets):
     need_opts = '<option value="">Any kind of help</option>' + ''.join('<option value="%s">%s</option>' % (n, h(R.NEED_LABEL[n])) for n in needs)
     tell = can_tell(ctx, '<p style="margin-top:10px">Know a service we should list? <a href="../corrections/">Suggest it</a>. We check it '
                          'against its official page first.</p>')
-    where = ' Try the <a href="#directories">directories below</a>.' if glob else ''
+    where = ' <a href="#directories">See the official directories</a>' if glob else ''
     quiet = ('\n <label class="check"><input type="checkbox" data-help-quiet> Show only services I can reach without a voice call</label>'
              if on(ctx, 'help-without-call') and any(R.without_call(r) for r in recs if r['country'] != 'GLOBAL') else '')
     checked = '''
@@ -623,10 +631,10 @@ def help_page(ctx, assets):
 <p class="small muted" style="margin-top:8px">Run by recognised organisations.%s</p>%s</div>''' % (
         ' Use them when we have nothing local for you.' if local else '', glob) if glob else ''
     nothing = '' if recs else '''
-<p class="notice warn"><b>We are still checking services, so none is listed here yet.</b> If you need help now, contact your local emergency services or an adult you trust.</p>'''
+<p class="notice warn">%s</p>''' % NEED_HELP
     lede = ('Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.'
             if local else 'Official directories, each checked by a team member before it appears here.' if glob
-            else 'Each service is checked by a team member before it appears here.')
+            else STILL_CHECKING)
     body = head('Find local help', lede, crumbs=(('Home', '../'), ('Find local help', '')), eyebrow='Health') + '''<div class="wrap narrow">
 <div class="emergency" role="note"><p><b>In danger right now?</b> Call your local emergency number. Altiora is an education project, not an emergency or medical service, and cannot send help.</p></div>%s
 <div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: %s.</p>
@@ -644,18 +652,19 @@ def member_extra(ctx, p):
     out = ''
     acts = [a for a in p.get('activities') or [] if isinstance(a, str) and a.strip()]
     if acts:
-        out += '<ul class="member-acts">%s</ul>' % ''.join('<li><bdi>%s</bdi></li>' % h(a) for a in acts[:8])
+        out += '<ul class="member-acts">%s</ul>' % ''.join('<li><bdi dir="auto">%s</bdi></li>' % h(a) for a in acts[:8])
     links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
     if links:
         out += '<p class="member-links">%s</p>' % ' '.join(
-            '<a href="%s" rel="nofollow noopener noreferrer" aria-label="%s: %s">%s</a>' % (h(ln['url']), kind, h(p['name']), kind)
-            for ln in links[:4] for kind in [h(ln.get('kind') if ln.get('kind') != 'website' else 'Website')])
+            '<a href="%s" rel="nofollow noopener noreferrer"%s>%s</a>' % (h(ln['url']), named('web-%d-%s' % (n, p['id']), 'name-' + p['id']),
+                                                                            h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
+            for n, ln in enumerate(links[:4], 1))
     if on(ctx, 'accounts'):
         btns = ''
         if p.get('email_shown'):
-            btns += '<button type="button" class="btn small" data-show-email="%s" aria-label="Show email of %s">Show email</button>' % (h(p['id']), h(p['name']))
+            btns += '<button type="button" class="btn small" data-show-email="%s"%s>Show email</button>' % (h(p['id']), named('email-' + p['id'], 'name-' + p['id']))
         if contact_requests_on(ctx) and p.get('contact_open'):
-            btns += '<button type="button" class="btn small" data-contact="%s" aria-label="Ask to contact %s">Ask to contact</button>' % (h(p['id']), h(p['name']))
+            btns += '<button type="button" class="btn small" data-contact="%s"%s>Ask to contact</button>' % (h(p['id']), named('ask-' + p['id'], 'name-' + p['id']))
         if btns:
             out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
     return out
@@ -846,7 +855,7 @@ def accessibility_prose(ctx):
 <li>Motion is reduced when your device asks for less motion.</li>
 <li>Videos, when we add them, have captions and a transcript, and never play sound by themselves.</li></ul>
 <h2 class="h3">Known issues</h2>
-<ul><li>The site is in English only. Arabic is planned; every page but the home page already supports right-to-left text.</li></ul>
+<ul><li>The site can be read in eleven languages. The translations were made with AI and are waiting for a person to check them. Listings, team profiles and the legal pages are in English.</li></ul>
 %s''' % can_tell(ctx, '<h2 class="h3">Tell us about a barrier</h2><p>Use the <a href="../contact/#correction">contact page</a> and say which page and what got in the way. '
                       'We aim to fix barriers before other changes.</p>', 'contact')
 
@@ -870,7 +879,8 @@ def not_found(ctx, assets):
 
 def sitemap(ctx, routes):
     base = ctx['site'].get('base_url', '').rstrip('/') + '/'
-    urls = ''.join('<url><loc>%s%s</loc></url>' % (h(base), h(r)) for r in [''] + routes if not r.startswith(('forms/', 'account/')))
+    routes = [r for r in [''] + routes if not r.startswith(('forms/', 'account/'))]
+    urls = ''.join('<url><loc>%s%s%s</loc></url>' % (h(base), c, h(r)) for c in [''] + [l.code + '/' for l in ctx['languages']] for r in routes)
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls
 
 

@@ -1,0 +1,117 @@
+{
+ "id": "wharton-high-school-data-science-competition-2027",
+ "status": "review",
+ "title": "Wharton High School Data Science Competition 2027",
+ "provider": {
+  "name": "Wharton Global Youth Program",
+  "url": "https://globalyouth.wharton.upenn.edu/"
+ },
+ "type": "competition",
+ "summary": "A free two-month data competition about sport for high school teams around the world.",
+ "interests": [
+  "technology",
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "All current high school students, in school teams."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A two-month team project",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Registration for 2027 is open. The page gives no closing date."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“is a free, two-month program that introduces students to team dynamics and real-world problem-solving through sports analytics”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A computer with internet."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://globalyouth.wharton.upenn.edu/competitions/data-science/",
+ "source_url": "https://globalyouth.wharton.upenn.edu/competitions/data-science/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "is a free, two-month program that introduces students to team dynamics and real-world problem-solving through sports analytics",
+   "url": "https://globalyouth.wharton.upenn.edu/competitions/data-science/"
+  },
+  {
+   "fact": "who",
+   "quote": "This global competition is school- and team-based and open to all current high school students.",
+   "url": "https://globalyouth.wharton.upenn.edu/competitions/data-science/"
+  },
+  {
+   "fact": "dates",
+   "quote": "Registration for the 2027 competition, Football Player Performance Predictions, is open.",
+   "url": "https://globalyouth.wharton.upenn.edu/competitions/data-science/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Wharton Global Youth Program, University of Pennsylvania. Prize: See the official page. Deadline: Registration is open; no closing date on the page."
+}

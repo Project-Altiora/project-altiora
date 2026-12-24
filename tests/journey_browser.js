@@ -363,10 +363,10 @@ const checks = {
     await at(page, 2);
     assert.equal(await page.locator('h1').count(), 1);
     const small = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    await small.locator('.menu summary').tap();
+    await small.locator('.menu > summary').tap();
     await small.keyboard.press('Escape');
     assert.equal(await small.locator('.menu').evaluate((m) => m.open), false);
-    await small.locator('.menu summary').tap();
+    await small.locator('.menu > summary').tap();
     await small.locator('.menu-box a[data-scene="knowledge"]').tap();
     await at(small, 2);
     assert.equal(await small.evaluate(() => document.documentElement.scrollWidth), 390);

@@ -15,6 +15,7 @@ from tests.browser_kit import drive, missing
 from tests.helpers import REPO, TempContent, load, save
 
 OFF = [m['id'] for m in load_json(os.path.join(REPO, 'content', 'modules.json'))['modules'] if not m['enabled']]
+LANGUAGES = [x['code'] for x in load_json(os.path.join(REPO, 'content', 'site.json'))['languages'] if x['code'] != 'en']
 TITLE = 'Gates Cambridge'
 APP = 'Synthetic Tide Planner'
 SHOOT = ['/', '/start/', '/opportunities/', '/opportunities/gates-cambridge-scholarship/', '/help/', '/team/']
@@ -30,9 +31,12 @@ def serve(test, folder, content):
     return 'http://127.0.0.1:%d' % httpd.server_port
 
 
-def pages(folder):
+def pages(folder, *codes):
     with open(os.path.join(folder, '.altiora-build.json'), encoding='utf-8') as f:
-        return ['/', '/404.html'] + ['/' + x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html')]
+        built = [x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html')]
+    if codes:
+        return ['/' + x for x in built if x.split('/')[0] in codes]
+    return ['/', '/404.html'] + ['/' + x for x in built if x.split('/')[0] not in LANGUAGES]
 
 
 def preview(test):
@@ -70,17 +74,23 @@ class EveryPage(unittest.TestCase):
     def test_the_committed_site(self):
         found = pages(REPO)
         self.assertGreater(len(found), 20)
-        got = drive(self, 'every_page.js', base=serve(self, REPO, os.path.join(REPO, 'content')), pages=found, name='live', use=False, menu=['/', '/about/'], shoot=[])
+        got = drive(self, 'every_page.js', base=serve(self, REPO, os.path.join(REPO, 'content')), pages=found, name='live', widths=[320, 1440], use=False, menu=['/', '/about/'], shoot=[], languages=True)
         self.assertGreater(got['data']['stops'], 500)
 
-    def test_with_every_module_on(self):
+    def every_module_on(self, width):
         tc = preview(self)
         found = pages(tc.out)
         self.assertGreater(len(found), 44)
         self.assertEqual({'/contact/', '/corrections/', '/terms/', '/cookies/', '/'} - set(found), set())
-        got = drive(self, 'every_page.js', base=serve(self, tc.out, tc.content), pages=found, name='all', use=True, menu=['/', '/about/', '/start/'], shoot=SHOOT, title=TITLE, app=APP, outside='https://example.org/app',
+        got = drive(self, 'every_page.js', base=serve(self, tc.out, tc.content), pages=found, name='all', widths=[width], use=True, menu=['/', '/about/', '/start/'], shoot=SHOOT, title=TITLE, app=APP, outside='https://example.org/app',
                     said=[('scholarship', '# results'), ('Gates Cambridge', '# result'), ('zzqx', 'No results. Need help now?'), ('suicide', 'Need help now? # results')])
-        self.assertGreater(got['data']['stops'], 2000)
+        self.assertGreater(got['data']['stops'], 1000)
+
+    def test_with_every_module_on_at_320_pixels(self):
+        self.every_module_on(320)
+
+    def test_with_every_module_on_at_1440_pixels(self):
+        self.every_module_on(1440)
 
 
 if __name__ == '__main__':

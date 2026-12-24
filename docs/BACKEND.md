@@ -21,7 +21,9 @@ missing is shown in the roster under its id until its member writes a profile. T
   passwords and passwords containing the username are refused.
 - **Guessing:** 5 wrong passwords for one account in 15 minutes lock it for 15 minutes; one connection gets 20
   tries an hour. Counts are kept in the database, so a restart does not reset them. Wrong username and wrong
-  password get the same answer.
+  password get the same answer. A try is counted before it is checked, so many guesses sent at the same moment cannot
+  pass the limit. The same limit, counted apart, covers the password a signed-in member must type to change it or to
+  switch off two-step sign-in.
 - **Sessions:** a random token in a `__Host-` cookie (HttpOnly, Secure, SameSite=Strict), stored only as a
   fingerprint, for 30 days. Changing the password signs out every other session; suspending signs out all.
 - **Forged requests:** every change must carry an Origin header from the site itself.
@@ -49,8 +51,9 @@ missing is shown in the roster under its id until its member writes a profile. T
   included), an email address written out in words, an age next to a school, and profanity in English or Arabic, starred
   forms included. `tests/test_word_screen.py` holds the table of what must and must not be flagged: add a line there
   first when changing the lists.
-- **Pictures** always wait for one editor tap, because no automatic check can judge a picture. A waiting picture carries
-  only the picture, and a waiting change of words only the words: each is approved by itself.
+- **Pictures** always wait for one editor tap, because no automatic check can judge a picture. Only the parts of the
+  file that draw the picture are kept; anything else inside it or after it is removed. A waiting picture carries only
+  the picture, and a waiting change of words only the words: each is approved by itself.
 - **An old answer never overwrites a newer profile.** A live edit replaces any older words still waiting. An answer sent
   before the newest live words brings only its picture; without one it is refused.
 - **Consent:** the first time, the member must tick the same consent line as the profile form.
@@ -495,3 +498,16 @@ checks them again.
 for it (CSV for a sheet, .docx for a document), follows redirects only within `docs.google.com` and
 `*.googleusercontent.com`, gives up after 15 seconds or 2 MB, and says plainly when the file is private. The fetch is
 tested against a stand-in for Google, not against Google itself (the test machine cannot reach Google).
+
+## The attacks people try first (24 December 2026)
+
+`tests/test_attacks.py` tries each of these on a throwaway copy. The site sells nothing and runs no AI, so prices,
+payments, orders and prompts have nothing to attack; a draft an AI made can only be saved as waiting.
+
+- **Drafts and the public build.** The build that makes the public site never receives a listing that is not published,
+  or an editor's note (`PgStore.materialize`, `drafts=False`). So it cannot show one by mistake, and nothing a member
+  types in a draft can make the build fail. Before this, a draft with the id `team` would have stopped the site from
+  starting again after a restart.
+- **Editors without two-step sign-in** cannot change other members' listings either.
+- **Known and accepted:** anyone who knows a username can lock it for 15 minutes by typing five wrong passwords. The
+  other way round, no limit, would be worse. An admin can wait it out or use another admin's account.

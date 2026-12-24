@@ -13,6 +13,7 @@ from altiora.server import App, WebServer, make_handler
 from altiora.util import load_json
 from tests.browser_kit import SHOTS, drive, missing
 from tests.helpers import REPO, TempContent, png, save
+from tests.test_every_page import LANGUAGES
 
 LIMIT = 150_000
 PICTURES = [10_000] * 7 + [3_400] * 6
@@ -108,14 +109,20 @@ class SaveData(Served):
 class EveryRequest(Served):
     SAVES = False
 
-    def test_every_request_of_every_inner_page(self):
+    def weigh(self, translated):
         with open(os.path.join(self.tc.out, '.altiora-build.json'), encoding='utf-8') as f:
-            files = json.load(f)['files']
-        pages = ['/' + x[:-10] for x in files if x.endswith('/index.html')] + ['/no-such-page/']
-        self.assertGreater(len(pages), 30)
-        got = drive(self, 'light_pages.js', base='http://127.0.0.1:%d' % self.httpd.server_port, pages=pages, limit=LIMIT, people=len(PICTURES), saves=self.SAVES)
-        with open(os.path.join(SHOTS, 'requests%s.txt' % ('-save-data' if self.SAVES else '')), 'w', encoding='utf-8') as f:
+            inner = [x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
+        pages = ['/' + x for x in inner if (x.split('/')[0] in LANGUAGES) == translated] + ([] if translated else ['/no-such-page/'])
+        self.assertGreater(len(pages), 150 if translated else 30)
+        got = drive(self, 'light_pages.js', base='http://127.0.0.1:%d' % self.httpd.server_port, pages=pages, limit=LIMIT, people=len(PICTURES), saves=self.SAVES, more=not translated)
+        with open(os.path.join(SHOTS, 'requests%s%s.txt' % ('-translated' if translated else '', '-save-data' if self.SAVES else '')), 'w', encoding='utf-8') as f:
             f.write('\n'.join(got['data']['log']) + '\n')
+
+    def test_every_request_of_every_inner_page(self):
+        self.weigh(False)
+
+    def test_every_request_of_every_translated_page(self):
+        self.weigh(True)
 
 
 class EveryRequestSavingData(EveryRequest):

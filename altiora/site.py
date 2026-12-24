@@ -5,7 +5,8 @@ load() reads content/ and src/data/ into one context. layout() is the shared pag
 leaks (records waiting for review, editor notes) and broken internal links."""
 import datetime, glob, html, json, os, re
 
-from . import arabic, records as R
+from . import arabic, i18n
+from . import records as R
 from .shapes import MEMBER, typed
 from .team import arrange, founder
 from .util import h, js_json, load_json, parse_date, today as today_of
@@ -47,7 +48,7 @@ def search_words(content_dir, preview=False):
             'countries': {code: {k: names[k] for k in ready} for code, names in words['countries'].items()}}
 
 
-def load_languages(content_dir):
+def language_names(content_dir):
     known = {}
     for x in load_json(os.path.join(content_dir, 'languages.json'))['languages']:
         for word in [x['code'], x['name']] + x['aliases']:
@@ -59,7 +60,7 @@ def listing_context(content_dir, preview=False):
     modules, mods = load_modules(content_dir, preview)
     countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
     return {'modules': modules, 'mods': dict(mods, corrections={'on': False}), 'countries': countries, 'cmap': {c['code']: c for c in countries},
-            'languages': load_languages(content_dir), 'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
+            'language_names': language_names(content_dir), 'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
 
 
 def load(content_dir, src, preview=False, today=None, enable=(), without=()):
@@ -172,7 +173,7 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'languages': load_languages(content_dir), 'legacy': legacy,
+    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -237,7 +238,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         scripts = list(scripts) + ['stats.js']
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
-    return arabic.mark(TEMPLATE % {
+    return TEMPLATE % {
         'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
@@ -245,7 +246,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
-        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''})
+        'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
 
 
 # The phone menu is a details element, so it opens without JavaScript. The small script only closes it
@@ -266,15 +267,16 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-<script>document.documentElement.classList.add('js')</script>
+<script>document.documentElement.classList.add('js');
+function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
-  <nav class="nav" aria-label="Main">%(nav)s</nav>
+  <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
-    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s</nav>
+    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s<!--LANGS:box--></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
@@ -289,7 +291,7 @@ TEMPLATE = '''<!doctype html>
     %(foot)s
     <div class="foot-row">
       <div>%(disc)s</div>
-    </div>
+    </div><!--AI-NOTE-->
   </div>
 </footer>
 <script>(function(){var m=document.querySelector('.menu');if(!m)return;
@@ -424,17 +426,24 @@ def try_records(ctx, asset):
         raise ContentError('\n'.join(problems))
 
 
-def build_pages(ctx, out, asset, extra=()):
-    """Write every page other than the home page. extra: (path, text) pages built elsewhere (build.py)."""
+def build_pages(ctx, out, asset, extra=(), home=None):
+    """Write every page, in every language. home: the finished home page, which build.py makes. extra: (path, text)
+    pages built elsewhere."""
     from . import pages
     assets = static_assets(ctx, asset)
     written = []
     swaps = (ctx.get('analytics_privacy') or {}).get('replace', []) if on(ctx, 'analytics') else []
-    for rel, text in pages.all_pages(ctx, assets, asset, extra):
+    made = []
+    for rel, text in ([('index.html', home)] if home else []) + list(pages.all_pages(ctx, assets, asset, extra)):
         if swaps and isinstance(text, str):
             for old, new in swaps:
                 text = text.replace(old, new)
-        write(out, rel, text, written)
+        made.append((rel, text))
+    first = {'index.html'} | {x.code + '/index.html' for x in ctx['languages']}
+    for rel, text in [x for x in made if not x[0].endswith('.html')] + i18n.pages(ctx, made, i18n.public_scripts(STATIC)):
+        write(out, rel, arabic.mark(text) if rel.endswith('.html') and rel not in first else text, written)
+    if home:
+        written.remove('index.html')   # build.py lists the home page itself
     # remove pages an earlier build wrote that are no longer part of the site (a module switched off)
     man = os.path.join(out, MANIFEST)
     if os.path.exists(man):
@@ -535,7 +544,7 @@ def leaks(ctx, texts):
     return problems
 
 
-HREF_RE = re.compile(r'''(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')
+HREF_RE = re.compile(r'''<[a-zA-Z][^<>]*?\s(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')   # in a real tag, not in words someone typed
 
 
 def check_output(ctx, out, files):

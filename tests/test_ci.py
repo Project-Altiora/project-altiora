@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 
+from altiora.util import load_json
 from tests.helpers import REPO
 
 
@@ -66,7 +67,8 @@ class Drift(unittest.TestCase):
         try:
             with open(p, 'w', encoding='utf-8') as f:
                 f.write(text.replace('Across borders', 'Across all borders', 1))
-            self.assertEqual(self.found(), ['team/index.html is not what the source builds'])
+            codes = [x['code'] + '/' for x in load_json(os.path.join(REPO, 'content', 'site.json'))['languages'] if x['code'] != 'en']
+            self.assertEqual(self.found(), ['%s is not what the source builds' % x for x in sorted(c + 'team/index.html' for c in [''] + codes)])
         finally:
             with open(p, 'w', encoding='utf-8') as f:
                 f.write(text)

@@ -37,7 +37,7 @@ class WaysToWrite(unittest.TestCase):
         self.assertNotIn('contact/index.html', pages)
         self.assertNotIn('corrections/index.html', pages)
         for rel, text in pages.items():
-            self.assertEqual(LINK.findall(text) + OFFER.findall(text), SAID_PLAINLY.get(rel, []), rel)
+            self.assertEqual(LINK.findall(text) + OFFER.findall(text), SAID_PLAINLY.get(re.sub('^[a-z]{2}/', '', rel), []), rel)
         for rel in ('sitemap.xml', 'search-index.json'):
             self.assertNotRegex(pages[rel], r'(?:contact|corrections)/')
 

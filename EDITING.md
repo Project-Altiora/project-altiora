@@ -23,6 +23,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. With no contact email and no public form on, the Contact and Corrections pages and every link to them stay off the site. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
 | `content/legal.json` | The words of the Privacy, Terms and Cookies pages ("The legal pages", below). |
+| `content/i18n/` | The site's words in ten more languages, one file each ("Languages", below). |
 | `content/opportunities/` | The opportunity listings as files. Once they are brought into the database (the admin area, Listing files), the database copy is the one the site shows and these files are only the starting copy. |
 | `content/help/` | One file per local help service or official directory. `_gaps.json` lists what is still missing. |
 | `content/members/` | On a laptop without a database only: approved member profiles and pictures, written by the server. On Railway they live in the database. Do not edit by hand. |
@@ -228,7 +229,7 @@ Built on 23 December 2026 and off until the project lead switches them on:
 | Module | What it adds | Before switching it on |
 |---|---|---|
 | Search in Arabic and French (`search-languages`) | Start here, Find opportunities and Volunteer understand Arabic and French words. | Someone who reads the language checks its words: "Search in Arabic and French" below. |
-| Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). 11 of the 14 listing files do not state one. The chosen language goes into the page's address, so add it to what `content/legal.json` says about the filters, in the same commit. |
+| Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). On 24 December 2026, 34 of the 39 listing files did not state one. The chosen language goes into the page's address, so add it to what `content/legal.json` says about the filters, in the same commit. |
 | Costs that stop students (`student-costs`) | Every listing page also shows visa or passport costs, required tests, documents, device and data needs, and how payment is taken. | Fill them in on each listing first: "Costs that stop students" below. Until then each one says "Not stated" and no listing says "No costs". |
 | Help without a voice call (`help-without-call`) | Find local help gets a box, "Show only services I can reach without a voice call". It keeps the services with at least one route other than a call. The choice is never saved or sent. | Publish help services first: the box appears only while a listed service has such a route. |
 
@@ -261,8 +262,10 @@ Nothing is fetched or sent. To switch it on, set `"enabled": true` and `"status"
 For the team, whatever the switch: the Input preview refuses a row whose deadline has passed, says why in plain words,
 and marks a deadline within 14 days as Closing soon.
 
-**Search in Arabic and French.** With the `search-languages` switch on, "منح مجانية في مصر" and "bourses gratuites en
-Égypte" find what "free scholarships in Egypt" finds. The words are in `content/search-words.json`: the kinds of listing,
+**Search in Arabic and French.** Whatever this switch says, the search knows the most usual word for each kind of listing,
+for "free" and for every country in all ten languages (`static/search.js`). With the `search-languages` switch on, whole
+searches are understood too: "منح مجانية في مصر" and "bourses gratuites en Égypte" find what "free scholarships in Egypt"
+finds. The words are in `content/search-words.json`: the kinds of listing,
 the cost filters and every country's name. Spelling variants (ة and ه, ى and ي, stretched letters, the prefixes ال, ب, ل
 and و, French accents) are worked out, so each word is written once. The list was drafted together with the code and
 nobody has checked it yet, so each language stays unused until a person has read it:
@@ -304,6 +307,33 @@ Never fill a slot with a guess, a placeholder address or an account you have not
 **Site settings** in the admin area shows editors and admins, without opening the repository, which pages and tools are on or
 off and why, the organisation details, and for each piece of the site's wording which file holds it and who decides it. It
 changes nothing. The list of wordings is `content/wording.json`: add a line there when a new page or text is added.
+
+## Languages
+
+The site is written in English and shown in ten more languages: Chinese, Hindi, Spanish, Arabic, French, Bengali,
+Portuguese, Indonesian, Urdu and Russian. Each has its own addresses (`/es/`, `/ar/team/` and so on), a place in the
+language list in the menu, and one file, `content/i18n/<code>.json`. The build makes the pages; nothing is translated in
+the visitor's browser and no other company's service is used.
+
+- **A file** pairs each English sentence with its translation, under `strings`. `{}` is a blank the site fills in (a
+  date, a country, a number); write `{1}` and `{2}` when the order has to change. `<0>` and `</0>` mark where a link or
+  italics begins and ends: keep every one of them.
+- **When you change English words,** their translation no longer matches and that sentence shows in English on the other
+  languages' pages. `python3 tools/translations.py es` lists what has no Spanish yet; add those lines to the file and
+  build again. `tests/test_languages.py` fails while a public page has words without a translation. Both also look at words
+  that do not show today: with every kind of listing and help service, with a contact address, and with the switches for
+  deadlines, costs, calls and languages on.
+- **Costs, lists and prices are put together from their parts,** so "you pay for {}", "travel" and "; " each have a line of
+  their own in the file.
+- **Checked by a person.** The translations of 23 December 2026 were made with AI. Until somebody who speaks the language has
+  read them, every page says so at the bottom. When they have, write their first name and the date in `reviewed_by` in that
+  language's file and build: the note goes away. Start with the pages about health and help.
+- **What stays in English:** the words of the privacy, terms and cookies pages (a note at the top says why), listings and
+  services in their provider's words, members' profiles, and the signed-in pages. The project's name is never translated.
+- **To add a language,** copy a file, change `code`, `name` and `dir` (`rtl` for languages written from right to left),
+  translate it, and add the code and name to `languages` in `content/site.json`. To switch one off, take it out of that list and
+  move its file away.
+- The addresses given to search engines need `base_url` in `content/site.json`.
 
 ## The legal pages
 

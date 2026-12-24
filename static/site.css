@@ -29,6 +29,7 @@
   --night-1:#341825;--night-2:#451e30;--night-3:#603044;--night-ink:#fff4df;--night-soft:#ffcdb5; /* V4 .drawer */
   --hero:radial-gradient(ellipse 60% 96% at 0 105%,#edb194a3,transparent),linear-gradient(112deg,#f8cec2 0%,#ffede2 39%,#fffaf1 90%); /* V4 .team */
   /* the two typefaces, as V4 names them */
+  --serif:Display;--sans:Text;
   --display:Display,Georgia,'Times New Roman',serif;
   --text:Text,Arial,sans-serif;
   /* added for pages V4 has no screen for: status colours for notices and badges */
@@ -39,7 +40,7 @@
   --head-h:clamp(62px,5.05vw,9.8vh);
   --c:var(--hover);--dot:var(--hover);
 }
-[data-light]{--display:Georgia,'Times New Roman',serif;--text:Arial,sans-serif}
+[data-light]{--serif:Georgia;--sans:Arial;--display:Georgia,'Times New Roman',serif;--text:Arial,sans-serif}
 [data-sector="health"]{--dot:var(--dot-health)}
 [data-sector="knowledge"]{--dot:var(--dot-knowledge)}
 [data-sector="opportunity"]{--dot:var(--dot-opportunity)}
@@ -77,7 +78,7 @@ img{max-width:100%}
   
   -webkit-mask:url(/*LOGO:mask*/) center/contain no-repeat;mask:url(/*LOGO:mask*/) center/contain no-repeat}
 .nav{display:flex;align-items:center;gap:2.46vw;font-size:clamp(13px,1.09vw,25px);line-height:1.3;font-weight:510;letter-spacing:-.015em}
-.nav a{position:relative;display:flex;align-items:center;gap:.52vw;min-height:44px;white-space:nowrap;text-decoration:none}
+.nav a{position:relative;display:flex;align-items:center;gap:.52vw;min-width:24px;min-height:44px;white-space:nowrap;text-decoration:none}
 .nav a:hover{color:inherit;text-decoration:underline;text-underline-offset:.32em}
 .nav i{display:block;width:max(7px,.525vw);height:max(7px,.525vw);border-radius:50%;background:var(--dot)}
 .nav a[aria-current="page"]::after{content:"";position:absolute;inset-inline:0;bottom:calc(50% - .98em);height:1.7px;background:var(--ink)}
@@ -104,6 +105,43 @@ img{max-width:100%}
   .menu{display:block}
 }
 
+/* ---------------------------------------------------------------- languages (altiora/i18n.py): in the bar on wide
+   screens, in the phone menu's box on small ones */
+.langs summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
+.langs summary::-webkit-details-marker{display:none}
+.langs svg{flex:none;width:1.25em;height:1.25em}
+.langs ul{list-style:none;margin:0;padding:0}
+.langs a{display:flex;align-items:center;min-height:44px;text-decoration:none;font:450 16px/1.3 var(--text);letter-spacing:0}
+.langs a:hover{text-decoration:underline;text-underline-offset:.3em;color:inherit}
+.langs a[aria-current]{font-weight:650}
+.langs-bar{position:relative;margin-inline-start:-.6vw;font-size:clamp(13px,1.09vw,25px);font-weight:510}
+.langs-bar summary{padding:0 .7em;border-radius:99px}
+.langs-bar summary:hover{background:#50263512}
+.langs-bar ul{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:41;width:max-content;min-width:360px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px;padding:14px 24px;
+  color:#321e2a;background:var(--panel);border-radius:16px;box-shadow:0 14px 76px #18020d36}
+@media (max-width:1240px){.langs-bar summary span:not(.sr-only){display:none}}
+.langs-box{border-top:1px solid var(--line-soft)}
+.langs-box summary{min-height:54px;justify-content:flex-start;gap:12px;font-size:17px}
+.langs-box ul{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-bottom:10px}
+.menu-box .langs a{padding:0;border:0;justify-content:flex-start;font:450 16.5px/1.3 var(--text);letter-spacing:0}
+.menu-box .langs a[aria-current]{font-weight:650}
+@media (max-aspect-ratio:1/1),(max-width:940px){.langs-bar{display:none}}
+.ai-note{margin-top:22px;font-size:14px;line-height:1.55;opacity:.86}
+.ai-note a{text-decoration:underline;text-underline-offset:.2em}
+
+/* other writing systems: the site's two typefaces hold Latin letters only, so these use the device's own fonts. Tight
+   letter-spacing and slanted emphasis are for Latin; joined and stacked letters need neither, and more height. */
+:root:lang(zh){--display:var(--serif),'Songti SC','STSong','Noto Serif CJK SC','Noto Serif SC',SimSun,serif;--text:var(--sans),'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif}
+:root:lang(hi){--display:var(--serif),'Kohinoor Devanagari','Noto Serif Devanagari','Nirmala UI',serif;--text:var(--sans),'Kohinoor Devanagari','Noto Sans Devanagari','Nirmala UI',sans-serif}
+:root:lang(bn){--display:var(--serif),'Kohinoor Bangla','Noto Serif Bengali','Nirmala UI',serif;--text:var(--sans),'Kohinoor Bangla','Noto Sans Bengali','Nirmala UI',sans-serif}
+:root:lang(ar){--display:var(--serif),'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:var(--sans),'Geeza Pro','Noto Sans Arabic','Segoe UI',sans-serif}
+:root:lang(ur){--display:var(--serif),'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:var(--sans),'Noto Naskh Arabic','Geeza Pro','Segoe UI',sans-serif}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur),:lang(ru)) body *:not(:lang(en),.brand,.brand *){letter-spacing:0}
+:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(body *,.letter .lead):not(:lang(en),.brand,.brand *){font-style:normal!important}
+:root:is(:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(h1,h2,h3,strong,.mission,.steps b,.facts dd,.menu-box a):not(:lang(en)){line-height:1.36}
+[dir="rtl"] :is(.member-acts,.member-acts li){direction:rtl}
+[dir="rtl"] .member :is(h3,p,li){text-align:right;unicode-bidi:plaintext}
+
 /* ---------------------------------------------------------------- page top (V4 .team background and .other type) */
 .page-head{background:var(--hero);padding:clamp(21px,5vh,76px) 0 clamp(36px,6vh,80px);border-bottom:1px solid #e9cfc566}
 .eyebrow{display:inline-flex;align-items:center;gap:.6em;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label);letter-spacing:.01em}
@@ -112,7 +150,7 @@ img{max-width:100%}
 .page-title em,.h2 em{font-style:italic}
 .lede{margin-top:clamp(14px,2.6vh,26px);max-width:40em;font:450 clamp(17px,1.3vw,23px)/1.45 var(--text);letter-spacing:-.013em;color:var(--body);text-wrap:pretty}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:15px;font-weight:500;color:var(--muted);margin-bottom:clamp(10px,2vh,24px)}
-.crumb a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-decoration:none}
+.crumb a{display:inline-flex;align-items:center;min-width:24px;min-height:44px;color:var(--ink);text-decoration:none}
 .crumb a:hover{text-decoration:underline;color:var(--hover)}
 
 /* type */
@@ -276,7 +314,7 @@ dialog::backdrop{background:#16081882}
 .panel+.panel{margin-top:14px}
 .panel h2{font:400 26px/1.1 var(--display);letter-spacing:-.01em;margin-bottom:8px}
 .kv{width:100%;border-collapse:collapse;font-size:15.5px}
-.kv th,.kv td{padding:12px 0;padding-inline-end:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.kv th,.kv td{padding-block:12px;padding-inline:0 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .kv th{width:42%;font-weight:560}
 .evidence{font-size:14.5px;color:var(--body);padding-inline-start:1.1em}
 .evidence li{margin-top:6px}
@@ -415,7 +453,7 @@ dialog::backdrop{background:#16081882}
 .foot-brand .logo{width:clamp(70px,6.6vw,118px);height:clamp(48px,4.6vw,82px);background:#ffddb7}  /* V4: its night colour */
 .foot-motto{font:italic 400 clamp(22px,1.9vw,32px)/1.2 var(--display);color:var(--night-soft)}
 .foot-links{margin-top:clamp(28px,5vh,48px);display:flex;flex-wrap:wrap;gap:0 26px;padding-top:14px;border-top:1px solid #ffd8c152}
-.foot-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:510;text-decoration:none}
+.foot-links a{display:inline-flex;align-items:center;min-width:24px;min-height:44px;font-weight:510;text-decoration:none}
 .foot-links a:hover{text-decoration:underline}
 .foot-row{margin-top:18px;padding-top:18px;border-top:1px solid #ffd8c152;display:flex;flex-wrap:wrap;gap:12px 48px;justify-content:space-between;font-size:14.5px;color:#ffe2d2}
 .foot-row div:last-child{max-width:620px}
@@ -466,7 +504,7 @@ main a:not(.btn){overflow-wrap:anywhere}
   @keyframes unfold{from{transform:translateX(var(--unfold,100%))}}
   html[dir="rtl"] .profile{--unfold:-100%}
   .profile button{color:inherit;background:none;border:0;min-height:48px;cursor:pointer}
-  .profile-close{position:sticky;top:0;display:block;margin-inline-start:auto;padding:0 5px;padding-inline-start:12px;background:#301a26!important}
+  .profile-close{position:sticky;top:0;display:block;margin-inline-start:auto;padding-inline:12px 5px;background:#301a26!important}
   .profile-close:focus-visible{outline-offset:-2px}
   .profile h2{margin:22px 0 12px;font:400 clamp(45px,5vw,78px)/1.04 var(--display);letter-spacing:-.03em}
   .profile .avatar{width:clamp(128px,22vh,225px);height:auto;aspect-ratio:1;color:var(--wine)}
@@ -517,7 +555,7 @@ main a:not(.btn){overflow-wrap:anywhere}
   .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
   .nav a[aria-current="page"]::after{background:LinkText}
   .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
-  .menu-box,.tray,.results:not(:empty),#compare-box{border:1px solid!important}
+  .menu-box,.langs-bar ul,.tray,.results:not(:empty),#compare-box{border:1px solid!important}
   .profile{border-inline-start:1px solid}
   .site-foot{border-top:1px solid}
   .ask:focus-within{outline:2px solid Highlight;outline-offset:3px}
@@ -546,8 +584,8 @@ main a:not(.btn){overflow-wrap:anywhere}
 .evidence-row{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line-soft)}
 
 /* ---------------------------------------------------------------- Arabic text, and pages that read right to left */
-:lang(ar),:lang(und-Arab){letter-spacing:0!important;font-style:normal!important;line-height:1.6!important}
-:is(h1,h2):is(:lang(ar),:lang(und-Arab)){line-height:1.4!important}
+:root:not(:lang(ar),:lang(ur)) :is(:lang(ar),:lang(und-Arab)){letter-spacing:0!important;font-style:normal!important;line-height:1.6!important}
+:root:not(:lang(ar),:lang(ur)) :is(h1,h2):is(:lang(ar),:lang(und-Arab)){line-height:1.4!important}
 [dir]:not(html,p,input,select,textarea),.by[dir],.small[dir]{text-align:-webkit-match-parent;text-align:match-parent}
 .arrow{display:inline-block}
 html[dir="rtl"] a svg,html[dir="rtl"] .arrow,html[dir="rtl"] .profile-link::after,html[dir="rtl"] .start-hero .art{scale:-1 1}

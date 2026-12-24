@@ -1,4 +1,5 @@
 (function(){
+  if(/^(ar|ur)$/.test(document.documentElement.lang)) return;
   var A = '\\u0620-\\u063f\\u0641-\\u064a\\u066e\\u066f\\u0671-\\u06d3\\u06d5\\u06ee\\u06ef\\u06fa-\\u06fc\\u06ff\\u0750-\\u077f\\u08a0-\\u08c7\\ufb50-\\ufbb1\\ufbd3-\\ufdfb\\ufe70-\\ufefc', M = '\\u064b-\\u065f\\u0670';
   var OURS = new RegExp('[' + A + ']'), OTHER = new RegExp('(?![' + A + '])[\\p{L}\\p{Nl}\\p{No}]', 'u'), ELSEWHERE = /[\u0679-\u06a3\u06a5-\u06d3\u06d5\u0750-\u077f]/;
   var RUN = new RegExp('()([' + A + '](?:(?:[^\\p{L}\\p{N}_&"\'<>]|[\\p{Nd}' + A + M + '])*[' + A + M + '])?)', 'gu');

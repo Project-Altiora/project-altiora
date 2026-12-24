@@ -6,7 +6,7 @@ each, as with form links. Passwords are stored only as scrypt hashes (accounts.p
 import contextlib
 import datetime
 
-from .accounts import FAIL_WINDOW_MINUTES, FAILS_PER_ACCOUNT, SESSION_DAYS, SETUP_LINK_DAYS, TRIES_PER_CONNECTION
+from .accounts import FAIL_WINDOW_MINUTES, FAILS_PER_ACCOUNT, PASSWORD_CHECK, SESSION_DAYS, SETUP_LINK_DAYS, TRIES_PER_CONNECTION
 from .store import Conflict, LastAdmin, Taken, fingerprint, iso
 
 ACCOUNT_COLS = ('id, member_id, role, password_hash, password_set, totp_secret, totp_on, totp_last, status, '
@@ -183,20 +183,37 @@ class AccountsMixin:
         self.log('password-changed', account=account_id)
 
     # -------------------------------------------------------------- sign-in limits
-    def sign_in_allowed(self, username, ip_key):
-        """None, or the reason a sign-in is refused before the password is even checked."""
-        with self._conn() as c:
+    def start_sign_in(self, username, ip_key):
+        """(None, number of this try), or (the reason it is refused before the password is even checked, None).
+        The try is counted as a wrong one before anything is checked, and tries for one username or from one
+        connection queue up for the count, so many guesses sent at the same moment cannot pass the limit."""
+        with self._conn() as c, c.transaction():
+            c.execute('select pg_advisory_xact_lock(1, hashtext(%s))', (username,))
+            c.execute('select pg_advisory_xact_lock(2, hashtext(%s))', (ip_key,))
             fails = c.execute('select count(*) from altiora_login_attempts where username = %s and not ok and '
                               'at > now() - make_interval(mins => %s) and at > coalesce((select max(at) from '
                               'altiora_login_attempts where username = %s and ok), %s)',
                               (username, FAIL_WINDOW_MINUTES, username, datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc))).fetchone()[0]
             tries = c.execute("select count(*) from altiora_login_attempts where ip_key = %s and at > now() - interval '1 hour'",
                               (ip_key,)).fetchone()[0]
-        if fails >= FAILS_PER_ACCOUNT:
-            return 'locked'
-        if tries >= TRIES_PER_CONNECTION:
-            return 'too-many'
-        return None
+            if fails >= FAILS_PER_ACCOUNT:
+                return 'locked', None
+            if tries >= TRIES_PER_CONNECTION:
+                return 'too-many', None
+            c.execute("delete from altiora_login_attempts where at < now() - interval '30 days'")
+            return None, c.execute('insert into altiora_login_attempts (username, ip_key, ok) values (%s, %s, false) returning id',
+                                   (username, ip_key)).fetchone()[0]
+
+    def finish_sign_in(self, attempt, username, ok, event='sign-in'):
+        """Right (True), wrong (False), or not finished yet (None: the password was right and the code is still to come,
+        so the try does not count)."""
+        with self._conn() as c:
+            if ok is None:
+                c.execute('delete from altiora_login_attempts where id = %s', (attempt,))
+                return
+            if ok:
+                c.execute('update altiora_login_attempts set ok = true, at = now() where id = %s', (attempt,))
+        self.log(event if ok else event + '-failed', account=username)
 
     def sign_in_locks(self):
         window = datetime.timedelta(minutes=FAIL_WINDOW_MINUTES)
@@ -208,14 +225,9 @@ class AccountsMixin:
 
     def clear_sign_in_lock(self, account_id, by):
         with self._conn() as c:
-            c.execute("delete from altiora_login_attempts where username = %s and not ok and at > now() - interval '1 hour'", (account_id,))
+            c.execute("delete from altiora_login_attempts where username = any(%s) and not ok and at > now() - interval '1 hour'",
+                      ([account_id, PASSWORD_CHECK + account_id],))
         self.log('sign-in-lock-cleared', account=account_id, by=by)
-
-    def record_sign_in(self, username, ip_key, ok):
-        with self._conn() as c:
-            c.execute('insert into altiora_login_attempts (username, ip_key, ok) values (%s, %s, %s)', (username, ip_key, ok))
-            c.execute("delete from altiora_login_attempts where at < now() - interval '30 days'")
-        self.log('sign-in' if ok else 'sign-in-failed', account=username)
 
     # -------------------------------------------------------------- two-step sign-in
     def set_totp(self, account_id, secret, on, by='', keep_admin=False):

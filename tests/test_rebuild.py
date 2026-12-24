@@ -171,7 +171,7 @@ class Rebuild(Failing, TA.RoleLimits.__bases__[0]):
         self.assertTrue(self.rebuild()[0])
         before = tree(self.app.site)
         real = self.app.store.materialize
-        self.app.store.materialize = lambda content: 1 / 0
+        self.app.store.materialize = lambda *a, **k: 1 / 0
         try:
             ok, msg, log = self.rebuild()
         finally:

@@ -34,7 +34,7 @@ async function forVisitors(browser, width) {
   await v.step('the cost filter', async () => {
     await page.goto(cfg.base + '/opportunities/');
     const total = await page.$$eval('#cards .opp', (cs) => cs.length);
-    expect(total === 16, total + ' listings');
+    expect(total === cfg.listings, total + ' listings');
     if (width < 960) await page.click('#filters-toggle');
     await page.check('[name=cost][value=free]');
     expect(await cards() === 'free-course', 'No costs at all shows ' + await cards());

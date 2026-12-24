@@ -1,7 +1,7 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { all, borders, walk } = require('./page_checks.js');
 
-const FLOATING = '.menu-box, .tray, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
+const FLOATING = '.menu-box, .langs-bar[open] ul, .tray, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const clean = (html) => html.replace(/ data-stop="\d+"/, '').slice(0, 110);
 
@@ -68,7 +68,7 @@ function onPictures() {
   return found;
 }
 
-const through = () => [...document.querySelectorAll('header.top, .menu-box, .tray, .profile, #compare-box')].filter((e) => e.checkVisibility() && /, 0?\.\d+\)$|, 0\)$/.test(getComputedStyle(e).backgroundColor.replace(/^rgb\(.*/, '')))
+const through = () => [...document.querySelectorAll('header.top, .menu-box, .langs-bar[open] ul, .tray, .profile, #compare-box')].filter((e) => e.checkVisibility() && /, 0?\.\d+\)$|, 0\)$/.test(getComputedStyle(e).backgroundColor.replace(/^rgb\(.*/, '')))
   .map((e) => 'lets the page show through: ' + e.outerHTML.slice(0, 90));
 
 async function check(v, what) {
@@ -79,7 +79,7 @@ async function check(v, what) {
   expect(await page.evaluate(forced), 'forced colours went off on the way');
 }
 
-const LOOKS = [[390, 'dark'], [1440, 'light']];
+const LOOKS = [[390, 'dark'], [1440, 'light']].filter(([width]) => !cfg.width || cfg.width === width);
 const PAINTED = () => { const was = CSSStyleDeclaration.prototype.getPropertyValue; CSSStyleDeclaration.prototype.getPropertyValue = function (name) { return was.call(this, name === '-webkit-text-fill-color' ? 'color' : name); }; };
 async function open(browser, width, colorScheme, more) {
   const v = await visit(browser, { width, allowed: [[404, '/'], [501, '/api/'], [503, '/api/']], ...more, options: { context: { forcedColors: 'active', colorScheme, reducedMotion: 'reduce' } } });
@@ -103,9 +103,15 @@ const pages = (browser) => all(LOOKS.flatMap(([width, scheme]) => cfg.pages.map(
     await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');
     await check(v, at + ' ' + width); if (shoot) await v.shot(shoot);
     if (USED[at]) { await USED[at](v); await page.waitForTimeout(300); await check(v, at + ' in use ' + width); await v.shot(shoot + '-used'); await page.keyboard.press('Escape'); }
-    if (cfg.menu.includes(at) && await page.locator('.menu summary').isVisible()) {
-      await page.goto(cfg.base + at); await page.waitForLoadState('networkidle'); await page.locator('.menu summary').click(); await page.waitForTimeout(150);
+    if (cfg.menu.includes(at) && await page.locator('.menu > summary').isVisible()) {
+      await page.goto(cfg.base + at); await page.waitForLoadState('networkidle'); await page.locator('.menu > summary').click(); await page.waitForTimeout(150);
       say(at + ' menu ' + width, await borders(page, FLOATING)); say(at + ' menu ' + width, await states(page)); say(at + ' menu ' + width, await page.evaluate(through)); await v.shot('menu');
+    }
+    if (cfg.menu.includes(at)) {
+      await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');
+      const wide = await page.locator('.langs-bar > summary').isVisible(); if (!wide) await page.locator('.menu > summary').click();
+      await page.locator(wide ? '.langs-bar > summary' : '.langs-box > summary').click(); await page.waitForTimeout(150);
+      say(at + ' languages ' + width, await borders(page, FLOATING)); say(at + ' languages ' + width, await states(page)); say(at + ' languages ' + width, await page.evaluate(through)); await v.shot('languages');
     }
   });
   await v.close();

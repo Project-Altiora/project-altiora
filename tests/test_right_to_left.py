@@ -24,6 +24,7 @@ NAME = 'عضو تجريبي باسم عربي طويل جدا لفحص الصف�
 WORDS = 'هذه جملة تجريبية مكتوبة للاختبار فقط، ورقم الهاتف +974 5550 0100 مثال.'
 TITLE = 'برنامج تجريبي بعنوان عربي طويل جدا لفحص الصفحات'
 PLACE = 'جهة تجريبية'
+LANGUAGES = [x['code'] for x in load_json(os.path.join(REPO, 'content', 'site.json'))['languages'] if x['code'] != 'en']
 PERSIAN = 'یک جمله آزمایشی برای بررسی صفحه'
 OFF = [m['id'] for m in load_json(os.path.join(REPO, 'content', 'modules.json'))['modules'] if not m['enabled']]
 AR = ' lang="ar" dir="rtl"'
@@ -87,8 +88,8 @@ class Marks(unittest.TestCase):
         self.assertEqual(bare('<p>Synthetic %s</p>' % PLACE), ['Synthetic ' + PLACE])
         self.assertEqual(bare(arabic.mark('<div><p>Synthetic %s</p><br><p>%s</p></div>' % (PLACE, NAME))), [])
         with open(os.path.join(REPO, '.altiora-build.json'), encoding='utf-8') as f:
-            pages = [x for x in json.load(f)['files'] if x.endswith('.html') and x != 'index.html']
-        self.assertGreater(len(pages), 20)
+            pages = [x for x in json.load(f)['files'] if x.endswith('.html') and x != 'index.html' and x.split('/')[0] not in ('ar', 'ur')]
+        self.assertGreater(len(pages), 150)
         for rel in pages:
             with open(os.path.join(REPO, rel), encoding='utf-8') as f:
                 self.assertEqual(bare(f.read()), [], rel)
@@ -125,7 +126,7 @@ class EveryInnerPage(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertNotIn('synthetic', p.stdout + p.stderr)
         with open(os.path.join(tc.out, '.altiora-build.json'), encoding='utf-8') as f:
-            pages = ['/' + x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html') and not re.match(r'account/(editor|admin|inbox|listings/edit)/', x)] + ['/404.html']
+            pages = ['/' + x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html') and x.split('/')[0] not in LANGUAGES and not re.match(r'account/(editor|admin|inbox|listings/edit)/', x)] + ['/404.html']
         self.assertGreater(len(pages), 38)
         httpd = serve(tc.out)
         self.addCleanup(httpd.server_close)

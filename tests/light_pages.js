@@ -35,6 +35,7 @@ run(async (browser) => {
     };
     await Promise.all(Array.from({ length: 6 }, work));
     log[width] = cfg.pages.flatMap((at) => lines[at] || []);
+    if (!cfg.more) return v.close();
     const faces = () => page.$$eval('.member .avatar', (as) => as.map((a) => { const i = a.querySelector('img'); return !!i && !!i.offsetParent && i.naturalWidth > 0; }));
     await v.step('the Team page', async () => {
       await page.goto(cfg.base + '/team/'); await page.waitForLoadState('networkidle');
@@ -56,6 +57,7 @@ run(async (browser) => {
     await v.close();
   }));
   out.data.log = log[390].concat(log[1440]);
+  if (!cfg.more) return;
   const still = await visit(browser, { width: 1440, name: 'no-script-', options: { context: { javaScriptEnabled: false } } });
   await still.page.goto(cfg.base + '/team/');
   if (await still.page.locator('.member .avatar img:visible').count() !== cfg.people) out.problems.push('without scripts the pictures are hidden');

@@ -45,13 +45,16 @@ class Production(unittest.TestCase):
 
     def test_every_footer_shows_the_motto_once_and_no_page_shows_the_old_line(self):
         pages = {rel: text for rel, text in self.files.items() if rel.endswith('.html')}
-        self.assertGreater(len(pages), 15)
+        self.assertGreater(len(pages), 170)
+        words = os.path.join(REPO, 'content', 'i18n')
+        said = {n[:-5]: load(os.path.join(words, n))['strings'][MOTTO] for n in os.listdir(words)}
+        self.assertEqual(len(said), 10)
         for rel, text in pages.items():
-            footer = re.search(r'<footer.*?</footer>', text, re.S).group(0)
-            self.assertEqual(re.findall('ad altiora[^<]*', footer, re.I), [MOTTO], rel)
+            footer, motto = re.search(r'<footer.*?</footer>', text, re.S).group(0), said.get(rel.split('/')[0], MOTTO)
+            self.assertEqual(re.findall('ad altiora[^<]*', footer, re.I), [motto], rel)
             self.assertNotIn('Yale Young Global Scholars', footer, rel)
             self.assertNotIn('towards greater things', text, rel)
-            self.assertEqual({m for m in re.findall('ad altiora,[^<]*', text, re.I)}, {MOTTO}, rel)
+            self.assertEqual({m for m in re.findall('ad altiora(?:[,،，]| —)[^<]*', text, re.I)}, {motto}, rel)
         for rel in ('index.html', 'about/index.html'):
             self.assertIn('it means “towards higher,”', pages[rel], rel)
 
@@ -109,7 +112,7 @@ class Production(unittest.TestCase):
         film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
         with open(os.path.join(self.tc.out, film), encoding='utf-8') as f:
             code = f.read()
-        media = json.loads(re.search(r'MEDIA=(\{.*?\});', code).group(1))
+        media = json.loads(re.search(r'MEDIA=.*?return m\}\)\((\{.*?\}),', code).group(1))
         self.assertIn('person', media)
         for url in list(media.values()) + re.findall(r'(?:src|srcset)="(assets/[^"]+)"', html):
             self.assertRegex(url, r'^assets/[a-z0-9-]+\.[0-9a-f]{10}\.[a-z0-9]+$')

@@ -48,7 +48,7 @@ async function through(browser, width, route, query) {
   });
   await v.step('a link by choice', async () => {
     await page.click('#own-copy');
-    await page.waitForFunction(() => document.getElementById('own-said').textContent === 'Link copied.');
+    await page.waitForFunction(() => document.getElementById('own-said').textContent === 'Copied');
     await v.axe('finder-link'); await v.fits('finder-link'); await v.shot('finder-link', '#own-link');
     link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link === at + query + '#live=EG&age=16', 'copied ' + link);

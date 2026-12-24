@@ -15,16 +15,33 @@ from tests import test_right_to_left as RTL
 @unittest.skipIf(missing(), missing())
 class InnerPages(unittest.TestCase):
 
-    def test_every_inner_page(self):
-        tc = preview(self)
-        found = [x for x in pages(tc.out) if x != '/']
-        self.assertGreater(len(found), 43)
-        photo = os.path.join(SHOTS, 'white.png')
-        with open(photo, 'wb') as f:
+    @classmethod
+    def setUpClass(cls):
+        cls.photo = os.path.join(SHOTS, 'white.png')
+        with open(cls.photo, 'wb') as f:
             f.write(png(800, 800, lambda y: bytes((250 if y < 400 else 10,)) * 2400))
-        got = drive(self, 'forced_colours.js', base=serve(self, tc.out, tc.content), pages=found, title=TITLE, photo=photo, menu=['/about/', '/start/'],
-                    shoot={'/start/': 'start', '/opportunities/': 'finder', '/team/': 'team', '/help/': 'help', '/programmes/global-health-literacy/': 'programme', '/about/': 'about'})
-        self.assertGreater(got['data']['stops'], 2000)
+
+    def check(self, home, menu, shoot, stops, width=0):
+        tc = preview(self)
+        found = [x for x in pages(tc.out, *home.split()) if x != ('/%s/' % home if home else '/')]
+        got = drive(self, 'forced_colours.js', base=serve(self, tc.out, tc.content), pages=found, title=TITLE, photo=self.photo, menu=menu, shoot=shoot, width=width)
+        self.assertGreater(got['data']['stops'], stops)
+        return found
+
+    def every_inner_page(self, width):
+        found = self.check('', ['/about/', '/start/'], {'/start/': 'start', '/opportunities/': 'finder', '/team/': 'team', '/help/': 'help',
+                                                         '/programmes/global-health-literacy/': 'programme', '/about/': 'about'}, 1000, width)
+        self.assertGreater(len(found), 43)
+
+    def test_every_inner_page_dark_at_390_pixels(self):
+        self.every_inner_page(390)
+
+    def test_every_inner_page_light_at_1440_pixels(self):
+        self.every_inner_page(1440)
+
+    def test_every_inner_page_in_arabic(self):
+        found = self.check('ar', ['/ar/about/'], {'/ar/start/': 'start-ar', '/ar/team/': 'team-ar'}, 700)
+        self.assertGreater(len(found), 14)
 
 
 @_skip_inherited

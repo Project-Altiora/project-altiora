@@ -1,0 +1,121 @@
+{
+ "id": "learning-to-be-heard-challenge-2027",
+ "status": "review",
+ "title": "Learning to Be Heard Challenge",
+ "provider": {
+  "name": "Immerse Education",
+  "url": "https://www.immerse.education/"
+ },
+ "type": "competition",
+ "summary": "A free public speaking challenge for students aged 14 to 18. You answer one question in a video of up to one minute.",
+ "interests": [
+  "leadership",
+  "writing"
+ ],
+ "audience": {
+  "age_min": 14,
+  "age_max": 18,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Students worldwide."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "The page names no country limit, but does not say “any country” either."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One video of up to one minute",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-01-10",
+   "time": "23:59",
+   "tz": "Europe/London"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“It's a free public speaking challenge for students aged 14‑18, and entries close on 10 January 2027 at 23:59 UK time.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "unknown",
+   "notes": "Travel to an in-person summer school is not covered on the page."
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A phone or camera that records video."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Prizes are full or partial scholarships to TED Summer School 2027, a paid programme."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.immerse.education/about/programmes/immerse-essay-competition",
+ "source_url": "https://www.immerse.education/about/programmes/immerse-essay-competition",
+ "evidence": [
+  {
+   "fact": "cost and age",
+   "quote": "It's a free public speaking challenge for students aged 14‑18, and entries close on 10 January 2027 at 23:59 UK time.",
+   "url": "https://www.immerse.education/about/programmes/immerse-essay-competition"
+  },
+  {
+   "fact": "who",
+   "quote": "Free for 13-18 year old students worldwide.",
+   "url": "https://www.immerse.education/essay-competition/"
+  },
+  {
+   "fact": "prize",
+   "quote": "The best responses win full or partial scholarships to TED Summer School 2027",
+   "url": "https://www.immerse.education/about/programmes/immerse-essay-competition"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Immerse Education (a company that sells summer schools), with TED Summer School. The page says the challenge is for ages 14–18; in-person summer schools are for ages 15–18. Prize: Full or partial scholarships to TED Summer School 2027. Deadline: 10 Jan 2027, 23:59 London time."
+}

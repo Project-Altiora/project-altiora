@@ -5,7 +5,7 @@ async function side(v, rtl) {
   if (!rtl) return;
   await v.page.route((u) => u.origin === cfg.base && !u.pathname.startsWith('/assets/') && !u.pathname.startsWith('/api/'), async (r) => {
     if (r.request().resourceType() !== 'document') return r.continue();
-    const got = await r.fetch(), body = (await got.text()).replace(/<html lang="en" dir="ltr"/, '<html lang="ar" dir="rtl"');
+    const got = await r.fetch(), body = (await got.text()).replace(/<html lang="en" dir="ltr"/, '<html lang="en" dir="rtl"');
     return r.fulfill({ response: got, body });
   });
 }

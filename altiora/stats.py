@@ -347,7 +347,7 @@ def collect(app, h):
         n = int(h.headers.get('Content-Length') or 0)
     except ValueError:
         n = 0
-    if n > MAX_BODY:
+    if not 0 <= n <= MAX_BODY:
         h.close_connection = True
         return
     raw = h.rfile.read(n) if n else b''

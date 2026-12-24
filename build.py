@@ -82,6 +82,8 @@ class Assets:
 
 FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb') + tuple('earth%d' % i for i in range(7))
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
+# the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
+FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
 WIDE = '(min-aspect-ratio: 9/10)'
 
 
@@ -116,7 +118,7 @@ def build_home(asset, ctx):
     plates = json.loads(read('journey', 'plates.json'))
     tidy = lambda x: json.dumps(x, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
-        tidy(plates['earth']), tidy(plates['stars']), tidy({n: art(n) for n in FILM}),
+        tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
         '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'journey.js')))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
@@ -171,13 +173,13 @@ def main(argv=None):
     page = build_home(asset, ctx)
 
     if args.inline:
+        page = re.sub(r'<!--(?:LANGS:[a-z]+|AI-NOTE)-->', '', page)
         target = os.path.join(out, 'altiora-preview.html')
         write(target, page)
         print('%s written: %.1f MB' % (os.path.relpath(target), len(page.encode('utf-8')) / 1e6))
         return 0
 
-    write(os.path.join(out, 'index.html'), page)
-    files = sitegen.build_pages(ctx, out, asset)
+    files = sitegen.build_pages(ctx, out, asset, home=page)
     asset.prune()
     problems = sitegen.check_output(ctx, out, ['index.html'] + files)
     print('index.html written: %.0f KB; %d other files; %d assets%s' % (

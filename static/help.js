@@ -12,8 +12,8 @@
       s.hidden = !ok; if(ok) shown++;
     });
     none.hidden = shown > 0;
-    none.querySelector('span').textContent = cv === 'other' ? 'We have only checked services in a few countries so far.' : 'We have not checked a service for that choice yet.';
-    count.textContent = (cv || nv || quiet) ? shown + ' checked service' + (shown === 1 ? '' : 's') + ' for that choice.' : '';
+    none.firstChild.textContent = cv === 'other' ? T('We have only checked services in a few countries so far.') : T('We have not checked a service for that choice yet.');
+    count.textContent = (cv || nv || quiet) ? T(shown === 1 ? '{} checked service for that choice.' : '{} checked services for that choice.', shown) : '';
   }
   c.addEventListener('change', apply); n.addEventListener('change', apply); if(q.addEventListener) q.addEventListener('change', apply);
   /* clear any choice the browser restored from history */

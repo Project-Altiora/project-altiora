@@ -1,0 +1,116 @@
+{
+ "id": "purple-comet-math-meet-2027",
+ "status": "review",
+ "title": "Purple Comet! Math Meet 2027",
+ "provider": {
+  "name": "Purple Comet! Math Meet",
+  "url": "https://purplecomet.org/"
+ },
+ "type": "competition",
+ "summary": "A free online maths contest for school teams anywhere in the world. Each team needs an adult supervisor. It runs from 6 to 15 April 2027.",
+ "interests": [
+  "maths"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": 19,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Teams from anywhere."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "60 minutes (middle school) or 90 minutes (high school)",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": "2027-04-06",
+  "ends": "2027-04-15",
+  "notes": "The contest runs 6–15 April 2027. The 2027 registration dates were not on the page."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“The contest is free to all participants”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A computer with internet."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://purplecomet.org/",
+ "source_url": "https://purplecomet.org/rules",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "The contest is free to all participants",
+   "url": "https://purplecomet.org/rules"
+  },
+  {
+   "fact": "who",
+   "quote": "The contest is designed for teams of students from anywhere in the world enrolled in middle school or high school",
+   "url": "https://purplecomet.org/rules"
+  },
+  {
+   "fact": "dates",
+   "quote": "The next Purple Comet! contest will take place Tuesday, 06 April 2027 through Thursday, 15 April 2027.",
+   "url": "https://purplecomet.org/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Purple Comet! Math Meet. An adult aged 21 or over has to supervise the team. Prize: See the official page. Deadline: Contest: 6–15 April 2027. Register the team before it starts. The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 15 April 2027."
+}

@@ -9,6 +9,8 @@ RUN = re.compile('[%s](?:(?:[^\\w&]|[\\d%s\u064b-\u065f\u0670])*[%s\u064b-\u065f
 PHONE = re.compile(r'(?<![\w+])\+?\d(?:[ ().-]*\d){6,14}(?!\w)')
 TOKEN = re.compile(r'<(script|style|title|textarea|svg)\b.*?</\1>|<[^>]*>|[^<]+', re.S)
 OWN = re.compile(r'<[^>]* dir="auto"')
+PAGE = re.compile(r'<html lang="(ar|ur)"')
+SAID = re.compile(r'<\w[^>]* lang="(?:ar|ur|und-Arab)"')
 OPENS = re.compile(r'<(?!(?:br|hr|img|input|li|script|source|style|svg|textarea|title|wbr)\b)\w(?![^>]* lang=)')
 
 
@@ -44,10 +46,16 @@ def mark(page):
     if not ARABIC.search(page):
         return page
     out = [m[0] for m in TOKEN.finditer(page)]
+    here = PAGE.search(page)
     for i, text in enumerate(out):
         if text.startswith('<') or not ARABIC.search(text):
             continue
         tag = out[i - 1] if i else ''
+        if SAID.match(tag):
+            continue
+        if here and not (OWN.match(tag) and (language(text) == 'ar') != (here[1] == 'ar')):
+            out[i] = text if tag.startswith('<option') else numbers(text)
+            continue
         alone = OPENS.match(tag) and i + 1 < len(out) and out[i + 1].startswith('</')
         whole = is_arabic(text, alone and OWN.match(tag))
         if whole and alone:

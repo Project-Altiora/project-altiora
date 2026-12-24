@@ -53,8 +53,8 @@ class Built(unittest.TestCase):
     def test_with_nothing_published_help_says_one_thing_and_offers_no_empty_part(self):
         files = self.pages()
         page = files['help/index.html']
-        self.assertIn('none is listed here yet', page)
-        self.assertIn('contact your local emergency services or an adult you trust', page)
+        self.assertIn('We are still checking services. See what to do if you need help now.', page)
+        self.assertIn('Contact your local emergency services or an adult you trust', page)
         for gone in ('Coverage today', 'directories below', 'None published', 'id="directories"', 'data-help-country', 'Services we have checked', 'none yet', 'Pick a country'):
             self.assertNotIn(gone, page)
         for rel in ('start/index.html', 'opportunities/index.html', 'volunteer/index.html'):
@@ -64,6 +64,7 @@ class Built(unittest.TestCase):
             self.assertNotRegex(line, r'\d')
         for rel, text in files.items():
             if rel.endswith('.html') and rel != 'index.html':
+                text = re.sub(r'<script[^>]* id="i18n".*?</script>', '', text, flags=re.S)
                 self.assertNotRegex(text, 'official directories|services we have checked|hecked services', rel)
 
     def test_local_services_alone(self):
@@ -73,7 +74,8 @@ class Built(unittest.TestCase):
         self.assertNotIn('directories below', page)
         self.assertNotIn('id="directories"', page)
         self.assertNotIn('still checking', page)
-        self.assertRegex(self.line(files['start/index.html']), 'lists the services we have checked.*999')
+        self.assertRegex(self.line(files['start/index.html']), 'Need help now\\? Contact your local emergency services.*Find local help.*999')
+        self.assertNotIn('directories', self.line(files['start/index.html']))
 
     def test_directories_alone(self):
         files = self.pages('global-find-a-helpline')
@@ -84,8 +86,10 @@ class Built(unittest.TestCase):
         self.assertNotIn('data-now', files['start/index.html'])
 
     def test_both(self):
-        page = self.pages('qa-emergency-999', 'global-find-a-helpline')['help/index.html']
-        for there in ('Coverage today: Qatar.', 'directories below', 'id="directories"', 'data-help-country'):
+        files = self.pages('qa-emergency-999', 'global-find-a-helpline')
+        page = files['help/index.html']
+        self.assertIn('Find local help : services and official directories we have checked.', self.line(files['start/index.html']))
+        for there in ('Coverage today: Qatar.', 'href="#directories"', 'id="directories"', 'data-help-country'):
             self.assertIn(there, page)
         self.assertNotIn('cover most countries', page)
 

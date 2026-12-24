@@ -1,0 +1,117 @@
+{
+ "id": "blue-ocean-student-entrepreneur-competition-2027",
+ "status": "review",
+ "title": "Blue Ocean Student Entrepreneur Competition",
+ "provider": {
+  "name": "Blue Ocean Competition",
+  "url": "https://blueoceancompetition.org/"
+ },
+ "type": "competition",
+ "summary": "A free online business pitch competition for high school students anywhere. You send a pitch video of under five minutes. Send it before 21 February 2027.",
+ "interests": [
+  "business",
+  "leadership"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "High school students anywhere."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One pitch video of under five minutes, plus a free mini-course",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Submit by 21 February 2027 at midnight in your own time zone."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“The competition is completely free.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A phone or camera that records video."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Prizes of $1,000, $750 and $500, and $500 for each region."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://blueoceancompetition.org/compete/",
+ "source_url": "https://blueoceancompetition.org/compete/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "The competition is completely free.",
+   "url": "https://blueoceancompetition.org/compete/"
+  },
+  {
+   "fact": "who",
+   "quote": "High school students anywhere in the world.",
+   "url": "https://blueoceancompetition.org/compete/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Submit your pitch by February 21, 2027 at midnight in the time zone where you are located.",
+   "url": "https://blueoceancompetition.org/compete/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Blue Ocean Competition. “Midnight” could mean the start or the end of 21 Feb, so send it by 20 Feb. Prize: $1,000 first prize, $500 for each region. Deadline: 21 Feb 2027, midnight where you live. The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 21 February 2027."
+}

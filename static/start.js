@@ -3,7 +3,7 @@
   var S = window.AltioraSearch, el = document.getElementById('page-data'); if(!S || !el) return;
   var D = JSON.parse(el.textContent), form = document.getElementById('ask'), input = document.getElementById('ask-q');
   var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest'), now = document.getElementById('ask-now'), count = document.getElementById('ask-count'), urgent = false, later;
-  var TYPE = {opportunity:'Listing', help:'Local help', programme:'Programme', page:'Page', app:'App'};
+  var TYPE = {opportunity:T('Listing'), help:T('Local help'), programme:T('Programme'), page:T('Page'), app:T('App')};
   var LISTINGS = ['opportunities/', 'volunteer/'];
   function score(it, w){
     var text = [it.title, it.summary, it.kind, it.words].join(' '), s = 0;
@@ -30,21 +30,21 @@
     if(!hits.length && w.costs.length){ hits = find(Object.assign({}, w, {costs: []})); costly = hits.some(function(x){ return x[1].type === 'opportunity'; }); }
     var go = new URLSearchParams(); go.set('q', costly ? w.minus.costs : q);
     S.needNow(now, urgent || !hits.length, w.place);
-    var help = now.querySelector('b'), found = (hits.length || 'No') + (hits.length === 1 ? ' result' : ' results');
+    var help = now.querySelector('b'), found = !hits.length ? T('No results') : hits.length === 1 ? T('1 result') : T('{} results', hits.length);
     tell(!help ? found : urgent ? help.textContent + ' ' + found : found + '. ' + help.textContent);
     if(urgent || !hits.length) sug.innerHTML = '';
     else if(w.kinds.indexOf('volunteering') > -1){
-      sug.innerHTML = '<p>Looking to volunteer? <a href="' + D.prefix + 'volunteer/">See volunteering roles and ways to help locally</a>.</p>';
+      sug.innerHTML = '<p>' + T('Looking to volunteer?') + ' <a href="' + D.prefix + 'volunteer/">' + T('See volunteering roles and ways to help locally') + '</a></p>';
     } else if(w.place){
-      var p = document.createElement('p'); p.textContent = 'Showing what we have for ' + w.place.name + '. ';
-      var a = document.createElement('a'); a.href = D.prefix + 'help/'; a.textContent = 'Find local help'; p.appendChild(a);
-      p.appendChild(document.createTextNode(' lets you choose a country without saving it.')); sug.appendChild(p);
+      var p = document.createElement('p'); p.textContent = T('Showing what we have for {}.', w.place.name) + ' ';
+      var a = document.createElement('a'); a.href = D.prefix + 'help/'; a.textContent = T('Choose a country in Find local help'); p.appendChild(a);
+      sug.appendChild(p);
     }
     if(!hits.length){
-      if(!urgent){ var none = document.createElement('p'); none.textContent = 'No page or listing matches those words yet. Try other words.'; out.appendChild(none); }
+      if(!urgent){ var none = document.createElement('p'); none.textContent = T('No page or listing matches those words yet. Try other words.'); out.appendChild(none); }
       return;
     }
-    if(costly){ var dear = document.createElement('p'); dear.textContent = 'No listing fits the cost you asked for. These match your other words, and each page shows what it costs.'; out.appendChild(dear); }
+    if(costly){ var dear = document.createElement('p'); dear.textContent = T('No listing fits the cost you asked for. These match your other words, and each page shows what it costs.'); out.appendChild(dear); }
     hits.forEach(function(x){
       var it = x[1], a = document.createElement('a'); a.className = 'result';
       a.href = /^https?:\/\//.test(it.url) ? it.url : D.prefix + it.url;
@@ -55,7 +55,7 @@
     });
     if(urgent) return;
     var all = document.createElement('a'); all.className = 'btn small'; all.style.marginTop = '12px';
-    all.href = D.prefix + 'opportunities/?' + go.toString(); all.textContent = 'See matching opportunities';
+    all.href = D.prefix + 'opportunities/?' + go.toString(); all.textContent = T('See matching opportunities');
     out.appendChild(all);
   }
   // Keep results as ordinary links. Arrow keys move focus and Enter

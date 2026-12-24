@@ -21,9 +21,9 @@
   drawer.className = 'profile';
   drawer.setAttribute('aria-labelledby', 'profile-title');
   drawer.innerHTML =
-    '<button type="button" class="profile-close" aria-label="Close profile">Close ×</button>' +
+    '<button type="button" class="profile-close" aria-label="' + T('Close profile') + '">' + T('Close') + ' ×</button>' +
     '<div class="profile-text" aria-live="polite"></div>' +
-    '<button type="button" class="profile-next">Next profile <span class="arrow" aria-hidden="true">→</span></button>';
+    '<button type="button" class="profile-next">' + T('Next profile') + ' <span class="arrow" aria-hidden="true">→</span></button>';
   document.body.append(drawer);
   const box = drawer.querySelector('.profile-text');
   const next = drawer.querySelector('.profile-next');
@@ -47,7 +47,14 @@
     name.id = 'profile-title';
     name.textContent = article.querySelector('h3').textContent;
     parts.push(avatar, name);
-    for (const p of article.querySelectorAll('p, .review')) parts.push(p.cloneNode(true));
+    for (const p of article.querySelectorAll('p, .review')) {
+      const copy = p.cloneNode(true);
+      for (const x of copy.querySelectorAll('[id]')) {
+        x.removeAttribute('id');
+        x.removeAttribute('aria-labelledby');
+      }
+      parts.push(copy);
+    }
     box.replaceChildren(...parts);
     current = i;
     if (!drawer.open) {

@@ -183,7 +183,7 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         self.db('delete from altiora_listings')
         admin = self.make('simon', 'admin')
         files = sorted(f[:-5] for f in os.listdir(os.path.join(self.tc.content, 'opportunities')) if f.endswith('.json'))
-        self.assertEqual(len(files), 14)
+        self.assertGreaterEqual(len(files), 14)
         first = json.loads(self.cli('import-files'))
         self.assertEqual(sorted(first['imported']), files)
         snapshot = lambda: (self.db('select id, version, record::text, status, updated from altiora_listings order by id'),

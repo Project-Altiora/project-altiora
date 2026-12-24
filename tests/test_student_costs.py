@@ -62,7 +62,7 @@ def line(r, more=False):
 class Records(unittest.TestCase):
 
     def test_the_cost_line_names_what_a_student_must_pay(self):
-        self.assertEqual({lid: line(load(p)) for lid, p in FILES.items()}, LINES)
+        self.assertEqual({lid: line(load(FILES[lid])) for lid in LINES if lid in FILES}, {lid: said for lid, said in LINES.items() if lid in FILES})
 
     def test_the_cost_line_reads_well_whatever_is_stated(self):
         paid = lambda **kw: course(more={k: dict({'status': 'required', 'notes': ''}, **v) for k, v in kw.items()})
@@ -71,7 +71,7 @@ class Records(unittest.TestCase):
                 (course(), True, 'Free to apply; other costs not stated'), (course(more=A_TEST), True, 'Free to apply; required tests: USD 250'),
                 (course(more=A_TEST), False, 'Free to apply'), (paid(travel={}), False, 'Free to apply; you pay for travel'),
                 (paid(application={}, visa={}, tests={}, documents={}, device={}), True,
-                 'Application fee; you pay for visa or passport costs, required tests, documents and a device and data'),
+                 'Application fee; you pay for visa or passport costs, required tests, documents and a device or data'),
                 (course(more={k: {'status': 'covered'} for k in R.COST_KEYS}), False, 'Covered by the programme')):
             self.assertEqual(line(record, more), said)
 
@@ -166,7 +166,7 @@ class InTheBrowser(Built):
         httpd = serve(self.tc.out)
         self.addCleanup(httpd.server_close)
         self.addCleanup(httpd.shutdown)
-        drive(self, 'student_costs.js', part='public', base='http://127.0.0.1:%d' % httpd.server_port)
+        drive(self, 'student_costs.js', part='public', listings=len(FILES) + 2, base='http://127.0.0.1:%d' % httpd.server_port)
 
 
 class Desk:

@@ -1,0 +1,113 @@
+{
+ "id": "world-insights-competition-2027",
+ "status": "review",
+ "title": "World Insights Competition",
+ "provider": {
+  "name": "World Data Lab",
+  "url": "https://worlddatalab.org/"
+ },
+ "type": "competition",
+ "summary": "A free data competition for high school students, open globally. You make a poster project or join a one-day live event.",
+ "interests": [
+  "maths",
+  "technology",
+  "science"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "High school students; registration is open globally."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A poster project, or one day online in March 2027",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Poster projects are due in March; the live event is on a Saturday in March 2027. Exact dates were not on the page."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Registration is free and open globally.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A computer with internet."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://worlddatalab.org/world-insights-competition",
+ "source_url": "https://worlddatalab.org/world-insights-competition",
+ "evidence": [
+  {
+   "fact": "cost and who",
+   "quote": "Registration is free and open globally.",
+   "url": "https://worlddatalab.org/world-insights-competition"
+  },
+  {
+   "fact": "dates",
+   "quote": "To take place on a March 2027 Saturday",
+   "url": "https://worlddatalab.org/world-insights-competition"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: World Data Lab. Prize: See the official page. Deadline: March 2027 (exact day not given)."
+}

@@ -22,6 +22,7 @@ SESSION_DAYS = 30
 FAILS_PER_ACCOUNT = 5          # wrong passwords for one account ...
 FAIL_WINDOW_MINUTES = 15       # ... within this time lock it for the same time
 TRIES_PER_CONNECTION = 20      # sign-in tries from one connection in an hour
+PASSWORD_CHECK = 'PASSWORD-CHECK:'
 ROLES = ('member', 'editor', 'admin')
 TWO_STEP_REQUIRED = ('editor', 'admin')
 

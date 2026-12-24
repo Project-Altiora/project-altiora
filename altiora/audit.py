@@ -7,15 +7,15 @@ from .util import western
 
 PAGE = 50
 KINDS = {
-    'accounts': ('account-', 'setup-link-', 'two-step-', 'password-', 'sign-in-lock-', 'everyone-'),
+    'accounts': ('account-', 'setup-link-', 'two-step-', 'password-set', 'password-changed', 'sign-in-lock-', 'everyone-'),
     'members': ('card-', 'member', 'profile-', 'picture', 'programmes-', 'team-', 'submitted', 'decided', 'deleted', 'withdrawn'),
     'listings': ('listing', 'draft-'),
     'site': ('site-', 'purged', 'invite-', 'contact-', 'report', 'dropped'),
-    'sign-ins': ('sign-in', 'sign-in-failed'),
+    'sign-ins': ('sign-in', 'sign-in-failed', 'password-check', 'password-check-failed'),
 }
 WHOLE = {'sign-ins'}
 ROLE = {'member': 'a member', 'editor': 'an editor', 'admin': 'an admin'}
-OWN = {'sign-in', 'password-set', 'password-changed', 'two-step-on', 'two-step-started', 'profile-flagged', 'draft-started', 'draft-deleted'}
+OWN = {'sign-in', 'password-check', 'password-check-failed', 'password-set', 'password-changed', 'two-step-on', 'two-step-started', 'profile-flagged', 'draft-started', 'draft-deleted'}
 SAYS = {
     'account-created': 'Made an account for {who}, as {role}.',
     'account-role': 'Made {who} {role}.',
@@ -29,6 +29,8 @@ SAYS = {
     'password-changed': 'Changed their password.',
     'sign-in': 'Signed in.',
     'sign-in-failed': 'A sign-in as {who} failed.',
+    'password-check': 'Typed their password again before a change to their account.',
+    'password-check-failed': 'Typed a wrong password while signed in.',
     'sign-in-lock-cleared': 'Cleared the sign-in lock of {who}.',
     'everyone-signed-out': 'Signed everyone out on every device.',
     'card-added': 'Added a card for {who}.',
@@ -131,7 +133,7 @@ def answer(app, body):
     elif kind in KINDS:
         starts = KINDS[kind]
     elif kind == 'changes':
-        without = ('sign-in', 'sign-in-failed', 'dropped', 'member-skipped-at-build', 'programme-skipped-at-build', 'listing-skipped-at-build')
+        without = KINDS['sign-ins'] + ('dropped', 'member-skipped-at-build', 'programme-skipped-at-build', 'listing-skipped-at-build')
     rows = app.store.events_page(starts, exact, without, person, days['from'], until, before, PAGE + 1)
     names = P.Names(app)
     titles = {x['id']: x['record'].get('title') for x in app.store.listings()}

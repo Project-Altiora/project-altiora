@@ -3,6 +3,7 @@ const { look, all, sizes, borders, names, reach, ring, tall, walk, SPACED } = re
 
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const quiet = (list) => list.filter((x) => !/^(is spaced|has no language)/.test(x));
+const home = (at) => /^\/([a-z]{2}\/)?$/.test(at);
 const FILM = () => { WebGL2RenderingContext.prototype.drawArrays = () => {}; };
 
 async function check(v, what, name) {
@@ -36,18 +37,29 @@ const USED = {
 };
 
 async function menu(v, what) {
-  const { page } = v, top = page.locator('.menu summary');
+  const { page } = v, top = page.locator('.menu > summary');
   if (!(await top.isVisible())) return;
   await page.evaluate(() => { window.scrollTo(0, 0); document.activeElement.blur(); }); await top.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
   await check(v, what + ' with the menu open', 'menu'); await v.shot('menu');
-  await top.focus(); for (let i = await page.locator('.menu-box a:visible').count(); i >= 0; i--) await page.keyboard.press('Tab');
+  await top.focus(); for (let i = await page.locator('.menu-box :is(a, summary):visible').count(); i >= 0; i--) await page.keyboard.press('Tab');
   await page.waitForTimeout(150);
   const past = await page.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { out: !e.closest('header'), clear: !!over && (e.contains(over) || over.contains(e)), what: e.outerHTML.slice(0, 90) }; });
   expect(past.out, 'the last Tab should leave the menu, not reach ' + past.what);
   expect(past.clear, 'the open menu covers what comes after it: ' + past.what);
 }
 
-const everyPage = (browser) => all([320, 1440].flatMap((width) => cfg.pages.flatMap((at) => (at === '/' ? [false, true] : [false]).map((film) => ({ at, width, film })))), async ({ at, width, film }) => {
+async function languages(v, what) {
+  const { page } = v; if (!await page.locator('.langs').count()) return;
+  const wide = await page.locator('.langs-bar > summary').isVisible();
+  if (!wide) { await page.evaluate(() => { window.scrollTo(0, 0); document.activeElement.blur(); }); await page.locator('.menu > summary').first().click(); }
+  const open = page.locator(wide ? '.langs-bar > summary' : '.langs-box > summary'), list = page.locator(wide ? '.langs-bar a' : '.langs-box a');
+  await open.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  expect(await list.count() === 11 && await list.first().isVisible() && await list.last().isVisible(), 'the list of languages does not open');
+  say(what + ' with the languages open', (await page.evaluate(sizes)).found); say(what + ' with the languages open', await page.evaluate(look));
+  await page.goto(page.url()); await page.waitForLoadState('networkidle');
+}
+
+const everyPage = (browser) => all(cfg.widths.flatMap((width) => cfg.pages.flatMap((at) => (home(at) ? [false, true] : [false]).map((film) => ({ at, width, film })))), async ({ at, width, film }) => {
   const v = await visit(browser, { width, name: cfg.name + '-', allowed: [[404, '/'], [501, '/api/'], [503, '/api/']], options: { height: width === 320 ? 720 : 900, context: { reducedMotion: film ? 'no-preference' : 'reduce' } } });
   const { page } = v, what = cfg.name + ' ' + at + (film ? ' film ' : ' ') + width;
   await v.step(at, async () => {
@@ -60,7 +72,7 @@ const everyPage = (browser) => all([320, 1440].flatMap((width) => cfg.pages.flat
     await page.waitForLoadState('networkidle');
     if (film) await stops(page, what);
     else {
-      await check(v, what, at); say(what, await page.evaluate(reach)); await stops(page, what);
+      await check(v, what, at); say(what, await page.evaluate(reach)); await stops(page, what); if (cfg.languages) { say(what, await page.evaluate(look)); await languages(v, what); }
       if (USED[at] && cfg.use) await USED[at](v, what + ' in use');
       if (cfg.menu.includes(at)) { await page.goto(cfg.base + at); await page.waitForLoadState('networkidle'); await menu(v, what); await page.goto(cfg.base + at); await page.waitForLoadState('networkidle'); }
     }
@@ -70,7 +82,7 @@ const everyPage = (browser) => all([320, 1440].flatMap((width) => cfg.pages.flat
   await v.close();
 });
 
-const startHere = (browser) => all([320, 1440].map((width) => width), async (width) => {
+const startHere = (browser) => all([...cfg.widths], async (width) => {
   const v = await visit(browser, { width, name: 'start-' }), { page } = v;
   await v.step('Start here says how many results there are and nothing else', async () => {
     await page.goto(cfg.base + '/start/'); await page.waitForLoadState('networkidle');
@@ -96,7 +108,7 @@ const startHere = (browser) => all([320, 1440].map((width) => width), async (wid
   await v.close();
 });
 
-const picture = (browser) => all([320, 1440], async (width) => {
+const picture = (browser) => all([...cfg.widths], async (width) => {
   const v = await visit(browser, { width, name: 'picture-', allowed: [[501, '/api/'], [503, '/api/']] }), { page } = v;
   for (const at of ['/account/', '/forms/member-profile/']) await v.step('"Choose a picture" on ' + at, async () => {
     await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');

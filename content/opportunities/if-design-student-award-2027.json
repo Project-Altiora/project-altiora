@@ -1,0 +1,122 @@
+{
+ "id": "if-design-student-award-2027",
+ "status": "review",
+ "title": "iF Design Student Award 2027",
+ "provider": {
+  "name": "iF Design",
+  "url": "https://ifdesign.com/en/"
+ },
+ "type": "competition",
+ "summary": "A free design award for university students and people who graduated in the last two years.",
+ "interests": [
+  "arts",
+  "technology"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "undergraduate",
+   "graduate"
+  ],
+  "notes": "University students, or people who graduated in the last 2 years."
+ },
+ "residence": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": "The page names no country limit, but does not say “any country” either."
+ },
+ "nationality": {
+  "mode": "unknown",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One design entry",
+ "dates": {
+  "opens": null,
+  "deadline": {
+   "date": "2027-02-03",
+   "time": "23:59",
+   "tz": "Europe/Berlin"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“No, the iF DESIGN STUDENT AWARD is free of charge.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "unknown",
+   "notes": "The awards ceremony is in New York City."
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Winners share EUR 50,000 in prize money."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://ifdesign.com/en/if-design-student-award",
+ "source_url": "https://ifdesign.com/en/if-design-student-award-faqs",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "No, the iF DESIGN STUDENT AWARD is free of charge.",
+   "url": "https://ifdesign.com/en/if-design-student-award-faqs"
+  },
+  {
+   "fact": "who",
+   "quote": "If you are currently enrolled at a university or graduated no more than 2 years ago, you can participate.",
+   "url": "https://ifdesign.com/en/if-design-student-award-faqs"
+  },
+  {
+   "fact": "deadline",
+   "quote": "The deadline ends on 3 February 2027 at 23:59 CET.",
+   "url": "https://ifdesign.com/en/if-design-student-award-faqs"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: iF Design. The page calls it global and names no country limit. You need a student ID. Prize: A share of €50,000. Deadline: 3 Feb 2027, 23:59 Central European time."
+}

@@ -112,7 +112,7 @@ class _Members:
         self.log('withdrawn', member=member_id)
         return True
 
-    def materialize(self, content):
+    def materialize(self, content, drafts=True):
         """The folder the build reads profiles from: here, the content folder itself."""
         return content, (lambda: None)
 
