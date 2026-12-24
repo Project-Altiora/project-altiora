@@ -1,0 +1,112 @@
+{
+ "id": "fish-art-contest-2027",
+ "status": "review",
+ "title": "Art of Conservation Fish Art Contest",
+ "provider": {
+  "name": "Wildlife Forever",
+  "url": "https://www.wildlifeforever.org/"
+ },
+ "type": "competition",
+ "summary": "A free art contest for school students aged 5 to 18 worldwide. You send one artwork of a fish. Closes 28 February 2027.",
+ "interests": [
+  "arts",
+  "environment"
+ ],
+ "audience": {
+  "age_min": 5,
+  "age_max": 18,
+  "stages": [
+   "any"
+  ],
+  "notes": "School students worldwide."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One artwork",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Closes 28 February 2027. The page gives no time of day."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“All AOC contests, including the Bird Art Contest and Fish Art Contest, are FREE to enter and open worldwide to all K – 12 students (ages 5 – 18)”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": ""
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.theartofconservation.org/fish-art-contest",
+ "source_url": "https://www.theartofconservation.org/fish-art-contest",
+ "evidence": [
+  {
+   "fact": "cost and who",
+   "quote": "All AOC contests, including the Bird Art Contest and Fish Art Contest, are FREE to enter and open worldwide to all K – 12 students (ages 5 – 18)",
+   "url": "https://www.theartofconservation.org/fish-art-contest"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Deadline to Enter: February 28, 2027",
+   "url": "https://www.theartofconservation.org/fish-art-contest"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Wildlife Forever. AI-made art is not allowed. Prize: See the official page. Deadline: 28 Feb 2027 (time not given). The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 28 February 2027."
+}

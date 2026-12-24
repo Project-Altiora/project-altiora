@@ -1,0 +1,121 @@
+{
+ "id": "jim-baen-memorial-short-story-award-2027",
+ "status": "review",
+ "title": "Jim Baen Memorial Short Story Award 2027",
+ "provider": {
+  "name": "Baen Books",
+  "url": "https://www.baen.com/"
+ },
+ "type": "competition",
+ "summary": "A short story award about people exploring space in the near future. There is no entry fee and entries can come from any country.",
+ "interests": [
+  "writing",
+  "science"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "Writers in any country."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One story of up to 8,000 words",
+ "dates": {
+  "opens": "2026-10-15",
+  "deadline": {
+   "date": "2027-02-01",
+   "time": "00:01",
+   "tz": "America/Los_Angeles"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“No entry fee.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "unknown",
+   "notes": "The award is given at a conference in the USA; the page says going is not required."
+  },
+  "lodging": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "The winning story is published and paid for at professional rates."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.baen.com/contest-jbmssa",
+ "source_url": "https://www.baen.com/contest-jbmssa",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "No entry fee.",
+   "url": "https://www.baen.com/contest-jbmssa"
+  },
+  {
+   "fact": "who",
+   "quote": "Entries can be from any country.",
+   "url": "https://www.baen.com/contest-jbmssa"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Deadline - 12:01am, U.S. Pacific Time, February 1, 2027.",
+   "url": "https://www.baen.com/contest-jbmssa"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Baen Books and the National Space Society. Prize: Publication at professional rates. Deadline: 1 Feb 2027, 00:01 Los Angeles time (so send it by 31 Jan)."
+}

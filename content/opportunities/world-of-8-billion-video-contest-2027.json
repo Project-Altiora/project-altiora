@@ -1,0 +1,122 @@
+{
+ "id": "world-of-8-billion-video-contest-2027",
+ "status": "review",
+ "title": "World of 8 Billion Video Contest",
+ "provider": {
+  "name": "Population Connection",
+  "url": "https://www.worldof8billion.org/"
+ },
+ "type": "competition",
+ "summary": "A one-minute video contest on world issues for students in grades 6 to 12 anywhere. There is no entry fee.",
+ "interests": [
+  "arts",
+  "environment",
+  "policy"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "School students anywhere."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "One video of up to 60 seconds",
+ "dates": {
+  "opens": "2026-09-02",
+  "deadline": {
+   "date": "2027-03-03",
+   "time": "23:59",
+   "tz": "America/New_York"
+  },
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": ""
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“There is no entry fee.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "required",
+   "notes": "A phone or camera that records video."
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "High school prizes of $1,200, $600 and $300 in each topic; $600 and $300 for middle school."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.worldof8billion.org/video-contest/rules-and-guidelines/",
+ "source_url": "https://www.worldof8billion.org/video-contest/rules-and-guidelines/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "There is no entry fee.",
+   "url": "https://www.worldof8billion.org/video-contest/rules-and-guidelines/"
+  },
+  {
+   "fact": "who",
+   "quote": "Students may be located anywhere in the world.",
+   "url": "https://www.worldof8billion.org/video-contest/rules-and-guidelines/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "The deadline for submissions is 11:59 pm EST on Wednesday, March 3, 2027.",
+   "url": "https://www.worldof8billion.org/video-contest/rules-and-guidelines/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: Population Connection. Videos in other languages need English subtitles. Population Connection campaigns on population growth. Prize: $1,200, $600 and $300. Deadline: 3 Mar 2027, 23:59 New York time."
+}

@@ -1,0 +1,128 @@
+{
+ "id": "earth-prize-2027",
+ "status": "review",
+ "title": "The Earth Prize 2027",
+ "provider": {
+  "name": "The Earth Foundation",
+  "url": "https://www.theearthprize.org/"
+ },
+ "type": "competition",
+ "summary": "A free worldwide competition for students aged 13 to 19 with an idea for an environmental problem. You can enter alone or in a team of up to five. Register by 10 January 2027.",
+ "interests": [
+  "environment",
+  "science",
+  "leadership"
+ ],
+ "audience": {
+  "age_min": 13,
+  "age_max": 19,
+  "stages": [
+   "secondary"
+  ],
+  "notes": "Teenage students anywhere."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A written plan, alone or in a team of up to five",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": false,
+  "starts": null,
+  "ends": null,
+  "notes": "Register by 10 January 2027 (the page gives no time of day). Submit by 31 January 2027, 12:00 noon Central European Time."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“Participation in The Earth Prize is free for all students and schools.”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "lodging": {
+   "status": "not-applicable",
+   "notes": ""
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Seven regional winners get USD 10,000 each and 35 shortlisted teams get USD 500 each, for the project."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://www.theearthprize.org/",
+ "source_url": "https://www.theearthprize.org/faq",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "Participation in The Earth Prize is free for all students and schools.",
+   "url": "https://www.theearthprize.org/faq"
+  },
+  {
+   "fact": "cost",
+   "quote": "Participants will never be asked to make any payment at any stage of the competition.",
+   "url": "https://www.theearthprize.org/rules"
+  },
+  {
+   "fact": "who",
+   "quote": "The competition is open to teenage students (typically ages 13–19) worldwide",
+   "url": "https://www.theearthprize.org/faq"
+  },
+  {
+   "fact": "deadline",
+   "quote": "Open Registration Phase (until 10th January 2027)",
+   "url": "https://www.theearthprize.org/rules"
+  },
+  {
+   "fact": "deadline for the entry",
+   "quote": "By 31st January 2027 at 12:00 PM CET",
+   "url": "https://www.theearthprize.org/rules"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: The Earth Foundation. Entries can be made in any language. Prize: $10,000 for each of 7 regional winners, $500 for each of 35 shortlisted teams. Deadline: Register by 10 Jan 2027 (time not given), then submit by 31 Jan 2027, 12:00 noon Central European time. The page gives no exact closing time with a time zone, so the site will not close this listing by itself. Take it down after 10 January 2027."
+}

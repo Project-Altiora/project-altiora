@@ -1,0 +1,116 @@
+{
+ "id": "illustrators-of-the-future",
+ "status": "review",
+ "title": "Illustrators of the Future",
+ "provider": {
+  "name": "Writers & Illustrators of the Future",
+  "url": "https://writersofthefuture.com/"
+ },
+ "type": "competition",
+ "summary": "A contest for new and amateur artists from all nations, judged every three months. No entry fee is required.",
+ "interests": [
+  "arts"
+ ],
+ "audience": {
+  "age_min": null,
+  "age_max": null,
+  "stages": [
+   "any"
+  ],
+  "notes": "New and amateur artists from all nations."
+ },
+ "residence": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "nationality": {
+  "mode": "any",
+  "countries": [],
+  "notes": ""
+ },
+ "format": "online",
+ "location": {
+  "countries": [],
+  "city": "",
+  "notes": ""
+ },
+ "languages": [],
+ "accessibility": null,
+ "commitment": "A small set of illustrations",
+ "dates": {
+  "opens": null,
+  "deadline": null,
+  "rolling": true,
+  "starts": null,
+  "ends": null,
+  "notes": "Four contests a year, closing at midnight Pacific Time on 31 December, 31 March, 30 June and 30 September."
+ },
+ "costs": {
+  "application": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": "“No entry fee is required”"
+  },
+  "participation": {
+   "status": "none",
+   "amount": null,
+   "currency": null,
+   "notes": ""
+  },
+  "travel": {
+   "status": "covered",
+   "notes": "For winners."
+  },
+  "lodging": {
+   "status": "covered",
+   "notes": "For winners."
+  },
+  "materials": {
+   "status": "unknown",
+   "notes": ""
+  },
+  "other": {
+   "status": "unknown",
+   "notes": ""
+  }
+ },
+ "funding": {
+  "type": "none",
+  "covers": [],
+  "paid_as": "unknown",
+  "notes": "Three winners each quarter get $500; a yearly winner gets $5,000. Travel and hotel for the ceremony are paid."
+ },
+ "fee_waiver": {
+  "available": "not-applicable",
+  "notes": "No entry fee."
+ },
+ "apply_url": "https://writersofthefuture.com/contest-rules-illustrators/",
+ "source_url": "https://writersofthefuture.com/contest-rules-illustrators/",
+ "evidence": [
+  {
+   "fact": "cost",
+   "quote": "No entry fee is required",
+   "url": "https://writersofthefuture.com/contest-rules-illustrators/"
+  },
+  {
+   "fact": "who",
+   "quote": "The Contest is open to entrants from all nations.",
+   "url": "https://writersofthefuture.com/contest-rules-illustrators/"
+  },
+  {
+   "fact": "deadline",
+   "quote": "no later than midnight (Pacific Time) on the last day of that quarter",
+   "url": "https://writersofthefuture.com/contest-rules-illustrators/"
+  }
+ ],
+ "checks": {
+  "research_checked_on": "2026-12-23",
+  "research_method": "Read on the organiser’s own website by Claude (an AI assistant) for Project Altiora.",
+  "human_checked_on": null,
+  "human_checked_by": null,
+  "next_check_by": "2027-01-31"
+ },
+ "editor_notes": "Run by: L. Ron Hubbard’s Writers & Illustrators of the Future. Named after L. Ron Hubbard, the founder of Scientology. AI-made work is not allowed. Prize: $500 for each of 3 winners a quarter; $5,000 yearly prize. Deadline: Every quarter: 31 Dec 2026, then 31 Mar, 30 Jun and 30 Sep 2027, midnight Los Angeles time."
+}
