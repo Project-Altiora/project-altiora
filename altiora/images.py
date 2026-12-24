@@ -28,6 +28,9 @@ def sniff(data):
 
 # ------------------------------------------------------------------ WebP
 
+WEBP_KEEP = {b'VP8X', b'VP8 ', b'VP8L', b'ALPH'}
+
+
 def _webp(data):
     size = struct.unpack('<I', data[4:8])[0]
     if size + 8 > len(data) or size < 12:
@@ -55,7 +58,7 @@ def _webp(data):
                 raise ImageError('the picture data is damaged')
             bits = int.from_bytes(body[1:5], 'little')
             w, h = w or (bits & 0x3fff) + 1, h or ((bits >> 14) & 0x3fff) + 1
-        if tag not in (b'ICCP', b'EXIF', b'XMP '):
+        if tag in WEBP_KEEP:
             keep.append(data[pos:nxt])
         pos = nxt
     if not w or not h:
@@ -101,20 +104,37 @@ def _png(data):
 
 def _jpeg(data):
     pos, out, w, h = 2, [b'\xff\xd8'], None, None
-    while pos + 4 <= len(data):
+    while True:
+        if pos + 2 > len(data):
+            raise ImageError('the file is cut short')
         if data[pos] != 0xff:
             raise ImageError('the picture data is damaged')
         marker = data[pos + 1]
         if marker == 0xff:
             pos += 1
             continue
+        if marker == 0xd9:              # the end of the picture: anything after it is not part of it
+            out.append(b'\xff\xd9')
+            break
         ln = struct.unpack('>H', data[pos + 2:pos + 4])[0]
         seg = data[pos:pos + 2 + ln]
         if marker in (0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf):
             h, w = struct.unpack('>HH', data[pos + 5:pos + 9])
-        if marker == 0xda:              # start of the picture data: copy the rest as it is
-            out.append(data[pos:])
-            break
+        if marker == 0xda:              # picture data: copy it up to the next marker (ff 00 and ff d0-d7 are data)
+            end = pos + 2 + ln
+            while True:
+                end = data.find(b'\xff', end)
+                if end < 0 or end + 1 >= len(data):
+                    raise ImageError('the file is cut short')
+                if data[end + 1] == 0 or 0xd0 <= data[end + 1] <= 0xd7:
+                    end += 2
+                elif data[end + 1] == 0xff:
+                    end += 1
+                else:
+                    break
+            out.append(data[pos:end])
+            pos = end
+            continue
         drop = (0xe1 <= marker <= 0xef and marker != 0xee) or marker == 0xfe   # APP1-15 except Adobe, comments
         if not drop:
             out.append(seg)

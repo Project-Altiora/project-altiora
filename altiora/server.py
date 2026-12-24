@@ -490,7 +490,7 @@ class App:
         with self.build_lock:
             # the build reads the approved profiles from the store: with the database store, a temporary
             # copy of content/ with the profiles written in; with the folder store, content/ itself
-            content, cleanup = self.store.materialize(self.content) if self.store else (self.content, lambda: None)
+            content, cleanup = self.store.materialize(self.content, drafts=self.preview) if self.store else (self.content, lambda: None)
             try:
                 cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', content]
                 if self.preview:
@@ -584,6 +584,9 @@ def make_handler(app):
         def body(self):
             n = int(self.headers.get('Content-Length') or 0)
             big = urllib.parse.urlsplit(self.path).path == '/api/manage/input/preview'
+            if n < 0:
+                self.close_connection = True
+                raise ValueError('no length')
             if n > (MAX_INPUT_BODY if big else MAX_BODY):
                 raise ValueError('too large')
             if 'application/json' not in self.headers.get('Content-Type', ''):

@@ -384,7 +384,7 @@ def statistics_honesty(ctx, out, files):
     return problems
 
 
-HREF_RE = re.compile(r'''(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')
+HREF_RE = re.compile(r'''<[a-zA-Z][^<>]*?\s(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')   # in a real tag, not in words someone typed
 
 
 def check_output(ctx, out, files):

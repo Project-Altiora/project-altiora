@@ -130,6 +130,19 @@ def build_member(rec, media, pics):
     return rec
 
 
+def published_only(folder):
+    """Take the records that are not published, and the editors' notes, out of a copy of a content folder."""
+    for fn in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not fn.endswith('.json') or fn.startswith('_'):
+            continue
+        path = os.path.join(folder, fn)
+        rec = load_json(path)
+        if rec.get('status') != 'published':
+            os.remove(path)
+        elif rec.get('editor_notes'):
+            dump_json(path, dict(rec, editor_notes=''))
+
+
 class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin):
     kind = 'database'
 
@@ -434,9 +447,11 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             self.log('withdrawn', member=member_id)
         return bool(n)
 
-    def materialize(self, content):
+    def materialize(self, content, drafts=True):
         """A temporary copy of the content folder with the approved profiles from the database written into
-        members/, for the build to read. Returns (folder, cleanup)."""
+        members/, for the build to read. Returns (folder, cleanup). With drafts=False (the public site) the build never
+        sees a listing that is not published, or an editor's note: it cannot show one by mistake, and nothing a member
+        types in a draft can stop the site from being built."""
         tmp = tempfile.mkdtemp(prefix='altiora-content-')
         dst = os.path.join(tmp, 'content')
         shutil.copytree(content, dst)
@@ -471,6 +486,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                         os.remove(stale)
                     continue
                 dump_json(os.path.join(odir, lid + '.json'), rec)
+        if not drafts:
+            for folder in ('opportunities', 'help'):
+                published_only(os.path.join(dst, folder))
         return dst, lambda: shutil.rmtree(tmp, ignore_errors=True)
 
     def dump_for_tests(self):

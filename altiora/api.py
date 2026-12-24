@@ -31,11 +31,11 @@ import secrets
 import urllib.parse
 
 from . import accounts as A
-from . import images as I
 from . import records as R
 from . import safety as S
 from . import stats as T
 from . import inbox as I
+from .images import ImageError
 from .store import Conflict
 from .util import load_json
 
@@ -294,7 +294,7 @@ def account(app, h, method, path, body):
     if method != 'POST':
         return 404, {'error': 'Not found.'}, None
     if path == '/api/account/password':
-        if not A.verify_password(body.get('current'), acc['password_hash']):
+        if not own_password(app, h, acc, body.get('current')):
             return 403, {'error': 'Your current password is not right.'}, None
         problem = A.password_problem(body.get('new'), acc['id'])
         if problem:
@@ -319,7 +319,7 @@ def account(app, h, method, path, body):
     if path == '/api/account/two-step/off':
         if acc['role'] in A.TWO_STEP_REQUIRED:
             return 403, {'error': 'Editors and admins must keep two-step sign-in on.'}, None
-        if not A.verify_password(body.get('password'), acc['password_hash']):
+        if not own_password(app, h, acc, body.get('password')):
             return 403, {'error': 'Your password is not right.'}, None
         st.set_totp(acc['id'], None, False)
         return 200, {'ok': True}, None
@@ -386,11 +386,25 @@ def own_contact(app, h, acc, rid, act, method):
     return 200, {'ok': True, 'message': 'Deleted.'}
 
 
+def own_password(app, h, acc, password):
+    """Whether someone already signed in typed their own password. Wrong tries are limited as on the sign-in page, so
+    a session left open on a shared computer cannot be used to guess it. Counted apart from signing in."""
+    # nobody can use this name up from the sign-in page, which reads every username in small letters
+    st, name = app.store, 'PASSWORD-CHECK:' + acc['id']
+    refused, attempt = st.start_sign_in(name, app.ip_key(h))
+    if refused:
+        raise Stop(429, {'error': 'Too many wrong passwords. Wait 15 minutes, then try again.' if refused == 'locked' else
+                         'Too many tries from this connection. Try again in an hour.'})
+    ok = A.verify_password(password, acc['password_hash'])
+    st.finish_sign_in(attempt, acc['id'], ok, event='password-check')
+    return ok
+
+
 def sign_in(app, h, body):
     st = app.store
     username = str(body.get('username') or '').strip().lower()[:61]
     ip = app.ip_key(h)
-    refused = st.sign_in_allowed(username, ip)
+    refused, attempt = st.start_sign_in(username, ip)
     if refused == 'locked':
         return 429, {'error': 'Too many wrong passwords for this account. Wait 15 minutes, then try again.', '_why': 'locked'}, None
     if refused:
@@ -398,18 +412,19 @@ def sign_in(app, h, body):
     acc = st.get_account(username) if ID_RE.match(username) else None
     ok = A.verify_password(body.get('password'), acc['password_hash'] if acc else None)
     if not ok or acc['status'] != 'active':
-        st.record_sign_in(username, ip, False)
+        st.finish_sign_in(attempt, username, False)
         # one message for every reason, so it does not tell which usernames exist or are suspended
         return 401, {'error': 'That username and password do not match.', '_why': 'wrong'}, None
     if acc['totp_on']:
         code = body.get('code')
         if not code:
+            st.finish_sign_in(attempt, username, None)
             return 401, {'error': 'Type the six-digit code from your authenticator app.', 'needs_code': True, '_why': 'needs-code'}, None
         step = A.totp_match(acc['totp_secret'], code)
         if step is None or not st.use_totp_step(acc['id'], step):
-            st.record_sign_in(username, ip, False)
+            st.finish_sign_in(attempt, username, False)
             return 401, {'error': 'That code is not right. Type the six digits your app shows now.', 'needs_code': True, '_why': 'wrong-code'}, None
-    st.record_sign_in(username, ip, True)
+    st.finish_sign_in(attempt, username, True)
     token = secrets.token_urlsafe(32)
     st.create_session(acc['id'], token)
     return 200, {'ok': True, 'account': A.public_account(acc),
@@ -467,8 +482,8 @@ def send_photo(app, acc, body):
     st = app.store
     try:
         pics = clean_photo(body if isinstance(body, dict) else {})
-    except (I.ImageError, ValueError) as e:
-        return 422, {'error': 'The picture could not be used: %s.' % (str(e) if isinstance(e, I.ImageError) else 'it arrived damaged')}
+    except (ImageError, ValueError) as e:
+        return 422, {'error': 'The picture could not be used: %s.' % (str(e) if isinstance(e, ImageError) else 'it arrived damaged')}
     mid = acc['member_id']
     values = {}
     for s in st.submissions('member-profile', 'waiting'):
@@ -611,7 +626,7 @@ def listings_inner(app, h, acc, method, path, body):
         rec = prepare(cur['record'], acc, True)
         action = 'verified'
     else:
-        if cur['added_by'] != by(acc) and acc['role'] not in ('editor', 'admin'):
+        if cur['added_by'] != by(acc) and not is_editor(acc):
             return 403, {'error': 'Only the member who added this listing, or an editor, can change it. You can verify it.'}
         verify = body.get('verify') is True
         confirmed(body, verify)
