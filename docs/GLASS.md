@@ -78,16 +78,17 @@ Nothing runs while the page rests. Over the film a frame draws what it drew befo
 
 On the other pages a frame moves two lights, which needs no painting, and does at most one of the heavier jobs, so that it stays short on a slow phone: it looks at three of the twelve points behind the glass, or it changes the shadow and the blur, which have to be painted again. While the glass turns light or dark it looks at nothing. Keep to that when you add something: read first, write afterwards, and share the turn (`turn` in `run()`) with the other jobs that paint.
 
-The script weighs 9 KB and the styles 3 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be").
+The script weighs 8.5 KB and the styles 3 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be").
 
 ## Changing things
 
 - **A colour behind the words:** change the tint in both files, then run `tests.test_glass`. It fails if a word could become hard to read over any background.
-- **The header's height:** `--bar-h` in `header.css`. The band and the bending follow.
+- **The header's height:** `--bar-h` in `header.css`. The band and the bending follow, and so does `--inset`, the room between the round buttons and the rim.
+- **The words in the header:** they stand where the home page has always had them. Only on screens under 340 pixels do they move together, because Menu would otherwise stand on the band that bends.
 - **A new control on this layer:** put `<span class="glass" aria-hidden="true"><i></i></span>` first in it, give it `--r` and `--band`, and add a line with `pane()` in `glass.js`. Do not put it on top of other glass, and leave everything in the page itself solid.
 - **A new dark section at the top of a page:** pass `night=True` to `layout()`.
 
-Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge adds no colour to a plain page, and what a frame costs.
+Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge adds no colour to a plain page, that the words keep their places, and what a frame costs.
 
 ## Where the design comes from
 

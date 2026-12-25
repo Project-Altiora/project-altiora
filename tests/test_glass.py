@@ -97,7 +97,7 @@ class InTheBrowser(unittest.TestCase):
         self.check('handover,letgo')
 
     def test_it_keeps_the_tone_of_the_film_and_costs_no_extra_pass(self):
-        self.check('along,cost')
+        self.check('along,cost,places')
 
 
 if __name__ == '__main__':

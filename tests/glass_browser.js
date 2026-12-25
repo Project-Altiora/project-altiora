@@ -454,6 +454,41 @@ const CHECKS = {
     await kit.close();
   },
 
+  async places(browser) {
+    const here = () => {
+      const bar = document.querySelector('header'), range = document.createRange(), walk = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT), found = {};
+      while (walk.nextNode()) {
+        const node = walk.currentNode, word = node.textContent.trim(), at = node.parentElement;
+        if (!word || at.closest('.sr-only, ul, .menu-box') || !at.checkVisibility()) continue;
+        range.selectNodeContents(node);
+        found[word] = [range.getBoundingClientRect().left, range.getClientRects().length];
+      }
+      return found;
+    };
+    const design = {
+      1440: { 'Project Altiora': 162.5, Health: 507.6, Knowledge: 601.8, Opportunity: 727.8, 'What we do': 845.6, Team: 960.2, 'Start here': 1047.8, English: 1312.1 },
+      1024: { 'Project Altiora': 124.3, Health: 361.4, Knowledge: 438.4, Opportunity: 543.6, 'What we do': 641.8, Team: 737.2, 'Start here': 806 },
+      390: { 'Project Altiora': 94.4, Menu: 288 },
+      344: { 'Project Altiora': 94.4, Menu: 242 },
+    };
+    for (const width in design) {
+      const kit = await open(browser, '', { width: +width, height: 844, name: 'places-' });
+      await kit.step('the words in the bar keep the places the home page gives them', async () => {
+        const found = await kit.page.evaluate(here);
+        for (const [word, left] of Object.entries(design[width])) expect(found[word] && Math.abs(found[word][0] - left) < 1.5 && found[word][1] === 1, `${word} stands at ${found[word]}, its place is ${left} on one line`);
+      });
+      await kit.close();
+    }
+    for (const path of ['ru/about/', 'ar/about/', 'fr/about/']) {
+      const kit = await open(browser, path, { width: 344, height: 844, name: 'places-' });
+      await kit.step('the name stays on one line on a narrow phone', async () => {
+        const found = await kit.page.evaluate(here);
+        expect(found['Project Altiora'][1] === 1, 'the name breaks');
+      });
+      await kit.close();
+    }
+  },
+
   async single(browser) {
     const glasses = () => {
       const list = [];
