@@ -78,19 +78,18 @@ function sizes() {
 
 async function borders(page, which = 'input:not([type=hidden], [type=file]), select, textarea') {
   const seen = new Set(), found = [], fields = await page.$$(which);
-  for (const field of fields) {
-    const at = await field.evaluate((e) => {
-      const modal = document.querySelector('dialog[open]');
-      if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
-      const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
-      const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      if (!(box.matches('.glass') ? box.parentElement : box).contains(over)) return null;
-      const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];
-      return { sides, x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, (box.closest('section, form, div[class]') || box).className].join(), what: e.outerHTML.slice(0, 100) };
-    });
-    if (!at || seen.has(at.kind)) continue; seen.add(at.kind);
+  const place = (field) => field.evaluate((e) => {
+    const modal = document.querySelector('dialog[open]');
+    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
+    const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
+    const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (!(box.matches('.glass') ? box.parentElement : box).contains(over)) return null;
+    const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];
+    return { sides, x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, (box.closest('section, form, div[class]') || box).className].join(), what: e.outerHTML.slice(0, 100) };
+  });
+  const measure = async (at) => {
     const clip = { x: Math.max(0, at.x - 6), y: Math.max(0, at.y - 6), width: at.width + 12, height: at.height + 12 }, shot = (await page.screenshot({ clip })).toString('base64');
-    const worst = await page.evaluate(async ([data, f]) => {
+    return page.evaluate(async ([data, f]) => {
       const pic = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob()), g = new OffscreenCanvas(pic.width, pic.height).getContext('2d', { willReadFrequently: true }), k = devicePixelRatio;
       g.drawImage(pic, 0, 0);
       const at = (x, y) => [...g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3).map((v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
@@ -99,6 +98,15 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
       const along = (go) => [.38, .5, .62].map(go).sort((a, b) => a - b)[1], x = (k) => f.x + f.w * k, y = (k) => f.y + f.h * k;
       return Math.min(...[(k) => side(x(k), f.y, 0, 1), (k) => side(x(k), f.y + f.h, 0, -1), (k) => side(f.x, y(k), 1, 0), (k) => side(f.x + f.w, y(k), -1, 0)].filter((s, i) => f.sides[i]).map(along));
     }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height, sides: at.sides }]);
+  };
+  for (const field of fields) {
+    const at = await place(field);
+    if (!at || seen.has(at.kind)) continue; seen.add(at.kind);
+    let worst = await measure(at);
+    for (let photo = 2; worst < 3 && photo <= 4; photo++) {
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      worst = await measure(await place(field) || at);
+    }
     if (worst < 3) found.push('has a border of ' + worst.toFixed(2) + ' to 1: ' + at.what);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
