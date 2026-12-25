@@ -39,9 +39,13 @@ jobs:
         run: python3 tools/check.py --links
 
   tests:
-    name: Every test, with PostgreSQL and a browser
+    name: Tests, part ${{ matrix.part }} of 8
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16
@@ -69,12 +73,24 @@ jobs:
           echo "ALTIORA_AXE=$RUNNER_TEMP/browser/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
           echo "ALTIORA_SHOTS=$RUNNER_TEMP/shots" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/shots"
-      - name: Run every test
+      - name: Run every eighth test file, this part's own
         shell: bash
-        run: python3 -W ignore -m unittest discover -s tests -v 2>&1 | tee "$RUNNER_TEMP/tests.log"
+        run: |
+          files=$(ls tests/test_*.py | awk 'NR % 8 == ${{ matrix.part }} % 8')
+          python3 -W ignore -m unittest -v $files 2>&1 | tee "$RUNNER_TEMP/tests.log"
       - name: No test was skipped
         run: |
           if grep -nE "skipped=[0-9]+" "$RUNNER_TEMP/tests.log"; then
             echo "::error::A test was skipped, so something was not checked."
             exit 1
           fi
+
+  every-test:
+    name: Every test, with PostgreSQL and a browser
+    needs: tests
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All eight parts passed
+        run: test "${{ needs.tests.result }}" = success

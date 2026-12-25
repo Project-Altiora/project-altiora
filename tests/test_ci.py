@@ -1,7 +1,9 @@
 import importlib.util
+import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -87,10 +89,20 @@ class Workflow(unittest.TestCase):
         self.assertNotIn('paths', on)
 
     def test_it_builds_compares_checks_and_runs_every_test_without_a_skip(self):
-        for part in ('python3 build.py --out', 'python3 tools/same_as_build.py\n', 'python3 tools/check.py --soon', 'unittest discover -s tests', 'image: postgres:',
+        for part in ('python3 build.py --out', 'python3 tools/same_as_build.py\n', 'python3 tools/check.py --soon', 'image: postgres:',
                      'ALTIORA_TEST_DATABASE_URL: postgresql://', 'install --with-deps chromium', 'ALTIORA_AXE=', 'grep -nE "skipped=[0-9]+"'):
             self.assertIn(part, self.text)
         self.assertEqual(self.text.count('continue-on-error'), 1)
+
+    def test_its_parts_together_run_every_test_file_once(self):
+        parts = json.loads(re.search(r'\n        part: (\[.*?\])\n', self.text).group(1))
+        command = re.search(r'\n          files=\$\((.*)\)\n          python3 -W ignore -m unittest -v \$files 2>&1 ', self.text).group(1)
+        ran = [subprocess.run(['bash', '-c', command.replace('${{ matrix.part }}', str(n))], cwd=REPO, capture_output=True, text=True, check=True).stdout.split() for n in parts]
+        self.assertEqual(sorted(sum(ran, [])), sorted('tests/' + n for n in os.listdir(os.path.join(REPO, 'tests')) if re.fullmatch(r'test_.*\.py', n)))
+        self.assertLessEqual(max(map(len, ran)) - min(map(len, ran)), 1)
+        last = self.text.index('\n  every-test:\n')
+        for part in ('needs: tests\n', 'if: always()\n', 'run: test "${{ needs.tests.result }}" = success\n'):
+            self.assertIn(part, self.text[last:])
 
     def test_it_uses_the_python_the_site_runs_on(self):
         with open(os.path.join(REPO, 'Dockerfile'), encoding='utf-8') as f:

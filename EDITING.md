@@ -199,11 +199,13 @@ too) and every Monday. It never deploys or changes anything. It fails when:
   which one, run `python3 tools/same_as_build.py`; to fix it, make the change in the source, run `python3 build.py`
   and commit what it writes;
 - `python3 tools/check.py` finds something that must be fixed;
-- a test fails, or a test is skipped. It runs all of them with PostgreSQL and a browser, on the site's Python version.
+- a test fails, or a test is skipped. It runs all of them with PostgreSQL and a browser, on the site's Python version, in
+  eight parts side by side.
 
 A failed check after a direct push to `main` can only report: the change is already there. To stop it from getting
 there, switch on a branch rule in GitHub: **Settings, Rules, Rulesets, New branch ruleset**, for `main`, with
-**Require a pull request before merging** and **Require status checks to pass** (choose both checks of "Content check").
+**Require a pull request before merging** and **Require status checks to pass**. Choose two checks: "The site is what its
+source builds" and "Every test, with PostgreSQL and a browser". The second one passes when all eight parts have passed.
 
 ## Switching pages and tools on and off
 
