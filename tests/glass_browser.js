@@ -1,4 +1,5 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
+const { follow, loaded } = require('./film_ready.js');
 
 const TRIPS = [['', 'ArrowDown'], ['health', 'ArrowDown'], ['knowledge', 'ArrowDown'], ['opportunity', 'ArrowUp'], ['knowledge', 'ArrowUp'], ['health', 'ArrowUp']];
 const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
@@ -130,6 +131,7 @@ const LAB = () => {
 async function open(browser, path, { width, height, name, context = {}, init, scripts = [] } = SIZES[0]) {
   const small = width < 600, kit = await visit(browser, { width, name: name || 'glass-', allowed: [[404, '/'], [503, '/api/']], options: { height, context: { userAgent: undefined, deviceScaleFactor: 1, hasTouch: small, isMobile: small, ...context } } });
   for (const s of [HOLD, ...scripts]) await kit.page.addInitScript(s);
+  await follow(kit.page);
   if (init) await init(kit);
   await kit.page.goto(cfg.base + path);
   return Object.assign(kit, { height, k: (context.deviceScaleFactor || 1), film: () => film(kit.page), snap: (high = 130) => snap(kit, high) });
@@ -137,9 +139,13 @@ async function open(browser, path, { width, height, name, context = {}, init, sc
 async function film(page) {
   await page.evaluate(() => dispatchEvent(new Event('pointermove')));
   await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(1500);
+  await page.keyboard.press('Shift');
+  await loaded(page);
 }
+const frames = (page, n) => page.evaluate((left) => new Promise((ok) => {
+  const tick = () => (left-- > 0 ? requestAnimationFrame(tick) : ok());
+  tick();
+}), n);
 const snap = async ({ page, width, height, k }, high) => ({ data: (await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.min(high, height) } })).toString('base64'), k });
 const lab = async (browser) => {
   const page = await (await browser.newContext()).newPage();
@@ -377,10 +383,8 @@ const CHECKS = {
         expect(growing.every((s, i) => !i || end(s) >= end(growing[i - 1]) - .5 || end(s) > full * .97), 'the menu does not grow steadily');
         expect(Math.max(...seen.map(end)) < full * 1.04, 'the menu overshoots by ' + (Math.max(...seen.map(end)) - full).toFixed(1) + 'px');
         expect(growing.filter((s) => s.corners[away] > s.corners[1 - away] + 20).length > 3, 'the menu does not grow from the side of its button');
-        for (const s of growing) {
-          const cut = +(s.words.match(/inset\(0px 0px ([\d.]+)px/) || [0, 0])[1];
-          expect(Math.abs(s.box[1] + s.box[3] - cut - end(s)) < 1.5, 'words show outside the glass');
-        }
+        const outside = seen.map((s) => s.box[1] + s.box[3] - +(s.words.match(/inset\(0px 0px ([\d.]+)px/) || [0, 0])[1] - end(s));
+        expect(Math.max(...outside) < 1.5, `${outside.filter((v) => v >= 1.5).length} steps show up to ${Math.max(...outside).toFixed()}px of the menu without glass behind it`);
         await kit.shot('glass-menu');
         await kit.axe('menu');
         await page.evaluate(() => (document.querySelector('.menu').open = false));
@@ -599,12 +603,12 @@ const CHECKS = {
         expect(before.filter === 'none', 'the film does not draw the glass: ' + before.filter);
         await style(page, 'long', '.scene .words{min-height:1400px!important}');
         await page.waitForFunction(() => !document.documentElement.classList.contains('film'), null, { timeout: 5000 });
-        await page.waitForTimeout(900);
+        await frames(page, 55);
         const after = await state();
         expect(after.scale > size.width / 100 && after.filter !== 'none', 'the bar has no glass left: ' + JSON.stringify(after));
         for (const [q, tone] of [['.scene.opportunity', 'dark'], ['.scene.hero', 'light'], ['.foot', 'light']]) {
           await page.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY), q);
-          await page.waitForTimeout(700);
+          await frames(page, 40);
           const now = await state();
           out.data['letgo-' + q + size.width] = now.tone;
           if (q !== '.foot') expect(now.tone === tone, 'over ' + q + ' the bar is ' + now.tone);
@@ -685,7 +689,7 @@ const CHECKS = {
       const kit = await open(browser, path, { ...SIZES[0], name: 'idle-', scripts: [COUNT] }), { page } = kit;
       await kit.step('nothing runs while the page rests', async () => {
         if (path.includes('/')) await page.evaluate((v) => scrollTo(0, v), y); else await kit.film();
-        await page.waitForTimeout(2500);
+        await frames(page, 150);
         const before = await page.evaluate(() => calls.frames);
         await page.waitForTimeout(1200);
         const more = await page.evaluate((b) => calls.frames - b, before);

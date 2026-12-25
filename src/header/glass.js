@@ -254,7 +254,11 @@ function createGlass() {
     const open = p.room();
     if (open && !p.open) p.lag = 1;
     p.open = open;
-    if (p.lent && open) return true;
+    if (p.lent && open) {
+      p.poured = '';
+      list.style.clipPath = `inset(0 0 ${open}px 0)`;
+      return true;
+    }
     if (calm.matches || solid.matches) p.tall = open, p.rush = p.lag = 0;
     else if (Math.abs(open - p.tall) > .4 || Math.abs(p.rush) > 6) {
       open ? spring(p, 'tall', 'rush', open, 330, 28, dt) : spring(p, 'tall', 'rush', open, 900, 60, dt);
