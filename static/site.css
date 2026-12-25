@@ -496,7 +496,6 @@ main a:not(.btn){overflow-wrap:anywhere}
 @media (forced-colors:active){
   .logo,.foot-brand .logo{background:LinkText}
   .eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
-  .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
   .results:not(:empty),#compare-box{border:1px solid!important}
   .profile{border-inline-start:1px solid}
   .site-foot{border-top:1px solid}

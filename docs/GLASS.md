@@ -60,7 +60,7 @@ A page that opens on a dark picture says so in its HTML, so that the header does
 - The two lights on the rim follow the scroll position. When a pointer is within 60 pixels, they follow the pointer.
 - Under a pointer the glass brightens and swells a little. A press makes both stronger, where the finger is.
 - The glass forms by bending more and more. It never fades in. Where the film ends and the page begins, the film's glass stops bending before the edge of the page reaches it, the page's glass takes over at that moment, and bends again. If the film stops for good (the words no longer fit, or the graphics card is lost), the page's glass takes over at once.
-- The phone menu grows downwards from the end where its button is, as one shape with the header, and becomes thicker: more shadow, more blur, a wider band. The language list grows out of its button the same way. Its words show only where there is glass behind them. Over the film they wait until the page has taken the glass over.
+- The phone menu grows downwards from the end where its button is, as one shape with the header, and becomes thicker: more shadow, more blur, a wider band. The language list grows out of its button the same way. Its words show only where there is glass behind them. Over the film they wait until the page has taken the glass over. A line under a name marks the page the visitor is on, as in the wide bar.
 
 ## Settings a visitor can have
 

@@ -433,6 +433,14 @@ const CHECKS = {
       await kit.close();
     }
     const tools = await lab(browser), kit = await open(browser, 'programmes/', { ...SIZES[1], name: 'scrolling' }), { page } = kit;
+    await kit.step('the open menu draws a line under the page you are on', async () => {
+      await page.evaluate(() => (document.querySelector('.menu').open = true));
+      await page.waitForTimeout(900);
+      const marked = await page.$$eval('.menu-box>a', (all) => all.filter((a) => getComputedStyle(a).textDecorationLine === 'underline').map((a) => a.textContent.trim()));
+      await kit.shot('glass-menu-here');
+      await page.evaluate(() => (document.querySelector('.menu').open = false));
+      expect(marked.join() === 'What we do', 'a line is under ' + (marked.join(', ') || 'nothing'));
+    });
     await kit.step('opened in the middle of scrolling, the menu is light or dark like the page behind it', async () => {
       await page.waitForTimeout(300);
       await freeze(page);
