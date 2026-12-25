@@ -411,9 +411,7 @@ GLOBE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
          'aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg>')
 
 
-# the list opens without JavaScript; this only closes it with Escape or a click outside
-CLOSE = ("<script>(function(l){document.addEventListener('keydown',function(e){if(e.key==='Escape'&&l.open){l.open=false;l.firstChild.focus()}});"
-         "document.addEventListener('click',function(e){if(l.open&&!l.contains(e.target))l.open=false})})(document.querySelector('.langs-bar'))</script>")
+GLASS = '<span class="glass" aria-hidden="true"><i></i></span>'
 
 
 def menu(place, langs, here, rel):
@@ -425,9 +423,8 @@ def menu(place, langs, here, rel):
         url = '../' * depth + ('' if x['code'] == 'en' else x['code'] + '/') + route or './'
         items += '<li><a href="%s" lang="%s" hreflang="%s"%s>%s</a></li>' % (
             h(url), x['code'], x['code'], ' aria-current="true"' if x['code'] == here['code'] else '', h(x['name']))
-    close = CLOSE if place == 'bar' else ''
-    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary><ul>%s</ul></details>%s'
-            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), items, close))
+    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary>%s<ul>%s</ul></details>'
+            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), GLASS if place == 'bar' else '', items))
 
 
 def finish(page, langs, here, rel, base):

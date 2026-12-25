@@ -240,8 +240,10 @@ What the privacy policy, the terms and the cookies page say about accounts, cont
 An inner page (every page except the home page) stays **under 150 KB on its first load**, tab icon included, and a visitor whose
 browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page on a phone
 and on a computer, fails above the limit, and writes each request with its size to `requests.txt` and `requests-save-data.txt` in the
-folder `ALTIORA_SHOTS` names. On 23 December 2026 the heaviest was Global Health Literacy & Engagement at 143 KB, then Start here at
-139 KB. The finder grows by about 0.7 KB with each listing it shows, so it reaches the limit at around 45 listings.
+folder `ALTIORA_SHOTS` names. On 25 December 2026 the heaviest were Start here and Global Health Literacy & Engagement in Russian at
+143 KB, then the same two in English at 140 and 142 KB. Listings add to this: with all 39 listing files shown, Start here in Russian
+weighs 149 KB and the finder 145 KB. Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here, so the first of
+them reaches the limit at around 45 listings. The module `search-languages` would add 6 KB to both.
 
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
@@ -259,7 +261,8 @@ folder `ALTIORA_SHOTS` names. On 23 December 2026 the heaviest was Global Health
 
 ### Arabic text, and pages that read right to left
 
-The site is in English and reads left to right. Arabic can stand in any member's profile, listing or help service, typed as it is:
+The Arabic and the Urdu pages read right to left (EDITING.md, "Languages"). Besides that, Arabic can stand in any member's profile,
+listing or help service, typed as it is, on a page in any language:
 
 - **Marking.** `mark()` in `altiora/arabic.py` goes over each page as it is built, and `static/arabic.js` over whatever a script adds to a
   page later. Both give Arabic words `lang="ar"` and `dir="rtl"` and keep them apart from the English around them, so nobody marks
@@ -272,10 +275,10 @@ The site is in English and reads left to right. Arabic can stand in any member's
 - **Styles.** Write `start` and `end` (`margin-inline-start`, `inset-inline-end`), never `left` and `right`. An icon inside a link is
   taken to be an arrow and is mirrored on a page that reads right to left; give any other arrow the class `arrow`.
 
-No page reads right to left yet. `tests/test_right_to_left.py` turns every inner page and the signed-in ones round
-(`<html lang="ar" dir="rtl">`), at 360 and 1280 pixels, so that a translation can start from pages that already work: nothing may run off
-the page, be cut off or lie over something else, and every arrow must point the right way. To see one yourself, change the first tag
-of the page in the browser's developer tools. The home page is not part of this.
+`tests/test_right_to_left.py` turns every inner page round, the signed-in ones included, which exist in English only
+(`<html lang="en" dir="rtl">`), at 360 and 1280 pixels: nothing may run off the page, be cut off or lie over something else, and every
+arrow must point the right way. To see one yourself, change the first tag of the page in the browser's developer tools.
+`tests/test_every_language.py` does the same for the real Arabic and Urdu pages, the home page included.
 
 ### What every public page is checked for
 
@@ -292,7 +295,9 @@ module on, at 320 and 1440 pixels. It runs with the other tests, in CI too, and 
 - a control has no name, or two controls with the same name do different things. A button that is repeated for each listing or person
   points at the item with `aria-labelledby` or `aria-describedby`, or names it in an `aria-label`.
 
-The signed-in pages get the same checks in `tests/test_right_to_left.py`. axe alone finds none of the last four.
+The signed-in pages get the same checks in `tests/test_right_to_left.py`. axe alone finds none of the last four. The header stays in
+place while a page scrolls, so axe can meet a control that is half covered by it and call it too small: `tests/browser_kit.js` measures
+such a control a second time in the middle of the window.
 
 **The picture editor** (`static/avatar.js`, markup in `altiora/extras.py`) works with single taps, without a drag or a keyboard (WCAG
 2.5.7): four arrows move the picture by a fifteenth of the circle, minus and plus zoom by a fifth. A button that is at its limit stays
@@ -313,10 +318,11 @@ together with the heading of the "Need help now?" line when that shows. Enter op
 When it leads somewhere else, or when the words are about a crisis, Enter only moves the focus there.
 
 **Forced colours** (Windows contrast themes): the browser replaces every colour, and drops shadows and gradients, so a state or a shape
-that is only a background colour disappears. The block `@media (forced-colors:active)` in `static/site.css` draws those in system
-colours: the logo, the line under the current page, the edges of the menu, the tray and the dialogs, the focus on the search box, and
-a solid panel behind the words on Start here. `tests/test_forced_colours.py` goes through every inner page and every signed-in one,
-dark at 390 and light at 1440 pixels. Do not use a full-page screenshot there: it switches the emulation off without saying so.
+that is only a background colour disappears. Two blocks `@media (forced-colors:active)` draw those in system colours: the one in
+`src/header/header.css` the logo, the line under the current page and the edges of the header, the menu and the saved-listings bar, the
+one in `static/site.css` the edges of the dialogs, the focus on the search box and a solid panel behind the words on Start here.
+`tests/test_forced_colours.py` goes through every inner page and every signed-in one, dark at 390 and light at 1440 pixels. Do not use
+a full-page screenshot there: it switches the emulation off without saying so.
 
 If a change makes a sentence on the Accessibility page untrue (`accessibility_prose` in `altiora/pages.py`), fix the page or the
 sentence in the same commit. The build refuses a published team video without captions and a transcript, because that page promises both.

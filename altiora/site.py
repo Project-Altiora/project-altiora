@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
+HEADER = os.path.join(HERE, 'src', 'header')
 LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
 LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
 PAGE_ART = os.path.join(HERE, 'src', 'media', 'pages')   # smaller copies of the home page's pictures, for the other pages
@@ -221,7 +222,7 @@ def nav_items(ctx, prefix, active=None):
     return items
 
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra=''):
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
@@ -229,17 +230,17 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     items = nav_items(ctx, prefix, active)
     cur = lambda c: ' aria-current="page"' if c else ''
     dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
-    nav = ''.join('<a href="%s"%s>%s%s%s</a>' % (h(u), cur(c), dot(k), h(t), NE_SVG if t == 'Start here' else '') for t, u, k, c in items)
+    nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
     menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
+        'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
@@ -249,10 +250,10 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
 
 
-# The phone menu is a details element, so it opens without JavaScript. The small script only closes it
-# with Escape, a tap outside or a Tab past its last link, as the home page's menu box closes.
+# The phone menu is a details element, so it opens without JavaScript. src/header/glass.js closes it with
+# Escape, a tap outside or a Tab past its last link, here and on the home page.
 TEMPLATE = '''<!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr"%(night)s>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -272,11 +273,12 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 </head>
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
-<header class="top">
+<header class="top bar">
+  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
   <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
-    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s<!--LANGS:box--></nav>
+    <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
@@ -294,11 +296,6 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
     </div><!--AI-NOTE-->
   </div>
 </footer>
-<script>(function(){var m=document.querySelector('.menu');if(!m)return;
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
-m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget))m.open=false});
-document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
-window.addEventListener('pageshow',function(){m.open=false});})()</script>
 %(data)s%(scripts)s
 </body>
 </html>
@@ -367,6 +364,7 @@ def static_assets(ctx, asset):
     a = {}
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
+    css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
@@ -375,6 +373,8 @@ def static_assets(ctx, asset):
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
     a['css'] = asset.add_bytes('site.css', re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S).encode('utf-8'))
+    with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
+        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):

@@ -10,15 +10,16 @@ The home page is one continuous film, led by scrolling, with four places where i
 | `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
 | `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
-| `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, and the list of shots with the pictures each one needs. |
-| `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, the header glass. |
+| `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the place where the header turns dark (`NIGHTFALL`). |
+| `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |
 | `src/journey/loading.js` | What is fetched, and when, and the narrow pictures for phones. |
 | `src/journey/journey.js` | Scrolling: one stage for each push, the timed trips between stages, header links, keyboard, history. |
+| `src/header/` | The header's glass and its styles, shared with every other page (`docs/GLASS.md`). |
 | `src/journey/plates.json` | Measured positions of the seven Earth pictures, and the stars. |
 | `src/media/home/film/` | The layers, the eight stills, the card and team pictures, the line globe. |
 | `tools/stills.js` | Renders the eight stills from the film, and cuts the narrow pictures for phones (only those with `--cuts`). |
 
-`build.py` (`build_home`) joins `story.js`, `film.js`, `loading.js` and `journey.js` into one fingerprinted script.
+`build.py` (`build_home`) joins `src/header/glass.js`, `story.js`, `film.js`, `loading.js` and `journey.js` into one fingerprinted script.
 
 ## The film's time
 

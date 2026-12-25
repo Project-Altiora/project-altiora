@@ -65,6 +65,7 @@ const SHOTS = [
   ['orbit', 3, 3, ['earth0']],
 ];
 const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
+const NIGHTFALL = 2.205;
 
 function direct(width, clear) {
   const tall = width < 1296, dx = width - 1920;
@@ -162,7 +163,7 @@ function direct(width, clear) {
       uLight: [1 + t, 0, 0, Math.min(foot(t), py(t) + 690 * Math.exp(scale(t)))],
       uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
-      tone: 0,
+      tone: p < NIGHTFALL ? 0 : 1,
     };
     if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
@@ -194,7 +195,6 @@ function direct(width, clear) {
         matrices: [times(PLATE_TURNS[nearPlate], back), times(PLATE_TURNS[farPlate], back)],
       },
       stars: ramp(t, .72, .92), drift: [60 * (1 - v), -40 * (1 - v)],
-      tone: 1,
     };
   }
   return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));

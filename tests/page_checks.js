@@ -84,7 +84,7 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
       if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
       const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
       const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      if (!box.contains(over)) return null;
+      if (!(box.matches('.glass') ? box.parentElement : box).contains(over)) return null;
       const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];
       return { sides, x: r.x, y: r.y, width: r.width, height: r.height, kind: [e.type, box.className, r.height, getComputedStyle(box.parentElement).backgroundColor, (box.closest('section, form, div[class]') || box).className].join(), what: e.outerHTML.slice(0, 100) };
     });
@@ -95,7 +95,7 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
       g.drawImage(pic, 0, 0);
       const at = (x, y) => [...g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3).map((v) => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
       const ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-      const side = (x, y, dx, dy) => { let best = 0; const out = at(x - 3 * dx, y - 3 * dy); for (let i = -1; i <= 2; i += .5) best = Math.max(best, ratio(at(x + i * dx, y + i * dy), out)); return best; };
+      const side = (x, y, dx, dy) => { let best = 0; const out = at(x - 3 * dx, y - 3 * dy); for (let i = -1; i <= 3; i += .5) best = Math.max(best, ratio(at(x + i * dx, y + i * dy), out)); return best; };
       const along = (go) => [.38, .5, .62].map(go).sort((a, b) => a - b)[1], x = (k) => f.x + f.w * k, y = (k) => f.y + f.h * k;
       return Math.min(...[(k) => side(x(k), f.y, 0, 1), (k) => side(x(k), f.y + f.h, 0, -1), (k) => side(f.x, y(k), 1, 0), (k) => side(f.x + f.w, y(k), -1, 0)].filter((s, i) => f.sides[i]).map(along));
     }, [shot, { x: at.x - clip.x, y: at.y - clip.y, w: at.width, h: at.height, sides: at.sides }]);

@@ -104,6 +104,7 @@ def build_home(asset, ctx):
     from altiora import home
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
+    page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
     art = lambda n: asset(media('home', 'film', n + '.webp'))
     lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
             if not os.path.exists(media('home', 'film', n + '.webp'))]
@@ -119,7 +120,7 @@ def build_home(asset, ctx):
     tidy = lambda x: json.dumps(x, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
         tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
-        '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'journey.js')))
+        '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'journey.js')]))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []

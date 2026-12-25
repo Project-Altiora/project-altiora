@@ -272,7 +272,7 @@ def finder_page(ctx, assets, mode):
   <h2 class="sr-only">Listings</h2>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>
@@ -1032,7 +1032,7 @@ def programme_page(ctx, assets, asset, a):
         'people': people_html, 'apps': apps, 'needed': psection('What would help', needed, 'needed'),
         'care': care, 'credit': h(a['credit']),
         'others': ''.join(programme_row(x, prefix, label=SECTOR_LABEL[x['sector']]) for x in others)}
-    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes')
+    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity')
 
 
 def programme_pages(ctx, assets, asset):

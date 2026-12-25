@@ -1,7 +1,7 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { all, borders, walk } = require('./page_checks.js');
 
-const FLOATING = '.menu-box, .langs-bar[open] ul, .tray, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
+const FLOATING = ':is(header, .langs-bar[open], .tray) > .glass, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const clean = (html) => html.replace(/ data-stop="\d+"/, '').slice(0, 110);
 
@@ -68,8 +68,18 @@ function onPictures() {
   return found;
 }
 
-const through = () => [...document.querySelectorAll('header.top, .menu-box, .langs-bar[open] ul, .tray, .profile, #compare-box')].filter((e) => e.checkVisibility() && /, 0?\.\d+\)$|, 0\)$/.test(getComputedStyle(e).backgroundColor.replace(/^rgb\(.*/, '')))
-  .map((e) => 'lets the page show through: ' + e.outerHTML.slice(0, 90));
+const through = () => {
+  const found = [], box = (e) => e.getBoundingClientRect();
+  for (const e of document.querySelectorAll('header.top, .langs-bar[open], .tray, .profile, #compare-box')) {
+    if (!e.checkVisibility()) continue;
+    const glass = e.querySelector(':scope > .glass') || e, list = e.querySelector(e.matches('header') ? '.menu[open] .menu-box' : 'ul'), what = e.outerHTML.slice(0, 90);
+    if (/^rgba\(.*, 0?(\.\d+)?\)$/.test(getComputedStyle(glass).backgroundColor)) found.push('lets the page show through: ' + what);
+    if (glass === e || !list || !list.checkVisibility()) continue;
+    const g = box(glass), l = box(list);
+    if (g.left > l.left + 1 || g.right < l.right - 1 || g.top > l.top + 1 || g.bottom < l.bottom - 1) found.push('leaves part of its list without a ground: ' + what);
+  }
+  return found;
+};
 
 async function check(v, what) {
   const { page } = v;

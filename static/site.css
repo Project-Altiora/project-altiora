@@ -37,7 +37,7 @@
   --warn:#6e4300;--warn-soft:#fff0d3;--warn-line:#e8c88c;
   --bad:#8a1c2b;--bad-soft:#fbe3e2;--bad-line:#e9a9b2;
   --gut:clamp(22px,5.4vw,84px);
-  --head-h:clamp(62px,5.05vw,9.8vh);
+  --head-h:calc(var(--under) + 8px);
   --c:var(--hover);--dot:var(--hover);
 }
 [data-light]{--serif:Georgia;--sans:Arial;--display:Georgia,'Times New Roman',serif;--text:Arial,sans-serif}
@@ -69,64 +69,10 @@ picture{display:contents}
 .icon{width:1.2em;height:1.2em;flex:none}
 #main:focus{outline:none}
 
-/* ---------------------------------------------------------------- header (V4 .head) */
-.top{position:sticky;top:0;z-index:30;height:var(--head-h);padding:0 3.8vw;display:flex;align-items:center;justify-content:space-between;gap:16px;
-  background:#fff3eae8;border-bottom:1px solid #50263529;color:#341c26}
-.brand{display:flex;align-items:center;gap:max(9px,.65vw);min-height:44px;white-space:nowrap;text-decoration:none;
-  font:400 clamp(24px,2.09vw,52px)/1 var(--display);letter-spacing:-.03em}
-.brand:hover{color:inherit}
-.logo{display:block;flex:none;width:clamp(54px,4.95vw,9.4vh);height:clamp(36px,3.45vw,7.1vh);background:#a34e5c;  /* V4: the logo's day colour */
-  
-  -webkit-mask:url(/*LOGO:mask*/) center/contain no-repeat;mask:url(/*LOGO:mask*/) center/contain no-repeat}
-.nav{display:flex;align-items:center;gap:2.46vw;font-size:clamp(13px,1.09vw,25px);line-height:1.3;font-weight:510;letter-spacing:-.015em}
-.nav a{position:relative;display:flex;align-items:center;gap:.52vw;min-width:24px;min-height:44px;white-space:nowrap;text-decoration:none}
-.nav a:hover{color:inherit;text-decoration:underline;text-underline-offset:.32em}
-.nav i{display:block;width:max(7px,.525vw);height:max(7px,.525vw);border-radius:50%;background:var(--dot)}
-.nav a[aria-current="page"]::after{content:"";position:absolute;inset-inline:0;bottom:calc(50% - .98em);height:1.7px;background:var(--ink)}
-.nav svg{width:1.05em;height:1.05em}
-/* the phone menu: the home page's "Menu" button and its box (V4 .mobile-menu and .dialog), built on
-   details so it opens without JavaScript */
-.menu{display:none;position:relative}
-.menu summary{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:510;cursor:pointer;list-style:none}
-.menu summary::-webkit-details-marker{display:none}
-.menu summary svg{width:23px;height:22px}
-.menu-box{position:fixed;inset:calc(var(--head-h) + 10px) 5vw auto;z-index:40;max-height:calc(100dvh - var(--head-h) - 30px);overflow:auto;
-  color:#321e2a;background:var(--panel);padding:clamp(22px,4vmin,40px);border-radius:16px;box-shadow:0 14px 76px #18020d36}
-.menu-box h2{font:400 clamp(34px,9vw,52px)/1 var(--display);letter-spacing:-.03em;margin:0 0 18px}
-.menu-box a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid var(--line-soft);text-decoration:none;font:400 27px/1.1 var(--display);letter-spacing:-.01em}
-.menu-box a i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot);margin-inline-end:12px;vertical-align:.2em}
-.menu-box a svg{flex:none;width:22px;height:22px}
-.menu-box a[aria-current="page"]{color:var(--hover)}
-@media (max-aspect-ratio:1/1),(max-width:940px){
-  :root{--head-h:clamp(52px,7.3vh,74px)}
-  .top{padding:0 5vw}
-  .brand{font-size:clamp(24px,5.7vw,32px)}
-  .logo{width:51px;height:35px}
-  .top .nav{display:none}
-  .menu{display:block}
-}
-
-/* ---------------------------------------------------------------- languages (altiora/i18n.py): in the bar on wide
-   screens, in the phone menu's box on small ones */
-.langs summary{display:flex;align-items:center;gap:.5em;min-height:44px;cursor:pointer;list-style:none}
-.langs summary::-webkit-details-marker{display:none}
-.langs svg{flex:none;width:1.25em;height:1.25em}
-.langs ul{list-style:none;margin:0;padding:0}
-.langs a{display:flex;align-items:center;min-height:44px;text-decoration:none;font:450 16px/1.3 var(--text);letter-spacing:0}
-.langs a:hover{text-decoration:underline;text-underline-offset:.3em;color:inherit}
-.langs a[aria-current]{font-weight:650}
-.langs-bar{position:relative;margin-inline-start:-.6vw;font-size:clamp(13px,1.09vw,25px);font-weight:510}
-.langs-bar summary{padding:0 .7em;border-radius:99px}
-.langs-bar summary:hover{background:#50263512}
-.langs-bar ul{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:41;width:max-content;min-width:360px;display:grid;grid-template-columns:1fr 1fr;gap:0 26px;padding:14px 24px;
-  color:#321e2a;background:var(--panel);border-radius:16px;box-shadow:0 14px 76px #18020d36}
-@media (max-width:1240px){.langs-bar summary span:not(.sr-only){display:none}}
-.langs-box{border-top:1px solid var(--line-soft)}
-.langs-box summary{min-height:54px;justify-content:flex-start;gap:12px;font-size:17px}
-.langs-box ul{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-bottom:10px}
-.menu-box .langs a{padding:0;border:0;justify-content:flex-start;font:450 16.5px/1.3 var(--text);letter-spacing:0}
-.menu-box .langs a[aria-current]{font-weight:650}
-@media (max-aspect-ratio:1/1),(max-width:940px){.langs-bar{display:none}}
+/* ---------------------------------------------------------------- header, menus and the glass: src/header/, shared with the home page */
+/*INCLUDE:header.css*/
+.top{position:sticky;top:var(--bar-y);margin:var(--bar-y) var(--bar-x) calc(-1*var(--under))}
+.logo{display:block;flex:none;background:#a34e5c;-webkit-mask:url(/*LOGO:mask*/) center/contain no-repeat;mask:url(/*LOGO:mask*/) center/contain no-repeat}  /* V4: the logo's day colour */
 .ai-note{margin-top:22px;font-size:14px;line-height:1.55;opacity:.86}
 .ai-note a{text-decoration:underline;text-underline-offset:.2em}
 
@@ -144,7 +90,7 @@ picture{display:contents}
 [dir="rtl"] .member :is(h3,p,li){text-align:right;unicode-bidi:plaintext}
 
 /* ---------------------------------------------------------------- page top (V4 .team background and .other type) */
-.page-head{background:var(--hero);padding:clamp(21px,5vh,76px) 0 clamp(36px,6vh,80px);border-bottom:1px solid #e9cfc566}
+.page-head{background:var(--hero);padding:calc(var(--under) + clamp(14px,4vh,64px)) 0 clamp(36px,6vh,80px);border-bottom:1px solid #e9cfc566}
 .eyebrow{display:inline-flex;align-items:center;gap:.6em;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label);letter-spacing:.01em}
 .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
 .page-title{margin-top:14px;font:400 clamp(41px,6.4vw,112px)/.99 var(--display);letter-spacing:-.046em;text-wrap:balance;overflow-wrap:anywhere}
@@ -235,9 +181,9 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .row-link:hover svg{transform:translateX(3px)}
 
 /* ---------------------------------------------------------------- the start hub (V4 .start) */
-.start-hero{position:relative;overflow:hidden;background:#ffecde;min-height:min(86vh,860px);display:flex;align-items:center;border-bottom:1px solid #e9cfc566}
+.start-hero{position:relative;overflow:hidden;background:#ffecde;min-height:calc(min(86vh,860px) + var(--under));display:flex;align-items:center;border-bottom:1px solid #e9cfc566}
 .start-hero .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:44% 50%}
-.start-hero .wrap{position:relative;padding:clamp(40px,8vh,96px) 0}
+.start-hero .wrap{position:relative;padding:calc(var(--under) + clamp(34px,7vh,86px)) 0 clamp(40px,8vh,96px)}
 .starter{width:min(100%,540px)}
 .starter .page-title{margin-top:0}
 .ask{display:flex;align-items:center;margin-top:clamp(20px,3vh,34px);gap:.5em;border:1px solid #54263acc;padding:.36em;padding-inline:1.19em .38em;background:#fffbefe6;border-radius:3em;font-size:clamp(16px,1.2vw,22px)}  /* V4 .ask */
@@ -298,8 +244,6 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .empty h2,.empty h3{font:400 clamp(28px,2.4vw,40px)/1.1 var(--display);letter-spacing:-.016em}
 .empty p{margin-top:8px;color:var(--body)}
 html:has(.tray:not([hidden])){scroll-padding-bottom:150px}
-.tray{position:sticky;bottom:0;z-index:15;margin-top:16px;padding:12px 16px;border-radius:12px 12px 0 0;background:var(--wine);color:var(--on-wine);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.tray .btn{background:transparent;border-color:#ffd8c180;color:var(--on-wine)}
 .compare{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
 .compare th,.compare td{padding:10px;border-bottom:1px solid var(--line-soft);text-align:start;vertical-align:top}
 .compare th{font-weight:600;width:180px}
@@ -367,10 +311,10 @@ dialog::backdrop{background:#16081882}
 [data-light] .prog-hero{grid-template-columns:minmax(0,1fr);min-height:0}
 [data-light] .prog-hero .art{display:none}
 /* ---------------------------------------------------------------- programme pages */
-.prog-hero{display:grid;grid-template-columns:43.6% minmax(0,1fr);background:var(--bg-warm);border-bottom:1px solid #e9cfc566;min-height:min(78vh,820px)}  /* V4 .work */
+.prog-hero{display:grid;grid-template-columns:43.6% minmax(0,1fr);background:var(--bg-warm);border-bottom:1px solid #e9cfc566;min-height:calc(min(78vh,820px) + var(--under))}  /* V4 .work */
 .prog-hero .art{position:relative;overflow:hidden;background:#f3d6cc}
 .prog-hero .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.prog-hero .text{align-self:center;padding:clamp(36px,7vh,96px) clamp(24px,5.85vw,96px)}
+.prog-hero .text{align-self:center;padding:calc(var(--under) + clamp(26px,6vh,86px)) clamp(24px,5.85vw,96px) clamp(36px,7vh,96px)}
 .prog-hero .crumb{margin-bottom:12px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 28px;margin-top:clamp(22px,4vh,40px);border-top:1px solid var(--line)}
 .facts div{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -380,7 +324,7 @@ dialog::backdrop{background:#16081882}
 .split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,88px);align-items:start}
 .split>h2{position:sticky;top:calc(var(--head-h) + 24px)}
 .split .prose>p:first-child,.split .prose>ul:first-child{margin-top:0}
-@media (max-width:900px){.prog-hero{grid-template-columns:1fr;min-height:0}.prog-hero .art{height:clamp(220px,46vw,420px)}.split{grid-template-columns:1fr}.split>h2{position:static}}
+@media (max-width:900px){.prog-hero{grid-template-columns:1fr;min-height:0}.prog-hero .art{height:calc(clamp(220px,46vw,420px) + var(--under))}html:not([data-light]) .prog-hero .text{padding-top:clamp(24px,5vh,56px)}.split{grid-template-columns:1fr}.split>h2{position:static}}
 .mission{font:400 clamp(28px,2.7vw,48px)/1.14 var(--display);letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
 .mission::before{content:"\201C"}.mission::after{content:"\201D"}
 .mission.plain::before,.mission.plain::after{content:none}
@@ -517,46 +461,42 @@ main a:not(.btn){overflow-wrap:anywhere}
   .task strong,.opp h3,.btn{overflow-wrap:anywhere}
   .route,.finder>div,.detail>*,.wrap,.form-card{min-width:0}
   [data-page=team] .page-head{background:#ffe2d8}
-  .top .brand{min-width:0}
   .profile-text .avatar img{aspect-ratio:1}
   @media(max-width:650px){
     .programme-link{grid-template-columns:1fr auto;gap:6px}
     .programme-link strong{grid-column:1}
     .programme-link svg{grid-column:2;grid-row:1/3}
-    .prog-hero .text{padding:20px var(--gut) 42px}
+    .prog-hero .text{padding-inline:var(--gut);padding-bottom:42px}
+    html:not([data-light]) .prog-hero .text{padding-top:20px}
     .prog-hero .page-title{font-size:clamp(35px,10vw,58px)}
-    .prog-hero .art{height:clamp(175px,52vw,300px)}
+    .prog-hero .art{height:calc(clamp(175px,52vw,300px) + var(--under))}
     .prog-hero .art img{object-position:50% 32%}
     .directory .member{column-gap:12px;padding-inline-end:30px}
     .directory .member h3{font-size:29px}
     .profile{padding-bottom:calc(35px + env(safe-area-inset-bottom))}
     .panel,.form-card,.filters{padding:16px}
     .btn{max-width:100%;height:auto}
-    .top{gap:8px}
-    .top .menu-box a{padding:9px 0}
     .site-foot .foot-top{flex-wrap:wrap}
   }
   /* In a landscape phone window, show the programme title above the fold. */
   @media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){
     .prog-hero{grid-template-columns:36% minmax(0,1fr)}
     .prog-hero .art{height:auto}
-    .prog-hero .text{padding:24px 4vw 32px}
+    html:root .prog-hero .text{padding:calc(var(--under) + 20px) 4vw 32px}
     .prog-hero .page-title{font-size:clamp(34px,5vw,44px)}
     .prog-hero .lede{font-size:16px}
   }
   @media (max-width:539px) and (orientation:landscape){
-    .prog-hero .art{height:29svh}
+    .prog-hero .art{height:calc(29svh + var(--under))}
   }
 }
 
 /* ---------------------------------------------------------------- forced colours (Windows contrast themes): what a background or a shadow says */
 @media (forced-colors:active){
-  .top{background:Canvas}
   .logo,.foot-brand .logo{background:LinkText}
-  .nav i,.menu-box i,.eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
-  .nav a[aria-current="page"]::after{background:LinkText}
+  .eyebrow::before,.facts dd i,.built h3 i{forced-color-adjust:none}
   .menu-box a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px}
-  .menu-box,.langs-bar ul,.tray,.results:not(:empty),#compare-box{border:1px solid!important}
+  .results:not(:empty),#compare-box{border:1px solid!important}
   .profile{border-inline-start:1px solid}
   .site-foot{border-top:1px solid}
   .ask:focus-within{outline:2px solid Highlight;outline-offset:3px}

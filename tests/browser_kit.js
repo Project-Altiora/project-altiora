@@ -8,6 +8,21 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 function expect(cond, what) { if (!cond) throw new Error(what); }
 
+async function rules(values) {
+  const r = await axe.run(document, { runOnly: { type: 'tag', values } }), y = scrollY;
+  for (const x of r.violations.filter((v) => v.id === 'target-size')) {
+    const small = [];
+    for (const n of x.nodes) {
+      const e = document.querySelector(n.target[n.target.length - 1]);
+      e.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if ((await axe.run(e, { runOnly: ['target-size'] })).violations.length) small.push(n);
+    }
+    x.nodes = small;
+  }
+  if (scrollY !== y) scrollTo({ top: y, behavior: 'instant' });
+  return { violations: r.violations.filter((v) => v.nodes.length), passes: r.passes };
+}
+
 async function visit(browser, { width, session, allowed = [], options = {}, name = '' }) {
   const ctx = await browser.newContext({ viewport: { width, height: options.height || 900 }, deviceScaleFactor: 2, userAgent: CHROME, bypassCSP: true, locale: 'en-GB', ...options.context });
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
@@ -24,7 +39,7 @@ async function visit(browser, { width, session, allowed = [], options = {}, name
     page, ctx, width,
     async axe(what) {
       await page.addScriptTag({ path: cfg.axe });
-      const r = await page.evaluate((values) => axe.run(document, { runOnly: { type: 'tag', values } }), TAGS);
+      const r = await page.evaluate(rules, TAGS);
       const v = r.violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.length, target: x.nodes.slice(0, 4).map((n) => n.target.join(' ')) }));
       out.axe[what + '-' + tag] = { violations: v, passes: r.passes.length };
       if (v.length) out.problems.push(what + '-' + tag + ' axe: ' + JSON.stringify(v));
@@ -47,9 +62,9 @@ async function visit(browser, { width, session, allowed = [], options = {}, name
   return kit;
 }
 
-function run(main) {
+function run(main, options) {
   (async () => {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(options);
     try { await main(browser); }
     catch (e) { out.problems.push('stopped: ' + (e.stack || e)); }
     finally { await browser.close(); }

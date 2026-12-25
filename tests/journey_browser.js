@@ -57,10 +57,17 @@ const watched = async (browser, options) => {
   return page;
 };
 const shown = (page) => page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
-const at = (page, i, timeout = 20000) => page.waitForFunction(([y, i]) => {
-  const words = [...document.querySelectorAll('.scene .words')].map((w) => +(w.style.opacity || 1));
-  return Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .002 && words.every((o, j) => o === (i === j ? 1 : 0));
-}, [REST[i], i], { timeout });
+const at = async (page, i, timeout = 20000) => {
+  try {
+    await page.waitForFunction(([y, i]) => {
+      const words = [...document.querySelectorAll('.scene .words')].map((w) => +(w.style.opacity || 1));
+      return Math.abs(scrollY / document.querySelector('.stage').offsetHeight - y) < .002 && words.every((o, j) => o === (i === j ? 1 : 0));
+    }, [REST[i], i], { timeout });
+  } catch (e) {
+    const now = await page.evaluate(() => ({ at: scrollY / document.querySelector('.stage').offsetHeight, words: [...document.querySelectorAll('.scene .words')].map((w) => w.style.opacity), root: document.documentElement.className, ...document.documentElement.dataset }));
+    throw new Error('stage ' + i + ' is not reached: ' + JSON.stringify([now, page.errors]) + ' ' + e.stack);
+  }
+};
 const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.scene .words *')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10); })));
 const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
 const spin = async (page, by, n, gap = 16) => {

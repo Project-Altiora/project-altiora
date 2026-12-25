@@ -1,5 +1,464 @@
 (()=>{'use strict';
 const PLATES=[{"c":[1484.34,670.87],"R":395.86,"box":[1082,269,805,804],"turn":[0,0],"theta":-2.425},{"c":[1384.86,830.7],"R":473.44,"box":[905,351,960,729],"turn":[0.001833,0.04788],"theta":-1.99865},{"c":[1282.14,1013.3],"R":571.28,"box":[704,436,1156,644],"turn":[0.002021,0.070976],"theta":-1.73236},{"c":[1171.25,1347.55],"R":813.7,"box":[351,527,1569,553],"turn":[0.002084,0.085183],"theta":-1.54533},{"c":[1092.56,2003.05],"R":1403.22,"box":[0,593,1920,487],"turn":[0.002652,0.089061],"theta":-1.5008},{"c":[1048.15,3168.64],"R":2531.64,"box":[0,630,1920,450],"turn":[0.001043,0.087295],"theta":-1.51557},{"c":[1023.91,5660.06],"R":5001.76,"box":[0,652,1920,428],"turn":[0.000297,0.081434],"theta":-1.53939}],STARS=[[567,162,186],[72,297,175],[1206,1022,174],[259,293,170],[438,232,167],[1,222,165],[53,958,164],[933,625,162],[636,412,160],[584,425,160],[1918,795,160],[158,573,157],[920,850,156],[425,917,151],[434,726,149],[324,1060,148],[480,504,147],[909,438,145],[1168,1042,145],[594,994,143],[1188,246,141],[678,497,141],[297,1028,141],[908,660,139],[791,857,139],[1874,887,139],[1173,232,134],[973,813,134],[1538,192,133],[1826,150,132],[499,681,127],[769,754,127],[1918,747,124],[79,404,122],[362,838,119],[1868,220,118],[1749,300,118],[206,810,116],[977,170,114],[294,354,114],[141,424,112],[268,498,111],[485,204,110],[1262,306,110],[1759,344,110],[766,376,108],[268,429,106],[976,653,106],[761,392,102],[1910,887,101],[83,787,99],[296,376,97],[689,499,94],[1895,1037,94],[132,952,93],[800,702,92],[204,826,91],[187,391,90],[1083,878,90],[609,982,90],[1850,1044,88],[1828,395,86],[1848,430,86],[307,301,84],[754,466,84],[1004,966,82],[853,767,81],[780,302,78],[958,1074,77],[302,230,75],[153,571,75],[1001,351,74],[393,849,73],[1849,892,72],[553,988,72],[492,836,71],[246,473,70],[560,347,69],[196,993,68],[1918,629,66],[787,562,61],[184,781,59],[833,904,57],[583,346,56],[638,381,55],[1077,385,55],[1886,1072,54],[616,728,50],[1730,1074,48],[1155,167,47],[412,1067,45],[755,625,44],[342,621,38],[1118,939,36],[700,302,35],[124,450,34],[743,885,34],[1168,1003,33],[974,386,31],[164,1052,31],[958,662,30],[1262,294,29],[480,592,29],[687,757,26],[507,217,24],[376,238,24],[998,310,23],[4,182,22],[4,722,22],[384,275,21],[594,378,21],[1209,208,20],[488,338,19],[492,1004,15]],MEDIA=((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})({"sky":"assets/sky.f019fd42c4.webp","sea":"assets/sea.9f677d125d.webp","person":"assets/person.4fd29a9e6f.webp","mountain":"assets/mountain.1b5dd2f2b6.webp","ranges":"assets/ranges.165e3350dc.webp","deck":"assets/deck.34081b8dd8.webp","clouda":"assets/clouda.72c03eb3b5.webp","cloudb":"assets/cloudb.6e09afbe15.webp","sky-narrow":"assets/sky-narrow.3683645a97.webp","sea-narrow":"assets/sea-narrow.ae2b6c283e.webp","deck-narrow":"assets/deck-narrow.74e072119c.webp","earth0":"assets/earth0.15e8e84e68.webp","earth1":"assets/earth1.6e3b9b9251.webp","earth2":"assets/earth2.8577825f05.webp","earth3":"assets/earth3.709499c994.webp","earth4":"assets/earth4.16d8863f44.webp","earth5":"assets/earth5.2d49773017.webp","earth6":"assets/earth6.03928e503e.webp"},((document.currentScript||{}).src||'').replace(/assets\/[^/]*$/,''));
+function createGlass() {
+  const root = document.documentElement, bar = document.querySelector('.bar'), edge = bar.querySelector('.edge');
+  const menu = bar.querySelector('.menu'), tongue = bar.querySelector('.langs-bar'), tray = document.querySelector('.tray');
+  const solid = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const bends = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === 'Chromium');
+  const TINTS = [[255, 248, 240, .3, .42], [172, 160, 158, .62, .72], [88, 74, 82, .62, .72], [28, 18, 26, .36, .46]];
+  const SLIM = { band: .135, deep: .4, clear: 1 }, THICK = { band: 13, deep: 34, clear: 1.4 }, SOFT = [2.6, 6, 11];
+  const FLIP = 260, FORM = 340, FADE = 90, LOOK = 90, STEP = 45, SEAM = 40;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ramp = (v, a, b) => {
+    const t = clamp((v - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
+  const toward = (a, b, by) => (a < b ? Math.min(b, a + by) : Math.max(b, a - by));
+  const even = (v, k) => Math.round(v * k) / k;
+  const ease = (a, b, dt, time, near = .004) => (Math.abs(b - a) < near ? b : mix(b, a, Math.exp(-dt / time)));
+  const linear = (v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const lightness = (c) => {
+    const y = .2126 * linear(c[0]) + .7152 * linear(c[1]) + .0722 * linear(c[2]);
+    return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+  };
+  const panes = [], pictures = new WeakMap();
+  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, air = null, haze = null;
+
+  function wake() {
+    if (film) return film.wake();
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    const dt = now - last;
+    last = now;
+    frame = 0;
+    if (film ? film.wake() : run(now, dt)) frame = requestAnimationFrame(tick);
+  }
+  function run(now, dt) {
+    let busy = false;
+    dt = clamp(dt, 0, 50);
+    since += dt;
+    turn = since < STEP ? 0 : since;
+    if (turn) since = 0;
+    rolled = film ? film.y : scrollY;
+    for (const p of panes) if (look(p, now, turn && dt < STEP)) busy = true;
+    for (const p of panes) if (step(p, dt)) busy = true;
+    return busy;
+  }
+  function stale() {
+    for (const p of panes) p.stale = true;
+    wake();
+  }
+
+  const svg = (name, set, ...inside) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const k in set) e.setAttribute(k, set[k]);
+    e.append(...inside);
+    return e;
+  };
+  function lens(id) {
+    const slices = ['side', 'top', 'foot'].map((result) => svg('feImage', { x: 0, y: 0, width: 1, height: 1, preserveAspectRatio: 'none', result }));
+    const clear = svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 0, result: 'clear' });
+    const bend = svg('feDisplacementMap', { in: 'clear', in2: 'map', scale: 0, xChannelSelector: 'R', yChannelSelector: 'G', result: 'rim' });
+    const soft = svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 0, result: 'soft' });
+    const merge = (result, ...from) => svg('feMerge', { result }, ...from.map((n) => svg('feMergeNode', { in: n })));
+    document.body.append(svg('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false', style: 'position:absolute' },
+      svg('filter', { id, x: 0, y: 0, width: 1, height: 1, primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' },
+        svg('feFlood', { 'flood-color': '#8080ff', result: 'flat' }), ...slices, merge('map', 'flat', 'side', 'top', 'foot'), clear, bend, soft,
+        svg('feColorMatrix', { in: 'map', values: '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', result: 'middle' }),
+        svg('feComposite', { in: 'soft', in2: 'middle', operator: 'in', result: 'centre' }), merge('all', 'rim', 'centre'))));
+    return { id, slices, clear, bend, soft };
+  }
+  function relief(w, r, band) {
+    const W = Math.round(w), R = Math.ceil(r), H = 2 * R + 1, rows = [[R, 1], [0, R + 1], [R, R + 1]];
+    return rows.map(([from, high]) => {
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = W;
+      c.height = high;
+      const im = x.createImageData(W, high), d = im.data, skip = Math.max(R, Math.ceil(band));
+      new Uint32Array(d.buffer).fill(0xffff8080);
+      for (let j = 0; j < high; j++) {
+        const py = from + j + .5 - H / 2, flat = Math.abs(py) < H / 2 - band;
+        for (let i = 0; i < W; i++) {
+          if (flat && i === skip) i = Math.max(i, W - skip);
+          const px = i + .5 - W / 2, qx = Math.abs(px) - W / 2 + R, qy = Math.abs(py) - H / 2 + R, ox = Math.max(qx, 0), oy = Math.max(qy, 0), out = Math.hypot(ox, oy);
+          const u = clamp(1 + (out + Math.min(Math.max(qx, qy), 0) - R) / band), b = 127.5 * u * u, o = (j * W + i) * 4;
+          d[o] = 127.5 - Math.sign(px) * (out ? ox / out : +(qx > qy)) * b;
+          d[o + 1] = 127.5 - Math.sign(py) * (out ? oy / out : +(qx <= qy)) * b;
+          d[o + 2] = 255 * (1 - ramp(u, 0, .35));
+        }
+      }
+      x.putImageData(im, 0, 0);
+      return c.toDataURL();
+    });
+  }
+
+  function pane(host, sheet, more = {}) {
+    const dark = +((more.mark || host).dataset.tone === 'dark');
+    const p = {
+      host, sheet, mark: host, list: null, room: () => 0, held: () => false, ...more, x: 0, y: 0, w: 0, h: 0, r: 0, seen: 0, stale: true,
+      tone: dark, dark, shade: .4, busy: .4, soft: SOFT[0], text: 0, form: 1, light: -1, glow: 0, reach: 0, pressed: null, flex: 0, speed: 0,
+      bend: 0, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
+      beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))),
+    };
+    panes.push(p);
+    host.addEventListener('pointerdown', (e) => {
+      p.pressed = { x: e.clientX, y: e.clientY };
+      p.reach = .2;
+      wake();
+    }, { passive: true });
+    new ResizeObserver(() => {
+      p.stale = true;
+      p.seen = 0;
+      p.view = null;
+      wake();
+    }).observe(host);
+    return p;
+  }
+  function put(p, key, value, on = p.sheet) {
+    if (p.kept[key] === value) return;
+    p.kept[key] = value;
+    on.style.setProperty(key, value);
+  }
+  function go(p, key, to, by) {
+    if (p[key] === to) return false;
+    p[key] = calm.matches ? to : by(p[key]);
+    return true;
+  }
+  function spring(p, at, speed, to, stiff, drag, dt) {
+    for (let left = dt / 1000; left > 0; left -= .008) {
+      const d = Math.min(left, .008);
+      p[speed] += (stiff * (to - p[at]) - drag * p[speed]) * d;
+      p[at] += p[speed] * d;
+    }
+  }
+  function measure(p) {
+    const b = p.base ? p.base.getBoundingClientRect() : p.host.getBoundingClientRect();
+    p.x = b.left;
+    p.y = b.top;
+    p.w = b.width;
+    p.h = p.base ? 0 : b.height;
+    p.r = parseFloat(getComputedStyle(p.sheet).borderTopLeftRadius) || 0;
+  }
+
+  function picture(img) {
+    const from = img.currentSrc || img.src, kept = pictures.get(img);
+    if (kept && kept.from === from) return kept;
+    if (!img.complete || !img.naturalWidth) return null;
+    const c = document.createElement('canvas'), n = c.width = c.height = 24, x = c.getContext('2d', { willReadFrequently: true });
+    x.imageSmoothingQuality = 'medium';
+    x.drawImage(img, 0, 0, n, n);
+    const made = { from, n, data: x.getImageData(0, 0, n, n).data };
+    pictures.set(img, made);
+    return made;
+  }
+  function spot(img, style, x, y) {
+    const p = picture(img);
+    if (!p) return null;
+    const b = img.getBoundingClientRect(), W = img.naturalWidth, H = img.naturalHeight, k = style.objectFit === 'cover' ? Math.max(b.width / W, b.height / H) : 0;
+    const w = k ? W * k : b.width, h = k ? H * k : b.height, [px, py] = style.objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const i = clamp(Math.floor((x - b.left - (b.width - w) * px) / w * p.n), 0, p.n - 1), j = clamp(Math.floor((y - b.top - (b.height - h) * py) / h * p.n), 0, p.n - 1), o = (j * p.n + i) * 4;
+    return [p.data[o], p.data[o + 1], p.data[o + 2], p.data[o + 3] / 255];
+  }
+  const colours = (text) => [...text.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(/[ ,/]+/).map(Number)).map(([r, g, b, a = 1]) => [r, g, b, a]);
+  function behind(x, y) {
+    const colour = [0, 0, 0], got = { colour, words: null, art: false };
+    let left = 1;
+    const lay = ([r, g, b, a]) => {
+      [r, g, b].forEach((v, i) => (colour[i] += v * a * left));
+      left *= 1 - a;
+    };
+    for (const e of document.elementsFromPoint(x, y)) {
+      if (left < .04) break;
+      if (panes.some((p) => p.host.contains(e))) continue;
+      const style = getComputedStyle(e);
+      if (left === 1 && !got.words && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) got.words = e;
+      const seen = e.tagName === 'IMG' && spot(e, style, x, y);
+      if (seen) {
+        got.art = got.art || left === 1;
+        lay(seen);
+        continue;
+      }
+      const all = colours(style.backgroundImage);
+      if (all.length) lay([0, 1, 2, 3].map((i) => all.reduce((s, c) => s + c[i], 0) / all.length));
+      colours(style.backgroundColor).forEach(lay);
+    }
+    if (left > .001) lay([250, 242, 231, 1]);
+    return got;
+  }
+  function look(p, now, wait) {
+    if (!p.view) {
+      if (!p.stale) return false;
+      if (p.seen && now - p.seen < LOOK) return true;
+      const first = !p.seen;
+      p.seen = now;
+      p.stale = false;
+      if (first || p !== top) measure(p);
+      if (!p.w || p.base || onFilm(p)) return false;
+      p.view = { at: 0, most: first ? 12 : 3, seen: [], words: new Set(), art: 0 };
+    }
+    const v = p.view;
+    if (v.most < 12 && (wait || p.tone !== p.dark)) return true;
+    for (let left = v.most; left && v.at < 12; left--, v.at++) {
+      const got = behind(p.x + p.w * (v.at % 6 + .5) / 6, p.y + p.h * (v.at < 6 ? .28 : .72));
+      v.seen.push(got.colour);
+      v.art += got.art ? 1 / 12 : 0;
+      if (got.words) v.words.add(got.words);
+    }
+    if (v.at < 12) return true;
+    p.view = null;
+    judge(p, v);
+    return false;
+  }
+  function judge(p, { seen, words, art }) {
+    const light = seen.map(lightness), middle = light.reduce((a, b) => a + b) / light.length;
+    if (!p.held()) p.dark = middle < (p.dark ? 54 : 46) ? 1 : 0;
+    let covered = 0;
+    for (const e of words) {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      for (const b of range.getClientRects()) if (Math.min(b.bottom, p.y + p.h) - Math.max(b.top, p.y) > 5) covered += Math.max(0, Math.min(b.right, p.x + p.w) - Math.max(b.left, p.x));
+    }
+    p.text = clamp(covered / p.w * 3);
+    p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
+    if (p === top) air = seen.slice(0, 6).flatMap((c, i) => c.map((v, k) => (v + seen[i + 6][k]) / 2));
+  }
+
+  const near = (p) => film.page - p.y - p.h;
+  const onFilm = (p) => p === top && !!film && near(p) > -p.h / 2;
+  const swell = (p) => (p === top && film ? ramp(Math.abs(near(p) - SEAM), 0, 92) : 1);
+
+  function flip(p, dt) {
+    if (p.base) return false;
+    if (onFilm(p) && !p.held()) p.dark = film.dark;
+    if (onFilm(p)) p.busy = film.dark ? .6 : .3, p.text = 0;
+    if (!p.met) {
+      p.met = true;
+      p.tone = p.dark;
+      if (p.dark) p.mark.dataset.tone = 'dark';
+      else delete p.mark.dataset.tone;
+    }
+    if (!go(p, 'tone', p.dark, (v) => toward(v, p.dark, dt / FLIP))) return false;
+    const [a, b, t] = p.tone < .5 ? [TINTS[0], TINTS[1], p.tone * 2] : [TINTS[2], TINTS[3], p.tone * 2 - 1], c = a.map((v, i) => mix(v, b[i], t)), rest = p.tone === p.dark, sheets = panes.filter((o) => o === p || (o.base && p.host.contains(o.host))).map((o) => o.sheet.style);
+    for (const [k, v] of [['--tint', c.slice(0, 3).map(Math.round).join(' ')], ['--base', c[3].toFixed(3)], ['--core', c[4].toFixed(3)]]) for (const s of sheets) rest ? s.removeProperty(k) : s.setProperty(k, v);
+    if (p.tone < .5) delete p.mark.dataset.tone;
+    else p.mark.dataset.tone = 'dark';
+    return !rest;
+  }
+
+  function grow(p, dt) {
+    const { list } = p;
+    if (!list) return false;
+    const open = p.room();
+    if (open && !p.open) p.lag = 1;
+    p.open = open;
+    if (p.lent && open) return true;
+    if (calm.matches || solid.matches) p.tall = open, p.rush = p.lag = 0;
+    else if (Math.abs(open - p.tall) > .4 || Math.abs(p.rush) > 6) {
+      open ? spring(p, 'tall', 'rush', open, 330, 28, dt) : spring(p, 'tall', 'rush', open, 900, 60, dt);
+      if (!open && p.tall < 0) p.tall = p.rush = 0;
+    } else p.tall = open, p.rush = 0;
+    const full = p.tall === open, done = open ? clamp(p.tall / open, 0, 1.2) : 1;
+    p.lag = full || !open ? 0 : Math.min(p.lag, 1 - ramp(done, .55, 1));
+    const key = [p.tall, p.lag, open, p.w, p.h, p.r].join();
+    if (key !== p.poured) {
+      p.poured = key;
+      const away = p.tall * p.lag, near = p.r, wide = near + Math.min(p.w * .6, away * 1.1), high = near + away * .9, s = p.sheet.style;
+      const round = (far) => (getComputedStyle(p.host).direction === 'rtl' ? `${far}px ${near}px` : `${near}px ${far}px`);
+      s.height = p.tall ? p.h + p.tall + 'px' : '';
+      if (p.base) s.width = p.w + 'px';
+      put(p, '--wide', away > .5 ? wide.toFixed(1) + 'px' : '');
+      put(p, '--high', away > .5 ? high.toFixed(1) + 'px' : '');
+      list.style.clipPath = full ? '' : `inset(0 0 ${Math.max(0, open - p.tall)}px 0 round 0 0 ${round(wide)}/0 0 ${round(high)})`;
+      list.style.opacity = full ? '' : ramp(done, .3, .9);
+    }
+    return !full;
+  }
+
+  function cut(p, thick) {
+    const make = thick ? THICK : SLIM, k = thick ? 1 : 2 * p.r, shapes = relief(p.w, p.r, make.band * k);
+    p.lens.slices.forEach((e, i) => e.setAttribute('href', shapes[i]));
+    p.deep = make.deep * k;
+    p.bent = p.laid = null;
+  }
+  function curve(p, dt) {
+    if (p.lent && !(film && film.lens)) p.lent = false, p.bend = 0;
+    const plain = solid.matches, thick = p.open > 0 || p.tall > 0, wants = p === top && !!film && film.lens && near(p) > SEAM && !plain && !thick;
+    const want = p.lent || !p.lens || plain ? p.cut : [Math.round(p.w), p.r, thick].join();
+    let busy = false;
+    if (p.lent !== wants || want !== p.cut) {
+      busy = go(p, 'bend', 0, (v) => (v * swell(p) < .03 ? 0 : toward(v, 0, dt / FADE)));
+      if (!p.bend) {
+        p.lent = wants;
+        if (want !== p.cut && !wants) cut(p, thick), p.cut = want;
+        busy = true;
+      }
+    } else busy = go(p, 'bend', plain ? 0 : 1, (v) => toward(v, plain ? 0 : 1, dt / FORM));
+    if (p.lens && !p.lent && !plain) {
+      const h = p.h + p.tall, bend = ramp(p.bend, 0, 1) * swell(p) * p.form, laid = [p.w, h, p.r].join(), soft = even(p.soft, 5), [side, over, foot] = p.lens.slices;
+      if (laid !== p.laid) {
+        p.laid = laid;
+        const half = Math.max(p.r, 1) + .5;
+        for (const [e, y, high] of [[side, half - 1, h - 2 * half + 2], [over, 0, half], [foot, h - half, half]]) for (const [k, v] of [['y', y], ['width', p.w], ['height', Math.max(0, high)]]) e.setAttribute(k, v);
+      }
+      const drawn = [2 * p.deep * bend, soft * p.form, p.form * mix(soft, (thick ? THICK : SLIM).clear, bend)].map((v) => v.toFixed(2));
+      if (drawn.join() !== p.bent) {
+        p.bent = drawn.join();
+        [[p.lens.bend, 'scale'], [p.lens.soft, 'stdDeviation'], [p.lens.clear, 'stdDeviation']].forEach(([e, k], i) => e.getAttribute(k) === drawn[i] || e.setAttribute(k, drawn[i]));
+      }
+    }
+    const filter = p.lent ? 'none' : p.lens && !plain ? `url(#${p.lens.id}) saturate(1.35)` : '';
+    if (p.filter !== filter) p.sheet.style.backdropFilter = p.filter = filter;
+    return busy;
+  }
+
+  function shine(p, dt) {
+    const quick = calm.matches, h = p.h + p.tall, at = p.pressed || pointer, plain = solid.matches;
+    const inside = !!at && at.x > p.x && at.x < p.x + p.w && at.y > p.y && at.y < p.y + h, close = inside || (!!at && at.x > p.x - 60 && at.x < p.x + p.w + 60 && at.y > p.y - 60 && at.y < p.y + h + 60);
+    p.over = inside && !!at.fine;
+    const light = Math.round(p.w * (quick ? .24 : .5 - .3 * Math.cos(rolled / 460)));
+    const aim = !quick && at && close ? clamp(at.x - p.x, 0, p.w) : light;
+    if (p.light < 0) p.light = aim;
+    let busy = go(p, 'light', aim, (v) => ease(v, aim, dt, 110, .5));
+    const spot = p.light.toFixed(1);
+    if (spot !== p.spot) p.spot = spot, p.beams.forEach((b, i) => (b.style.transform = `translateX(calc(${i ? -spot : spot}px ${i ? '+' : '-'} 50%))`));
+    const glow = quick || plain ? 0 : p.pressed ? 1 : p.over ? .5 : 0;
+    busy = go(p, 'glow', glow, (v) => ease(v, glow, dt, glow > p.glow ? 80 : 190)) || busy;
+    if (p.glow || p.kept['--glow']) {
+      const wide = p.pressed ? 1 : .4;
+      if (glow) busy = go(p, 'reach', wide, (v) => ease(v, wide, dt, 150)) || busy;
+      put(p, '--glow', p.glow ? p.glow.toFixed(3) : '');
+      put(p, '--reach', Math.round(mix(60, Math.min(p.w * .5, 440), p.reach)) + 'px');
+      if (at && glow) put(p, '--gx', Math.round(at.x - p.x) + 'px'), put(p, '--gy', Math.round(at.y - p.y) + 'px');
+    }
+    return busy;
+  }
+
+  function weigh(p, dt) {
+    const heavy = p.tall ? ramp(p.tall, 0, 90) : p.rises && p.h > 90 ? .6 : 0, soft = mix(mix(SOFT[0], SOFT[1], p.text), SOFT[2], heavy);
+    put(p, '--thick', heavy.toFixed(3));
+    if (p.shade === p.busy && p.soft === soft) return false;
+    const passed = p.tall ? dt : turn;
+    if (!passed) return true;
+    go(p, 'shade', p.busy, (v) => ease(v, p.busy, passed, 140, .02));
+    go(p, 'soft', soft, (v) => ease(v, soft, passed, 120, .1));
+    put(p, '--shade', even(p.shade, 25));
+    put(p, '--soft', even(p.soft, 5) + 'px');
+    return true;
+  }
+
+  function give(p, dt) {
+    const push = calm.matches || solid.matches ? 0 : p.pressed ? 1 : p.over ? .4 : 0, moving = Math.abs(push - p.flex) > .004 || Math.abs(p.speed) > .04;
+    if (moving) spring(p, 'flex', 'speed', push, 430, 21, dt);
+    else p.flex = push, p.speed = 0;
+    if (p.w) put(p, 'transform', p.flex ? `scale(${(1 + p.flex * 4 / p.w).toFixed(5)},${(1 + p.flex * 3.6 / (p.h + p.tall || 1)).toFixed(5)})` : 'none');
+    return moving;
+  }
+
+  function dissolve() {
+    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
+    if (o !== mist) edge.style.opacity = mist = o;
+    if (!o || !air || haze === air) return false;
+    if (haze && !turn) return true;
+    const next = haze && !calm.matches ? haze.map((v, i) => ease(v, air[i], turn, 90, .8)) : air;
+    haze = next.every((v, i) => v === air[i]) ? air : next;
+    edge.style.backgroundImage = `linear-gradient(90deg,${[0, 1, 2, 3, 4, 5].map((i) => `rgb(${haze.slice(i * 3, i * 3 + 3).map(Math.round).join(' ')}/.46) ${(top.x + top.w * (i + .5) / 6).toFixed()}px`).join()})`;
+    return haze !== air;
+  }
+
+  function step(p, dt) {
+    let busy = false;
+    if (!p.w) {
+      p.form = p.rises ? 0 : 1;
+      p.tall = p.rush = p.open = p.bend = 0;
+      return busy;
+    }
+    if (p.rises) {
+      const want = panes.some((o) => o !== p && o.open && o.y + o.h + o.open > p.y && o.x < p.x + p.w && o.x + o.w > p.x) ? 0 : 1;
+      busy = go(p, 'form', want, (v) => toward(v, want, dt / (want ? FORM : FADE))) || busy;
+      put(p, '--form', p.form.toFixed(3), p.host);
+      put(p, 'visibility', p.form ? 'visible' : 'hidden', p.host);
+    }
+    for (const part of [flip, grow, weigh, curve, shine, give]) if (part(p, dt)) busy = true;
+    if (p === top && dissolve()) busy = true;
+    return busy;
+  }
+
+  for (const d of [menu, tongue]) if (d) {
+    const shut = () => (d.open = false);
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !d.open) return;
+      shut();
+      d.querySelector('summary').focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (d.open && (!d.contains(e.target) || e.target.closest('a'))) shut();
+    });
+    d.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !d.contains(e.relatedTarget)) shut();
+    });
+    addEventListener('pageshow', shut);
+    new MutationObserver(() => {
+      for (const p of panes) p.seen = 0;
+      stale();
+    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+  }
+
+  const box = menu.querySelector('.menu-box');
+  const top = pane(bar, bar.querySelector('.glass'), {
+    mark: root, list: box, held: () => menu.open, room: () => (menu.open && box.offsetParent ? box.offsetHeight : 0),
+  });
+  new ResizeObserver(wake).observe(box);
+  if (tongue) {
+    const sheet = tongue.querySelector('ul');
+    pane(tongue, tongue.querySelector('.glass'), { base: sheet, list: sheet, room: () => (tongue.open ? sheet.offsetHeight : 0) });
+  }
+  if (tray) pane(tray, tray.querySelector('.glass'), { rises: true });
+  root.classList.add('poured');
+
+  addEventListener('scroll', stale, { passive: true });
+  addEventListener('resize', () => {
+    for (const p of panes) p.seen = 0;
+    stale();
+  });
+  addEventListener('load', stale, true);
+  addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
+    wake();
+  }, { passive: true });
+  root.addEventListener('pointerleave', () => {
+    pointer = null;
+    wake();
+  });
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, (e) => {
+    if (e.pointerType === 'touch') pointer = null;
+    for (const p of panes) p.pressed = null;
+    wake();
+  }, { passive: true });
+  for (const m of [solid, calm]) m.addEventListener('change', stale);
+  measure(top);
+  wake();
+
+  return {
+    attach: (wake_) => (film = { wake: wake_, page: innerHeight, y: scrollY, dark: top.dark, lens: false }),
+    release() {
+      film = null;
+      stale();
+    },
+    measure: () => measure(top),
+    run: (now, dt, state) => run(now, dt, Object.assign(film, state)),
+    lens(always) {
+      if (!top.lent && !always) return null;
+      const w = top.w + top.flex * 4, h = top.h + top.flex * 3.6, k = 2 * top.r;
+      return { x: top.x - (w - top.w) / 2, y: top.y - (h - top.h) / 2, width: w, height: h, round: top.r * h / top.h, band: SLIM.band * k, deep: SLIM.deep * k, soft: top.soft, clear: SLIM.clear, bend: ramp(top.bend, 0, 1) * swell(top) };
+    },
+  };
+}
+
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -67,6 +526,7 @@ const SHOTS = [
   ['orbit', 3, 3, ['earth0']],
 ];
 const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
+const NIGHTFALL = 2.205;
 
 function direct(width, clear) {
   const tall = width < 1296, dx = width - 1920;
@@ -164,7 +624,7 @@ function direct(width, clear) {
       uLight: [1 + t, 0, 0, Math.min(foot(t), py(t) + 690 * Math.exp(scale(t)))],
       uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
-      tone: 0,
+      tone: p < NIGHTFALL ? 0 : 1,
     };
     if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
@@ -196,7 +656,6 @@ function direct(width, clear) {
         matrices: [times(PLATE_TURNS[nearPlate], back), times(PLATE_TURNS[farPlate], back)],
       },
       stars: ramp(t, .72, .92), drift: [60 * (1 - v), -40 * (1 - v)],
-      tone: 1,
     };
   }
   return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
@@ -519,29 +978,21 @@ void main(){
 precision highp float;
 in vec2 at;
 out vec4 color;
-uniform vec4 uBar,uStrip,uTint,uEdge;
-uniform float uRadius;
+uniform vec4 uBar,uStrip,uLens;
+uniform vec2 uShape;
 uniform sampler2D tStrip;
+const vec2 RING[6]=vec2[](vec2(1,0),vec2(.5,.866),vec2(-.5,.866),vec2(-1,0),vec2(-.5,-.866),vec2(.5,-.866));
 vec3 under(vec2 p){vec2 s=(p-uStrip.xy)/uStrip.zw;return textureLod(tStrip,vec2(s.x,1.-s.y),0.).rgb;}
 void main(){
-  vec2 h=uBar.zw*.5,p=at-uBar.xy-h,q=abs(p)-h+uRadius;
-  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uRadius;
+  vec2 h=uBar.zw*.5,p=at-uBar.xy-h,q=abs(p)-h+uShape.x;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uShape.x;
+  if(d>.5)discard;
   vec2 n=max(q.x,q.y)>0.?normalize(max(q,0.)+1e-4)*sign(p):vec2(0,sign(p.y));
-  if(d>.5){
-    float s=.16*exp(-max(d-2.,0.)/9.)*smoothstep(-h.y,h.y*1.4,p.y);
-    color=vec4(vec3(.22,.10,.10)*s*uTint.a,s*uTint.a);
-    return;
-  }
-  float bend=pow(1.-clamp(-d/(uRadius*.62),0.,1.),2.2);
-  vec2 o=at-n*bend*uRadius*.95;
-  float w=2.+3.*(1.-bend);
-  vec3 c=under(o)*.24+(under(o+vec2(w,w*.4))+under(o-vec2(w,w*.4))+under(o+vec2(-w*.4,w))+under(o+vec2(w*.4,-w)))*.19;
-  float g=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(g),c,1.35);
-  c=mix(c,uTint.rgb,uTint.a*(1.-.35*bend));
-  float lit=smoothstep(-1.8,-.4,d);
-  c=mix(c,uEdge.rgb,uEdge.a*lit*(.55+.45*smoothstep(h.y,-h.y,p.y)));
-  c+=.10*uEdge.a*bend*smoothstep(.2,-1.,p.y/h.y);
+  float u=clamp(1.+d/uLens.x,0.,1.),w=mix(uLens.w,uLens.z,smoothstep(0.,.6,u)*uShape.y);
+  vec2 o=at-n*u*u*uLens.y*uShape.y;
+  vec3 c=under(o)*.1175;
+  for(int i=0;i<6;i++)c+=under(o+RING[i]*w)*.093+under(o+RING[i].yx*w*2.1)*.0541;
+  c=mix(vec3(dot(c,vec3(.213,.715,.072))),c,1.35);
   float a=smoothstep(.5,-.5,d);
   color=vec4(c*a,a);
 }`];
@@ -721,8 +1172,8 @@ function createFilm(canvas, stars, plates) {
   function draw(s, frame, bar) {
     const unit = 1080 / frame.height, next = queue.shift();
     if (bar) {
-      const pad = bar.height * .8, box = [bar.x - pad, bar.y - pad, bar.width + pad * 2, bar.height + pad * 2];
-      sizeStrip(Math.round(box[2] / 3), Math.round(box[3] / 3));
+      const pad = 10, box = [bar.x - pad, bar.y - pad, bar.width + pad * 2, bar.height + pad * 2], fine = .7 * Math.min(1, canvas.height / frame.height);
+      sizeStrip(...[box[2], box[3]].map((v) => Math.ceil(v * fine / 16) * 16));
       gl.bindFramebuffer(gl.FRAMEBUFFER, strip.f);
       if (next) {
         gl.viewport(0, 0, 8, 8);
@@ -740,7 +1191,7 @@ function createFilm(canvas, stars, plates) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     layers(s, [0, 0, frame.width * unit, 1080], false, canvas.height);
     if (!bar) return;
-    const u = use(glass), m = 34;
+    const u = use(glass), m = 1;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D, strip.t);
     gl.uniform1i(u.tStrip, 15);
@@ -748,9 +1199,8 @@ function createFilm(canvas, stars, plates) {
     gl.uniform2f(u.uScreen, frame.width, frame.height);
     gl.uniform4f(u.uBar, bar.x, bar.y, bar.width, bar.height);
     gl.uniform4f(u.uStrip, ...bar.box);
-    gl.uniform1f(u.uRadius, bar.height / 2);
-    gl.uniform4f(u.uTint, ...bar.tint);
-    gl.uniform4f(u.uEdge, ...bar.edge);
+    gl.uniform4f(u.uLens, bar.band, bar.deep, bar.clear, bar.soft);
+    gl.uniform2f(u.uShape, bar.round, bar.bend);
     gl.bindVertexArray(none);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -920,7 +1370,6 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
 const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
-const LIGHT = { tint: [1, .965, .92, .58], edge: [1, 1, 1, .85] }, NIGHT = { tint: [.10, .065, .095, .62], edge: [1, .92, .9, .26] };
 const REST = [0, 1.35, 3.35, 6], COVER = 6.25, END = COVER + 1, STOPS = [...REST, END], HOLD = .2, FADE = .16;
 const AHEAD = { legs: [1.15, 1.75, 2.2], haste: [1, .72, .62] }, BACK = { legs: [.8, 1, 1.2], haste: [1, .66, .56] };
 const PAUSE = 600, DWELL = 800, LATE = 450, BLANK = 3000;
@@ -934,9 +1383,9 @@ const place = track(
   [3.691, 2.0742], [3.831, 2.1192], [3.972, 2.1689], [4.112, 2.2176], [4.253, 2.2611], [4.394, 2.3155], [4.534, 2.4378], [4.675, 2.553], [4.816, 2.633], [4.956, 2.6969], [5.097, 2.7558], [5.237, 2.8146], [5.378, 2.8649], [5.519, 2.913], [5.659, 2.9526],
   [REST[3] - HOLD, 2.985], [REST[3], 3], [COVER, 3]);
 const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1], [1.1, 1.1244], [1.2, 1.221], [1.3, 1.3747], [1.4, 1.494], [1.5, 1.6], [1.6, 1.7241], [1.7, 1.7935], [1.8, 1.8519], [1.9, 1.9137], [2, 2], [2.1, 2.1292], [2.2, 2.2032], [2.3, 2.2672], [2.4, 2.3799], [2.5, 2.5558], [2.6, 2.6658], [2.7, 2.7515], [2.8, 2.8342], [2.9, 2.9067], [3, 3]);
-const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
+const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar');
 const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
-const menu = document.querySelector('.menu');
+const glass = createGlass();
 
 function here(name) {
   for (const a of all('.nav a,.menu-box a')) {
@@ -962,19 +1411,6 @@ function watchParts() {
   all('.page section').forEach((s) => eye.observe(s));
 }
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && menu.open) {
-    menu.open = false;
-    menu.querySelector('summary').focus();
-  }
-});
-document.addEventListener('click', (e) => {
-  if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
-});
-menu.addEventListener('focusout', (e) => {
-  if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
-});
-addEventListener('pageshow', () => (menu.open = false));
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => location.reload());
 
 function over(s, room) {
@@ -1006,11 +1442,11 @@ function stills() {
 }
 
 function play() {
-  let film, loader, pose, top = 0, V = 1, W = 1, glass = {}, words = [];
-  let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, lens = false, dead = false;
+  let film, loader, pose, top = 0, V = 1, W = 1, words = [];
+  let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, dead = false;
   let wanted = false, eager = false, steady = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
   let loose = false, gripped = false, touching = false, guarded = false, way = 1, placed = -9, was = scrollY, moved = -1e4, stirred = -1e4, lit = -1e4;
-  let lost = 0, tone = 0, quality = 1, slow = 0, sharp = true, painted = '';
+  let lost = 0, quality = 1, slow = 0, sharp = true, painted = '';
   const wheel = { at: -1e4, way: 0, gap: 0, rate: 0, peak: 0, low: 0, falls: 0, sum: 0, strong: true, spent: false, free: false };
   let finger = null;
 
@@ -1035,8 +1471,7 @@ function play() {
     top = stage.parentNode.offsetTop;
     V = stage.offsetHeight;
     W = stage.offsetWidth;
-    const b = bar.getBoundingClientRect();
-    glass = { x: b.left, y: b.top, width: b.width, height: b.height };
+    glass.measure();
     const clear = {};
     NAMES.forEach((n, i) => {
       const box = scenes[i].querySelector('.words');
@@ -1081,25 +1516,16 @@ function play() {
     });
   }
 
-  function paint(p, dt) {
-    const s = pose(p), below = (END - real()) * V, edge = glass.y + glass.height;
-    const dark = s.tone && below > edge - glass.height * .5 ? 1 : 0;
-    const see = live && below > edge + 70;
-    tone = see ? clamp(tone + Math.sign(dark - tone) * dt / 240, Math.min(tone, dark), Math.max(tone, dark)) : dark;
-    const night = tone > (dark ? .3 : .42);
-    if (night !== (root.dataset.tone === 'dark')) night ? (root.dataset.tone = 'dark') : delete root.dataset.tone;
-    if (see !== lens) (lens = see) ? (root.dataset.glass = 'lens') : delete root.dataset.glass;
-    if (!live || below <= 0) return tone !== dark;
+  function paint(p, left = (END - real()) * V) {
+    if (!live || left <= 0) return false;
     size();
-    const key = p.toFixed(5) + tone.toFixed(3) + canvas.width + 'x' + canvas.height;
+    const lens = glass.lens(), key = [p.toFixed(5), canvas.width, canvas.height, ...Object.values(lens || {}).map((v) => v.toFixed(2))].join();
     if (key !== painted || film.queue.length) {
       painted = key;
-      const t = tone * tone * (3 - 2 * tone);
-      const blend = (a, b) => a.map((v, i) => mix(v, b[i], t));
-      film.draw(s, { width: W, height: V }, { ...glass, tint: blend(LIGHT.tint, NIGHT.tint), edge: blend(LIGHT.edge, NIGHT.edge) });
+      film.draw(pose(p), { width: W, height: V }, lens);
       drawn = p;
     }
-    return tone !== dark || film.queue.length > 0;
+    return film.queue.length > 0;
   }
 
   function along(now, dt) {
@@ -1154,6 +1580,7 @@ function play() {
     last = now;
     if (!live) reveal();
     let busy = drive ? along(now, dt) : loose ? follow(now, dt) : hold(now);
+    const y = scrollY, left = (END - Math.max(0, (y - top) / V)) * V;
     const p = place(Math.min(shown, COVER)), at = reach(p), moving = Math.abs(shown - before) * V > .2;
     if (moving && sharp && quality < 1) sharp = false;
     if (moving && gap < 400) {
@@ -1165,13 +1592,14 @@ function play() {
       }
     }
     lettering(shown, p, at);
-    if (paint(at, dt)) busy = true;
+    const shining = glass.run(now, dt, { page: left, y, dark: pose(at).tone, lens: live && !root.dataset.scene });
+    if (paint(at, left)) busy = true;
     const now_ = Math.min(3, drive ? drive.to : loose ? nearest(shown) : stop);
     if (now_ !== scene) {
       scene = now_;
       note();
     }
-    guard();
+    guard(left);
     if (busy) {
       frame = requestAnimationFrame(step);
       return;
@@ -1179,10 +1607,10 @@ function play() {
     if (!sharp) {
       sharp = true;
       painted = '';
-      paint(at, dt);
+      paint(at, left);
     }
     address();
-    frame = 0;
+    frame = shining ? requestAnimationFrame(step) : 0;
     if (loader) loader.look();
   }
 
@@ -1277,8 +1705,8 @@ function play() {
     if (loader) loader.look();
   }
 
-  function guard() {
-    const on = !dead && (!!drive || real() <= END + 2 / V);
+  function guard(left = (END - real()) * V) {
+    const on = !dead && (!!drive || left >= -2);
     if (on === guarded) return;
     guarded = on;
     const listen = on ? addEventListener : removeEventListener;
@@ -1422,8 +1850,6 @@ function play() {
 
   const fits = new ResizeObserver(() => {
     if (scenes.some((s) => over(s, stage.offsetHeight) > 0)) return giveUp();
-    const b = bar.getBoundingClientRect();
-    if (b.width === glass.width && b.height === glass.height) return;
     measure();
     wake();
   });
@@ -1438,7 +1864,8 @@ function play() {
     cancelAnimationFrame(frame);
     const i = scene;
     root.classList.remove('film', 'playing');
-    for (const k of ['scene', 'tone', 'glass', 'lost']) delete root.dataset[k];
+    for (const k of ['scene', 'lost']) delete root.dataset[k];
+    glass.release();
     all('.words,.onward').forEach((el) => (el.style.opacity = ''));
     if (i && !part) scenes[i].scrollIntoView();
     stills();
@@ -1474,7 +1901,7 @@ function play() {
     const made = film, p = showable(now());
     if (armed || p === undefined) return wake();
     size();
-    film.draw(pose(p), { width: W, height: V }, { ...glass, tint: LIGHT.tint, edge: LIGHT.edge });
+    film.draw(pose(p), { width: W, height: V }, glass.lens(true));
     await film.finished();
     if (film !== made) return;
     armed = true;
@@ -1489,7 +1916,7 @@ function play() {
     live = true;
     film.start();
     painted = '';
-    paint(p, 16);
+    paint(p);
     canvas.classList.add('shown');
     setTimeout(() => {
       if (live) delete root.dataset.scene, delete root.dataset.lost;
@@ -1539,6 +1966,7 @@ function play() {
     stop = y >= END ? 4 : nearest(y);
     shown = y >= END ? END : STOPS[stop];
   }
+  glass.attach(wake);
   measure();
   const wish = hash(), kind = (performance.getEntriesByType('navigation')[0] || {}).type;
   if (wish && !(kind === 'reload' && scrollY > top)) put(REST[wish]);
@@ -1548,7 +1976,6 @@ function play() {
     root.dataset.scene = NAMES[posed];
   }
   root.classList.add('playing');
-  tone = root.dataset.tone === 'dark' ? 1 : 0;
   guard();
   wake();
   document.fonts.ready.then(() => {
