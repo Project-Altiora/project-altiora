@@ -241,9 +241,9 @@ An inner page (every page except the home page) stays **under 150 KB on its firs
 browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page on a phone
 and on a computer, fails above the limit, and writes each request with its size to `requests.txt` and `requests-save-data.txt` in the
 folder `ALTIORA_SHOTS` names. On 25 December 2026 the heaviest were Start here and Global Health Literacy & Engagement in Russian at
-143 KB, then the same two in English at 140 and 142 KB. Listings add to this: with all 39 listing files shown, Start here in Russian
-weighs 149 KB and the finder 145 KB. Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here, so the first of
-them reaches the limit at around 45 listings. The module `search-languages` would add 6 KB to both.
+142 KB, then the same two in English at 139 and 141 KB. Listings add to this: with all 39 listing files shown, Start here in Russian
+weighs 148 KB and the finder 144 KB. Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the
+limit at around 53 listings; the test says so then. The module `search-languages` would add 6 KB to both.
 
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
@@ -258,6 +258,7 @@ them reaches the limit at around 45 listings. The module `search-languages` woul
   are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
   48 KB at most, for older ones. A new picture needs both under the same name. With the WebP alone the page works too and is heavier.
 - **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
+- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3).
 
 ### Arabic text, and pages that read right to left
 
@@ -518,4 +519,5 @@ payments, orders and prompts have nothing to attack; a draft an AI made can only
   starting again after a restart.
 - **Editors without two-step sign-in** cannot change other members' listings either.
 - **Known and accepted:** anyone who knows a username can lock it for 15 minutes by typing five wrong passwords. The
-  other way round, no limit, would be worse. An admin can wait it out or use another admin's account.
+  other way round, no limit, would be worse. An admin clears the lock in the Roster ("Clear the sign-in lock"). Only the
+  last admin has to wait it out.

@@ -78,7 +78,7 @@ Nothing runs while the page rests. Over the film a frame draws what it drew befo
 
 On the other pages a frame moves two lights, which needs no painting, and does at most one of the heavier jobs, so that it stays short on a slow phone: it looks at three of the twelve points behind the glass, or it changes the shadow, the blur and the soft edge, which have to be painted again. While the glass turns light or dark it looks at nothing. Keep to that when you add something: read first, write afterwards, and share the turn (`turn` in `run()`) with the other jobs that paint.
 
-The script weighs 8 KB and the styles about 3 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be").
+The script weighs 9 KB and the styles 3 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be").
 
 ## Changing things
 
