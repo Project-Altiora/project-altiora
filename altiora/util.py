@@ -28,7 +28,7 @@ def dump_json(path, data):
 
 def js_json(data):
     """JSON that is safe to place inside a <script> element."""
-    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('<!--', '<\\!--')
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 
 
 DIGITS = {ord(c): str(i % 10) for i, c in enumerate('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹')}

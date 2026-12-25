@@ -87,7 +87,7 @@ def clean_words(values, unfinished=False):
 
     def text(name, required, lo, hi):
         raw = values.get(name)
-        v = _clean_text(raw if isinstance(raw, str) else '', name == 'bio')
+        v = _clean_text(raw if isinstance(raw, str) else '', name == 'bio')[:hi + 1]
         if required and not v:
             errors[name] = 'Please fill this in.'
         elif v and len(v) < lo:

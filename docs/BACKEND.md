@@ -182,7 +182,12 @@ Every change that shows on the site rebuilds it (`App.rebuild`, `altiora/rebuild
 6. A record the build cannot show (a field of the wrong kind, a file that is not JSON, words of an unpublished record on
    a page) is named, and the server builds again without it (`build.py --without opportunities/<id>.json`). So one bad
    record never holds up the rest. The admin area lists what was left out and why, and the log has a line for each,
-   starting with `site build left out`.
+   starting with `site build left out`. When a build stops without naming a record, the server looks for the cause
+   (`search` in `altiora/rebuild.py`): it builds without the records that changed since the last good build, or without
+   any, then once more with all of them in case the failure was a passing one, and halves the group until only the cause
+   is left out. A record found this way stays out until it is changed, an admin presses **Rebuild site now** or the
+   server restarts. The search ends after 60 seconds, or at once when the build fails without any record too; then
+   point 3 applies.
 7. When the server starts, an earlier good build in the folder stays up until a new one passes. With none there and
    nothing to build, the server shows the site as it was committed (no members, no listings from the database) and
    `/healthz` answers 503, so Railway does not replace a working deploy with it.
@@ -196,6 +201,10 @@ on a listing is ever written unless it is a full `https://` address.
 
 The check for unpublished records looks for the record's own words, address and picture, never for its bare id, and
 ignores words the site shows anyway. The ids `mine` and `queue` are refused, because the listing API uses them.
+
+Whatever somebody types in a text is shown as typed. In the data a page carries for its scripts, `js_json` writes every
+`<` as `\u003c`. The translation step (`altiora/i18n.py`) does not mistake a typed `<7>` for one of its own marks, and it
+does not look up texts of 4,000 characters or more. A profile text that is too long is refused before it is searched.
 
 Tests: `tests/test_rebuild.py`, `tests/test_bad_records.py`.
 

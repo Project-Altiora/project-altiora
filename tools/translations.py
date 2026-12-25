@@ -117,13 +117,13 @@ def survey(content=None, codes=()):
         seen = used[lang.code] = set()
         find, part = lang.find, lang.part
 
-        def whole(text, find=find, seen=seen):
+        def whole(text, deep=0, find=find, seen=seen):
             seen.add(text)
-            return find(text)
+            return find(text, deep)
 
-        def inside(text, part=part, lang=lang):       # words in a blank, such as "tuition, travel" in "covers {}"
+        def inside(text, deep=0, part=part, lang=lang):       # words in a blank, such as "tuition, travel" in "covers {}"
             lang.missing |= {x for x in ([text] if lang.find(text) else i18n.LISTED.split(text)) if lang.find(x) is None and i18n.LETTER.search(x)}
-            return part(text)
+            return part(text, deep)
         lang.find, lang.part = whole, inside
         for ctx, made in built:
             i18n.pages(dict(ctx, languages=[lang]), made, scripts)

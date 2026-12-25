@@ -33,6 +33,7 @@ LINK = re.compile(r'(\s(?:href|src|srcset|data-full|poster)=")([^"]*)(")')
 LETTER = re.compile(r'[^\W\d_]')
 MARK = re.compile(r'</?\d+/?>')
 LISTED = re.compile(r', | and ')
+LONGEST, DEEPEST, TYPED = 4000, 6, '\ue000'     # TYPED stands for a < somebody wrote, so it is never read as one of the marks
 PRICED = re.compile(r'^([^:;\d]+): ((?:[A-Z]{3} )?\d[\d.,]*)$')
 
 
@@ -50,23 +51,27 @@ class Language:
         self.missing = set()
         self.found, self.said = {}, {}
 
-    def find(self, text):
+    def find(self, text, deep=0):
         """The translation of one piece of English, or None. A key with {} matches any words there."""
-        if text not in self.found:
-            self.found[text] = self.look(text)
-        return self.found[text]
+        if text in self.found:
+            return self.found[text]
+        said = self.look(text, deep) if deep < DEEPEST and len(text) < LONGEST else None
+        if not deep:
+            self.found[text] = said
+        return said
 
-    def look(self, text):
-        said = self.exact(text)
+    def look(self, text, deep):
+        said = self.exact(text, deep)
         m = said is None and PRICED.match(text)
-        if m and self.find(m[1]):
-            return self.find(m[1]) + self.strings.get(': ', ': ') + m[2]
+        name = m and self.find(m[1], deep + 1)
+        if name:
+            return name + self.strings.get(': ', ': ') + m[2]
         if said is None and re.match('[A-Za-z][a-z]', text):
-            said = self.exact(text[0].swapcase() + text[1:])
+            said = self.exact(text[0].swapcase() + text[1:], deep)
             return said and (said[0].upper() if text[0].isupper() else said[0].lower()) + said[1:]
         return said
 
-    def exact(self, text):
+    def exact(self, text, deep):
         if text in KEEP:
             return text
         if text in self.strings:
@@ -76,7 +81,7 @@ class Language:
         if ', ' in text and all(x in self.countries for x in text.split(', ')):
             return self.strings.get(', ', ', ').join(self.countries[x] for x in text.split(', '))
         if '; ' in text:
-            said = [self.find(x) for x in text.split('; ')]
+            said = [self.find(x, deep + 1) for x in text.split('; ')]
             if all(said):
                 return self.strings.get('; ', '; ').join(said)
         m = DATE.match(text)
@@ -85,15 +90,15 @@ class Language:
         for pattern, words in self.patterns:
             m = pattern.match(text)
             if m:
-                return fill(words, [self.part(x) for x in m.groups()])
+                return fill(words, [self.part(x, deep + 1) for x in m.groups()])
         return None
 
-    def part(self, text):
-        whole = self.find(text)
+    def part(self, text, deep=0):
+        whole = self.find(text, deep)
         if whole is None:
-            named = [self.find(x) for x in LISTED.split(text)]
+            named = [self.find(x, deep + 1) for x in LISTED.split(text)]
             if len(named) < 2 or not all(named):
-                named = [self.find(x) or x for x in text.split(', ')]
+                named = [self.find(x, deep + 1) or x for x in text.split(', ')]
             return self.strings.get(', ', ', ').join(named)
         return whole
 
@@ -202,7 +207,7 @@ def key_of(nodes):
         out = ''
         for n in items:
             if n[0] == 'text':
-                out += html.unescape(n[1])
+                out += html.unescape(n[1]).replace('<', TYPED)
             else:
                 i = len(tags)
                 tags.append((n[1], n[3]) if n[0] == 'el' else (n[1], None))
@@ -218,7 +223,7 @@ def put_back(words, tags):
             opening, closing = tags[int(re.search(r'\d+', part)[0])]
             out += closing if part[1] == '/' else opening
         else:
-            out += html.escape(part, quote=False)
+            out += html.escape(part.replace(TYPED, '<'), quote=False)
     return out
 
 

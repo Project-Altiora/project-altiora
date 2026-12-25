@@ -454,7 +454,9 @@ is wrong, in the same words as the server's log on Railway. Once it is fixed, th
 daily check also tries again by itself.
 
 "Some records are missing from the site, or shown without a part" means the rest of the site is up to date, but the
-records named there hold something the pages cannot show. Fix the field it names and save the record again.
+records named there hold something the pages cannot show. Fix the field it names and save the record again. If the note
+says "the pages cannot be built with it", no field is known: undo what was last changed in that record, and pass the
+line on to whoever looks after the code. **Rebuild site now** tries such a record again.
 
 ### If nobody can get into the admin area
 

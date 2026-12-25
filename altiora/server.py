@@ -494,10 +494,12 @@ class App:
                 s['name_matches'] = [c['id'] for c in cards if key and key == same_name(c['name'])]
         return {'submissions': subs, 'cards': cards}
 
-    def rebuild(self):
+    def rebuild(self, anew=False):
         if not self.build_enabled:
             return True, 'Saved. The site was not rebuilt (building is switched off for this server).'
         with self.build_lock:
+            if anew:
+                self.builds.unshowable.clear()
             cleanup = lambda: None
             try:
                 # the build reads the approved profiles from the store: with the database store, a temporary

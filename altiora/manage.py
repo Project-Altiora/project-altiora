@@ -684,7 +684,7 @@ def sign_out_everyone(app, acc, h):
 
 
 def rebuild_now(app, acc):
-    ok, msg = app.rebuild()
+    ok, msg = app.rebuild(anew=True)
     app.store.log('site-rebuilt', by=by(acc), ok=bool(ok))
     if not ok:
         return 200, {'ok': False, 'message': msg}

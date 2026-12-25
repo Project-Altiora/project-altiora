@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 from .util import load_json
 
@@ -13,6 +14,7 @@ STAGE = '.altiora-next'
 TIMEOUT = 300
 MAX_LINES = 20
 TRIES = 4
+SEARCH = 60
 RECORD_RE = re.compile(r'^((?:opportunities|help|members)/[^/:]+\.json): ')
 NOT_LIVE = 'Saved. The website could not be updated just now, so this is not on it yet. The admin area shows why.'
 BUILT = 'Saved and the site was rebuilt.'
@@ -37,6 +39,26 @@ def run_build(out, content, preview=False, without=()):
         cmd.append('--preview')
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT)
     return [] if p.returncode == 0 else problem_lines(p.stdout + '\n' + p.stderr)
+
+
+def record_files(content):
+    folders = [(sub, os.path.join(content, sub)) for sub in ('opportunities', 'help', 'members')]
+    return ['%s/%s' % (sub, n) for sub, path in folders if os.path.isdir(path) for n in sorted(os.listdir(path)) if n.endswith('.json') and not n.startswith('_')]
+
+
+def read(content, name):
+    with open(os.path.join(content, name), 'rb') as f:
+        return f.read()
+
+
+def culprits(passes, group, out=frozenset()):
+    if passes(out):
+        return frozenset()
+    if len(group) == 1:
+        return frozenset(group)
+    first, second = group[:len(group) // 2], group[len(group) // 2:]
+    late = culprits(passes, second, out | frozenset(first))
+    return late | culprits(passes, first, out | late)
 
 
 def manifest_files(folder):
@@ -85,22 +107,56 @@ class Rebuilder:
         self.stage = os.path.join(site, STAGE)
         self.last_good = self.stopped_since = None
         self.problems, self.left_out, self.standing_in = [], [], False
+        self.good, self.unshowable = {}, {}
+
+    def build(self, content, preview, without):
+        shutil.rmtree(self.stage, ignore_errors=True)
+        os.makedirs(self.stage)
+        return run_build(self.stage, content, preview, sorted(without))
+
+    def search(self, content, preview, without, said):
+        until, seen = time.monotonic() + SEARCH, {}
+        group = [n for n in record_files(content) if n not in without]
+        fresh = [n for n in group if self.good.get(n) != read(content, n)]
+
+        def passes(out):
+            if out not in seen:
+                if time.monotonic() > until:
+                    raise TimeoutError
+                seen[out] = all(map(named_record, self.build(content, preview, without | out)))
+            return seen[out]
+        try:
+            whole = next((g for g in (fresh, group) if g and passes(frozenset(g))), None)
+            return whole and {n: (read(content, n), 'the pages cannot be built with it (%s)' % said) for n in culprits(passes, whole)}
+        except TimeoutError:
+            return None
 
     def attempt(self, content, preview=False, left_out=()):
+        here = {n: read(content, n) for n in record_files(content)}
+        self.unshowable = {n: x for n, x in self.unshowable.items() if here.get(n) == x[0]}
         left_out, without = list(left_out), set()
+
+        def leave_out(whys):
+            without.update(n for n, _ in whys)
+            left_out.extend({'record': n[:-len('.json')], 'why': why} for n, why in whys)
+        leave_out([(n, why) for n, (_, why) in self.unshowable.items()])
         try:
             for _ in range(TRIES):
-                shutil.rmtree(self.stage, ignore_errors=True)
-                os.makedirs(self.stage)
-                problems = run_build(self.stage, content, preview, sorted(without))
-                bad = {p: named_record(p) for p in problems}
-                if not problems or not all(bad.values()):
+                problems = self.build(content, preview, without)
+                if not problems:
                     break
-                without |= set(bad.values())
-                left_out += [{'record': name[:-len('.json')], 'why': p[len(name) + 2:]} for p, name in bad.items()]
+                nameless = [p for p in problems if not named_record(p)]
+                if not nameless:
+                    leave_out([(named_record(p), p[len(named_record(p)) + 2:]) for p in problems])
+                    continue
+                found = self.search(content, preview, frozenset(without), nameless[0])
+                if found is None:
+                    break
+                self.unshowable.update(found)
+                leave_out([(n, why) for n, (_, why) in found.items()])
             if not problems:
                 install(self.stage, self.site)
-                self.left_out = left_out
+                self.left_out, self.good = left_out, here
                 for x in left_out:
                     sys.stderr.write('site build left out %s: %s\n' % (x['record'], x['why']))
             return problems

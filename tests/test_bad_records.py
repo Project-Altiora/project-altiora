@@ -1,8 +1,13 @@
+import collections
 import contextlib
 import copy
+import html
+import html.parser
 import io
 import json
 import os
+import re
+import resource
 import signal
 import socket
 import subprocess
@@ -17,7 +22,7 @@ import tests.test_server as T
 from tests.helpers import REPO, TempContent, load, save
 from tests.test_members import _listing, _skip_inherited
 from tests.test_rebuild import Failing, approved
-from altiora import records as R
+from altiora import records as R, safety as S
 
 ROUTES = ['scholarship', 'help', 'team', 'volunteer', 'internship', 'start', 'programme', 'opportunities', 'about',
           'contact', 'privacy', 'account', 'assets', 'home', 'index']
@@ -41,6 +46,26 @@ BAD = [
     ('commitment', 9), ('accessibility', ['ramp']), ('volunteer', 'yes'), ('volunteer', {'tasks': ['a']}), ('editor_notes', 5),
     ('summary', 'a\x00b'), ('summary', '\ud800'), ('format', ['online']), ('type', {'a': 1}), ('apply_url', ['https://example.org/']),
 ]
+
+WORDS = ['Read <!-- this --> now', 'One </script><script>alert(1)</script> two', '<7>', '</0> and <3/>', 'a \\1 \\g<0> \\u003c b', '{{name}} {} {0} {1}',
+         '100% %s %(id)s', '&amp; &lt; &#x27;', 'ages <18 and > 12', '<!--LANGS:bar-->', '" dir="auto" onload="alert(1)', '<textarea name="x">', '*a* **b** [x](about/)']
+
+
+def seconds():
+    used = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return used.ru_utime + used.ru_stime
+
+
+class Active(html.parser.HTMLParser):
+
+    def __init__(self, page):
+        super().__init__()
+        self.found = collections.Counter()
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        self.found.update([tag] if tag in ('script', 'style', 'textarea', 'iframe', 'object', 'form') else [])
+        self.found.update(k for k, _ in attrs if k.startswith('on'))
 
 
 def free_port():
@@ -67,6 +92,13 @@ class EveryFieldIsChecked(unittest.TestCase):
             self.assertEqual(R.validate_opportunity(rec, COUNTRIES), [], rec['_file'])
             clean, problems = R.typed(rec, R.OPPORTUNITY)
             self.assertEqual((clean, problems), (rec, []))
+
+    def test_a_text_that_is_too_long_is_refused_without_being_searched(self):
+        text = 'x' * 60000
+        before = time.process_time()
+        errors = S.clean_profile({'name': text, 'statement': text, 'bio': text, 'activities': [text] * 8})[1]
+        self.assertEqual(sorted(errors), ['activities', 'bio', 'name', 'statement'])
+        self.assertLess(time.process_time() - before, 3)
 
     def test_something_that_is_not_a_record(self):
         for value in (None, [], 'text', 4):
@@ -135,6 +167,51 @@ class Building(unittest.TestCase):
         self.add('opportunities', 'copy-of-it', dict(_listing('copy-of-it', status='review'), summary=live['summary'], title=live['title']))
         p = self.tc.build()
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_no_words_in_a_record_can_stop_the_build_or_act_on_a_page(self):
+        for i, words in enumerate(WORDS):
+            rec = dict(approved('words-%d' % i), title=words, summary=words, commitment=words, accessibility=words, languages=[words], interests=[words],
+                       provider={'name': words, 'url': 'https://example.org/'}, location={'countries': ['EG'], 'city': words, 'notes': words})
+            for part in ('audience', 'residence', 'nationality', 'dates', 'funding', 'fee_waiver'):
+                rec[part] = dict(rec.get(part) or {}, notes=words)
+            rec['evidence'] = [{'fact': words, 'quote': words, 'url': 'https://example.org/page'}]
+            self.add('opportunities', 'words-%d' % i, rec)
+            self.add('members', 'member-%d' % i, {'id': 'member-%d' % i, 'status': 'published', 'name': words, 'statement': words, 'bio': words, 'activities': [words],
+                                                  'consent_recorded_on': '2026-12-01', 'approved_on': '2026-12-01'})
+        self.add('opportunities', 'plain-one', approved('plain-one', title='A title of ordinary words'))
+        self.add('opportunities', 'waiting-one', dict(_listing('waiting-one', status='review'), title='A title of ordinary words'))
+        p = self.tc.build()
+        self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-1500:])
+        active = {}
+        for folder, _, names in os.walk(self.tc.out):
+            for name in names:
+                if name.endswith('.html'):
+                    rel = os.path.relpath(os.path.join(folder, name), self.tc.out)
+                    with open(os.path.join(folder, name), encoding='utf-8') as f:
+                        page = f.read()
+                    for block in re.findall(r'<script type="application/json"[^>]*>(.*?)</script>', page, re.S):
+                        json.loads(block)
+                    active[rel] = Active(page).found
+        for lang in ('', 'ru/', 'ar/'):
+            for i, words in enumerate(WORDS):
+                rel = '%sopportunities/words-%d/index.html' % (lang, i)
+                self.assertEqual(active[rel], active['%sopportunities/plain-one/index.html' % lang], rel)
+                with open(os.path.join(self.tc.out, rel), encoding='utf-8') as f:
+                    self.assertIn(words, html.unescape(re.sub(r'</?(?:span|bdi|b|small|i)\b[^>]*>', '', f.read())), rel)
+
+    def test_a_very_long_text_does_not_hold_up_the_build(self):
+        self.add('opportunities', 'long-one', approved('long-one'))
+        before = seconds()
+        self.assertEqual(self.tc.build().returncode, 0)
+        plain = seconds() - before
+        for words in ('a, ', 'Ages 1 to ', '<', 'a' + ' ' * 200):
+            with self.subTest(words=words[:12]):
+                text = (words * 48000)[:48000]
+                self.add('opportunities', 'long-one', dict(approved('long-one'), summary=text + 'z'))
+                before = seconds()
+                p = self.tc.build()
+                self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-1500:])
+                self.assertLess(seconds() - before, plain + 12)
 
     def test_the_build_names_every_bad_record_and_can_leave_them_out(self):
         for i, (field, value) in enumerate(BAD):
@@ -225,6 +302,65 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
         self.assertEqual((st, j['updating']), (200, True))
         self.assertIn('bad-0', ' '.join(x['record'] for x in j['left_out']))
         self.assertIn('interests', ' '.join(x['why'] for x in j['left_out']))
+
+    def test_a_record_that_stops_the_build_without_a_name_is_found_and_left_out(self):
+        from altiora import rebuild
+        for lid in ('good-one', 'good-two', 'good-three', 'breaks-one', 'breaks-two', 'good-four'):
+            self.put_raw(lid, approved(lid))
+        self.db("insert into altiora_members (id, record) values ('odd', %s::jsonb)", (json.dumps(
+            {'id': 'odd', 'name': 'Odd', 'status': 'published', 'statement': 'A synthetic statement.', 'consent_recorded_on': '2026-12-01', 'approved_on': '2026-12-01'}),))
+        real, runs, breaks = rebuild.run_build, [], ['opportunities/breaks-one.json', 'opportunities/breaks-two.json', 'members/odd.json']
+
+        def run(out, content, preview=False, without=()):
+            runs.append(set(without))
+            there = [n for n in breaks if n not in without and os.path.exists(os.path.join(content, n))]
+            return ['IndexError: list index out of range'] if there else real(out, content, preview, without)
+        rebuild.run_build = run
+        self.addCleanup(setattr, rebuild, 'run_build', real)
+        ok, message, log = self.rebuild()
+        self.assertTrue(ok, log)
+        shown = lambda: [n for n in ('good-one', 'good-two', 'good-three', 'good-four', 'breaks-one', 'breaks-two') if self.req('GET', '/opportunities/%s/' % n)[0] == 200]
+        self.assertEqual(shown(), ['good-one', 'good-two', 'good-three', 'good-four'])
+        self.assertIn('site build left out opportunities/breaks-one', log)
+        admin, author = self.make('simon', 'admin'), self.make('kole')
+        gone = self.call('GET', '/api/manage/site', session=admin)[1]['left_out']
+        self.assertEqual(sorted(x['record'] for x in gone), ['members/odd', 'opportunities/breaks-one', 'opportunities/breaks-two'])
+        self.assertTrue(all('IndexError' in x['why'] for x in gone), gone)
+        told = self.call('GET', '/api/drafts', session=author)[1]['left_out']
+        self.assertEqual(sorted(x['id'] for x in told), ['breaks-one', 'breaks-two'])
+        self.assertNotIn('IndexError', json.dumps(told))
+        self.assertLess(len(runs), 30)
+        runs.clear()
+        self.assertTrue(self.rebuild()[0])
+        self.assertEqual(len(runs), 1)
+        breaks.remove('opportunities/breaks-one.json')
+        self.db("update altiora_listings set record = jsonb_set(record, '{title}', '\"A corrected title\"') where id = 'breaks-one'")
+        self.assertTrue(self.rebuild()[0])
+        self.assertEqual(shown(), ['good-one', 'good-two', 'good-three', 'good-four', 'breaks-one'])
+        breaks.clear()
+        self.assertEqual(self.call('POST', '/api/manage/site/rebuild', {}, session=admin)[1]['ok'], True)
+        self.assertEqual(shown(), ['good-one', 'good-two', 'good-three', 'good-four', 'breaks-one', 'breaks-two'])
+        self.assertEqual(self.call('GET', '/api/manage/site', session=admin)[1]['left_out'], [])
+
+    def test_a_build_that_fails_only_once_blames_no_record(self):
+        from altiora import rebuild
+        self.put_raw('good-one', approved('good-one'))
+        real, fails = rebuild.run_build, [['OSError: [Errno 5] Input/output error']]
+        rebuild.run_build = lambda *a, **k: fails.pop() if fails else real(*a, **k)
+        self.addCleanup(setattr, rebuild, 'run_build', real)
+        ok, _, log = self.rebuild()
+        self.assertTrue(ok, log)
+        self.assertNotIn('left out', log)
+        self.assertEqual(self.req('GET', '/opportunities/good-one/')[0], 200)
+
+    def test_when_the_fault_is_not_in_a_record_nothing_is_left_out(self):
+        self.put_raw('good-one', approved('good-one'))
+        self.assertTrue(self.rebuild()[0])
+        self.break_the_build()
+        ok, _, log = self.rebuild()
+        self.assertFalse(ok)
+        self.assertNotIn('left out', log)
+        self.assertEqual(self.req('GET', '/opportunities/good-one/')[0], 200)
 
     def test_every_page_that_lists_records_still_answers(self):
         self.put_raw('bad-list', [1, 2], 'review')

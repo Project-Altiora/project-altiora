@@ -493,8 +493,12 @@ TAG_RE = re.compile(r'<[^>]*>')
 
 
 def plain_words(text):
-    text = text.replace('<\\/', '</').replace('\\"', '"').replace('\\n', ' ')
+    text = text.replace('\\u003c', '&lt;').replace('\\"', '"').replace('\\n', ' ')
     return ' '.join(html.unescape(TAG_RE.sub(' ', text)).split())
+
+
+def one_line(text):
+    return ' '.join(text.split())
 
 
 def strings(value):
@@ -512,7 +516,7 @@ def approved_words(ctx):
         for path in sorted(glob.glob(os.path.join(HERE, pattern))):
             with open(path, encoding='utf-8') as f:
                 parts.append(f.read())
-    return plain_words('\n'.join(parts))
+    return '\n'.join(x for text in parts for x in (one_line(text), plain_words(text)))
 
 
 def leaks(ctx, texts):
@@ -520,13 +524,13 @@ def leaks(ctx, texts):
     for sub in ('opportunities', 'help', 'apps', 'members'):
         for r in R.load_dir(os.path.join(ctx['content_dir'], sub), [], ctx['without']):
             where = '%s/%s' % (sub, r['_file'])
-            note = plain_words(r.get('editor_notes') or '')[:60]
+            note = one_line(r.get('editor_notes') or '')[:60]
             if len(note) >= 24:
                 needles.append((where, 'its editor notes are', note))
             if ctx['preview'] or r.get('status') == 'published':
                 continue
             needles += [(where, 'it is not published, but its words are', w) for w in
-                        (plain_words(r[k])[:60] for k in OWN_WORDS if isinstance(r.get(k), str)) if len(w) >= 20]
+                        (one_line(r[k])[:60] for k in OWN_WORDS if isinstance(r.get(k), str)) if len(w) >= 20]
             needles += [(where, 'it is not published, but its picture is', os.path.splitext(os.path.basename(r[k]))[0])
                         for k in ('photo', 'photo_small') if r.get(k)]
             if sub != 'members' and r.get('id'):

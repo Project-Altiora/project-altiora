@@ -323,6 +323,7 @@ PLAIN = [
     ('funding.paid_as must be', 'How the funding is paid: choose an answer.'),
     ('fee_waiver.available must be', 'Application fee waiver: choose an answer.'),
     ('checks needs', 'The day the provider\'s page was read is missing.'),
+    ('the pages cannot be built with it', 'It holds something the pages cannot show. An admin can see what.'),
     ('a published listing needs', 'It is marked as published, but nobody has ticked that they opened the provider\'s page.'),
 ] + [('costs.%s.status must be' % k, R.COST_LABEL[k] + ': choose an answer.') for k in R.COST_KEYS + R.MORE_COSTS]
 
