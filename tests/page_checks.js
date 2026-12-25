@@ -135,8 +135,11 @@ async function ring(page) {
   });
   if (box.width < 4 || box.height < 4) return true;
   const clip = { x: box.x, y: box.y, width: box.width, height: box.height }, shot = async () => (await page.screenshot({ clip, animations: 'disabled', caret: 'hide' })).toString('base64');
-  const on = await shot(); await page.evaluate(() => { window.held = document.activeElement; held.blur(); });
-  const off = await shot(); await page.evaluate(() => held.focus({ preventScroll: true }));
+  const on = await shot(); await page.evaluate(() => {
+    window.held = document.activeElement; held.blur(); if (document.activeElement !== held) return;
+    window.aside = document.createElement('i'); aside.tabIndex = -1; aside.style.cssText = 'position:absolute;outline:none'; held.after(aside); aside.focus({ preventScroll: true });
+  });
+  const off = await shot(); await page.evaluate(() => { held.focus({ preventScroll: true }); if (window.aside) aside.remove(); });
   const k = await page.evaluate(() => devicePixelRatio), changed = await page.evaluate(SAME + '(' + JSON.stringify([on, off]) + ')');
   return changed >= .5 * Math.min(box.round, 2 * (box.width + box.height)) * k * k * .9;
 }
@@ -189,12 +192,12 @@ async function walk(page) {
     return { id: e.dataset.stop, clear, kind, hit, what: e.outerHTML.replace(/ data-stop="\d+"/, '').slice(0, 110) };
   });
   for (const key of ['Tab', 'Shift+Tab']) {
-    let last = null, first = null;
+    let last = null, first = null, same = 0;
     for (let i = 0; i < 400; i++) {
       await page.keyboard.press(key); if (film) await rest(page); const s = await at();
       if (!s) { if (i > 0) break; continue; }
       if (first === s.id && i > 1) break; first = first || s.id;
-      if (s.id === last) break; last = s.id; stops++;
+      same = s.id === last ? same + 1 : 0; if (same > 9) break; if (!same) stops++; last = s.id;
       if (!s.clear) found.add('is covered when it gets the focus with ' + key + ': ' + s.what + (s.hit ? ' by ' + s.hit : ''));
       else if (!film && !kinds.has(s.kind)) { kinds.add(s.kind); if (!(await ring(page))) found.add('does not show clearly that it has the focus: ' + s.what); }
     }
