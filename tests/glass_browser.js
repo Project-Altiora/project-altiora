@@ -366,7 +366,7 @@ const CHECKS = {
       await style(page, 'ink', '');
       await kit.axe('edge');
       await kit.step('the soft edge leaves every plain part of a page in its colour', async () => {
-        const seen = out.data['plain' + size.width] = {};
+        const seen = out.data['plain' + size.width] = {}, off = [];
         for (const [path, places] of [['about/', [40, 90, 360, 900]], ['programmes/', [270, 360, 450]], ['#letter-title', [180, 540, 900]]]) {
           await page.goto(cfg.base + path);
           await page.waitForTimeout(300);
@@ -380,10 +380,11 @@ const CHECKS = {
             const { plain, worst, at } = await tools.stain(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), [0, 0, size.width, y + h + 32]);
             seen[path + s] = [plain, worst];
             expect(plain > 40, 'only ' + plain + ' plain places on ' + path + ' at ' + s);
-            expect(worst < 6, 'the soft edge changes the plain page by ' + worst + ' of 255 at ' + at + ' on ' + (path || 'the home page') + ', scrolled by ' + s);
+            if (worst > 5) off.push('by ' + worst + ' of 255 on ' + path + ' scrolled by ' + s + ' (at ' + at + ')');
             await style(page, 'ink', '');
           }
         }
+        expect(!off.length, 'the soft edge changes the plain page ' + off.join(', '));
       });
       await kit.close();
     }
