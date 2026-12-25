@@ -1291,10 +1291,12 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
   }
 
   async function practise(part) {
-    if (film.live()) return film.queue.push(...poses(part));
     for (const s of poses(part)) {
-      film.rehearse(s);
-      await film.finished();
+      if (film.live()) film.queue.push(s);
+      else {
+        film.rehearse(s);
+        await film.finished();
+      }
     }
   }
 
@@ -1460,7 +1462,8 @@ function play() {
   const covers = ([, a, b], p) => a <= p && (p < b || b === 3);
   const has = (p) => SHOTS.some((s) => covers(s, p) && loader.ready.has(s));
   const showable = (p) => [p, p - 1e-4].find(has);
-  const now = () => place(Math.min(shown, COVER));
+  const spot = () => place(Math.min(shown, COVER));
+  const late = (p) => Math.abs(reach(p) - p) > .04;
 
   function put(y) {
     placed = Math.round(top + y * V);
@@ -1530,7 +1533,7 @@ function play() {
 
   function along(now, dt) {
     const t = Math.min(drive.t + dt / 1000, drive.time), y = t < drive.time ? drive.path(t) : STOPS[drive.to], p = place(Math.min(y, COVER));
-    if (y < REST[3] && Math.abs(reach(p) - p) > .04) {
+    if (y <= REST[3] && late(p)) {
       drive.wait += dt;
       if (drive.wait > ('lost' in root.dataset ? 0 : LATE)) still(drive);
       if (drive.still || drive.wait > BLANK) stand(drive.to);
@@ -1570,6 +1573,10 @@ function play() {
     }
     if (stop === 4) stop = 3;
     shown = STOPS[stop];
+    if (late(spot())) {
+      travel(stop);
+      return true;
+    }
     if (Math.abs(y - shown) * V <= 1) return false;
     if (quiet) put(shown);
     return true;
@@ -1581,6 +1588,7 @@ function play() {
     if (!live) reveal();
     let busy = drive ? along(now, dt) : loose ? follow(now, dt) : hold(now);
     const y = scrollY, left = (END - Math.max(0, (y - top) / V)) * V;
+    if (left <= 0 && live && drawn < 2.9) under();
     const p = place(Math.min(shown, COVER)), at = reach(p), moving = Math.abs(shown - before) * V > .2;
     if (moving && sharp && quality < 1) sharp = false;
     if (moving && gap < 400) {
@@ -1593,6 +1601,10 @@ function play() {
     }
     lettering(shown, p, at);
     const shining = glass.run(now, dt, { page: left, y, dark: pose(at).tone, lens: live && !root.dataset.scene });
+    if (!sharp && !busy && !(live && left > 0 && film.queue.length)) {
+      sharp = true;
+      painted = '';
+    }
     if (paint(at, left)) busy = true;
     const now_ = Math.min(3, drive ? drive.to : loose ? nearest(shown) : stop);
     if (now_ !== scene) {
@@ -1600,14 +1612,9 @@ function play() {
       note();
     }
     guard(left);
-    if (busy) {
+    if (busy || !sharp) {
       frame = requestAnimationFrame(step);
       return;
-    }
-    if (!sharp) {
-      sharp = true;
-      painted = '';
-      paint(at, left);
     }
     address();
     frame = shining ? requestAnimationFrame(step) : 0;
@@ -1638,7 +1645,7 @@ function play() {
     if (record) history.pushState(null, '', to ? '#' + NAMES[to] : location.pathname + location.search);
     loose = false;
     drive = null;
-    if (Math.abs(y0 - STOPS[to]) * V < 1) {
+    if (Math.abs(y0 - STOPS[to]) * V < 1 && (to === 4 || !late(to))) {
       stop = to;
       put(STOPS[to]);
       return wake();
@@ -1691,18 +1698,29 @@ function play() {
     image.decode().then(() => (trip.still = true), () => {});
   }
 
-  function stand(i) {
-    drive = null;
-    stop = posed = i;
-    shown = STOPS[i];
+  function veil(i) {
+    posed = i;
     drawn = -1;
     live = false;
-    lit = performance.now();
-    put(shown);
     root.dataset.scene = NAMES[i];
     root.dataset.lost = '';
     canvas.classList.remove('shown');
     if (loader) loader.look();
+  }
+
+  function stand(i) {
+    drive = null;
+    stop = i;
+    shown = STOPS[i];
+    lit = performance.now();
+    put(shown);
+    veil(Math.min(i, 3));
+  }
+
+  function under() {
+    const p = showable(3);
+    if (p) paint(p, 1);
+    else veil(3);
   }
 
   function guard(left = (END - real()) * V) {
@@ -1726,7 +1744,7 @@ function play() {
     if (fresh || rate > w.peak) w.peak = w.low = rate;
     w.low = Math.min(w.low, rate);
     Object.assign(w, { at: e.timeStamp, way: Math.sign(by), gap, rate });
-    if (fresh) Object.assign(w, { sum: 0, spent: false, free: false, strong });
+    if (fresh) Object.assign(w, { sum: 0, spent: !guarded, free: false, strong });
     w.sum += size;
   }
 
@@ -1875,7 +1893,7 @@ function play() {
   const poses = ([name, a, b]) => (a === b ? [pose(a)] : [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
 
   function needed() {
-    const p = now(), aim = drive ? drive.to : nearest(shown), way = drive ? Math.sign(Math.min(aim, 3) - p) || 1 : 1;
+    const p = spot(), aim = drive ? drive.to : nearest(shown), way = drive ? Math.sign(Math.min(aim, 3) - p) || 1 : 1;
     if (!eager || aim === 4) {
       const here = SHOTS.filter((s) => covers(s, p) || covers(s, p - 1e-4)).sort((a, b) => a[3].length - b[3].length || b[1] - a[1]);
       return showable(p) === undefined ? here.slice(0, 1) : [];
@@ -1888,7 +1906,7 @@ function play() {
   }
   const calm = () => !drive && !loose;
   function free([, a, b]) {
-    const p = now(), to = drive ? Math.min(drive.to, 3) : p;
+    const p = spot(), to = drive ? Math.min(drive.to, 3) : p;
     return calm() || !live || (b > Math.min(p, to) && a < Math.max(p, to));
   }
 
@@ -1898,36 +1916,34 @@ function play() {
   }
 
   async function arm() {
-    const made = film, p = showable(now());
+    const made = film, p = showable(spot());
     if (armed || p === undefined) return wake();
     size();
     film.draw(pose(p), { width: W, height: V }, glass.lens(true));
     await film.finished();
     if (film !== made) return;
     armed = true;
-    reveal();
     wake();
   }
 
   function reveal() {
     if (!armed || live || !wanted) return;
-    const p = showable(now());
+    const p = showable(spot());
     if (p === undefined) return;
     live = true;
     film.start();
     painted = '';
-    paint(p);
+    if (real() < END) drawn = p;
     canvas.classList.add('shown');
     setTimeout(() => {
       if (live) delete root.dataset.scene, delete root.dataset.lost;
       wake();
     }, 320);
-    wake();
   }
   function want() {
     wanted = true;
     begin();
-    reveal();
+    wake();
   }
 
   function open() {

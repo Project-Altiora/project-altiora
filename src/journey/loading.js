@@ -80,10 +80,12 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
   }
 
   async function practise(part) {
-    if (film.live()) return film.queue.push(...poses(part));
     for (const s of poses(part)) {
-      film.rehearse(s);
-      await film.finished();
+      if (film.live()) film.queue.push(s);
+      else {
+        film.rehearse(s);
+        await film.finished();
+      }
     }
   }
 

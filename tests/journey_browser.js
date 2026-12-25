@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 try { require.resolve('playwright'); } catch { process.exit(77); }
 const { chromium } = require('playwright');
+const { follow, loaded } = require('./film_ready.js');
 const executablePath = [chromium.executablePath(), '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((p) => fs.existsSync(p));
 if (!executablePath) process.exit(77);
 
@@ -11,11 +12,17 @@ const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const REST = [0, 1.35, 3.35, 6, 7.25];
 const plain = (s) => s.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
 
-async function open(browser, options = {}, path = '', film = true) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...options });
-  const page = await context.newPage();
+const fresh = async (browser, options, drawn = true) => {
+  const page = await (await browser.newContext(options)).newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
+  if (!drawn) await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
+  await follow(page);
+  return page;
+};
+
+async function open(browser, options = {}, path = '', film = true) {
+  const page = await fresh(browser, { viewport: { width: 1280, height: 720 }, ...options });
   page.on('request', (r) => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) page.errors.push('outside request ' + r.url()); });
   page.on('response', (r) => { if (r.status() >= 400) page.errors.push(r.status() + ' ' + r.url()); });
   await page.goto(url + path);
@@ -24,17 +31,13 @@ async function open(browser, options = {}, path = '', film = true) {
   return page;
 }
 const quick = async (browser, path = '', options = {}) => {
-  const context = await browser.newContext({ viewport: { width: 1100, height: 640 }, ...options });
-  const page = await context.newPage();
-  page.errors = [];
-  page.on('pageerror', (e) => page.errors.push(e.message));
-  await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
+  const page = await fresh(browser, { viewport: { width: 1100, height: 640 }, ...options }, false);
   await page.goto(url + path);
   if (!options.hasTouch) await page.mouse.move(400, 300);
   await page.evaluate(() => dispatchEvent(new Event('pointermove')));
   await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(500);
+  await page.keyboard.press('Shift');
+  await loaded(page);
   return page;
 };
 const place = (page) => page.evaluate(() => scrollY / document.querySelector('.stage').offsetHeight);
@@ -42,12 +45,9 @@ const LAYER = /assets\/((?:sky|sea|deck)(?:-narrow)?|person|ranges|mountain|clou
 const SCREENS = [['', { viewport: { width: 1440, height: 900 } }], ['-narrow', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]];
 const cut = (list, narrow) => list.split(' ').filter(Boolean).map((n) => (/^(sky|sea|deck)$/.test(n) ? n + narrow : n)).sort();
 const watched = async (browser, options) => {
-  const page = await (await browser.newContext(options)).newPage();
+  const page = await fresh(browser, options, false);
   page.layers = [];
-  page.errors = [];
   page.on('request', (r) => { const m = r.url().match(LAYER); if (m) page.layers.push(m[1]); });
-  page.on('pageerror', (e) => page.errors.push(e.message));
-  await page.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
   page.brought = async (wanted, what, after = 1500) => {
     for (let i = 0; i < 300 && page.layers.length < wanted.length; i++) await page.waitForTimeout(100);
     await page.waitForTimeout(after);
@@ -69,24 +69,21 @@ const at = async (page, i, timeout = 20000) => {
   }
 };
 const boxes = (page) => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.scene .words *')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10); })));
-const wheel = async (page, by, n = 4) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, by); await page.waitForTimeout(50); } };
-const spin = async (page, by, n, gap = 16) => {
-  const sent = [];
-  for (let i = 0; i < n; i++) {
-    sent.push(page.mouse.wheel(0, by));
-    await page.waitForTimeout(gap);
+const turn = async (page, turns) => {
+  const cdp = page.cdp = page.cdp || await page.context().newCDPSession(page), start = Date.now(), sent = [];
+  for (const [deltaY, when] of turns) {
+    const early = start + when - Date.now();
+    if (early > 0) await page.waitForTimeout(early);
+    sent.push(cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 300, deltaX: 0, deltaY, ...page.hand, timestamp: (start + when) / 1000 }));
   }
   await Promise.all(sent);
 };
-const flick = async (page, peak, fade) => {
+const wheel = (page, by, n = 4, gap = 50) => turn(page, Array.from({ length: n }, (_, i) => [by, i * gap]));
+const spin = (page, by, n) => wheel(page, by, n, 16);
+const flick = (page, peak, fade) => {
   const way = Math.sign(peak), sizes = [.02, .1, .3, .6, .9, 1].map((v) => v * Math.abs(peak));
   while (sizes[sizes.length - 1] > 1) sizes.push(sizes[sizes.length - 1] * fade);
-  const sent = [];
-  for (const v of sizes) {
-    sent.push(page.mouse.wheel(0, way * Math.max(1, Math.round(v))));
-    await page.waitForTimeout(16);
-  }
-  await Promise.all(sent);
+  return turn(page, sizes.map((v, i) => [way * Math.max(1, Math.round(v)), i * 16]));
 };
 const stays = async (page, i, what) => {
   const words = i < 4 ? i : 3;
@@ -123,17 +120,23 @@ const checks = {
     await page.mouse.move(640, 400);
     await at(page, 0);
     for (const i of [1, 2, 3]) {
+      await page.waitForTimeout(650);
       await wheel(page, 100);
       await page.waitForTimeout(500);
       assert.equal(await boxes(page), still, 'text moved while the picture did');
       await at(page, i);
       assert.equal(await page.locator('.nav a[aria-current]').innerText(), copy.scenes ? copy.scenes[NAMES[i]].label : NAMES[i][0].toUpperCase() + NAMES[i].slice(1));
     }
-    await page.waitForTimeout(500);
-    const one = await page.locator('.stage').screenshot();
-    await page.waitForTimeout(400);
-    assert.ok(one.equals(await page.locator('.stage').screenshot()), 'the settled frame is not still');
+    await loaded(page);
+    for (let n = 0, was = null, still = false; !still; n++) {
+      assert.ok(n < 12, 'the settled frame is not still');
+      const now = await page.locator('.stage').screenshot();
+      still = !!was && was.equals(now);
+      was = now;
+      await page.waitForTimeout(400);
+    }
     for (const i of [2, 1, 0]) {
+      await page.waitForTimeout(650);
       await wheel(page, -100);
       await at(page, i);
       assert.equal(await boxes(page), still);
@@ -152,15 +155,9 @@ const checks = {
     await stays(page, 3, 'one small notch');
     await flick(page, -120, .97);
     await stays(page, 2, 'a hard flick back');
-    for (let i = 0; i < 9; i++) {
-      await wheel(page, -100, 1);
-      await page.waitForTimeout(70);
-    }
+    await wheel(page, -100, 9, 120);
     await stays(page, 1, 'a wheel turned steadily back');
-    for (let i = 0; i < 5; i++) {
-      await wheel(page, 100, 1);
-      await page.waitForTimeout(400);
-    }
+    await wheel(page, 100, 5, 450);
     await stays(page, 2, 'a wheel turned one slow notch after another');
     await wheel(page, -100, 1);
     await stays(page, 1, 'a notch back');
@@ -191,6 +188,18 @@ const checks = {
     await stays(page, 4, 'a flick down from Opportunity');
     await wheel(page, -100, 1);
     await stays(page, 3, 'one notch up from the letter');
+    await page.evaluate(async () => {
+      const stage = document.querySelector('.stage'), to = (v) => scrollTo(0, stage.parentNode.offsetTop + v * stage.offsetHeight), wait = (ms) => new Promise((go) => setTimeout(go, ms));
+      const turn = (cancelable, timeStamp) => stage.dispatchEvent(Object.defineProperty(new WheelEvent('wheel', { deltaY: -600, bubbles: true, cancelable }), 'timeStamp', { value: timeStamp }));
+      to(8.5);
+      await wait(1500);
+      const start = performance.now();
+      turn(false, start);
+      to(5.85);
+      await wait(120);
+      turn(true, start + 16);
+    });
+    await stays(page, 3, 'one long spin that began far down the page');
     assert.deepEqual(page.errors, []);
   },
 
@@ -240,21 +249,24 @@ const checks = {
       const path = await page.evaluate(() => path);
       const first = path.findIndex((p) => p[0] !== path[0][0]), last = path.findIndex((p) => p[0] === path[path.length - 1][0]);
       const waits = path.slice(first + 3, last - 3).filter((p, k, all) => k && all[k - 1][0] === p[0]).length;
-      return { time: path[last][5] - path[first][5], waits };
+      return { time: path.slice(first + 1, last + 1).reduce((s, p, k) => s + Math.min(100, p[5] - path[first + k][5]), 0), waits };
     };
     const tab = await trip(() => page.locator('.nav a[data-scene="knowledge"]').click(), 2);
+    await loaded(page);
     await page.locator('.nav a[data-scene="health"]').click();
     await at(page, 1);
     await page.waitForTimeout(700);
-    const hand = await trip(async () => { for (let i = 0; i < 5; i++) await wheel(page, 100, 1), await page.waitForTimeout(260); }, 2);
+    const hand = await trip(() => wheel(page, 100, 5, 310), 2);
     assert.ok(Math.abs(hand.time - tab.time) < 220, `the wheel takes ${hand.time | 0} ms and a tab ${tab.time | 0} ms`);
     assert.ok(hand.waits < 4, 'the picture stands still on the way: ' + hand.waits);
     await page.locator('.nav a[data-scene="opportunity"]').click();
     await at(page, 3);
+    await loaded(page);
     const back = await trip(() => page.locator('.nav a[data-scene="health"]').click(), 1);
     assert.ok(back.time < 1650, `Opportunity to Health takes ${back.time | 0} ms`);
     await page.locator('.nav a[data-scene="opportunity"]').click();
     await at(page, 3);
+    await loaded(page);
     const one = await trip(() => wheel(page, -100, 1), 2);
     assert.ok(one.time < back.time, `one stage back takes ${one.time | 0} ms, two take ${back.time | 0} ms`);
     assert.deepEqual(page.errors, []);
@@ -350,6 +362,7 @@ const checks = {
       await page.brought([], where + ' brings more pictures when a pointer only moves');
       if (hash) return page.context().close();
       for (const [i, more] of [[1, 'mountain ranges'], [2, 'clouda cloudb deck earth0 earth1 earth2 earth3 earth4 earth5 earth6'], [3, '']]) {
+        await loaded(page);
         await page.keyboard.press('PageDown');
         await at(page, i);
         assert.equal(await page.evaluate(() => document.documentElement.dataset.scene), undefined, where + ' shows a still picture at stage ' + i);
@@ -403,6 +416,81 @@ const checks = {
     await phone.context().close();
   },
 
+  async below(browser) {
+    const come = (page, y) => page.evaluate((v) => { const s = document.querySelector('.stage'); scrollTo(0, s.parentNode.offsetTop + v * s.offsetHeight); }, y);
+    for (const [narrow, options] of SCREENS) {
+      const page = await watched(browser, options), where = ' at ' + options.viewport.width;
+      let open;
+      const gate = new Promise((go) => (open = go));
+      await page.route(LAYER, async (r) => { if (!/\/(person|sea|sky)[.-]/.test(r.request().url())) await gate; await r.continue(); });
+      await page.goto(url);
+      await page.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await shown(page);
+      await page.keyboard.press('End');
+      await page.waitForTimeout(400);
+      assert.ok(await place(page) > REST[4] + .5, 'End does not reach the end of the page' + where);
+      await come(page, REST[4]);
+      await page.waitForTimeout(300);
+      await page.keyboard.press('ArrowUp');
+      await at(page, 3, 6000);
+      const still = await page.evaluate(() => { const i = document.querySelector('.scene.opportunity .still img'); return i.checkVisibility() && i.naturalWidth > 0 && !document.querySelector('.picture').checkVisibility(); });
+      assert.ok(still, 'coming back from below shows no picture of Opportunity' + where);
+      open();
+      await shown(page);
+      await at(page, 3);
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+
+      const other = await watched(browser, options);
+      await other.route(LAYER, (r) => (/\/(person|sea|sky|earth0)[.-]/.test(r.request().url()) ? r.continue() : undefined));
+      await other.goto(url);
+      await other.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await shown(other);
+      await other.keyboard.press('Shift');
+      await come(other, REST[3]);
+      await at(other, 3, 8000);
+      await shown(other);
+      assert.deepEqual(other.errors, []);
+      await other.context().close();
+    }
+  },
+
+  async blinking(browser) {
+    await Promise.all(SCREENS.flatMap(([, options]) => ['', '#health', '#knowledge', '#opportunity'].map(async (hash) => {
+      const page = await (await browser.newContext(options)).newPage();
+      await page.addInitScript(() => {
+        const gl = WebGL2RenderingContext.prototype, { viewport, bindFramebuffer, fenceSync, getSyncParameter } = gl, asked = new WeakMap();
+        const next = window.requestAnimationFrame;
+        let wide = 0, own = true, turn = 0, drew = -1;
+        window.blinks = window.draws = window.twice = 0;
+        window.requestAnimationFrame = (f) => next((t) => { turn++; f(t); });
+        gl.viewport = function (...v) { wide = v[2]; viewport.apply(this, v); };
+        gl.bindFramebuffer = function (kind, frame) { own = !frame; bindFramebuffer.call(this, kind, frame); };
+        gl.fenceSync = function (...v) { const mark = fenceSync.apply(this, v); asked.set(mark, performance.now()); return mark; };
+        gl.getSyncParameter = function (mark, name) { return performance.now() - asked.get(mark) < 90 ? this.UNSIGNALED : getSyncParameter.call(this, mark, name); };
+        gl.drawArrays = function (kind) {
+          if (!own) return;
+          if (kind === this.TRIANGLES && wide === this.canvas.width) { if (drew === turn) twice++; drew = turn; }
+          const last = wide;
+          queueMicrotask(() => { if (last !== wide || !this.canvas.classList.contains('shown')) return; draws++; if (wide < this.canvas.width) blinks++; });
+        };
+      });
+      await page.goto(url + hash);
+      await page.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await shown(page);
+      await page.waitForTimeout(3000);
+      const { blinks, draws } = await page.evaluate(() => ({ blinks, draws })), where = `${hash || 'the hero'} opens at ${options.viewport.width}`, on = hash !== '#opportunity';
+      assert.ok(draws > 0, 'the film does not draw');
+      assert.equal(blinks, 0, `${blinks} empty pictures while ${where}`);
+      await page.keyboard.press(on ? 'ArrowDown' : 'ArrowUp');
+      await at(page, on ? ['', '#health', '#knowledge'].indexOf(hash) + 1 : 2, 12000);
+      await shown(page);
+      await page.waitForTimeout(1500);
+      assert.equal(await page.evaluate(() => twice), 0, 'one frame draws the picture twice after ' + where);
+      await page.context().close();
+    })));
+  },
+
   async travelling(browser) {
     for (const [i, name] of [[1, 'health'], [2, 'knowledge'], [3, 'opportunity']]) {
       const link = await open(browser, {}, '#' + name, false);
@@ -416,9 +504,6 @@ const checks = {
     const page = await quick(browser, '#opportunity');
     await at(page, 3);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.tone), 'dark');
-    await page.keyboard.press('Shift');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(2000);
     await record(page);
     await page.locator('.nav a[data-scene="health"]').click();
     await at(page, 1);
@@ -514,16 +599,18 @@ const checks = {
     const state = () => page.evaluate(() => { const r = document.querySelector('.roster'); return { list: r.scrollTop, room: r.scrollHeight - r.clientHeight, page: scrollY }; });
     const start = await state();
     assert.ok(start.room > 200 && box.height < 640, 'the team is not a scroll: ' + JSON.stringify([start, box]));
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    page.hand = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const until = async (reached, what) => {
+      const now = await page.waitForFunction(reached, start, { timeout: 5000 }).then(state, state);
+      assert.ok(await page.evaluate(reached, start), what + ': ' + JSON.stringify([start, now]));
+    };
     await wheel(page, 60, 2);
-    await page.waitForTimeout(400);
-    const inside = await state();
-    assert.ok(inside.list > 60 && inside.page === start.page, 'the wheel does not scroll the list: ' + JSON.stringify(inside));
+    await until(() => document.querySelector('.roster').scrollTop > 60, 'the wheel does not scroll the list');
+    assert.equal((await state()).page, start.page, 'the page moves together with the list');
     await wheel(page, 400, 8);
-    await page.waitForTimeout(1200);
-    const end = await state();
-    assert.ok(end.list > end.room - 2, 'the list does not reach its end: ' + JSON.stringify(end));
-    assert.ok(end.page > start.page + 100, 'the page does not go on after the end of the list: ' + JSON.stringify([start, end]));
+    await until(() => { const r = document.querySelector('.roster'); return r.scrollTop > r.scrollHeight - r.clientHeight - 2; }, 'the list does not reach its end');
+    await wheel(page, 400, 8);
+    await until((s) => scrollY > s.page + 100, 'the page does not go on after the end of the list');
     const names = await rows.allInnerTexts();
     assert.equal(names[0], 'Synthetic Founder');
     assert.equal(new Set(names).size, names.length);

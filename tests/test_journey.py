@@ -163,7 +163,10 @@ class Film(unittest.TestCase):
         self.together('keyboard', 'quiet', 'tabbing')
 
     def test_one_push_moves_one_stage(self):
-        self.together('locked', 'through', 'pace')
+        self.together('locked', 'pace')
+
+    def test_a_spin_into_the_page_and_back(self):
+        self.together('through')
 
     def test_touch_and_scrollbar(self):
         self.together('swiping', 'outside')
@@ -173,6 +176,9 @@ class Film(unittest.TestCase):
 
     def test_what_is_fetched_and_when(self):
         self.together('lighter', 'again', 'waiting')
+
+    def test_pictures_that_are_not_ready_yet(self):
+        self.together('below', 'blinking')
 
 
 if __name__ == '__main__':
