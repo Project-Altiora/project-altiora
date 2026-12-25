@@ -163,6 +163,17 @@ function createGlass() {
     return [p.data[o], p.data[o + 1], p.data[o + 2], p.data[o + 3] / 255];
   }
   const colours = (text) => [...text.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(/[ ,/]+/).map(Number)).map(([r, g, b, a = 1]) => [r, g, b, a]);
+  function gradients(e, text, x, y) {
+    const b = e.getBoundingClientRect(), W = b.width, H = b.height, i = x - b.left, j = y - b.top;
+    const long = (v, all) => (v.endsWith('%') ? parseFloat(v) / 100 * all : parseFloat(v));
+    return [...text.matchAll(/(linear|radial)-gradient\(((?:[^()]|\([^()]*\))*)\)/g)].map(([, kind, body]) => {
+      const stops = [...body.matchAll(/(rgba?\([^)]+\))(?: ([\d.]+)%)?/g)].map(([, c, at], n, all) => ({ c: colours(c)[0], at: at === undefined ? n / (all.length - 1) : at / 100 }));
+      const turn = parseFloat((body.match(/(-?[\d.]+)deg/) || [0, 180])[1]) * Math.PI / 180, s = Math.sin(turn), c = Math.cos(turn), round = body.match(/^(\S+) (\S+) at (\S+) ([^\s,]+)/);
+      const t = kind === 'linear' ? ((i - W / 2) * s - (j - H / 2) * c) / (Math.abs(W * s) + Math.abs(H * c)) + .5 : round ? Math.hypot((i - long(round[3], W)) / long(round[1], W), (j - long(round[4], H)) / long(round[2], H)) : .5;
+      const to = Math.max(1, stops.findIndex((o) => o.at >= t) + 1 || stops.length) - 1, p = stops[Math.max(0, to - 1)], q = stops[to], k = q.at > p.at ? clamp((t - p.at) / (q.at - p.at)) : 1, a = mix(p.c[3], q.c[3], k);
+      return [0, 1, 2].map((n) => (a ? mix(p.c[n] * p.c[3], q.c[n] * q.c[3], k) / a : 0)).concat(a);
+    });
+  }
   function behind(x, y) {
     const colour = [0, 0, 0], got = { colour, words: null, art: false };
     let left = 1;
@@ -181,8 +192,7 @@ function createGlass() {
         lay(seen);
         continue;
       }
-      const all = colours(style.backgroundImage);
-      if (all.length) lay([0, 1, 2, 3].map((i) => all.reduce((s, c) => s + c[i], 0) / all.length));
+      if (style.backgroundImage.includes('gradient')) gradients(e, style.backgroundImage, x, y).forEach(lay);
       colours(style.backgroundColor).forEach(lay);
     }
     if (left > .001) lay([250, 242, 231, 1]);
@@ -214,7 +224,7 @@ function createGlass() {
   }
   function judge(p, { seen, words, art }) {
     const light = seen.map(lightness), middle = light.reduce((a, b) => a + b) / light.length;
-    if (!p.held()) p.dark = middle < (p.dark ? 54 : 46) ? 1 : 0;
+    if (!fixed(p)) p.dark = middle < (p.dark ? 54 : 46) ? 1 : 0;
     let covered = 0;
     for (const e of words) {
       const range = document.createRange();
@@ -226,13 +236,14 @@ function createGlass() {
     if (p === top) air = seen.slice(0, 6).flatMap((c, i) => c.map((v, k) => (v + seen[i + 6][k]) / 2));
   }
 
+  const fixed = (p) => p.held() && p.open > 0;
   const near = (p) => film.page - p.y - p.h;
   const onFilm = (p) => p === top && !!film && near(p) > -p.h / 2;
   const swell = (p) => (p === top && film ? ramp(Math.abs(near(p) - SEAM), 0, 92) : 1);
 
   function flip(p, dt) {
     if (p.base) return false;
-    if (onFilm(p) && !p.held()) p.dark = film.dark;
+    if (onFilm(p) && !fixed(p)) p.dark = film.dark;
     if (onFilm(p)) p.busy = film.dark ? .6 : .3, p.text = 0;
     if (!p.met) {
       p.met = true;
@@ -405,7 +416,10 @@ function createGlass() {
     });
     addEventListener('pageshow', shut);
     new MutationObserver(() => {
-      for (const p of panes) p.seen = 0;
+      for (const p of panes) {
+        p.seen = 0;
+        p.view = null;
+      }
       stale();
     }).observe(d, { attributes: true, attributeFilter: ['open'] });
   }

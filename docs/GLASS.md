@@ -49,7 +49,7 @@ The styles and the script need the same band and the same tints. `tests/test_gla
 
 Over the film the tone depends on the film's position alone (`NIGHTFALL`), so it is the same forwards and backwards. The film's picture knows nothing of the glass: time only plays a part inside the header.
 
-On the other pages a script cannot read what the screen shows. `look()` asks the page which elements lie behind twelve points of the glass and works out their colour from their backgrounds, gradients and pictures (a copy of each picture, 24 by 24 pixels, is enough). Below a lightness of 46 the glass turns dark, above 54 it turns light, and in between it stays as it is, so it never flickers. An open menu keeps its tone, because large pieces of glass do not flip.
+On the other pages a script cannot read what the screen shows. `look()` asks the page which elements lie behind twelve points of the glass and works out their colour from their backgrounds, gradients and pictures: of a gradient it takes the colour at that very point, of a picture a copy of 24 by 24 pixels is enough. Below a lightness of 46 the glass turns dark, above 54 it turns light, and in between it stays as it is, so it never flickers. When a menu opens, the glass looks at all twelve points at once, so a menu opened in the middle of scrolling suits the place where it opens. From then on it keeps its tone, because large pieces of glass do not flip.
 
 `look()` also counts how much text is behind the glass. More text means more blur and a stronger shadow. Over plain paper the shadow fades.
 
@@ -87,7 +87,7 @@ The script weighs 8 KB and the styles about 3 KB of the 150 KB a page may have (
 - **A new control on this layer:** put `<span class="glass" aria-hidden="true"><i></i></span>` first in it, give it `--r` and `--band`, and add a line with `pane()` in `glass.js`. Do not put it on top of other glass, and leave everything in the page itself solid.
 - **A new dark section at the top of a page:** pass `night=True` to `layout()`.
 
-Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, and what a frame costs.
+Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge keeps the colours of the page, and what a frame costs.
 
 ## Where the design comes from
 

@@ -349,6 +349,18 @@ const CHECKS = {
       });
       await style(page, 'ink', '');
       await kit.axe('edge');
+      await page.goto(cfg.base + 'about/');
+      await kit.step('the soft edge has the colour of the page, over a gradient too', async () => {
+        const [, y, , h] = await rect(page), off = [];
+        for (const s of [40, 90, 160]) {
+          await page.evaluate((v) => scrollTo(0, v), s);
+          await frames(page, 60);
+          const see = async (hidden) => { await style(page, 'ink', hidden + '{visibility:hidden!important}main *{color:transparent!important}'); return kit.snap(); };
+          off.push(await tools.change(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), [0, 0, size.width, y + h]));
+        }
+        out.data['tint' + size.width] = off.map((v) => +v.toFixed(1));
+        expect(Math.max(...off) < 3, 'the soft edge changes the colour of the page by ' + Math.max(...off).toFixed(1) + ' of 255');
+      });
       await kit.close();
     }
   },
@@ -395,6 +407,26 @@ const CHECKS = {
       });
       await kit.close();
     }
+    const tools = await lab(browser), kit = await open(browser, 'programmes/', { ...SIZES[1], name: 'scrolling' }), { page } = kit;
+    await kit.step('opened in the middle of scrolling, the menu is light or dark like the page behind it', async () => {
+      await page.waitForTimeout(300);
+      await freeze(page);
+      for (const y of [700, 0]) {
+        await calm(page);
+        await page.evaluate((v) => { scrollTo(0, v); document.querySelector('.menu').open = true; }, y);
+        await page.waitForTimeout(40);
+        await calm(page);
+        const tone = await page.evaluate(() => document.documentElement.dataset.tone || 'light');
+        await kit.shot('glass-menu-' + y);
+        await style(page, 'ink', NO_HEADER);
+        const behind = await tools.measure(await kit.snap(), 'lightness', await rect(page));
+        await style(page, 'ink', '');
+        expect(tone === (behind > 50 ? 'light' : 'dark'), 'opened at ' + y + ' the menu is ' + tone + ' over a part of the page with the lightness ' + behind.toFixed());
+        await page.evaluate(() => (document.querySelector('.menu').open = false));
+        await page.waitForTimeout(40);
+      }
+    });
+    await kit.close();
   },
 
   async single(browser) {
