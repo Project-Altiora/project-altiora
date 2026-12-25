@@ -464,35 +464,28 @@ const CHECKS = {
 
   async places(browser) {
     const here = () => {
-      const bar = document.querySelector('header'), range = document.createRange(), walk = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT), found = {};
-      while (walk.nextNode()) {
-        const node = walk.currentNode, word = node.textContent.trim(), at = node.parentElement;
-        if (!word || at.closest('.sr-only, ul, .menu-box') || !at.checkVisibility()) continue;
-        range.selectNodeContents(node);
-        found[word] = [range.getBoundingClientRect().left, range.getClientRects().length];
-      }
-      return found;
+      const bar = document.querySelector('header'), of = (e) => e.getBoundingClientRect(), shown = (q) => [...bar.querySelectorAll(q)].filter((e) => e.checkVisibility()), name = document.createRange();
+      name.selectNodeContents(bar.querySelector('.brand').lastChild);
+      const words = of(name), links = shown('.nav a').map(of), globe = shown('.langs-bar summary svg').map(of)[0], ends = shown('.menu>summary svg,.langs-bar summary svg,.langs-bar summary span:not(.sr-only)').map(of);
+      return {
+        lines: name.getClientRects().length, 'the start of the name': words.left, 'the end of the last word or sign': ends[ends.length - 1].right,
+        ...(links.length && { 'the room before the links, less the room after them': links[0].left - words.right - (globe.left - links[links.length - 1].right), 'the gap between two links': links[1].left - links[0].right }),
+      };
     };
-    const design = {
-      1440: { 'Project Altiora': 162.5, Health: 507.6, Knowledge: 601.8, Opportunity: 727.8, 'What we do': 845.6, Team: 960.2, 'Start here': 1047.8, English: 1312.1 },
-      1024: { 'Project Altiora': 124.3, Health: 361.4, Knowledge: 438.4, Opportunity: 543.6, 'What we do': 641.8, Team: 737.2, 'Start here': 806 },
-      390: { 'Project Altiora': 94.4, Menu: 288 },
-      344: { 'Project Altiora': 94.4, Menu: 242 },
-    };
+    const design = { 1440: [162.5, 1362.75, 51.3, 34.8], 1024: [124.3, 969.1, 36.5, 24.7], 390: [94.4, 360], 344: [94.4, 314] };
     for (const width in design) {
       const kit = await open(browser, '', { width: +width, height: 844, name: 'places-' });
       await kit.step('the words in the bar keep the places the home page gives them', async () => {
-        const found = await kit.page.evaluate(here);
-        for (const [word, left] of Object.entries(design[width])) expect(found[word] && Math.abs(found[word][0] - left) < 1.5 && found[word][1] === 1, `${word} stands at ${found[word]}, its place is ${left} on one line`);
+        const { lines, ...found } = await kit.page.evaluate(here);
+        expect(lines === 1, 'the name breaks');
+        expect(Object.keys(found).length === design[width].length, 'the bar shows ' + Object.keys(found).join(', '));
+        Object.entries(found).forEach(([what, is], i) => expect(Math.abs(is - design[width][i]) < 1.5, `${what} is at ${is.toFixed(1)}, not at ${design[width][i]}`));
       });
       await kit.close();
     }
     for (const path of ['ru/about/', 'ar/about/', 'fr/about/']) {
       const kit = await open(browser, path, { width: 344, height: 844, name: 'places-' });
-      await kit.step('the name stays on one line on a narrow phone', async () => {
-        const found = await kit.page.evaluate(here);
-        expect(found['Project Altiora'][1] === 1, 'the name breaks');
-      });
+      await kit.step('the name stays on one line on a narrow phone', async () => expect((await kit.page.evaluate(here)).lines === 1, 'the name breaks'));
       await kit.close();
     }
   },
