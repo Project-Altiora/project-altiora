@@ -620,6 +620,35 @@ const CHECKS = {
       if (size.width > 600) { await style(page, 'ink', ''); await kit.axe('handover'); }
       await kit.close();
     }
+    for (const size of SIZES) {
+      const kit = await open(browser, '#opportunity', { ...size, name: 'following-' }), { page } = kit;
+      await kit.step('the glass turns light or dark as the edge of the page passes, and tints only the page', async () => {
+        await kit.film();
+        await freeze(page);
+        await calm(page);
+        const [, y, , h] = await rect(page), half = y + h / 2;
+        for (const [key, to] of [['ArrowDown', 'light'], ['ArrowUp', 'dark']]) {
+          let crossed = -1, turned = -1, veil = 0;
+          await page.keyboard.press(key);
+          for (let i = 0; i < 130 && turned < 0; i++) {
+            await page.evaluate(() => pass(1000 / 60));
+            const { top, tone } = await page.evaluate(() => ({ top: document.querySelector('.page').getBoundingClientRect().top, tone: document.documentElement.dataset.tone || 'light' }));
+            if (crossed < 0 && (to === 'light' ? top < half : top > half)) crossed = i;
+            if (crossed >= 0 && tone === to) turned = i;
+            if (top < 20 || top > half) continue;
+            const shown = await tools.measure(await kit.snap(), 'lightness', [0, 1, size.width, 6]);
+            await style(page, 'ink', NO_HEADER);
+            veil = Math.max(veil, shown - await tools.measure(await kit.snap(), 'lightness', [0, 1, size.width, 6]));
+            await style(page, 'ink', '');
+          }
+          out.data['following-' + to + size.width] = [turned - crossed, +veil.toFixed(1)];
+          expect(turned >= 0 && turned - crossed <= 10, 'the glass turns ' + to + ' only ' + (turned - crossed) + ' frames after the edge of the page has passed its middle');
+          expect(veil < 3, 'the film beside the glass becomes ' + veil.toFixed() + ' lighter on the way to ' + to);
+          await calm(page);
+        }
+      });
+      await kit.close();
+    }
   },
 
   async letgo(browser) {

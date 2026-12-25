@@ -25,7 +25,7 @@ Cards, sections, buttons in the text, the filters and the dialogs stay solid. Gl
 
 From back to front:
 
-1. **The soft edge** (`.edge`). Under the header, text loses its sharpness before it reaches the glass, and the veil over it has the colours that are behind the header at that moment, at six places from left to right. It is only there while something has scrolled under the header.
+1. **The soft edge** (`.edge`). Under the header, text loses its sharpness before it reaches the glass, and the veil over it has the colours that are behind the header at that moment, at six places from left to right. It is only there while something has scrolled under the header. Where the page meets the film, only the page gets these colours; the film keeps its own.
 2. **What is behind, bent and softened.** Over the film, the film's renderer draws it, so it works in every browser. On the other pages it is an SVG filter inside `backdrop-filter`. Only Chrome, Edge and other browsers built on Chromium can do that. Safari and Firefox show the same glass with a blur and no bending.
 3. **The tint** (`--tint`, `--base`) over the whole shape, and a second layer of it over the middle (`--core`). The band along the rim has only the first layer, so the bending shows there. No word, logo or icon stands on the band.
 4. **The rim**, a line 1.3 pixels wide with two lights that move along it.
@@ -47,7 +47,7 @@ The styles and the script need the same band and the same tints. `tests/test_gla
 
 ## Light or dark
 
-Over the film the tone depends on the film's position alone (`NIGHTFALL`), so it is the same forwards and backwards. The film's picture knows nothing of the glass: time only plays a part inside the header.
+Over the film the tone depends on the film's position alone (`NIGHTFALL`), so it is the same forwards and backwards. The film decides until the edge of the page has passed the middle of the header; at that moment the glass looks at the page, at all twelve points at once, and only at the page. The film's picture knows nothing of the glass: time only plays a part inside the header.
 
 On the other pages a script cannot read what the screen shows. `look()` asks the page which elements lie behind twelve points of the glass and works out their colour from their backgrounds, gradients and pictures: of a gradient it takes the colour at that very point, of a picture a copy of 24 by 24 pixels is enough. Below a lightness of 46 the glass turns dark, above 54 it turns light, and in between it stays as it is, so it never flickers. When a menu opens, the glass looks at all twelve points at once, so a menu opened in the middle of scrolling suits the place where it opens. From then on it keeps its tone, because large pieces of glass do not flip.
 

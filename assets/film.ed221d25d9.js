@@ -24,7 +24,7 @@ function createGlass() {
     return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
   };
   const panes = [], pictures = new WeakMap();
-  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, air = null, haze = null;
+  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, shore = 0, air = null, haze = null;
 
   function wake() {
     if (film) return film.wake();
@@ -201,6 +201,12 @@ function createGlass() {
     return got;
   }
   function look(p, now, wait) {
+    const filmed = onFilm(p);
+    if (p.filmed && !filmed) {
+      p.stale = true;
+      p.seen = 0;
+    }
+    p.filmed = filmed;
     if (!p.view) {
       if (!p.stale) return false;
       if (p.seen && now - p.seen < LOOK) return true;
@@ -208,13 +214,13 @@ function createGlass() {
       p.seen = now;
       p.stale = false;
       if (first || p !== top) measure(p);
-      if (!p.w || p.base || onFilm(p)) return false;
+      if (!p.w || p.base || filmed) return false;
       p.view = { at: 0, most: first ? 12 : 3, seen: [], words: new Set(), art: 0 };
     }
     const v = p.view;
     if (v.most < 12 && (wait || p.tone !== p.dark)) return true;
     for (let left = v.most; left && v.at < 12; left--, v.at++) {
-      const got = behind(p.x + p.w * (v.at % 6 + .5) / 6, p.y + p.h * (v.at < 6 ? .28 : .72));
+      const y = p.y + p.h * (v.at < 6 ? .28 : .72), got = behind(p.x + p.w * (v.at % 6 + .5) / 6, p === top && film ? Math.max(y, film.page + 2) : y);
       v.seen.push(got.colour);
       v.art += got.art ? 1 / 12 : 0;
       if (got.words) v.words.add(got.words);
@@ -375,8 +381,9 @@ function createGlass() {
   }
 
   function dissolve() {
-    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
+    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48), from = film ? clamp(Math.round(film.page), 0, 200) : 0;
     if (o !== mist) edge.style.opacity = mist = o;
+    if (o && from !== shore) edge.style.backgroundPositionY = (shore = from) + 'px';
     if (!o || !air || haze === air) return false;
     if (haze && !turn) return true;
     const next = haze && !calm.matches ? haze.map((v, i) => ease(v, air[i], turn, 90, .8)) : air;
