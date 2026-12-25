@@ -28,7 +28,7 @@ async function finder(browser, width) {
       if (width < 700) await page.click('#filters-toggle');
       await page.focus('#age'); await type(page, put('16', form));
       expect(await page.inputValue('#age') === put('16', form), 'the box dropped what was typed: ' + await page.inputValue('#age'));
-      await page.waitForFunction(() => document.getElementById('count').textContent.includes(' of '));
+      await page.waitForFunction(() => [...document.querySelectorAll('#cards .opp:not([hidden]) [data-why]')].some((w) => w.textContent.includes('age 16')));
       say('age', form, await shown(page));
       say('why', form, await page.$$eval('#cards .opp:not([hidden]) [data-why]', (ws) => ws.map((w) => w.textContent)));
       if (form === 'Arabic') { await v.fits('finder-age'); await v.axe('finder-age'); await v.shot('finder-age', '#filters'); }
