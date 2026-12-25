@@ -105,6 +105,24 @@ class SaveData(Served):
         self.assertEqual(self.get('/', Save_Data='on')[1], self.get('/')[1])
 
 
+class Pictures(unittest.TestCase):
+
+    def test_every_page_picture_has_a_small_file_and_one_for_older_browsers(self):
+        folder, found = os.path.join(REPO, 'src', 'media', 'pages'), {}
+        for n in os.listdir(folder):
+            name, kind = os.path.splitext(n)
+            found.setdefault(name, {})[kind] = os.path.getsize(os.path.join(folder, n))
+        for name, sizes in found.items():
+            self.assertEqual(set(sizes), {'.avif', '.webp'}, name)
+            self.assertLess(sizes['.avif'], sizes['.webp'], name)
+            self.assertLess(sizes['.webp'], 50_000, name)
+        for page in ('start', 'es/start', 'programmes', 'programmes/global-health-literacy', 'programmes/youth-innovation-entrepreneurship'):
+            with open(os.path.join(REPO, page, 'index.html'), encoding='utf-8') as f:
+                text = f.read()
+            self.assertRegex(text, r'<picture><source srcset="[^"]+\.avif" type="image/avif" data-decoration><img [^>]*src="[^"]+\.webp"', page)
+            self.assertEqual(text.count('type="image/avif"'), len(re.findall(r'<img [^>]*src="[^"]+\.webp"', text)), page)
+
+
 @unittest.skipIf(missing(), missing())
 class EveryRequest(Served):
     SAVES = False

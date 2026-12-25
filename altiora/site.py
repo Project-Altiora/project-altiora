@@ -305,7 +305,7 @@ window.addEventListener('pageshow',function(){m.open=false});})()</script>
 '''
 
 
-DECORATION = re.compile(rb'<(?:img|link) [^>]* data-decoration>\n?')
+DECORATION = re.compile(rb'<(?:img|link|source) [^>]* data-decoration>\n?')
 
 
 def light(page):
@@ -379,8 +379,9 @@ def static_assets(ctx, asset):
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
         for n in sorted(os.listdir(PAGE_ART)):
-            if n.endswith('.webp'):
-                a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
+            kind = {'.webp': 'art:', '.avif': 'light:'}.get(n[-5:])
+            if kind:
+                a[kind + n[:-5]] = asset(os.path.join(PAGE_ART, n))
     if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())

@@ -540,7 +540,6 @@ def start_page(ctx, assets):
             '<h3 class="h3" style="margin-top:20px">%s</h3>' % SECTOR_LABEL.get(p, p) + ''.join(
                 '<p class="result"><small>%s</small><strong>%s</strong><span>%s</span></p>' % (h(a.get('programme', '')), ext(a['url'], h(a['title'])) if a.get('url') else h(a['title']), h(a.get('summary', '')))
                 for a in items) for p, items in groups.items()) + '</div></div>'
-    start_art = assets.get('art:start', '')
     body = '''<div class="start-hero">%s<div class="wrap"><div class="starter">
 <h1 class="page-title">What would<br>help you <em>today?</em></h1>
 <p class="lede">Search Altiora or choose where to start. No account needed.</p>
@@ -554,7 +553,7 @@ def start_page(ctx, assets):
 <div id="ask-results" class="results" aria-label="Search results" role="region"></div>
 <div class="tasks">%s</div>
 <p class="small" style="margin-top:18px">Want to know who we are? Meet the <a href="../team/">team</a> or read <a href="../about/">about Altiora</a>.</p>
-</div></div></div>%s%s''' % ('<img class="art" src="../%s" alt="" width="1280" height="720" fetchpriority="high" data-decoration>' % h(start_art) if start_art else '',
+</div></div></div>%s%s''' % (light_picture(assets, 'start', '../', '<img class="art" src="%s" alt="" width="1280" height="720" fetchpriority="high" data-decoration>'),
                      ICON('<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>'), tiles, need_now(ctx, '../'), apps)
     data = {'index': search_index(ctx), 'countries': countries_data(ctx), 'prefix': '../', 'learn': on(ctx, 'learn')}
     return 'start/index.html', layout(ctx, assets, 'start/', 'Start here', body, description='What would help you today? Search opportunities, help and programmes.',
@@ -898,12 +897,16 @@ def sector_programmes(ctx, k):
     return [a for a in ctx['areas'].values() if a['sector'] == k]
 
 
-def art(assets, name, prefix, alt='', eager=False):
-    url = assets.get('art:' + name)
+def light_picture(assets, name, prefix, img):
+    url, small = assets.get('art:' + name), assets.get('light:' + name)
     if not url:
         return ''
-    return '<img src="%s%s" alt="%s" width="719" height="900" decoding="async"%s data-decoration>' % (
-        prefix, h(url), h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"')
+    return '<picture>%s%s</picture>' % ('<source srcset="%s%s" type="image/avif" data-decoration>' % (prefix, h(small)) if small else '', img % (prefix + h(url)))
+
+
+def art(assets, name, prefix, alt='', eager=False):
+    return light_picture(assets, name, prefix, '<img src="%%s" alt="%s" width="719" height="900" decoding="async"%s data-decoration>' % (
+        h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"'))
 
 
 def programme_row(a, prefix, label=None):

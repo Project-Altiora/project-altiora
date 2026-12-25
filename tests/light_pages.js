@@ -2,11 +2,15 @@ const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const KB = (n) => (n / 1000).toFixed(1).padStart(6) + ' KB';
 
 async function load(ctx, at) {
-  const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), got = {}, all = [];
+  const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), got = {}, all = [], open = new Set(), from = Date.now();
+  let last = from;
+  const note = (way) => (e) => { open[way](e.requestId); last = Date.now(); };
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  cdp.on('Network.requestWillBeSent', note('add')); cdp.on('Network.loadingFinished', note('delete')); cdp.on('Network.loadingFailed', note('delete'));
   cdp.on('Network.responseReceived', (e) => { got[e.requestId] = { url: e.response.url, type: e.type, size: 0 }; });
   cdp.on('Network.loadingFinished', (e) => { const r = got[e.requestId]; if (r && r.url.startsWith('http')) { r.size = e.encodedDataLength; all.push(r); } });
-  await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');
+  await page.goto(cfg.base + at);
+  while (open.size || Date.now() - last < 500) { expect(Date.now() - from < 30000, at + ' is still loading: ' + open.size); await page.waitForTimeout(50); }
   return { page, all };
 }
 
@@ -35,7 +39,10 @@ run(async (browser) => {
     };
     await Promise.all(Array.from({ length: 6 }, work));
     log[width] = cfg.pages.flatMap((at) => lines[at] || []);
-    if (!cfg.more) return v.close();
+    if (!cfg.more) {
+      await page.goto(cfg.base + cfg.pages[0]); await v.axe('weight-translated');
+      return v.close();
+    }
     const faces = () => page.$$eval('.member .avatar', (as) => as.map((a) => { const i = a.querySelector('img'); return !!i && !!i.offsetParent && i.naturalWidth > 0; }));
     await v.step('the Team page', async () => {
       await page.goto(cfg.base + '/team/'); await page.waitForLoadState('networkidle');

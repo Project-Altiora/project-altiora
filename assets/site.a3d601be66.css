@@ -28,6 +28,7 @@ button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 input,select,textarea{letter-spacing:0}
 button{cursor:pointer}
 img{max-width:100%}
+picture{display:contents}
 [hidden]{display:none!important}
 :focus-visible,.sr-only:focus-visible+.btn{outline:3px solid currentColor;outline-offset:4px}   .btn.solid:focus-visible,.btn.dark:focus-visible,.sr-only:focus-visible+.btn.dark{outline-color:var(--wine)}
 .wrap{width:min(100% - 2*var(--gut),1280px);margin-inline:auto}

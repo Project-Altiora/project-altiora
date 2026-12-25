@@ -110,7 +110,8 @@ def survey(content=None, codes=()):
             asset = build.Assets(os.path.join(out, 'site'))
             built.append((ctx, [('index.html', build.build_home(asset, ctx))] + pages.all_pages(ctx, site.static_assets(ctx, asset), asset)))
     scripts = i18n.public_scripts(site.STATIC)
-    said = spoken(scripts) | {w for _, w in re.findall(r"(LABEL = \{|: )'([A-Z][^']+)'", ''.join(re.findall(r"LABEL = \{[^}]*\}", scripts)))}
+    text = ''.join(scripts.values())
+    said = spoken(text) | {w for _, w in re.findall(r"(LABEL = \{|: )'([A-Z][^']+)'", ''.join(re.findall(r"LABEL = \{[^}]*\}", text)))}
     used, langs = {}, [x for x in ctx['languages'] if x.code in codes or not codes]
     for lang in langs:
         seen = used[lang.code] = set()

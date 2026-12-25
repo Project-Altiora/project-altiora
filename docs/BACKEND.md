@@ -246,14 +246,16 @@ folder `ALTIORA_SHOTS` names. On 23 December 2026 the heaviest was Global Health
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
 - **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver
-  is on; Safari and Firefox do not. The server then leaves out every `<link>` and `<img>` marked `data-decoration` and marks the page `data-light`, which
-  switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A member's picture counts as
-  decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody opens that profile. The home
-  page chooses its still pictures by itself (docs/JOURNEY.md).
+  is on; Safari and Firefox do not. The server then leaves out every `<link>`, `<source>` and `<img>` marked `data-decoration` and marks
+  the page `data-light`, which switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A
+  member's picture counts as decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody
+  opens that profile. The home page chooses its still pictures by itself (docs/JOURNEY.md).
 - **Member pictures on the Team page** load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
   the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can weigh 10 KB until somebody crops them again.
-- **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels, WebP, 48 KB at most. `start.webp`, behind Start
-  here, is 1280 by 720 and 32 KB. They are smaller copies of the pictures in `src/media/home/`.
+- **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels. `start`, behind Start here, is 1280 by 720. They
+  are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
+  48 KB at most, for older ones. A new picture needs both under the same name. With the WebP alone the page works too and is heavier.
+- **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
 
 ### Arabic text, and pages that read right to left
 

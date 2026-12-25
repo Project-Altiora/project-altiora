@@ -48,7 +48,7 @@ class Language:
         self.patterns = [(re.compile('^' + re.sub(r'^\(\.\+\?\)(?=\\ )', r'(\\d+)', re.escape(k).replace(r'\{\}', '(.+?)')) + '$', re.S), v)
                          for k, v in sorted(self.strings.items(), key=lambda x: -len(x[0])) if '{}' in k]
         self.missing = set()
-        self.found, self.said = {}, None
+        self.found, self.said = {}, {}
 
     def find(self, text):
         """The translation of one piece of English, or None. A key with {} matches any words there."""
@@ -110,11 +110,11 @@ def fill(words, values):
 
 
 def public_scripts(folder):
-    out = ''
+    out = {}
     for n in sorted(os.listdir(folder)):
         if n.endswith('.js') and not n.startswith(PRIVATE_SCRIPTS):
             with open(os.path.join(folder, n), encoding='utf-8') as f:
-                out += f.read()
+                out[n[:-3]] = f.read()
     return out
 
 
@@ -365,11 +365,11 @@ def translate(page, lang, rel, exists, scripts):
     if data:
         rest = re.sub(r'(<script type="application/json" id="page-data">).*?(</script>)',
                       lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang)) + m[2], rest, count=1, flags=re.S)
-        words = script_words(lang, scripts)
+        words = script_words(lang, scripts, rest)
         rest = rest.replace('<script type="application/json" id="page-data">',
                             '<script type="application/json" id="i18n">%s</script><script type="application/json" id="page-data">' % js_json(words), 1)
     elif any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.')):
-        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts)), 1)
+        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts, rest)), 1)
     return head + '</head>' + rest
 
 
@@ -377,11 +377,14 @@ LEGAL_NOTE = 'This page is in English only, because its exact words matter. Ask 
 AI_NOTE = 'This translation was made with AI and nobody has checked it yet, so it may contain mistakes. <0>Read this page in English</0>'
 
 
-def script_words(lang, scripts):
-    """The translations of the words the scripts show, and no others."""
-    if lang.said is None:
-        lang.said = {k: v for k, v in lang.strings.items() if "'" + k.replace("'", "\\'") + "'" in scripts}
-    return lang.said
+def script_words(lang, scripts, page):
+    """The translations of the words this page's scripts show, and no others."""
+    used = [n for n in re.findall(r'<script src="[^"]*/([\w-]+)\.[0-9a-f]+\.js"', page) if n in scripts]
+    for n in used:
+        if n not in lang.said:
+            text = re.sub(r'\\u([0-9a-f]{4})', lambda m: chr(int(m[1], 16)), scripts[n])
+            lang.said[n] = {k for k in lang.strings if "'" + k.replace("'", "\\'") + "'" in text}
+    return {k: v for k, v in lang.strings.items() if any(k in lang.said[n] for n in used)}
 
 
 def page_data(d, lang):
