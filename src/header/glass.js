@@ -22,7 +22,7 @@ function createGlass() {
     return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
   };
   const panes = [], pictures = new WeakMap();
-  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, shore = 0, air = null, haze = null;
+  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1;
 
   function wake() {
     if (film) return film.wake();
@@ -239,7 +239,6 @@ function createGlass() {
     }
     p.text = clamp(covered / p.w * 3);
     p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
-    if (p === top) air = seen.slice(0, 6).flatMap((c, i) => c.map((v, k) => (v + seen[i + 6][k]) / 2));
   }
 
   const fixed = (p) => p.held() && p.open > 0;
@@ -379,15 +378,8 @@ function createGlass() {
   }
 
   function dissolve() {
-    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48), from = film ? clamp(Math.round(film.page), 0, 200) : 0;
+    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
     if (o !== mist) edge.style.opacity = mist = o;
-    if (o && from !== shore) edge.style.backgroundPositionY = (shore = from) + 'px';
-    if (!o || !air || haze === air) return false;
-    if (haze && !turn) return true;
-    const next = haze && !calm.matches ? haze.map((v, i) => ease(v, air[i], turn, 90, .8)) : air;
-    haze = next.every((v, i) => v === air[i]) ? air : next;
-    edge.style.backgroundImage = `linear-gradient(90deg,${[0, 1, 2, 3, 4, 5].map((i) => `rgb(${haze.slice(i * 3, i * 3 + 3).map(Math.round).join(' ')}/.46) ${(top.x + top.w * (i + .5) / 6).toFixed()}px`).join()})`;
-    return haze !== air;
   }
 
   function step(p, dt) {
@@ -404,7 +396,7 @@ function createGlass() {
       put(p, 'visibility', p.form ? 'visible' : 'hidden', p.host);
     }
     for (const part of [flip, grow, weigh, curve, shine, give]) if (part(p, dt)) busy = true;
-    if (p === top && dissolve()) busy = true;
+    if (p === top) dissolve();
     return busy;
   }
 

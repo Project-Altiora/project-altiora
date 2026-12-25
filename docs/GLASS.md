@@ -25,7 +25,7 @@ Cards, sections, buttons in the text, the filters and the dialogs stay solid. Gl
 
 From back to front:
 
-1. **The soft edge** (`.edge`). Under the header, text loses its sharpness before it reaches the glass, and the veil over it has the colours that are behind the header at that moment, at six places from left to right. It is only there while something has scrolled under the header. Where the page meets the film, only the page gets these colours; the film keeps its own.
+1. **The soft edge** (`.edge`). Text loses its sharpness before it reaches the glass: a strip that ends 32 pixels below the header blurs what is behind it, fully behind the header and less and less below it. It adds no colour of its own, so plain paper beside a picture stays as it is. It is only there while something has scrolled under the header.
 2. **What is behind, bent and softened.** Over the film, the film's renderer draws it, so it works in every browser. On the other pages it is an SVG filter inside `backdrop-filter`. Only Chrome, Edge and other browsers built on Chromium can do that. Safari and Firefox show the same glass with a blur and no bending.
 3. **The tint** (`--tint`, `--base`) over the whole shape, and a second layer of it over the middle (`--core`). The band along the rim has only the first layer, so the bending shows there. No word, logo or icon stands on the band.
 4. **The rim**, a line 1.3 pixels wide with two lights that move along it.
@@ -41,7 +41,7 @@ From back to front:
 | Turning light or dark | `FLIP` | 260 ms |
 | Forming | `FORM` | 340 ms |
 | How often a scrolling page is looked at | `LOOK` | at most every 90 ms |
-| How often the shadow, the blur and the soft edge change | `STEP` | every 45 ms |
+| How often the shadow and the blur change | `STEP` | every 45 ms |
 
 The styles and the script need the same band and the same tints. `tests/test_glass.py` compares them, and works out the contrast of the header's words over black, grey and white at 200 steps from light to dark: it never falls below 4.5 to 1, whatever is behind the glass.
 
@@ -76,7 +76,7 @@ A page that opens on a dark picture says so in its HTML, so that the header does
 
 Nothing runs while the page rests. Over the film a frame draws what it drew before this glass came: the picture, its stars, the strip behind the header and the header itself. There is no further pass over the whole screen, and nothing is read back from the graphics card. When the film lowers its resolution on a slow device, the strip follows.
 
-On the other pages a frame moves two lights, which needs no painting, and does at most one of the heavier jobs, so that it stays short on a slow phone: it looks at three of the twelve points behind the glass, or it changes the shadow, the blur and the soft edge, which have to be painted again. While the glass turns light or dark it looks at nothing. Keep to that when you add something: read first, write afterwards, and share the turn (`turn` in `run()`) with the other jobs that paint.
+On the other pages a frame moves two lights, which needs no painting, and does at most one of the heavier jobs, so that it stays short on a slow phone: it looks at three of the twelve points behind the glass, or it changes the shadow and the blur, which have to be painted again. While the glass turns light or dark it looks at nothing. Keep to that when you add something: read first, write afterwards, and share the turn (`turn` in `run()`) with the other jobs that paint.
 
 The script weighs 9 KB and the styles 3 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be").
 
@@ -87,7 +87,7 @@ The script weighs 9 KB and the styles 3 KB of the 150 KB a page may have (`docs/
 - **A new control on this layer:** put `<span class="glass" aria-hidden="true"><i></i></span>` first in it, give it `--r` and `--band`, and add a line with `pane()` in `glass.js`. Do not put it on top of other glass, and leave everything in the page itself solid.
 - **A new dark section at the top of a page:** pass `night=True` to `layout()`.
 
-Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge keeps the colours of the page, and what a frame costs.
+Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge adds no colour to a plain page, and what a frame costs.
 
 ## Where the design comes from
 

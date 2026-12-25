@@ -100,8 +100,8 @@ picture{display:contents}
 .tray .btn:hover{border-color:currentColor}
 .bar .brand .logo{background:var(--mark,#a34e5c)}
 [data-tone="dark"] .bar{--mark:#ffddb7}
-.edge{position:fixed;inset:0 0 auto;height:calc(var(--under) + 26px);z-index:-2;pointer-events:none;opacity:0;background-repeat:no-repeat;
- -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent)}
+.edge{position:fixed;inset:0 0 auto;height:calc(var(--under) + 32px);z-index:-2;pointer-events:none;opacity:0;
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask:linear-gradient(#000 66%,transparent);mask:linear-gradient(#000 66%,transparent)}
 .menu-box{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:calc(100svh - var(--under) - 14px);overflow:auto;padding:4px 22px 12px;border-radius:26px;color:#371a26;background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
 .menu-box a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);font:400 27px/1.1 var(--display);letter-spacing:-.01em}
 .menu-box i{display:inline-block;width:9px;height:9px;margin-inline-end:12px;vertical-align:.2em;border-radius:50%;background:var(--dot)}

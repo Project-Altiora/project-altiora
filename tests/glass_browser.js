@@ -126,6 +126,22 @@ const LAB = () => {
     each(a, rect, (c, i, j) => { const o = b.at(i, j); s += Math.abs(c[0] - o[0]) + Math.abs(c[1] - o[1]) + Math.abs(c[2] - o[2]); n += 3; });
     return s / n;
   };
+  window.stain = async (one, two, [x, y, w, h]) => {
+    const [a, b] = await Promise.all([read(one), read(two)]), S = 8, wide = Math.floor(w / S), high = Math.floor(h / S), cells = [], found = { plain: 0, worst: 0, at: null };
+    for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) {
+      const low = [255, 255, 255], top = [0, 0, 0];
+      each(b, [x + i * S, y + j * S, S, S], (c) => c.forEach((v, k) => { low[k] = Math.min(low[k], v); top[k] = Math.max(top[k], v); }));
+      cells.push({ i, j, low, top });
+    }
+    for (const { i, j } of cells) {
+      const near = cells.filter((c) => Math.abs(c.i - i) < 3 && Math.abs(c.j - j) < 3);
+      if ([0, 1, 2].some((k) => Math.max(...near.map((c) => c.top[k])) - Math.min(...near.map((c) => c.low[k])) > 4)) continue;
+      const at = [x + (i + .5) * S, y + (j + .5) * S], [from, to] = [a, b].map((im) => im.at(...at.map((v) => Math.floor(v * im.k)))), by = Math.max(...from.map((v, k) => Math.abs(v - to[k])));
+      found.plain++;
+      if (by > found.worst) Object.assign(found, { worst: by, at });
+    }
+    return found;
+  };
 };
 
 async function open(browser, path, { width, height, name, context = {}, init, scripts = [] } = SIZES[0]) {
@@ -150,7 +166,7 @@ const snap = async ({ page, width, height, k }, high) => ({ data: (await page.sc
 const lab = async (browser) => {
   const page = await (await browser.newContext()).newPage();
   await page.evaluate(LAB);
-  return { measure: (picture, what, arg) => page.evaluate(([p, w, a]) => measure(p, w, a), [picture, what, arg]), change: (a, b, rect) => page.evaluate(([x, y, r]) => change(x, y, r), [a, b, rect]) };
+  return { measure: (picture, what, arg) => page.evaluate(([p, w, a]) => measure(p, w, a), [picture, what, arg]), change: (a, b, rect) => page.evaluate(([x, y, r]) => change(x, y, r), [a, b, rect]), stain: (a, b, rect) => page.evaluate(([x, y, r]) => stain(x, y, r), [a, b, rect]) };
 };
 const style = (page, id, text) => page.evaluate(([i, t]) => {
   let e = document.getElementById(i);
@@ -349,17 +365,25 @@ const CHECKS = {
       });
       await style(page, 'ink', '');
       await kit.axe('edge');
-      await page.goto(cfg.base + 'about/');
-      await kit.step('the soft edge has the colour of the page, over a gradient too', async () => {
-        const [, y, , h] = await rect(page), off = [];
-        for (const s of [40, 90, 160]) {
-          await page.evaluate((v) => scrollTo(0, v), s);
-          await frames(page, 60);
-          const see = async (hidden) => { await style(page, 'ink', hidden + '{visibility:hidden!important}main *{color:transparent!important}'); return kit.snap(); };
-          off.push(await tools.change(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), [0, 0, size.width, y + h]));
+      await kit.step('the soft edge leaves every plain part of a page in its colour', async () => {
+        const seen = out.data['plain' + size.width] = {};
+        for (const [path, places] of [['about/', [40, 90, 360, 900]], ['programmes/', [270, 360, 450]], ['#letter-title', [180, 540, 900]]]) {
+          await page.goto(cfg.base + path);
+          await page.waitForTimeout(300);
+          await freeze(page);
+          const [, y, , h] = await rect(page), from = await page.evaluate(() => { const p = document.querySelector('.page'); return p ? Math.round(p.getBoundingClientRect().top + scrollY) : 0; });
+          for (const s of places) {
+            await page.evaluate((v) => { scrollTo(0, v); dispatchEvent(new Event('scroll')); }, from + s);
+            await page.waitForTimeout(30);
+            await calm(page);
+            const see = async (hidden) => { await style(page, 'ink', hidden + '{visibility:hidden!important}'); return kit.snap(); };
+            const { plain, worst, at } = await tools.stain(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), [0, 0, size.width, y + h + 32]);
+            seen[path + s] = [plain, worst];
+            expect(plain > 40, 'only ' + plain + ' plain places on ' + path + ' at ' + s);
+            expect(worst < 6, 'the soft edge changes the plain page by ' + worst + ' of 255 at ' + at + ' on ' + (path || 'the home page') + ', scrolled by ' + s);
+            await style(page, 'ink', '');
+          }
         }
-        out.data['tint' + size.width] = off.map((v) => +v.toFixed(1));
-        expect(Math.max(...off) < 3, 'the soft edge changes the colour of the page by ' + Math.max(...off).toFixed(1) + ' of 255');
       });
       await kit.close();
     }
@@ -622,7 +646,7 @@ const CHECKS = {
     }
     for (const size of SIZES) {
       const kit = await open(browser, '#opportunity', { ...size, name: 'following-' }), { page } = kit;
-      await kit.step('the glass turns light or dark as the edge of the page passes, and tints only the page', async () => {
+      await kit.step('the glass turns light or dark as the edge of the page passes, and the film beside it keeps its colour', async () => {
         await kit.film();
         await freeze(page);
         await calm(page);
