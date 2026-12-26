@@ -171,6 +171,9 @@ Tests: `tests/test_integrity.py` (14 of its 17 fail on the code before the fixes
 `tests/test_safety.py`. Run with a throwaway database: `ALTIORA_TEST_DATABASE_URL=... python3 -m unittest
 discover -s tests`.
 
+A test that uses the files in `content/opportunities/` together with today's date calls `no_deadline_has_passed()`
+(`tests/helpers.py`) first. Without it, the test fails by itself on the day after a listing closes.
+
 ## Rebuilding the site
 
 Every change that shows on the site rebuilds it (`App.rebuild`, `altiora/rebuild.py`):
