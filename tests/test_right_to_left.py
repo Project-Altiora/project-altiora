@@ -107,6 +107,7 @@ class EveryInnerPage(unittest.TestCase):
     def test_right_to_left_and_as_built(self):
         tc = TempContent()
         self.addCleanup(tc.cleanup)
+        tc.no_deadline_has_passed()
         listing = load(tc.path('opportunities', 'yale-young-global-scholars-2027.json'))
         listing.update(id='synthetic-arabic', title=TITLE, summary=WORDS, commitment=WORDS, accessibility=PLACE, interests=['science'])
         listing['provider']['name'] = PLACE

@@ -23,6 +23,7 @@ class Desk(TC.People):
     def listing(self, lid, by, status='published', deadline=FAR, held=False):
         rec = _listing(lid, title='Synthetic ' + lid.replace('-', ' '), status=status,
                        dates={'opens': None, 'deadline': {'date': deadline, 'time': '23:59', 'tz': 'UTC'}, 'rolling': False, 'starts': None, 'ends': None, 'notes': ''})
+        rec['checks']['next_check_by'] = FAR
         self.app.store.put_listing(lid, rec, 'member', by, by)
         if held:
             self.assertEqual(self.post('/api/editor/listings/%s/hide' % lid, {'reason': 'Synthetic reason'})[0], 200)
