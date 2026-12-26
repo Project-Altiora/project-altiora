@@ -1,4 +1,5 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
+const { SPACED } = require('./page_checks.js');
 
 const PLANS = ['What we’re developing', 'Potential areas of education'];
 const REBUILT = ['global-health-literacy', 'mental-health-wellbeing', 'financial-digital-literacy'];
@@ -22,18 +23,26 @@ const plans = (named) => [...document.querySelectorAll('.initiative')].flatMap((
 });
 
 const course = (rtl) => {
-  const box = (e) => e.getBoundingClientRect(), frame = box(document.querySelector('.planned.course')), wrong = [];
-  const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; };
-  const row = (list, wanted, what) => {
-    const b = list.map(box), level = b.every((x) => Math.abs(x.top - b[0].top) < 2);
-    if (level !== wanted) wrong.push(what + (wanted ? ' do not stand side by side' : ' do not stand below each other'));
-    for (let i = 1; i < b.length; i++) if (level ? (rtl ? b[i].right > b[i - 1].left + 1 : b[i].left < b[i - 1].right - 1) : b[i].top < b[i - 1].bottom - 1) wrong.push(what + ' are out of order or overlap');
-    for (const x of b) if (x.left < frame.left || x.right > frame.right + 1) wrong.push(what + ' run out of the frame');
-  };
+  const frame = document.querySelector('.planned.course'), look = getComputedStyle(frame), edge = frame.getBoundingClientRect(), wrong = [];
+  const left = edge.left + frame.clientLeft + parseFloat(look.paddingLeft), right = edge.left + frame.clientLeft + frame.clientWidth - parseFloat(look.paddingRight);
+  const text = (node, from, to) => { const r = document.createRange(); r.selectNodeContents(node); if (to) { r.setStart(node, from); r.setEnd(node, to); } return r; };
+  const box = (...at) => text(...at).getBoundingClientRect(), top = (e) => e.firstElementChild.getBoundingClientRect().top;
+  const lines = (e) => new Set([...text(e).getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size;
+  const level = (list) => list.every((e) => Math.abs(top(e) - top(list[0])) < 2);
+  const placed = (list, what) => list.map((e) => box(e)).forEach((x, i, all) => {
+    const over = Math.max(left - x.left, x.right - right), before = all[i - 1];
+    if (over > 1) wrong.push(what + ' run out of the frame by ' + Math.ceil(over) + 'px');
+    if (before && x.top < before.bottom - 1 && !(Math.abs(top(list[i]) - top(list[i - 1])) < 2 && (rtl ? x.right <= before.left + 1 : x.left >= before.right - 1))) wrong.push(what + ' are out of order or overlap');
+  });
   const figures = [...document.querySelectorAll('.figures li')], lessons = [...document.querySelectorAll('.lessons li')];
   if (figures.length !== 3 || lessons.length !== 4) return ['there are ' + figures.length + ' figures and ' + lessons.length + ' lessons'];
   for (const e of figures) if (lines(e.querySelector('b')) !== 1) wrong.push('"' + e.querySelector('b').textContent + '" breaks');
-  row(figures, innerWidth > 365, 'the figures'); row(lessons, innerWidth > 650, 'the lessons');
+  const needs = figures.map((e) => Math.max(box(e.querySelector('b')).width, ...[...e.lastChild.data.matchAll(/\S+/g)].map((m) => box(e.lastChild, m.index, m.index + m[0].length).width)));
+  const room = right - left - 2 * parseFloat(getComputedStyle(figures[0].parentNode).columnGap || 0);
+  if (innerWidth <= 365 && level(figures)) wrong.push('the figures do not stand below each other');
+  if (innerWidth > 365 && !level(figures) && needs.reduce((a, b) => a + b) < room - 1) wrong.push('the figures do not stand side by side, although there is room');
+  if (level(lessons) !== innerWidth > 650) wrong.push('the lessons do not stand ' + (innerWidth > 650 ? 'side by side' : 'below each other'));
+  placed(figures, 'the figures'); placed(lessons, 'the lessons');
   return [...new Set(wrong)];
 };
 
@@ -88,10 +97,13 @@ run(async (browser) => {
       await page.evaluate(() => document.fonts.ready);
       await v.step('figures and lessons', async () => {
         const wrong = [];
-        for (const width of WIDTHS) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.waitForFunction((w) => innerWidth === w, width);
-          for (const x of await page.evaluate(course, /^(ar|ur)/.test(code))) wrong.push(x + ' at ' + width);
+        for (const spaced of [false, true]) {
+          if (spaced) await page.addStyleTag({ content: SPACED });
+          for (const width of WIDTHS) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.waitForFunction((w) => innerWidth === w, width);
+            for (const x of await page.evaluate(course, /^(ar|ur)/.test(code))) wrong.push(x + ' at ' + width + (spaced ? ' with wide spacing' : ''));
+          }
         }
         expect(!wrong.length, wrong.join('; '));
       });
