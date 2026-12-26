@@ -4,7 +4,7 @@ import datetime, json, os, re, struct
 from . import arabic, home, records as R
 from . import team
 from .safety import link_kind
-from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
+from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, STILL_CHECKING, contact_requests_on, crumbs_html, head, layout, on, public_forms
 from .util import h, human_date, js_json, parse_date, western
 
 ARROW = ('<svg aria-hidden="true" width="18" height="11" viewBox="0 0 34 20" fill="none" stroke="currentColor" stroke-width="3" '
@@ -475,7 +475,6 @@ def ics(ctx, r):
 
 # ---------------------------------------------------------------- start hub
 
-STILL_CHECKING = 'We are still checking services. See what to do if you need help now.'
 NEED_HELP = '<b>Need help now?</b> Contact your local emergency services or an adult you trust.'
 
 

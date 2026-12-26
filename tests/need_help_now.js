@@ -26,7 +26,17 @@ run(async (browser) => {
       await ask('zzzz qqqq');
       await safe('zero results');
       expect(/Try other words/.test(await text('#ask-results')), 'a search with no result says so');
+      expect((await text('#ask-now')).startsWith('Need help now?'), 'words nobody knows lose the way to help');
+      const below = () => k.page.evaluate(() => !!(document.querySelector('#ask-results').compareDocumentPosition(document.querySelector('#ask-now')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(await below(), 'the way to help stands before the answer to an ordinary search');
       await k.shot('need-help-now-no-result', '#ask');
+      for (const q of ['scholarship', 'internships', 'fully funded', 'competition']) {
+        await ask(q);
+        expect((await text('#ask-now')) === '', q + ' is answered with emergency services');
+        expect(/Try other words/.test(await text('#ask-results')), q + ' is not told that nothing matches');
+      }
+      await ask('suicide');
+      expect(!(await below()), 'after an ordinary search the way to help no longer comes first');
       await ask('computer science');
       expect((await text('#ask-now')) === '', 'an ordinary search shows the crisis line');
       expect((await links()).some((x) => x.startsWith('/opportunities/harvard-cs50x')), 'the listing is gone');
