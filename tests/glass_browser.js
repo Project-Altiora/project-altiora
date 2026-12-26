@@ -150,6 +150,7 @@ async function open(browser, path, { width, height, name, context = {}, init, sc
   await follow(kit.page);
   if (init) await init(kit);
   await kit.page.goto(cfg.base + path);
+  await kit.page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length, null, { polling: 50 });
   return Object.assign(kit, { height, k: (context.deviceScaleFactor || 1), film: () => film(kit.page), snap: (high = 130) => snap(kit, high) });
 }
 async function film(page) {
@@ -163,6 +164,17 @@ const frames = (page, n) => page.evaluate((left) => new Promise((ok) => {
   tick();
 }), n);
 const snap = async ({ page, width, height, k }, high) => ({ data: (await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.min(high, height) } })).toString('base64'), k });
+const drawn = (kit) => kit.snap(8);
+const rest = async (kit, high) => {
+  for (let i = 0, same = 0, was = ''; i < 60; i++) {
+    const { data } = await kit.snap(high);
+    same = data === was ? same + 1 : 0;
+    if (same === 2) return;
+    was = data;
+    await kit.page.waitForTimeout(200);
+  }
+  throw new Error('the bar never comes to rest');
+};
 const lab = async (browser) => {
   const page = await (await browser.newContext()).newPage();
   await page.evaluate(LAB);
@@ -204,8 +216,10 @@ async function shift(kit, tools, ramp) {
   }, [x + h / 2, x + w - h / 2]);
   const middle = (free[0] + free[1]) / 2;
   await ramp((LOW - y * STEP) + ' + ' + STEP + ' * y', { low: y, high: y + (255 - LOW) / STEP, way: 'to bottom', LOW });
+  await rest(kit);
   const across = (await levels([middle - 6, y, 12, h], true)).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
   await ramp((LOW - x * STEP) + ' + ' + STEP + ' * x', { low: x, high: x + (255 - LOW) / STEP, way: 'to right', LOW });
+  await rest(kit);
   const along = (await levels([x, y + h / 2 - 3, 90, 6], false)).map(([at, v]) => [at - x, (v - LOW) / STEP + x - at]);
   return { across, along, h };
 }
@@ -216,7 +230,6 @@ const under = (page) => async (text, { low, high, way, LOW }) => {
     e.style.cssText = `animation:none;position:absolute;left:0;top:0;width:${innerWidth}px;height:400px;z-index:5;background:linear-gradient(${w},rgb(${l} ${l} ${l}) ${a}px,#fff ${b}px)`;
     dispatchEvent(new Event('scroll'));
   }, [low, high, way, LOW]);
-  await page.waitForTimeout(700);
 };
 const inside = (page) => async (text) => {
   await page.evaluate((f) => {
@@ -224,7 +237,6 @@ const inside = (page) => async (text) => {
     window.ramp = (s, t) => Math.max(0, Math.min(255, Math.round(level(b.x - pad + s * (b.width + 2 * pad), b.y - pad + t * (b.height + 2 * pad)))));
     dispatchEvent(new Event('resize'));
   }, text);
-  await page.waitForTimeout(700);
 };
 
 const CHECKS = {
@@ -234,7 +246,7 @@ const CHECKS = {
     for (const [path, size] of cases) {
       const kit = await open(browser, path, { ...size, name: path.replace(/\W/g, '') || 'film', scripts: path ? [] : [RAMP] }), { page } = kit;
       await kit.step('the rim bends and the middle does not', async () => {
-        if (path) await page.waitForTimeout(500); else await kit.film();
+        if (path) await rest(kit); else await kit.film();
         const boxes = await inks(page), [x, y, w, h] = await rect(page);
         await style(page, 'ink', NO_INK + NO_TINT);
         const { across, along } = await shift(kit, tools, path ? under(page) : inside(page));
@@ -408,7 +420,7 @@ const CHECKS = {
       await kit.step(quick ? 'the menu grows out of the bar as one shape' : 'the menu is there at once with reduced motion', async () => {
         const slim = await page.evaluate(parts), seen = [];
         await page.evaluate(() => (document.querySelector('.menu').open = true));
-        await page.waitForTimeout(40);
+        await drawn(kit);
         for (let i = 0; i < (quick ? 90 : 3); i++) { await page.evaluate(() => pass(16)); seen.push(await page.evaluate(parts)); }
         const last = seen[seen.length - 1], full = last.box[1] + last.box[3], end = (s) => s.shape[1] + s.shape[3];
         expect(!last.own, 'the menu is a second panel with its own background');
@@ -425,7 +437,7 @@ const CHECKS = {
         await kit.shot('glass-menu');
         await kit.axe('menu');
         await page.evaluate(() => (document.querySelector('.menu').open = false));
-        await page.waitForTimeout(40);
+        await drawn(kit);
         await page.evaluate(() => pass(1500));
         const shut = await page.evaluate(parts);
         expect(Math.abs(shut.shape[3] - slim.shape[3]) < .5 && shut.thick === 0, 'the closed menu does not go back into the bar');
@@ -447,7 +459,7 @@ const CHECKS = {
       for (const y of [700, 0]) {
         await calm(page);
         await page.evaluate((v) => { scrollTo(0, v); document.querySelector('.menu').open = true; }, y);
-        await page.waitForTimeout(40);
+        await drawn(kit);
         await calm(page);
         const tone = await page.evaluate(() => document.documentElement.dataset.tone || 'light');
         await kit.shot('glass-menu-' + y);
@@ -456,7 +468,7 @@ const CHECKS = {
         await style(page, 'ink', '');
         expect(tone === (behind > 50 ? 'light' : 'dark'), 'opened at ' + y + ' the menu is ' + tone + ' over a part of the page with the lightness ' + behind.toFixed());
         await page.evaluate(() => (document.querySelector('.menu').open = false));
-        await page.waitForTimeout(40);
+        await drawn(kit);
       }
     });
     await kit.close();
@@ -510,7 +522,7 @@ const CHECKS = {
         if (tray) { await page.locator('[data-save]').first().click(); await page.waitForTimeout(600); }
         for (const open of ['', '.langs-bar', '.menu', '.menu .langs-box']) {
           if (open) { const there = await page.evaluate((q) => { const d = document.querySelector(q); if (!d || !d.parentElement.checkVisibility() || !d.querySelector('summary').checkVisibility()) return false; if (q !== '.menu .langs-box') document.querySelectorAll('header details[open]').forEach((x) => (x.open = false)); d.open = true; return true; }, open); if (!there) continue; }
-          await page.waitForTimeout(1300);
+          await rest(kit, size.height);
           const list = await page.evaluate(glasses), panes = list.filter((g) => g.name === 'glass'), where = (open || 'closed') + ': ';
           expect(list.every((g) => g.name === 'glass' || g.name === 'edge'), where + 'glass outside the shared one: ' + JSON.stringify(list.filter((g) => g.name !== 'glass' && g.name !== 'edge')));
           expect(panes.length >= 1 && panes.every((g) => /\b(bar|langs-bar|tray)\b/.test(g.host) && !g.inner), where + 'glass on something else than the bar, its language list and the tray: ' + JSON.stringify(panes));
@@ -535,9 +547,9 @@ const CHECKS = {
         init: mode === 'opaque' ? async ({ ctx, page }) => { await (await ctx.newCDPSession(page)).send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] }); } : null,
       }), { page } = kit;
       await kit.step('the bar is solid with a border', async () => {
-        if (path === 'programmes/') await page.waitForTimeout(500); else await kit.film();
+        if (path === 'programmes/') await rest(kit); else await kit.film();
         if (size.width < 600) await page.evaluate(() => (document.querySelector('.menu').open = true));
-        await page.waitForTimeout(700);
+        await rest(kit, size.height);
         const e = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('header .glass') || document.querySelector('header')); return { filter: s.backdropFilter, border: parseFloat(s.borderTopWidth), edge: s.borderTopColor, ground: s.backgroundColor }; });
         const text = await inks(page), [x, y, w] = await rect(page), high = size.width < 600 ? 420 : 130;
         await style(page, 'ink', NO_INK);
@@ -564,7 +576,7 @@ const CHECKS = {
       const kit = await open(browser, 'about/', { ...size, scripts: [PLAIN] }), { page } = kit;
       await kit.step('a browser without bending still gets a blur', async () => {
         await page.evaluate(() => scrollTo(0, 420));
-        await page.waitForTimeout(900);
+        await rest(kit);
         const filter = await page.evaluate(() => getComputedStyle(document.querySelector('header .glass') || document.querySelector('header')).backdropFilter);
         expect(/^blur\([1-9]/.test(filter), 'the bar has the filter ' + filter);
         const [x, y, w, h] = await rect(page);
@@ -661,6 +673,7 @@ const CHECKS = {
         const LOW = 40, STEP = 2, [x, y, w, h] = await rect(page);
         await style(page, 'ink', NO_INK + NO_TINT + '.page{background:linear-gradient(rgb(' + [LOW, LOW, LOW] + ') ' + y + 'px,#fff ' + (y + (255 - LOW) / STEP) + 'px) fixed!important}.page>*{opacity:0!important}');
         await inside(page)((LOW - y * STEP) + ' + ' + STEP + ' * y');
+        await rest(kit);
         await freeze(page);
         await calm(page);
         const middle = size.width > 600 ? x + w * .25 : x + w * .66;
@@ -752,6 +765,7 @@ const CHECKS = {
         const [x, y, w, h] = await rect(page), seen = [];
         await style(page, 'ink', NO_INK + NO_TINT);
         await under(page)('', { low: y, high: y + (255 - LOW) / STEP, way: 'to bottom', LOW });
+        await rest(kit);
         for (let i = 0; i < 40; i++) {
           await page.evaluate(() => pass(1000 / 60));
           const line = (await tools.measure(await kit.snap(), 'gray', { rect: [x + w * (size.width > 600 ? .25 : .66) - 4, y, 8, h], down: true })).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
@@ -770,7 +784,7 @@ const CHECKS = {
       await page.waitForTimeout(500);
       await freeze(page);
       await page.locator('[data-save]').first().evaluate((e) => e.click());
-      await page.waitForTimeout(50);
+      await drawn(kit);
       const read = () => page.evaluate(() => { const g = document.querySelector('.tray .glass'); if (!g) return { form: 1, scale: 0 }; const id = g.style.backdropFilter.match(/#(\w+)/); return { form: +getComputedStyle(g).getPropertyValue('--form'), scale: id ? +document.getElementById(id[1]).querySelector('feDisplacementMap').getAttribute('scale') : 0 }; });
       const seen = [];
       for (let i = 0; i < 60; i++) { await page.evaluate(() => pass(1000 / 60)); seen.push(await read()); }
