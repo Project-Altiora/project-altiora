@@ -46,6 +46,14 @@ const course = (rtl) => {
   return [...new Set(wrong)];
 };
 
+const leftOver = () => [...document.querySelectorAll('main :is(p,li,dd,.row-link span)')].filter((e) => e.checkVisibility() && !e.children.length).flatMap((e) => {
+  const node = e.firstChild, text = node.data.trimEnd(), last = text.lastIndexOf(' ') + 1, before = text.lastIndexOf(' ', last - 2) + 1, range = document.createRange();
+  const box = (from, to) => { range.setStart(node, from); range.setEnd(node, to); return range.getBoundingClientRect(); };
+  if (!before) return [];
+  const word = box(last, text.length);
+  return word.top > box(before, last - 1).top + 2 && word.width < .2 * e.getBoundingClientRect().width ? ['"' + text.slice(last) + '" is left over on a line of its own: ' + text.slice(0, 40)] : [];
+});
+
 run(async (browser) => {
   for (const width of [390, 1440]) for (const slug of REBUILT) {
     const v = await visit(browser, { width, name: slug + '-' }), { page } = v;
@@ -53,7 +61,7 @@ run(async (browser) => {
     await page.goto(cfg.base + '/programmes/' + slug + '/');
     await v.step('plans', async () => {
       expect(await page.locator('.initiative').count() === 4, 'there are not four initiatives');
-      const wrong = await page.evaluate(plans, PLANS);
+      const wrong = [...await page.evaluate(plans, PLANS), ...await page.evaluate(leftOver)];
       expect(!wrong.length, wrong.join('; '));
     });
     await v.step('connect with us', async () => {

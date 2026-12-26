@@ -1,3 +1,4 @@
+main{text-wrap:pretty}
 .rows{border-top:1px solid var(--line)}
 .h3+.rows{margin-top:12px}
 .row-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:clamp(16px,2.4vh,26px) 0;border-bottom:1px solid var(--line);text-decoration:none}
@@ -59,6 +60,7 @@
   .planned,.planned.course{grid-area:3/2}
 }
 @media (max-width:650px){
+  .prog-hero .aim{text-wrap:pretty}
   .audience{grid-template-columns:minmax(0,1fr)}
   .audience div:nth-child(n+2){margin-top:28px}
   .initiative,.initiative.wide{display:block}

@@ -1,4 +1,4 @@
-/* What we do and the four programme pages: loaded only there, after site.css (altiora/pages.py). */
+main{text-wrap:pretty}
 .rows{border-top:1px solid var(--line)}
 .h3+.rows{margin-top:12px}
 .row-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:clamp(16px,2.4vh,26px) 0;border-bottom:1px solid var(--line);text-decoration:none}
@@ -9,7 +9,6 @@
 .row-link:hover strong{color:var(--hover)}
 .row-link:hover svg{transform:translateX(3px)}
 
-/* ---------------------------------------------------------------- the top of a programme page and its parts */
 .prog-hero h2.eyebrow{margin-top:clamp(18px,3vh,30px)}
 .prog-hero h2.eyebrow+.lede{margin-top:10px}
 .prog-hero{display:grid;grid-template-columns:43.6% minmax(0,1fr);background:var(--bg-warm);border-bottom:1px solid #e9cfc566;min-height:calc(min(78vh,820px) + var(--under))}  /* V4 .work */
@@ -62,6 +61,7 @@
   .planned,.planned.course{grid-area:3/2}
 }
 @media (max-width:650px){
+  .prog-hero .aim{text-wrap:pretty}
   .audience{grid-template-columns:minmax(0,1fr)}
   .audience div:nth-child(n+2){margin-top:28px}
   .initiative,.initiative.wide{display:block}

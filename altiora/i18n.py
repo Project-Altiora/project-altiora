@@ -33,7 +33,7 @@ LINK = re.compile(r'(\s(?:href|src|srcset|data-full|poster)=")([^"]*)(")')
 LETTER = re.compile(r'[^\W\d_]')
 MARK = re.compile(r'</?\d+/?>')
 LISTED = re.compile(r', | and ')
-LONGEST, DEEPEST, TYPED = 4000, 6, '\ue000'     # TYPED stands for a < somebody wrote, so it is never read as one of the marks
+LONGEST, DEEPEST, TYPED = 4000, 6, '\ue000'
 PRICED = re.compile(r'^([^:;\d]+): ((?:[A-Z]{3} )?\d[\d.,]*)$')
 
 
