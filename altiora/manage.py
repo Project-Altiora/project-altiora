@@ -37,7 +37,7 @@ from . import safety as S
 from . import site_settings
 from . import stats as T
 from . import tables as X
-from .forms import NAME_MAX
+from .forms import NAME_MAX, typed_line
 from .shapes import OPPORTUNITY, storable, typed
 from .store import Taken
 from .util import load_json, same_name, western
@@ -187,14 +187,14 @@ def save_team(app, acc, body):
 
 
 def name_given(body):
-    name = ' '.join(str(body.get('name') or '').split())
+    name = typed_line(body, 'name', NAME_MAX + 1)
     if not name or len(name) > NAME_MAX:
         return None, (422, {'error': 'Give the name to show, at most %d characters.' % NAME_MAX, 'fields': {'name': 'Give a name.'}})
     return name, None
 
 
 def username_for(app, body):
-    name = ' '.join(str(body.get('name') or '').split())[:NAME_MAX]
+    name = typed_line(body, 'name', NAME_MAX)
     return 200, {'username': AD.suggest(name, AD.taken_names(app))}
 
 
@@ -431,7 +431,7 @@ def limits():
 
 
 def input_kind(body):
-    kind = body.get('kind')
+    kind = str(body.get('kind'))
     if kind not in M.FIELDS:
         raise api.Stop(422, {'error': 'Choose what the file holds: opportunities or members.'})
     return kind
@@ -446,7 +446,7 @@ def input_preview(app, acc, body):
             name, data = X.fetch_google(str(body['google']))
             source = 'a Google Docs file' if name.endswith('.docx') else 'a Google Sheets file'
         else:
-            name = str(body.get('filename') or '')[:120]
+            name = typed_line(body, 'filename', 120)
             if not X.kind_of(name):
                 return 422, {'error': 'Upload a .xlsx, .csv, .ods or .docx file.'}
             try:
@@ -466,13 +466,13 @@ def input_check(app, acc, body):
     kind = input_kind(body)
     table = table_from(body)
     mapping = M.clean_mapping(kind, body.get('mapping'), max([len(table['headers'])] + [len(r) for r in table['rows']]))
-    return 200, preview_reply(app, acc, kind, table, mapping, str(body.get('source') or 'a file')[:120])
+    return 200, preview_reply(app, acc, kind, table, mapping, typed_line(body, 'source', 120) or 'a file')
 
 
 def input_import(app, acc, body):
     kind = input_kind(body)
     table = table_from(body)
-    source = str(body.get('source') or 'a file')[:120]
+    source = typed_line(body, 'source', 120) or 'a file'
     mapping = M.clean_mapping(kind, body.get('mapping'), max([len(table['headers'])] + [len(r) for r in table['rows']]))
     include = body.get('include')
     if not isinstance(include, list) or not include or not all(isinstance(i, int) for i in include):

@@ -128,6 +128,10 @@ def _clean_text(s, multiline):
     return s.strip()
 
 
+def typed_line(body, key, most):
+    return _clean_text(' '.join(str(body.get(key) or '').split()), False)[:most]
+
+
 def option_values(fl):
     return [o if isinstance(o, str) else o.get('value') for o in fl.get('options') or []]
 

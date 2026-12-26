@@ -50,6 +50,19 @@ BAD = [
 WORDS = ['Read <!-- this --> now', 'One </script><script>alert(1)</script> two', '<7>', '</0> and <3/>', 'a \\1 \\g<0> \\u003c b', '{{name}} {} {0} {1}',
          '100% %s %(id)s', '&amp; &lt; &#x27;', 'ages <18 and > 12', '<!--LANGS:bar-->', '" dir="auto" onload="alert(1)', '<textarea name="x">', '*a* **b** [x](about/)']
 
+RAW = ['"a\\u0000b"', '"a\\ud800b"', '{"\\u0000": 1}', '{"0": [1]}', 'NaN', '1e400', '9' * 5000, '[' * 100000 + ']' * 100000]
+PLACES = {
+    '/api/account/sign-in': 'username password code', '/api/account/setup': 'password', '/api/account/password': 'current new', '/api/account/two-step/confirm': 'code',
+    '/api/account/two-step/off': 'password', '/api/account/profile': 'values mark', '/api/account/photo': 'full small', '/api/forms/member-profile': 'answers values',
+    '/api/listings': 'record accept_flags', '/api/listings/preview': 'record', '/api/listings/odd-one': 'record version', '/api/drafts': 'address',
+    '/api/editor/profiles/victoria/edit': 'values mark waiting', '/api/editor/profiles/victoria/hide': 'field', '/api/editor/profiles/victoria/restore': 'history_id',
+    '/api/editor/listings/odd-one/restore': 'history_id version', '/api/editor/listings/odd-one/archive': 'confirm', '/api/editor/listings/odd-one/hide': 'reason',
+    '/api/editor/listings/archive-closed': 'listings', '/api/manage/members': 'name username role programmes', '/api/manage/members/username': 'name',
+    '/api/manage/accounts': 'member_id role', '/api/manage/accounts/everyone': 'members', '/api/manage/accounts/victoria/role': 'role seen',
+    '/api/manage/accounts/victoria/suspend': 'reason', '/api/manage/cards/victoria/programmes': 'focus', '/api/manage/log': 'kind person from before',
+    '/api/manage/pending/approve': 'rows', '/api/manage/team': 'shown left_out', '/api/manage/input/preview': 'kind filename data',
+    '/api/manage/input/check': 'kind mapping source headers rows', '/api/manage/input/import': 'kind include source headers rows'}
+
 
 def seconds():
     used = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -254,6 +267,29 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
         for record in ([], 'x', 4, None):
             self.assertEqual(self.call('POST', '/api/listings', {'record': record}, session=member)[0], 422)
         self.assertEqual(self.listings_count(), 0)
+
+    def test_a_value_nobody_can_type_gets_an_answer_on_every_route(self):
+        self.put_raw('odd-one', approved('odd-one'))
+        self.app.rebuild = lambda anew=False: (True, 'Published.')
+        self.addCleanup(self.app.__dict__.pop, 'rebuild')
+        admin = self.make('simon', 'admin')
+        self.make('victoria')
+        signing_in = {'username': '"victoria"', 'password': '"wrong"'}
+        whole = {'kind': '"members"', 'headers': '["Name"]', 'rows': '[["Sara"]]', 'mapping': '{"0": "name"}', 'include': '[2]', 'filename': '"a.csv"', 'data': '"TmFtZQpTYXJh"'}
+        for path, keys in PLACES.items():
+            for key in keys.split():
+                for value in RAW:
+                    with self.subTest(path=path, key=key, value=value[:14]):
+                        given = dict(whole if '/input/' in path else signing_in if 'sign-in' in path else {}, **{key: value})
+                        st, j, _ = self.call('POST', path, ('{%s}' % ', '.join('"%s": %s' % x for x in given.items())).encode(), session=admin)
+                        self.assertIn(st, (200, 400, 401, 403, 404, 409, 422, 429), j)
+        self.assertEqual(self.call('POST', '/api/manage/accounts/victoria/restore', {}, session=admin)[0], 200)
+
+    def test_a_password_nobody_can_type_does_not_tell_which_usernames_exist(self):
+        self.make('victoria')
+        answers = [self.call('POST', '/api/account/sign-in', b'{"username": "%s", "password": "a\\ud800b"}' % name)[:2] for name in (b'victoria', b'nobody-here')]
+        self.assertEqual(answers[0][0], 401)
+        self.assertEqual(answers[0], answers[1])
 
     def test_waiting_listings_with_ordinary_names_never_stop_a_rebuild(self):
         member = self.make('victoria')

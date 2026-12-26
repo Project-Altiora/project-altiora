@@ -85,12 +85,12 @@ def auto_map(kind, headers):
 def clean_mapping(kind, mapping, ncols):
     valid = {f[0] for f in FIELDS[kind]}
     out, used = {}, set()
-    for k, v in (mapping or {}).items():
+    for k, v in mapping.items() if isinstance(mapping, dict) else ():
         try:
             i = int(k)
         except (TypeError, ValueError):
             continue
-        if 0 <= i < ncols and v in valid and v not in used:
+        if 0 <= i < ncols and isinstance(v, str) and v in valid - used:
             out[i] = v
             used.add(v)
     return out

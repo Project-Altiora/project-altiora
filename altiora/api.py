@@ -42,6 +42,7 @@ from . import records as R
 from . import safety as S
 from . import stats as T
 from . import inbox as I
+from .forms import typed_line
 from .images import ImageError
 from .store import Conflict, Taken
 from .util import is_slug, load_json, slug, western
@@ -395,7 +396,7 @@ def own_password(app, h, acc, password):
 
 def sign_in(app, h, body):
     st = app.store
-    username = western(body.get('username')).strip().lower()[:61]
+    username = western(typed_line(body, 'username', 61)).lower()
     ip = app.ip_key(h)
     refused, attempt = st.start_sign_in(username, ip)
     if refused == 'locked':
@@ -852,7 +853,7 @@ def editor(app, h, method, path, body):
             if cur['status'] == 'archived':
                 return 409, {'error': 'This listing is already archived. Reload the page.'}
             rec = dict(cur['record'], status='review' if act == 'hide' else 'archived')
-            note = ' '.join(str(body.get('reason') or '').split())[:300] or ('Hidden by an editor.' if act == 'hide' else 'Archived by an editor.')
+            note = P.decide_reason(body) or ('Hidden by an editor.' if act == 'hide' else 'Archived by an editor.')
             held = {'held': note} if act == 'hide' else {}
         if st.put_listing(lid, rec, cur['origin'], by(acc), 'editor-' + act, note=note, detail=detail, expect_version=cur['version'], **held) is None:
             return 409, {'error': CHANGED_MEANWHILE}

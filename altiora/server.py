@@ -625,7 +625,10 @@ def make_handler(app):
                 raise ValueError('too large')
             if 'application/json' not in self.headers.get('Content-Type', ''):
                 raise ValueError('not json')
-            return json.loads(self.rfile.read(n) or b'null')
+            try:
+                return json.loads(self.rfile.read(n) or b'null')
+            except RecursionError:
+                raise ValueError('nested too deep')
 
         # ---------------------------------------------------- GET
         def do_GET(self):

@@ -205,6 +205,8 @@ ignores words the site shows anyway. The ids `mine` and `queue` are refused, bec
 Whatever somebody types in a text is shown as typed. In the data a page carries for its scripts, `js_json` writes every
 `<` as `\u003c`. The translation step (`altiora/i18n.py`) does not mistake a typed `<7>` for one of its own marks, and it
 does not look up texts of 4,000 characters or more. A profile text that is too long is refused before it is searched.
+Short lines in a request (a name, a reason, a username) lose characters nobody can type before they are used
+(`typed_line` in `altiora/forms.py`), and a value of the wrong kind or nested too deep is refused, never a 500.
 
 Tests: `tests/test_rebuild.py`, `tests/test_bad_records.py`.
 

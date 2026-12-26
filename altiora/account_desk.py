@@ -6,6 +6,7 @@ import unicodedata
 
 from . import accounts as A
 from . import profile_desk as P
+from .forms import typed_line
 from .store import Conflict, LastAdmin, Taken
 from .util import human_date, western
 
@@ -148,7 +149,7 @@ def account_action(app, aid, act, body, by, reason_needed=True):
             return 200, dict(link, name=name, links=[{k: link[k] for k in ('account', 'path', 'expires')} | {'name': name}],
                              message='New setup link for %s. Any earlier link has stopped working.' % name)
         if act == 'suspend':
-            reason = ' '.join(str(body.get('reason') or '').split())[:200]
+            reason = typed_line(body, 'reason', 200)
             if reason_needed and not reason:
                 return 422, {'error': 'Write a reason first.', 'fields': {'reason': 'Write a reason.'}}
             if acc['status'] != 'active':

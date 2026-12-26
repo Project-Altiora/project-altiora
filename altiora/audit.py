@@ -2,6 +2,7 @@
 import datetime
 
 from . import profile_desk as P
+from .forms import typed_line
 from .records import parse_date
 from .util import western
 
@@ -116,10 +117,10 @@ def who_did(e, people, names):
 
 
 def answer(app, body):
-    kind = body.get('kind') or 'changes'
+    kind = str(body.get('kind') or 'changes')
     if kind not in KINDS and kind not in ('changes', 'all'):
         return 422, {'error': 'Choose what to show from the list.'}
-    person = western(body.get('person') or '')[:61]
+    person = western(typed_line(body, 'person', 61))
     days = {}
     for k in ('from', 'to'):
         days[k] = parse_date(western(body.get(k))) if body.get(k) else None

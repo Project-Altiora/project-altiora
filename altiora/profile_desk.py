@@ -3,6 +3,7 @@ import hashlib
 import json
 
 from . import safety as S
+from .forms import typed_line
 from .store import Conflict
 
 WORDS = ('name', 'statement', 'bio', 'activities')
@@ -273,7 +274,7 @@ def approved(app, sub, built):
 
 
 def decide_reason(body):
-    return ' '.join(str(body.get('reason') or '').split())[:300]
+    return typed_line(body, 'reason', 300)
 
 
 def picture(app, mid, which):
