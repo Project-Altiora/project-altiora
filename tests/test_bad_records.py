@@ -505,7 +505,7 @@ class ColdStart(unittest.TestCase):
 
     def test_when_nothing_can_be_built_the_committed_site_is_served_and_the_health_check_says_no(self):
         words = load(self.tc.path('home.json'))
-        del words['letter']['opening']
+        del words['letter']['title']
         save(self.tc.path('home.json'), words)
         self.fill([('good-one', approved('good-one'), 'published')])
         home, listing, log = self.start(expect=503)
@@ -516,7 +516,7 @@ class ColdStart(unittest.TestCase):
         self.fill([('good-one', approved('good-one'), 'published')])
         self.start()
         words = load(self.tc.path('home.json'))
-        del words['letter']['opening']
+        del words['letter']['title']
         save(self.tc.path('home.json'), words)
         home, listing, log = self.start(expect=200)
         self.assertEqual((home, listing), (200, 200), log)

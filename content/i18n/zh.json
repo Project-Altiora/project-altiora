@@ -255,7 +255,6 @@
   "Age": "年龄",
   "Age limits not stated": "未说明年龄限制",
   "All countries we cover": "我们覆盖的所有国家和地区",
-  "Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.": "一路走来，我有幸认识了一群来自世界各地、非常出色的年轻学者，他们各有自己的热爱、志向和视角。尽管背景截然不同，我们都对世界怀有天生的好奇，也都渴望为它做些有意义的事。",
   "Also serves": "同时服务于",
   "Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.": "Altiora 不为所列的任何内容接收申请或收取费用，也不因收录任何内容而获得报酬。",
   "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.": "Altiora 是一个教育项目，不是危机干预或医疗服务。如果你或他人正处于紧急危险中，请联系当地的紧急服务。",
@@ -509,7 +508,6 @@
   "Patient experiences and quality of life.": "患者经历与生活质量。",
   "Patient-centered resources informed by interviews and research.": "以患者为中心、基于访谈和研究的资源。",
   "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care.": "同伴支持活动需要适当的安全保障、专业指导和管理，不能取代专业的心理健康服务。",
-  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.": "然而，这份追求之所以如此有意义，或许正是因为我们知道，没有人必须独自前行。在一起，我们不断被提醒：不必等到长大，就可以开始为我们想要生活的世界出一份力。",
   "Permission needed": "所需许可",
   "Personal introductions": "个人介绍",
   "Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.": "选择国家或地区以及你需要的帮助类型。你的选择只留在这个页面：不会保存、不会加入网址，也不会发送给我们。",
@@ -643,7 +641,6 @@
   "Wellbeing and mental health": "身心健康",
   "What Altiora is and how listings are checked.": "Altiora 是什么，以及我们如何核实信息。",
   "What Altiora is not": "Altiora 不是什么",
-  "What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.": "最初只是一个想法，却因为他们的创意、投入，以及愿意相信我们能共同创造的一切，逐渐变成了远比想法更大的事。Altiora 属于我，也同样属于他们；没有他们，我不可能让它成真。",
   "What could <0>you become?</0>": "你可以<0>成为什么样的人？</0>",
   "What happens next": "接下来会怎样",
   "What if knowledge <0>knew no borders?</0>": "如果知识<0>没有国界呢？</0>",
@@ -852,7 +849,6 @@
   "Open in my email app": "在我的邮件应用中打开",
   "Write to <0><1>{}</1></0>.": "请写信至<0><1>{}</1></0>。",
   "Ad Altiora, Towards higher": "Ad Altiora，向更高处",
-  "That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards higher,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.": "这份共同的志向也让 Altiora 这个名字格外有意义。它源自拉丁语，意为“向更高处”，体现了我们的信念：总有更多可以学习、可以追问、可以贡献。",
   "Next check due by {}.": "下次核实不晚于 {}。",
   "From <0>{}<1> (official site)</1></0>, checked {}.": "来自 <0>{}<1>（官方网站）</1></0>，核实于 {}。",
   "The team checks each listing before it appears here.": "每条信息都会先由团队核实，再显示在这里。",
@@ -871,6 +867,14 @@
   "Digital & Artificial Intelligence Education": "数字与人工智能教育",
   "Global AI Policy, Ethics & Governance": "全球人工智能政策、伦理与治理",
   "Conversations with changemakers interview series": "“对话变革者”访谈系列",
-  "International Youth Literary Magazine": "国际青年文学杂志"
+  "International Youth Literary Magazine": "国际青年文学杂志",
+  "Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.": "一路走来，我有幸结识了一群来自世界各地、非常出色的年轻人。尽管背景截然不同，我们都对世界怀有天生的好奇，也都渴望为它做些有意义的事。一次次交谈让我越来越清楚地意识到，我们的处境多么深刻地影响着我们能够得到的机会。",
+  "What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.": "最初的一个想法，逐渐发展成了 Project Altiora：一个由青年主导的全球组织，致力于通过教育、创新和社区参与来应对这些不平等。",
+  "One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world.": "Altiora 最让我觉得有意义的一点，是我们每个人都带来了对自己所在社区的理解。我希望，通过彼此学习，我们能带着共同创造的成果，在世界上各自的角落里带来改变。",
+  "Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.": "虽然我们的项目关注的问题各不相同，却因一个根本的信念联结在一起：一个人的处境，不应决定他能理解什么、获得什么，或成为什么样的人。",
+  "Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.": "Altiora 映照着最初的那个想法，也同样映照着帮助建立它的每一个人。每一次交谈、每一个新的视角，都塑造着这个组织正在成为的样子；没有他们，我不可能让它成真。",
+  "Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.": "我们的名字源自拉丁语，寓意追求更高的事物。对我们来说，这意味着认识到：总有更多值得学习、值得追问、值得发现。",
+  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in.": "然而，这份追求之所以如此有意义，或许正是因为我们知道，没有人必须独自前行。我们不必等到长大，就可以开始为我们想要生活的世界出一份力。",
+  "Founder, Project Altiora": "Project Altiora 创始人"
  }
 }

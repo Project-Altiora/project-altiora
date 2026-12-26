@@ -1,5 +1,5 @@
 {
- "_about": "Every word that only the home page shows. Put *asterisks* round the words set in italics. Each entry of a title or a question is one line. The hero's text is also what search results and shared links say (description and share under page). list holds the initiatives of Health, Knowledge and Opportunity, and pillars.list_title the line above each list. The big word over each scene (Health, Knowledge, Opportunity) is the header's own name for it. The letter is on the About page too. To fill the empty frame beside it, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. The questions and texts of Health, Knowledge and Opportunity also head their sections on What we do. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
+ "_about": "Every word that only the home page shows. Put *asterisks* round the words set in italics. Each entry of a title or a question is one line. The hero's text is also what search results and shared links say (description and share under page). list holds the initiatives of Health, Knowledge and Opportunity, and pillars.list_title the line above each list. The big word over each scene (Health, Knowledge, Opportunity) is the header's own name for it. The letter is on the About page too, on sheets of paper: each sheet has an opening in larger type and, under text, its paragraphs. To fill the empty frame beside it, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. The questions and texts of Health, Knowledge and Opportunity also head their sections on What we do. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
  "page": {
   "title": "Project Altiora · From morning to night",
   "description": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.",
@@ -35,16 +35,27 @@
   "title": "Letter from the *founder*",
   "photo": "",
   "photo_description": "",
-  "opening": "Project Altiora began with a question I found myself continuously returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?",
-  "text": [
-   "Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.",
-   "What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.",
-   "That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards higher,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.",
-   "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in."
+  "sheets": [
+   {
+    "opening": "Project Altiora began with a question I found myself continuously returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?",
+    "text": [
+     "Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.",
+     "What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.",
+     "One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world."
+    ]
+   },
+   {
+    "opening": "Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.",
+    "text": [
+     "Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.",
+     "Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.",
+     "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in."
+    ]
+   }
   ],
   "close": "Towards higher, always.",
   "name": "Neyhandah Weekes",
-  "role": "Founder"
+  "role": "Founder, Project Altiora"
  },
  "work": {
   "title": "What we do",

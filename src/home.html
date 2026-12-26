@@ -73,19 +73,7 @@
   </div>
 </div>
 <div class="page">
-  <section class="letter" aria-labelledby="letter-title">
-    <div class="cover">
-      <h2 id="letter-title">{{letter.title}}</h2>
-      {{letter.picture}}
-    </div>
-    <div class="sheet">
-      <span class="stamp" aria-hidden="true">{{letter.stamp}}</span>
-      <p class="opening">{{letter.opening}}</p>
-      <div class="lines">{{letter.text}}</div>
-      <p class="farewell">{{letter.close}}</p>
-      <p class="sign"><b>{{letter.name}}</b> <span>{{letter.role}}</span></p>
-    </div>
-  </section>
+  {{letter}}
   <section class="work" data-part="programmes" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">{{work.title}}</a></h2>
     <ul class="cards">{{cards}}</ul>

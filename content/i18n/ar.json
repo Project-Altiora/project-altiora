@@ -255,7 +255,6 @@
   "Age": "العمر",
   "Age limits not stated": "حدود العمر غير مذكورة",
   "All countries we cover": "كل البلدان التي نغطيها",
-  "Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.": "على امتداد الطريق، سعدت بلقاء مجموعة استثنائية من الشباب من أنحاء العالم، لكل منهم شغفه وطموحه ونظرته. ورغم اختلاف خلفياتنا الكبير، جمعنا فضول طبيعي تجاه العالم ورغبة في تقديم شيء ذي معنى له.",
   "Also serves": "يخدم أيضًا",
   "Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.": "لا تستقبل Altiora طلبات أو رسومًا لأي شيء تعرضه، ولا تتقاضى مالًا مقابل عرض أي شيء.",
   "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.": "Altiora مشروع تعليمي وليست خدمة أزمات أو خدمة طبية. إذا كنت أنت أو أي شخص آخر في خطر مباشر، فاتصل بخدمات الطوارئ في منطقتك.",
@@ -509,7 +508,6 @@
   "Patient experiences and quality of life.": "تجارب المرضى وجودة الحياة.",
   "Patient-centered resources informed by interviews and research.": "موارد تركز على المريض وتستند إلى المقابلات والأبحاث.",
   "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care.": "تتطلب مبادرات دعم الأقران حماية مناسبة وإرشادًا مهنيًا وإشرافًا، ولن تحل محل الرعاية المهنية للصحة النفسية.",
-  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.": "ومع ذلك، ربما يكون ما يمنح هذا المسعى معناه هو معرفتنا بأن أحدًا منا لا يحتاج إلى السير فيه وحده. معًا نتذكر أننا لسنا بحاجة إلى انتظار أن نكبر لنبدأ المساهمة في العالم الذي نأمل أن نعيش فيه.",
   "Permission needed": "الإذن المطلوب",
   "Personal introductions": "تعريفات شخصية",
   "Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.": "اختر بلدًا ونوع المساعدة التي تحتاجها. تبقى اختياراتك في هذه الصفحة: لا تُحفظ ولا تُضاف إلى العنوان ولا تُرسل إلينا.",
@@ -643,7 +641,6 @@
   "Wellbeing and mental health": "الرفاه والصحة النفسية",
   "What Altiora is and how listings are checked.": "ما هي Altiora وكيف نتحقق من الفرص.",
   "What Altiora is not": "ما ليست عليه Altiora",
-  "What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.": "ما بدأ كفكرة أصبح تدريجيًا شيئًا أكبر بكثير بفضل أفكارهم وتفانيهم واستعدادهم للإيمان بما يمكننا بناؤه معًا. Altiora ملك لهم بقدر ما هي لي، ولم أكن لأحققها من دونهم.",
   "What could <0>you become?</0>": "ماذا يمكنك أن <0>تصبح؟</0>",
   "What happens next": "ماذا يحدث بعد ذلك",
   "What if knowledge <0>knew no borders?</0>": "ماذا لو كانت المعرفة <0>بلا حدود؟</0>",
@@ -852,7 +849,6 @@
   "Open in my email app": "افتح في تطبيق البريد لدي",
   "Write to <0><1>{}</1></0>.": "اكتب إلى <0><1>{}</1></0>.",
   "Ad Altiora, Towards higher": "Ad Altiora، نحو الأعالي",
-  "That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards higher,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.": "هذا الطموح المشترك هو أيضًا ما يمنح اسم Altiora معناه. فهو مأخوذ من اللاتينية ويعني «نحو الأعالي»، ويعكس إيماننا بأن هناك دائمًا المزيد لنتعلمه ونسأل عنه ونقدمه.",
   "Next check due by {}.": "التحقق القادم بحلول {}.",
   "From <0>{}<1> (official site)</1></0>, checked {}.": "من <0>{}<1> (الموقع الرسمي)</1></0>، تم التحقق في {}.",
   "The team checks each listing before it appears here.": "يتحقق الفريق من كل فرصة قبل أن تظهر هنا.",
@@ -871,6 +867,14 @@
   "Digital & Artificial Intelligence Education": "التعليم الرقمي وتعليم الذكاء الاصطناعي",
   "Global AI Policy, Ethics & Governance": "سياسات الذكاء الاصطناعي وأخلاقياته وحوكمته عالميًا",
   "Conversations with changemakers interview series": "سلسلة مقابلات: حوارات مع صنّاع التغيير",
-  "International Youth Literary Magazine": "المجلة الأدبية الدولية للشباب"
+  "International Youth Literary Magazine": "المجلة الأدبية الدولية للشباب",
+  "Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.": "على امتداد الطريق، حظيت بشرف لقاء مجموعة استثنائية من الشباب من أنحاء العالم. ورغم اختلاف خلفياتنا الكبير، جمعنا فضول فطري تجاه العالم ورغبة في أن نقدم له شيئًا ذا معنى. وجعلتني أحاديثنا أدرك أكثر فأكثر مدى عمق تأثير ظروفنا في الفرص المتاحة لنا.",
+  "What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.": "ما بدأ كفكرة تطور تدريجيًا ليصبح Project Altiora، منظمة عالمية يقودها الشباب تعمل على معالجة هذه الفوارق من خلال التعليم والابتكار والمشاركة المجتمعية.",
+  "One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world.": "من أكثر ما أجده ذا معنى في Altiora أن كل واحد منا يحمل معه فهمًا للمجتمع الذي جاء منه. وآمل أن نتعلم بعضنا من بعض، وأن نأخذ ما نبنيه معًا ونُحدث به فرقًا، كلٌّ في ركنه من العالم.",
+  "Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.": "رغم أن برامجنا تتناول قضايا مختلفة، فإن إيمانًا أساسيًا واحدًا يجمعها: أن ظروف الإنسان لا ينبغي أن تحدد ما يستطيع أن يفهمه أو يصل إليه أو يصبح عليه.",
+  "Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.": "تعكس Altiora الأشخاص الذين ساعدوا في بنائها بقدر ما تعكس الفكرة التي بدأت بها. فقد أسهم كل حديث وكل نظرة جديدة في تشكيل ما تصير إليه هذه المنظمة، ولم أكن لأحققها من دونهم.",
+  "Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.": "اسمنا مأخوذ من اللاتينية، ويعكس السعي نحو الأعالي. ويعني لنا هذا أن ندرك أن هناك دائمًا المزيد لنتعلمه ونسأل عنه ونكتشفه.",
+  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in.": "ومع ذلك، ربما يكون ما يمنح هذا السعي معناه هو معرفتنا بأن أحدًا منا لا يحتاج إلى السير فيه وحده. فلسنا بحاجة إلى انتظار أن نكبر لنبدأ المساهمة في العالم الذي نريد أن نعيش فيه.",
+  "Founder, Project Altiora": "مؤسِّسة Project Altiora"
  }
 }

@@ -104,7 +104,7 @@ def build_home(asset, ctx):
     from altiora import home
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
-    page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
+    page = page.replace('/*HEADER*/', read('header', 'header.css').strip()).replace('/*LETTER*/', read('letter.css').strip())
     art = lambda n: asset(media('home', 'film', n + '.webp'))
     lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
             if not os.path.exists(media('home', 'film', n + '.webp'))]

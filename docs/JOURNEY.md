@@ -9,6 +9,7 @@ The home page is one continuous film, led by scrolling, with four places where i
 | `content/home.json` | Every word that only the home page shows, and the founder's letter. |
 | `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
+| `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page uses it too. |
 | `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
 | `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the place where the header turns dark (`NIGHTFALL`). |
 | `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |
@@ -79,7 +80,7 @@ When there is room again, the film comes back: a phone that is turned upright sh
 ## Changing things
 
 - **Words:** `content/home.json`, then `python3 build.py`. `list` holds the initiatives of a pillar, and `pillars.list_title` the line above them. On a tall screen the subject makes room for longer text by itself, and in the still version the stage grows. Look at the page on a phone after every change, once as the film and once with reduced motion. The tests say when a text no longer fits, and in which of the sizes. If a text on a phone grows by more than a line or two, raise `clear` for the tall shape in `tools/stills.js` and render the stills again, or the still will jump when the film replaces it.
-- **The letter:** the paper, tape, stamp and frame are CSS in `home.css` (`.letter`). It is signed in the typeface of the name Project Altiora, here and on the About page. `README.md` says how to add the founder's picture.
+- **The letter:** its words are under `letter` in `content/home.json`, one entry in `sheets` for each sheet of paper: an `opening` in larger type and the paragraphs that follow it. The paper, tape, stamp and frame are CSS in `src/letter.css`, and `letter()` in `altiora/home.py` puts it together, once for this page and the About page. The second sheet lies under the first. On wide screens the picture stays beside the letter while it is read, on phones it stands above it. It is signed in the typeface of the name Project Altiora. `README.md` says how to add the founder's picture.
 - **The team:** the scroll at the bottom of the page is drawn by `people()` in `altiora/home.py` from the approved profiles, in the order an admin sets in the admin area. Each name opens that person's profile on the Team page. With nobody published, seven round pictures without names stand there instead.
 - **Spacing:** `--gap` in `home.css` is the space above and below every part under the film, on every screen. Change it there and not part by part.
 - **The person or the hair:** replace `src/media/home/film/person.webp` (790 by 950, transparent, same position), run `node tools/stills.js`, then build. The hair is one unretouched, unmoving frame of the V7 film until the project lead decides how it should move.

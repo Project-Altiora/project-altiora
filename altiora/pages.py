@@ -788,23 +788,10 @@ def about_built(ctx):
 </div></section>''' % (cols, ARROW_SVG)
 
 
-def about_letter(ctx):
-    letter = home.words(ctx)['letter']
-    return '''<section class="section letter" aria-labelledby="letter-h"><div class="wrap split">
-<div><h2 class="h2" id="letter-h">%s</h2></div>
-<div>
-<p class="lead">%s</p>
-%s
-<p class="close">%s</p>
-<p class="sign"><b>%s</b> <span>%s</span></p>
-</div></div></section>''' % (home.rich(letter['title']), home.rich(letter['opening']), '\n'.join('<p>%s</p>' % home.rich(p) for p in letter['text']),
-                         home.rich(letter['close']), h(letter['name']), h(letter['role']))
-
-
-def about_page(ctx, assets):
+def about_page(ctx, assets, asset):
     lede = 'A youth-led project for equitable access to health, knowledge and opportunity.'
     body = (head('About Altiora', lede, crumbs=(('Home', '../'), ('About Altiora', '')), eyebrow='About', title_html='About <em>Altiora</em>')
-            + about_built(ctx) + about_letter(ctx)
+            + about_built(ctx) + '<div class="section"><div class="wrap">%s</div></div>' % home.letter(ctx, lambda path: asset(path, '../'), ' data-decoration')
             + '<section class="section"><div class="wrap narrow prose">%s</div></section>' % about_prose(ctx))
     return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about')
 
@@ -1079,7 +1066,7 @@ def all_pages(ctx, assets, asset, extra=()):
     if on(ctx, 'contact'):
         add(contact_page(ctx, assets))
     if on(ctx, 'about'):
-        add(about_page(ctx, assets))
+        add(about_page(ctx, assets, asset))
     for mid in LEGAL_PAGES:
         if on(ctx, mid):
             words = ctx['legal'][mid]

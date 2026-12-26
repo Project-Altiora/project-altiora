@@ -223,24 +223,44 @@ em{font-style:italic;color:var(--accent)}
 .page{position:relative;z-index:5;background:var(--paper);padding:max(172*var(--w),var(--bar-y) + var(--bar-h) + 44px) var(--edge) var(--gap)}
 .page h2{font-size:calc(var(--long,1)*clamp(46px,89.5*var(--w),124px));line-height:1.05;letter-spacing:-.022em}
 .page h2 a:hover{text-decoration:underline;text-decoration-thickness:.03em;text-underline-offset:.14em}
-.letter{--l:clamp(29px,38*var(--w),52px);display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));align-items:start;padding-bottom:calc(var(--gap)*1.4)}
-.cover{position:sticky;top:calc(var(--bar-y) + var(--bar-h) + 40*var(--w))}
-.photo{position:relative;width:min(100%,calc(470*var(--w)));margin:calc(64*var(--w)) 0 0 calc(20*var(--w));padding:calc(20*var(--w)) calc(20*var(--w)) calc(86*var(--w));background:#fffdf8;transform:rotate(-3.2deg);box-shadow:0 1px 2px rgb(66 28 44/.16),0 calc(14*var(--w)) calc(38*var(--w)) rgb(66 28 44/.16)}
-.photo img,.blank{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.letter{--l:clamp(29px,38*var(--w),52px);--hand:clamp(18.5px,25.6*var(--w),35px);--large:clamp(25px,41*var(--w),57px);--turn:1;
+ display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));color:#371a26}
+.letter h2{margin:0;font:400 calc(var(--long,1)*clamp(46px,89.5*var(--w),124px))/1.05 var(--display);letter-spacing:-.022em}
+.letter h2 em{color:#6f2a3a}
+.photo{position:sticky;top:calc(var(--bar-y) + var(--bar-h) + 52*var(--w));width:min(100%,calc(470*var(--w)));margin-top:calc(64*var(--w));margin-inline-start:calc(20*var(--w));padding:calc(20*var(--w)) calc(20*var(--w)) calc(86*var(--w));background:#fffdf8;transform:rotate(-3.2deg);box-shadow:0 1px 2px rgb(66 28 44/.16),0 calc(14*var(--w)) calc(38*var(--w)) rgb(66 28 44/.16)}
+.photo img,.blank{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
 .blank{background:radial-gradient(circle at 62% 66%,#fff3c4 0 5%,#ffe2a3 9%,transparent 34%),linear-gradient(#f1d9cf,#f8cfae 52%,#ef9f7e 73%,#a75a63 73.4%,#6f3448)}
-.photo::before,.sheet::before{content:"";position:absolute;z-index:1;top:calc(-19*var(--w));left:50%;width:calc(150*var(--w));height:calc(40*var(--w));margin-left:calc(-75*var(--w));background:repeating-linear-gradient(90deg,rgb(255 255 255/.42) 0 calc(7*var(--w)),transparent 0 calc(14*var(--w))),rgb(233 163 160/.72);transform:rotate(2.4deg);clip-path:polygon(0 0,100% 0,98.4% 17%,100% 34%,98.4% 50%,100% 67%,98.4% 84%,100% 100%,0 100%,1.6% 84%,0 67%,1.6% 50%,0 34%,1.6% 17%)}
-.sheet{position:relative;padding:calc(96*var(--w)) calc(96*var(--w)) calc(84*var(--w));border-radius:3px;background:#fffbf2;box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
-.sheet::before{left:13%;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,rgb(255 255 255/.45) 0 calc(6*var(--w)),transparent 0 calc(15*var(--w))),rgb(242 196 103/.72)}
+.photo::before,.leaf:first-child::after{content:"";position:absolute;z-index:1;top:calc(-19*var(--w));left:50%;width:calc(150*var(--w));height:calc(40*var(--w));margin-left:calc(-75*var(--w));background:repeating-linear-gradient(90deg,rgb(255 255 255/.42) 0 calc(7*var(--w)),transparent 0 calc(14*var(--w))),rgb(233 163 160/.72);transform:rotate(2.4deg);clip-path:polygon(0 0,100% 0,98.4% 17%,100% 34%,98.4% 50%,100% 67%,98.4% 84%,100% 100%,0 100%,1.6% 84%,0 67%,1.6% 50%,0 34%,1.6% 17%)}
+.leaf:first-child::after{left:13%;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,rgb(255 255 255/.45) 0 calc(6*var(--w)),transparent 0 calc(15*var(--w))),rgb(242 196 103/.72)}
+.leaf{position:relative;z-index:1;padding:calc(96*var(--w)) calc(96*var(--w)) calc(84*var(--w))}
+.leaf::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:#fffbf2;box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
+.leaf+.leaf{z-index:0;margin-top:calc(-40*var(--w));margin-inline:calc(-54*var(--w)) calc(54*var(--w));padding-top:calc(126*var(--w))}
+.leaf+.leaf::before{transform:rotate(calc(-.9deg*var(--turn)))}
 .stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w));transform:rotate(4deg);filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
 .stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;-webkit-mask:none}
 .stamp img{position:relative;display:block;width:100%;height:auto;background:#f8dfcf}
-.opening{font:400 clamp(25px,41*var(--w),57px)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
-.lines{margin-top:var(--l);font:400 clamp(18.5px,25.6*var(--w),35px)/var(--l) var(--display);letter-spacing:.002em;text-wrap:pretty;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
-.lines p+p{margin-top:var(--l)}
-.farewell{margin-top:calc(var(--l)*1.5);font:400 clamp(25px,41*var(--w),57px)/1.15 var(--display);letter-spacing:-.004em;color:var(--accent)}
-.sign{margin-top:calc(var(--l)*.8);font:400 clamp(18.5px,25.6*var(--w),35px)/1.2 var(--display);letter-spacing:-.004em}
+.opening{font:400 var(--large)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
+.ruled{margin-top:var(--l);font:400 var(--hand)/var(--l) var(--display);letter-spacing:.002em;text-wrap:pretty;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
+.ruled p+p{margin-top:var(--l)}
+.farewell{margin-top:calc(var(--l)*1.5);font:400 var(--large)/1.15 var(--display);letter-spacing:-.004em;color:#6f2a3a}
+.sign{margin-top:calc(var(--l)*.8);font:400 var(--hand)/1.2 var(--display);letter-spacing:-.004em}
 .sign b{display:block;font-weight:400;font-size:clamp(36px,60*var(--w),83px);line-height:1.05}
-.sign span{display:block;margin-top:calc(var(--l)*.22);color:#62414a}
+.sign svg{display:block;width:min(100%,6.2em);height:auto;margin-top:calc(var(--l)*.1);fill:none;stroke:#8c2841;stroke-width:1.7;stroke-linecap:round}
+.sign>span{display:block;margin-top:calc(var(--l)*.22);color:#62414a}
+@media (max-width:760px){
+ .letter{--w:.72px;--hand:19px;--large:26px;grid-template-columns:1fr;gap:44px}
+ .letter h2{font-size:calc(var(--long,1)*52px)}
+ .photo{position:relative;top:0;width:min(76%,300px);margin:44px auto 0}
+ .leaf{margin:0 -6px;padding:46px 22px 34px}
+ .leaf+.leaf{margin:-22px -2px 0 -10px;padding-top:62px}
+ .stamp{margin:-22px -8px 10px 14px}
+ .sign b{font-size:min(38px,10vw)}
+}
+[dir="rtl"] .letter{--turn:-1}
+[dir="rtl"] .leaf:first-child::after{left:auto;right:13%;margin:0 calc(-75*var(--w)) 0 0;transform:rotate(4deg)}
+[dir="rtl"] .stamp{float:left;margin:calc(-34*var(--w)) calc(34*var(--w)) calc(18*var(--w)) calc(-34*var(--w))}
+@media (forced-colors:active){.photo,.leaf::before{border:1px solid}}
+.letter{padding-bottom:calc(var(--gap)*1.4)}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(21.5*var(--w));margin-top:calc(54*var(--w))}
 .card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(188px,305*var(--w),420px);height:100%;overflow:hidden;
  padding:calc(31*var(--w)) calc(28*var(--w)) calc(31*var(--w));border-radius:clamp(16px,24*var(--w),32px);background:#fef7f0;
@@ -346,12 +366,6 @@ em{font-style:italic;color:var(--accent)}
  :root{--edge:20px}
  .page{padding:108px 20px var(--gap)}
  .page h2{font-size:calc(var(--long,1)*52px)}
- .letter{--w:.72px;grid-template-columns:1fr;gap:44px}
- .cover{position:static}
- .photo{width:min(76%,300px);margin:44px auto 0}
- .sheet{margin:0 -6px;padding:46px 22px 34px}
- .stamp{margin:-22px -8px 10px 14px}
- .opening{font-size:26px}.lines{font-size:19px}.farewell{font-size:26px}.sign{font-size:19px}.sign b{font-size:min(38px,10vw)}
  .cards{grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
  .card{min-height:178px;padding:16px 14px 16px;border-radius:18px}
  .card h3{font-size:min(23px,5.7vw);line-height:1.1;margin-top:74px;max-width:none;overflow-wrap:anywhere}
@@ -388,8 +402,6 @@ em{font-style:italic;color:var(--accent)}
 [dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
 [dir="rtl"] .langs svg{transform:none}
 [dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
-[dir="rtl"] .sheet::before{left:auto;right:13%;margin:0 calc(-75*var(--w)) 0 0;transform:rotate(4deg)}
-[dir="rtl"] .stamp{float:left;margin:calc(-34*var(--w)) calc(34*var(--w)) calc(18*var(--w)) calc(-34*var(--w))}
 [dir="rtl"] .reach{padding-right:0;padding-left:calc(148*var(--w))}
 [dir="rtl"] .roster a{padding-right:0;padding-left:clamp(12px,24*var(--w),32px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
@@ -480,18 +492,22 @@ em{font-style:italic;color:var(--accent)}
 </div>
 <div class="page">
   <section class="letter" aria-labelledby="letter-title">
-    <div class="cover">
-      <h2 id="letter-title"><em>创始人</em>的信</h2>
-      <div class="photo"><span class="blank" aria-hidden="true"></span></div>
-    </div>
-    <div class="sheet">
-      <span class="stamp" aria-hidden="true"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></span>
-      <p class="opening">Project Altiora 始于一个我反复思考的问题：一个人的潜力，在多大程度上不是由能力决定，而是由他能接触到什么决定的？</p>
-      <div class="lines"><p>一路走来，我有幸认识了一群来自世界各地、非常出色的年轻学者，他们各有自己的热爱、志向和视角。尽管背景截然不同，我们都对世界怀有天生的好奇，也都渴望为它做些有意义的事。</p><p>最初只是一个想法，却因为他们的创意、投入，以及愿意相信我们能共同创造的一切，逐渐变成了远比想法更大的事。Altiora 属于我，也同样属于他们；没有他们，我不可能让它成真。</p><p>这份共同的志向也让 Altiora 这个名字格外有意义。它源自拉丁语，意为“向更高处”，体现了我们的信念：总有更多可以学习、可以追问、可以贡献。</p><p>然而，这份追求之所以如此有意义，或许正是因为我们知道，没有人必须独自前行。在一起，我们不断被提醒：不必等到长大，就可以开始为我们想要生活的世界出一份力。</p></div>
-      <p class="farewell">永远向更高处。</p>
-      <p class="sign"><b><span lang="en" dir="ltr">Neyhandah Weekes</span></b> <span>创始人</span></p>
-    </div>
-  </section>
+<div class="cover"><h2 id="letter-title"><em>创始人</em>的信</h2>
+<div class="photo"><span class="blank" aria-hidden="true"></span></div></div>
+<div class="sheets">
+<div class="leaf">
+<div class="stamp" aria-hidden="true"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
+<p class="opening">Project Altiora 始于一个我反复思考的问题：一个人的潜力，在多大程度上不是由能力决定，而是由他能接触到什么决定的？</p>
+<div class="ruled"><p>一路走来，我有幸结识了一群来自世界各地、非常出色的年轻人。尽管背景截然不同，我们都对世界怀有天生的好奇，也都渴望为它做些有意义的事。一次次交谈让我越来越清楚地意识到，我们的处境多么深刻地影响着我们能够得到的机会。</p><p>最初的一个想法，逐渐发展成了 Project Altiora：一个由青年主导的全球组织，致力于通过教育、创新和社区参与来应对这些不平等。</p><p>Altiora 最让我觉得有意义的一点，是我们每个人都带来了对自己所在社区的理解。我希望，通过彼此学习，我们能带着共同创造的成果，在世界上各自的角落里带来改变。</p></div>
+</div>
+<div class="leaf">
+<p class="opening">虽然我们的项目关注的问题各不相同，却因一个根本的信念联结在一起：一个人的处境，不应决定他能理解什么、获得什么，或成为什么样的人。</p>
+<div class="ruled"><p>Altiora 映照着最初的那个想法，也同样映照着帮助建立它的每一个人。每一次交谈、每一个新的视角，都塑造着这个组织正在成为的样子；没有他们，我不可能让它成真。</p><p>我们的名字源自拉丁语，寓意追求更高的事物。对我们来说，这意味着认识到：总有更多值得学习、值得追问、值得发现。</p><p>然而，这份追求之所以如此有意义，或许正是因为我们知道，没有人必须独自前行。我们不必等到长大，就可以开始为我们想要生活的世界出一份力。</p></div>
+<p class="farewell">永远向更高处。</p>
+<p class="sign"><b><span lang="en" dir="ltr">Neyhandah Weekes</span><svg viewBox="0 0 290 16" aria-hidden="true"><path d="M3 10.5C52 4.6 121 2.9 178 4.4c39 1 71 2.3 105-1.6-41 3.6-86 5-121 10.4"/></svg></b> <span>Project Altiora 创始人</span></p>
+</div>
+</div>
+</section>
   <section class="work" data-part="programmes" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">我们做什么</a></h2>
     <ul class="cards"><li><a class="card" href="programmes/global-health-literacy/"><img src="../assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>全球健康素养与参与</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="../assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>心理健康与心理福祉</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="../assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>金融与数字素养</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>青年创新与创业</h3></a></li></ul>

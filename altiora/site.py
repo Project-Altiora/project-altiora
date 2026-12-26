@@ -365,6 +365,7 @@ def static_assets(ctx, asset):
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
+    css = css.replace('/*INCLUDE:letter.css*/\n', open(os.path.join(HERE, 'src', 'letter.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))

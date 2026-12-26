@@ -255,7 +255,6 @@
   "Age": "Возраст",
   "Age limits not stated": "Возрастные ограничения не указаны",
   "All countries we cover": "Все страны, которые мы охватываем",
-  "Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.": "На этом пути мне посчастливилось познакомиться с удивительными молодыми людьми со всего мира, у каждого из которых свои увлечения, мечты и взгляды. Мы очень разные, но нас объединили природное любопытство к миру и желание сделать для него что-то важное.",
   "Also serves": "Также относится к разделам",
   "Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.": "Altiora не принимает заявки и не берёт плату ни за что из опубликованного, и никто не платит ей за публикацию.",
   "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.": "Altiora — образовательный проект, а не кризисная или медицинская служба. Если вам или кому-то ещё угрожает непосредственная опасность, обратитесь в местные экстренные службы.",
@@ -509,7 +508,6 @@
   "Patient experiences and quality of life.": "Опыт пациентов и качество жизни.",
   "Patient-centered resources informed by interviews and research.": "Материалы для пациентов, основанные на интервью и исследованиях.",
   "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care.": "Для взаимной поддержки нужны надлежащая защита участников, руководство специалистов и модерация; она не заменит профессиональную помощь в области психического здоровья.",
-  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.": "И всё же, возможно, самое ценное в этом пути — знать, что никому из нас не нужно идти в одиночку. Вместе мы помним, что не обязательно ждать, пока станешь старше, чтобы начать менять мир, в котором мы хотим жить.",
   "Permission needed": "Нужное разрешение",
   "Personal introductions": "Личные рассказы",
   "Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.": "Выберите страну и вид помощи. Ваш выбор остаётся на этой странице: он не сохраняется, не добавляется в адрес и не отправляется нам.",
@@ -643,7 +641,6 @@
   "Wellbeing and mental health": "Благополучие и психическое здоровье",
   "What Altiora is and how listings are checked.": "Что такое Altiora и как проверяются записи.",
   "What Altiora is not": "Чем Altiora не является",
-  "What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.": "То, что начиналось как идея, постепенно стало чем-то гораздо большим благодаря их мыслям, преданности и готовности верить в то, что мы можем построить вместе. Altiora принадлежит им так же, как и мне, и без них я не смогла бы воплотить её в жизнь.",
   "What could <0>you become?</0>": "Кем вы могли бы <0>стать?</0>",
   "What happens next": "Что будет дальше",
   "What if knowledge <0>knew no borders?</0>": "Что, если бы у знаний <0>не было границ?</0>",
@@ -852,7 +849,6 @@
   "Open in my email app": "Открыть в моём почтовом приложении",
   "Write to <0><1>{}</1></0>.": "Пишите на <0><1>{}</1></0>.",
   "Ad Altiora, Towards higher": "Ad Altiora — к большему",
-  "That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards higher,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.": "Это общее стремление и придаёт названию Altiora особый смысл. Оно происходит из латыни и означает «к большему», отражая нашу веру в то, что всегда есть чему учиться, о чём спрашивать и что привнести.",
   "Next check due by {}.": "Следующая проверка — не позже {}.",
   "From <0>{}<1> (official site)</1></0>, checked {}.": "Источник: <0>{}<1> (официальный сайт)</1></0>, проверено {}.",
   "The team checks each listing before it appears here.": "Команда проверяет каждую запись, прежде чем она появится здесь.",
@@ -871,6 +867,14 @@
   "Digital & Artificial Intelligence Education": "Обучение цифровым технологиям и ИИ",
   "Global AI Policy, Ethics & Governance": "Глобальная политика, этика и регулирование ИИ",
   "Conversations with changemakers interview series": "Беседы с теми, кто меняет мир: серия интервью",
-  "International Youth Literary Magazine": "Международный молодёжный литературный журнал"
+  "International Youth Literary Magazine": "Международный молодёжный литературный журнал",
+  "Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.": "На этом пути мне посчастливилось познакомиться с удивительными молодыми людьми со всего мира. Мы очень разные, но нас объединили природное любопытство к миру и желание сделать для него что-то важное. Благодаря нашим разговорам я всё яснее понимала, насколько глубоко обстоятельства влияют на доступные нам возможности.",
+  "What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.": "То, что начиналось как идея, постепенно превратилось в Project Altiora — глобальную молодёжную организацию, которая борется с этим неравенством с помощью образования, инноваций и работы с сообществами.",
+  "One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world.": "Для меня одно из самых ценных свойств Altiora в том, что каждый из нас приносит с собой понимание сообщества, из которого он вышел. Я надеюсь, что, учась друг у друга, мы сможем взять то, что создаём вместе, и изменить что-то к лучшему, каждый в своём уголке мира.",
+  "Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.": "Хотя наши программы посвящены разным проблемам, их объединяет одно главное убеждение: обстоятельства человека не должны определять, что он сможет понять, к чему получит доступ и кем станет.",
+  "Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.": "Altiora в равной мере отражает людей, которые помогли её построить, и идею, с которой всё началось. Каждый разговор и каждый новый взгляд формировали то, чем становится эта организация, и без этих людей я не смогла бы воплотить её в жизнь.",
+  "Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.": "Наше название происходит из латыни и отражает стремление к большему. Для нас это значит помнить, что всегда есть чему учиться, о чём спрашивать и что открывать.",
+  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in.": "И всё же, возможно, самое ценное в этом стремлении — знать, что никому из нас не нужно идти в одиночку. Нам не обязательно ждать, пока мы станем старше, чтобы начать вносить вклад в мир, в котором мы хотим жить.",
+  "Founder, Project Altiora": "Основательница Project Altiora"
  }
 }

@@ -56,7 +56,7 @@ class Production(unittest.TestCase):
             self.assertNotIn('towards greater things', text, rel)
             self.assertEqual({m for m in re.findall('ad altiora(?:[,،，]| —)[^<]*', text, re.I)}, {motto}, rel)
         for rel in ('index.html', 'about/index.html'):
-            self.assertIn('it means “towards higher,”', pages[rel], rel)
+            self.assertIn('Our name, derived from Latin, reflects a pursuit of higher things.', pages[rel], rel)
 
     def test_the_readme_carries_the_motto(self):
         with open(os.path.join(REPO, 'README.md'), encoding='utf-8') as f:

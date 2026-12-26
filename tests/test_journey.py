@@ -62,12 +62,11 @@ class HomePage(unittest.TestCase):
         self.assertLess(self.page.index('class="scene opportunity"'), self.page.index(section))
         self.assertLess(self.page.index(section), self.page.index('data-part="programmes"'))
         with open(os.path.join(self.site.out, 'about', 'index.html'), encoding='utf-8') as f:
-            about = words(f.read())
-        for text in [letter['opening'], *letter['text'], letter['close']]:
-            self.assertIn(text, words(section))
-            self.assertIn(text, about)
-        self.assertTrue(words(section).endswith('%s %s %s' % (letter['close'], letter['name'], letter['role'])), words(section)[-90:])
-        self.assertIn('%s %s %s' % (letter['close'], letter['name'], letter['role']), about)
+            about = re.search(r'<section class="letter".*?</section>', f.read(), re.S).group(0)
+        self.assertEqual(about.replace('src="../', 'src="').replace(' data-decoration', ''), section)
+        said = [' '.join([s['opening'], *s['text']]) for s in letter['sheets']]
+        said[-1] += ' %s %s %s' % (letter['close'], letter['name'], letter['role'])
+        self.assertEqual([words(x) for x in section.split('<div class="leaf">')[1:]], said)
         self.assertEqual('class="blank"' in section, not letter['photo'])
 
     def test_the_first_screen_ends_with_the_motto(self):
@@ -180,7 +179,7 @@ class Film(unittest.TestCase):
         self.together('swiping', 'outside')
 
     def test_every_size(self):
-        self.together('fits', 'people', 'spaced')
+        self.together('fits', 'people', 'spaced', 'letter')
 
     def test_a_phone_that_is_turned_and_words_over_the_picture(self):
         self.together('turning', 'legible')

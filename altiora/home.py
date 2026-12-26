@@ -10,6 +10,9 @@ ART = {'global-health-literacy': 'wave', 'mental-health-wellbeing': 'ring',
        'financial-digital-literacy': 'leaf', 'youth-innovation-entrepreneurship': 'rosette'}
 
 
+STROKE = '<svg viewBox="0 0 290 16" aria-hidden="true"><path d="M3 10.5C52 4.6 121 2.9 178 4.4c39 1 71 2.3 105-1.6-41 3.6-86 5-121 10.4"/></svg>'
+
+
 def words(ctx):
     with open(os.path.join(ctx['content_dir'], 'home.json'), encoding='utf-8') as f:
         return json.load(f)
@@ -19,11 +22,28 @@ def rich(text):
     return re.sub(r'\*([^*]+)\*', r'<em>\1</em>', h(text))
 
 
-def photo(ctx, letter, asset):
+def photo(ctx, letter, picture):
     inside = '<span class="blank" aria-hidden="true"></span>'
     if letter.get('photo'):
-        inside = '<img src="%s" alt="%s" loading="lazy" decoding="async">' % (asset(os.path.join(ctx['src'], 'media', 'home', letter['photo'])), h(letter.get('photo_description', '')))
+        inside = '<img src="%s" alt="%s" loading="lazy" decoding="async">' % (picture(os.path.join(ctx['src'], 'media', 'home', letter['photo'])), h(letter.get('photo_description', '')))
     return '<div class="photo">%s</div>' % inside
+
+
+def letter(ctx, picture, spare=''):
+    copy = words(ctx)['letter']
+    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"%s></div>\n' % (
+        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare)
+    end = '\n<p class="farewell">%s</p>\n<p class="sign"><b>%s%s</b> <span>%s</span></p>' % (rich(copy['close']), rich(copy['name']), STROKE, rich(copy['role']))
+    sheets, last = '', len(copy['sheets']) - 1
+    for i, sheet in enumerate(copy['sheets']):
+        sheets += '<div class="leaf">\n%s<p class="opening">%s</p>\n<div class="ruled">%s</div>%s\n</div>\n' % (
+            '' if i else stamp, rich(sheet['opening']), ''.join('<p>%s</p>' % rich(p) for p in sheet['text']), end if i == last else '')
+    return '''<section class="letter" aria-labelledby="letter-title">
+<div class="cover"><h2 id="letter-title">%s</h2>
+%s</div>
+<div class="sheets">
+%s</div>
+</section>''' % (rich(copy['title']), photo(ctx, copy, picture), sheets)
 
 
 def lines(title):
@@ -86,9 +106,7 @@ def render(ctx, template, art, asset):
                 elif k == 'list':
                     flat['%s.%s' % (part, k)] = ''.join('<li>%s</li>' % rich(x) for x in v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
-    flat.update({'letter.text': ''.join('<p>%s</p>' % rich(p) for p in copy['letter']['text']), 'letter.picture': photo(ctx, copy['letter'], asset),
-                 'letter.stamp': '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb5')})
-    flat.update({'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
+    flat.update({'letter': letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 

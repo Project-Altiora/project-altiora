@@ -89,7 +89,7 @@ class Compressed(Served):
 class SaveData(Served):
 
     def test_the_server_leaves_out_fonts_and_decoration(self):
-        for path in ('/start/', '/programmes/', '/programmes/global-health-literacy/', '/team/', '/no-such-page/'):
+        for path in ('/start/', '/programmes/', '/programmes/global-health-literacy/', '/team/', '/about/', '/no-such-page/'):
             r, full = self.get(path)
             light = self.get(path, Save_Data='on')[1]
             self.assertIn('Save-Data', r.getheader('Vary'))

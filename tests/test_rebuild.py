@@ -62,7 +62,7 @@ class Failing:
 
     def break_the_build(self):
         words = json.loads(json.dumps(self.words))
-        del words['letter']['opening']
+        del words['letter']['title']
         save(self.home, words)
 
     def break_a_check(self):
@@ -87,8 +87,8 @@ class Rebuild(Failing, TA.RoleLimits.__bases__[0]):
         self.assertFalse(ok)
         self.assertEqual(tree(self.app.site), before)
         self.assertIn('site build failed', log)
-        self.assertIn('opening', log)
-        self.assertNotIn('opening', msg)
+        self.assertIn("'title'", log)
+        self.assertNotIn("'title'", msg)
         self.assertEqual(self.req('GET', '/healthz')[0], 200)
         self.assertEqual(self.req('GET', '/opportunities/new-one/')[0], 404)
 
@@ -109,7 +109,7 @@ class Rebuild(Failing, TA.RoleLimits.__bases__[0]):
         admin = self.make('simon', 'admin')
         st, j, _ = self.call('GET', '/api/manage/site', session=admin)
         self.assertEqual((st, j['updating']), (200, False), j)
-        self.assertIn('opening', ' '.join(j['problems']))
+        self.assertIn("'title'", ' '.join(j['problems']))
         self.assertTrue(j['stopped_since'])
         save(self.home, self.words)
         self.assertTrue(self.rebuild()[0])
@@ -147,7 +147,7 @@ class Rebuild(Failing, TA.RoleLimits.__bases__[0]):
         for st, j, _ in replies:
             self.assertEqual(st, 200, j)
             self.assertIn('could not be updated', j['message'])
-            for word in ('Published', 'PROBLEM', 'Traceback', 'KeyError', 'opening', 'The site was updated', 'updated on the site'):
+            for word in ('Published', 'PROBLEM', 'Traceback', 'KeyError', "'title'", 'The site was updated', 'updated on the site'):
                 self.assertNotIn(word, j['message'])
         self.assertIs(replies[2][1]['live'], False)
 
@@ -189,7 +189,7 @@ class NoticeInTheAdminArea(Failing, BrowserArea):
         self.break_the_build()
         self.app.preview = True
         self.rebuild()
-        self.drive('site_notice_browser.js', session=admin, box='site-stopped', words='The site has stopped updating', reason='opening')
+        self.drive('site_notice_browser.js', session=admin, box='site-stopped', words='The site has stopped updating', reason="'title'")
 
     def test_the_admin_area_names_the_records_left_off_the_site(self):
         admin = self.make('simon', 'admin')

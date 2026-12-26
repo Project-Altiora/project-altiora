@@ -16,7 +16,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 
 | Path | What it is |
 |---|---|
-| `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter also appears on About, and each pillar's question and text on What we do. |
+| `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter lies on two sheets of paper (`sheets`) and also appears on About. Each pillar's question and text also appear on What we do. |
 | `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order ("The team page", below). |
 | `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The mission, description and intended impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026; the rest comes from the official pillar proposals. Change the words here and add no facts, numbers or partners. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |

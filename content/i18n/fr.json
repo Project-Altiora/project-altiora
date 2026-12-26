@@ -255,7 +255,6 @@
   "Age": "Âge",
   "Age limits not stated": "Limites d’âge non précisées",
   "All countries we cover": "Tous les pays que nous couvrons",
-  "Along the way, I had the privilege of meeting an extraordinary group of young scholars from around the world, each with their own passions, aspirations, and perspectives. Despite coming from vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it.": "En chemin, j’ai eu le privilège de rencontrer un groupe extraordinaire de jeunes du monde entier, chacun avec ses passions, ses aspirations et son regard. Malgré des parcours très différents, nous partagions une curiosité naturelle pour le monde et l’envie de lui apporter quelque chose d’utile.",
   "Also serves": "S’adresse aussi à",
   "Altiora does not take applications or fees for anything it lists, and it is not paid to list anything.": "Altiora ne reçoit ni candidatures ni frais pour ce qu’elle présente, et n’est pas payée pour présenter quoi que ce soit.",
   "Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.": "Altiora est un projet éducatif, pas un service médical ou de crise. Si vous ou une autre personne êtes en danger immédiat, contactez les services d’urgence de votre région.",
@@ -509,7 +508,6 @@
   "Patient experiences and quality of life.": "Vécu des patients et qualité de vie.",
   "Patient-centered resources informed by interviews and research.": "Ressources centrées sur les patients, nourries par des entretiens et la recherche.",
   "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care.": "Les initiatives d’entraide entre pairs demanderont une protection, un encadrement professionnel et une modération adaptés, et ne remplaceront pas des soins professionnels de santé mentale.",
-  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. Together, we are reminded that we do not need to wait until we are older to begin contributing to the world we want to live in.": "Mais ce qui donne peut-être tout son sens à cette quête, c’est de savoir que personne n’a à la mener seul. Ensemble, nous nous rappelons qu’il n’est pas nécessaire d’attendre d’être plus âgés pour commencer à construire le monde dans lequel nous voulons vivre.",
   "Permission needed": "Autorisation nécessaire",
   "Personal introductions": "Présentations personnelles",
   "Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.": "Choisissez un pays et le type d’aide dont vous avez besoin. Vos choix restent sur cette page : ils ne sont ni enregistrés, ni ajoutés à l’adresse, ni envoyés.",
@@ -643,7 +641,6 @@
   "Wellbeing and mental health": "Bien-être et santé mentale",
   "What Altiora is and how listings are checked.": "Ce qu’est Altiora et comment les annonces sont vérifiées.",
   "What Altiora is not": "Ce qu’Altiora n’est pas",
-  "What began as an idea gradually became something much greater through their ideas, dedication, and willingness to believe in what we could build together. Altiora is as much theirs as it is mine, and I could not have brought it to life without them.": "Ce qui n’était au départ qu’une idée est devenu peu à peu bien plus grand grâce à leurs idées, à leur dévouement et à leur volonté de croire en ce que nous pouvions construire ensemble. Altiora est autant à eux qu’à moi, et je n’aurais pas pu lui donner vie sans eux.",
   "What could <0>you become?</0>": "Que pourriez-vous <0>devenir ?</0>",
   "What happens next": "Et ensuite",
   "What if knowledge <0>knew no borders?</0>": "Et si le savoir <0>n’avait pas de frontières ?</0>",
@@ -852,7 +849,6 @@
   "Open in my email app": "Ouvrir dans mon application de messagerie",
   "Write to <0><1>{}</1></0>.": "Écrivez à <0><1>{}</1></0>.",
   "Ad Altiora, Towards higher": "Ad Altiora, toujours plus haut",
-  "That shared ambition is also what makes the name Altiora so meaningful. Derived from Latin, it means “towards higher,” reflecting our belief that there is always more to learn, more to question, and more that we can contribute.": "Cette ambition commune est aussi ce qui donne tant de sens au nom Altiora. Venu du latin, il signifie « toujours plus haut » et reflète notre conviction qu’il y a toujours plus à apprendre, plus à questionner et plus à apporter.",
   "Next check due by {}.": "Prochaine vérification avant le {}.",
   "From <0>{}<1> (official site)</1></0>, checked {}.": "D’après <0>{}<1> (site officiel)</1></0>, vérifié le {}.",
   "The team checks each listing before it appears here.": "L’équipe vérifie chaque annonce avant qu’elle apparaisse ici.",
@@ -871,6 +867,14 @@
   "Digital & Artificial Intelligence Education": "Éducation au numérique et à l’intelligence artificielle",
   "Global AI Policy, Ethics & Governance": "Politique, éthique et gouvernance mondiales de l’IA",
   "Conversations with changemakers interview series": "Conversations avec des acteurs du changement, série d’entretiens",
-  "International Youth Literary Magazine": "Revue littéraire internationale des jeunes"
+  "International Youth Literary Magazine": "Revue littéraire internationale des jeunes",
+  "Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.": "En chemin, j’ai eu le privilège de rencontrer un groupe extraordinaire de jeunes du monde entier. Malgré des parcours très différents, nous partagions une curiosité naturelle pour le monde et l’envie de lui apporter quelque chose qui ait du sens. Au fil de nos conversations, j’ai mesuré de plus en plus combien notre situation façonne en profondeur les possibilités qui s’offrent à nous.",
+  "What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.": "Ce qui n’était au départ qu’une idée est devenu peu à peu Project Altiora, une organisation mondiale menée par des jeunes, qui s’attaque à ces inégalités par l’éducation, l’innovation et l’action auprès des communautés.",
+  "One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world.": "L’une des choses qui ont le plus de sens pour moi dans Altiora, c’est que chaque membre apporte sa connaissance de la communauté dont il vient. J’espère qu’en apprenant les uns des autres, nous pourrons emporter ce que nous construisons ensemble et changer les choses, chacun dans notre coin du monde.",
+  "Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.": "Nos programmes abordent des questions différentes, mais une même conviction fondamentale les unit : la situation d’une personne ne devrait pas déterminer ce qu’elle peut comprendre, ce à quoi elle peut accéder ou ce qu’elle peut devenir.",
+  "Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.": "Altiora est le reflet des personnes qui ont aidé à la bâtir autant que de l’idée dont elle est née. Chaque conversation et chaque nouveau regard ont façonné ce que cette organisation est en train de devenir, et je n’aurais pas pu lui donner vie sans ces personnes.",
+  "Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.": "Notre nom, venu du latin, évoque la quête de ce qui est plus haut. Pour nous, cela veut dire reconnaître qu’il y a toujours plus à apprendre, plus à questionner et plus à découvrir.",
+  "Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in.": "Mais ce qui donne peut-être tout son sens à cette quête, c’est de savoir que personne n’a à la mener seul. Nous n’avons pas besoin d’attendre d’être plus âgés pour commencer à contribuer au monde dans lequel nous voulons vivre.",
+  "Founder, Project Altiora": "Fondatrice de Project Altiora"
  }
 }

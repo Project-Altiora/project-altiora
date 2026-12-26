@@ -794,6 +794,40 @@ const checks = {
     }
   },
 
+  async letter(browser) {
+    for (const path of ['', 'about/', 'ar/', 'ru/about/']) for (const [width, height] of [[1440, 900], [1366, 650], [820, 1180], [390, 844]]) {
+      const where = '/' + path + ' at ' + width + ' by ' + height + ': ';
+      const page = await open(browser, { viewport: { width, height }, reducedMotion: 'reduce' }, path, false);
+      await page.evaluate(() => document.fonts.ready);
+      const seen = await page.evaluate(() => {
+        const all = (q) => [...document.querySelectorAll('.letter ' + q)], box = (e) => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; };
+        const lines = (e) => { const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()].filter((b) => b.width && b.height).map((b) => ({ left: b.left, right: b.right, top: b.top, bottom: b.bottom })); };
+        const css = (q, k) => getComputedStyle(all(q)[0])[k];
+        return { rtl: document.dir === 'rtl', wide: document.documentElement.scrollWidth - innerWidth, stamp: box(all('.stamp')[0]), photo: box(all('.photo')[0]),
+          sheets: all('.leaf').map((l) => ({ ...box(l), lines: [...l.querySelectorAll('.opening,.ruled p,.farewell,.sign b,.sign>span')].flatMap(lines) })),
+          large: parseFloat(css('.opening', 'fontSize')), body: parseFloat(css('.ruled', 'fontSize')), name: lines(all('.sign b')[0]), role: lines(all('.sign>span')[0]),
+          ink: [css('.ruled', 'color'), css('.sign b', 'color'), getComputedStyle(all('.sign b')[0].querySelector('span') || all('.sign b')[0]).color] };
+      });
+      assert.ok(seen.wide <= 0, where + 'the page scrolls sideways');
+      assert.equal(seen.sheets.length, 2);
+      const [one, two] = seen.sheets;
+      assert.ok(two.top < one.bottom - 8 && two.lines[0].top > one.bottom + 8, where + 'the second sheet does not come out from under the first');
+      for (const s of seen.sheets) for (const l of s.lines) assert.ok(l.left > s.left + 12 && l.right < s.right - 12 && l.bottom < s.bottom - 16, where + 'words run off the paper ' + JSON.stringify([l, s.left, s.right]));
+      for (const l of one.lines) assert.ok(l.right < seen.stamp.left || l.left > seen.stamp.right || l.bottom < seen.stamp.top || l.top > seen.stamp.bottom - 4, where + 'words under the stamp');
+      assert.ok(seen.body >= 18.5 && seen.large >= seen.body * 1.3, where + 'type ' + seen.body + ' and ' + seen.large);
+      const start = (list) => seen.rtl ? Math.max(...list.map((l) => l.right)) : Math.min(...list.map((l) => l.left));
+      assert.ok(Math.abs(start(seen.name) - start(seen.role)) < 3, where + 'the name and the line under it do not line up');
+      assert.equal(new Set(seen.ink).size, 1, where + 'the name is not in the colour of the letter: ' + seen.ink.join(' / '));
+      if (width < 761) assert.ok(seen.photo.bottom < one.top, where + 'the picture is not above the letter');
+      else {
+        assert.ok(seen.rtl ? seen.photo.left > Math.max(one.right, two.right) + 12 : seen.photo.right < Math.min(one.left, two.left) - 12, where + 'the picture is not beside the letter');
+        const photo = await page.evaluate(() => { const y = document.querySelectorAll('.opening')[1].getBoundingClientRect().top; scrollBy(0, y - innerHeight * .4); const p = document.querySelector('.photo').getBoundingClientRect(); return [p.top - document.querySelector('.bar,.top').getBoundingClientRect().bottom, innerHeight - p.bottom]; });
+        assert.ok(photo[0] > 0 && photo[1] > 0, where + 'the picture does not stay beside the second sheet: ' + photo.map(Math.round));
+      }
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  },
   async quiet(browser) {
     const page = await open(browser, { reducedMotion: 'reduce' }, '', false);
     const none = await open(browser, { javaScriptEnabled: false }, '', false);
@@ -816,9 +850,9 @@ const checks = {
     for (const name of NAMES) for (const line of said((copy.scenes || copy)[name])) if (/ /.test(line)) assert.ok(text.includes(plain(line)), line);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('film')), false);
-    const faces = await page.evaluate(() => ['.brand', '.farewell', '.sign b', '.sign span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily));
+    const faces = await page.evaluate(() => ['.brand', '.farewell', '.sign b', '.sign>span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily));
     await flat.goto(url + 'about/');
-    faces.push(...await flat.evaluate(() => ['.letter .close', '.letter .sign b', '.letter .sign span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily)));
+    faces.push(...await flat.evaluate(() => ['.farewell', '.sign b', '.sign>span'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily)));
     assert.equal(new Set(faces.map((f) => f.split(',')[0])).size, 1, 'the letter is not signed in the typeface of the name: ' + faces.join(' / '));
     assert.deepEqual([...page.errors, ...none.errors], []);
   },
