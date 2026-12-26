@@ -27,7 +27,8 @@
  .letter h2{font-size:calc(var(--long,1)*52px)}
  .photo{position:relative;top:0;width:min(76%,300px);margin:44px auto 0}
  .leaf{margin:0 -6px;padding:46px 22px 34px}
- .leaf+.leaf{margin:-22px -2px 0 -10px;padding-top:62px}
+ .leaf+.leaf{margin:-22px 0 0;margin-inline:-10px -2px;padding-top:62px}
+ .leaf+.leaf::before{transform:rotate(calc(-.7deg*var(--turn)))}
  .stamp{margin:-22px -8px 10px 14px}
  .sign b{font-size:min(38px,10vw)}
 }
