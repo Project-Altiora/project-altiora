@@ -222,7 +222,7 @@ def nav_items(ctx, prefix, active=None):
     return items
 
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False):
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, styles=()):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
@@ -243,6 +243,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
+        'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
         'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
@@ -268,7 +269,7 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-<script>document.documentElement.classList.add('js');
+%(styles)s<script>document.documentElement.classList.add('js');
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
@@ -365,7 +366,6 @@ def static_assets(ctx, asset):
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
-    css = css.replace('/*INCLUDE:letter.css*/\n', open(os.path.join(HERE, 'src', 'letter.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
@@ -373,7 +373,10 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
-    a['css'] = asset.add_bytes('site.css', re.sub(r'/\*.*?\*/\s*', '', css, flags=re.S).encode('utf-8'))
+    bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
+    a['css'] = asset.add_bytes('site.css', bare(css))
+    with open(os.path.join(HERE, 'src', 'letter.css'), encoding='utf-8') as f:
+        a['letter.css'] = asset.add_bytes('letter.css', bare(f.read()))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
         a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))

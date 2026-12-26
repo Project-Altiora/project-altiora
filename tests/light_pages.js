@@ -22,9 +22,10 @@ run(async (browser) => {
     const work = async () => {
       for (let at = todo.shift(); at; at = todo.shift()) {
         const { page: tab, all } = await load(v.ctx, at), first = all.slice(), what = `${saves ? 'Save-Data' : 'full'} ${width} ${at}`;
-        const icon = await tab.evaluate(async () => (await (await fetch(document.querySelector('link[rel=icon]').href)).blob()).size);
-        const total = first.reduce((a, r) => a + r.size, icon);
-        lines[at] = [what + KB(total)].concat(first.map((r) => `  ${KB(r.size)} ${r.type.padEnd(10)} ${r.url.replace(cfg.base, '')}`), [`  ${KB(icon)} the tab icon`]);
+        const icon = await tab.evaluate(async () => { const url = document.querySelector('link[rel=icon]').href; return { url, size: (await (await fetch(url)).blob()).size, type: 'the tab icon' }; });
+        if (!first.some((r) => r.url === icon.url)) first.push(icon);
+        const total = first.reduce((a, r) => a + r.size, 0);
+        lines[at] = [what + KB(total)].concat(first.map((r) => `  ${KB(r.size)} ${r.type.padEnd(10)} ${r.url.replace(cfg.base, '')}`));
         if (total > cfg.limit) out.problems.push(`${what} takes ${KB(total)}`);
         if (saves) {
           if (first.some(extra)) out.problems.push(what + ' asked for ' + first.filter(extra).map((r) => r.url).join(' '));

@@ -123,6 +123,21 @@ class Pictures(unittest.TestCase):
             self.assertEqual(text.count('type="image/avif"'), len(re.findall(r'<img [^>]*src="[^"]+\.webp"', text)), page)
 
 
+class Styles(unittest.TestCase):
+
+    def test_what_only_a_few_pages_show_has_its_own_stylesheet(self):
+        with open(os.path.join(REPO, '.altiora-build.json'), encoding='utf-8') as f:
+            pages = [x for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
+        found = {}
+        for x in pages:
+            with open(os.path.join(REPO, x), encoding='utf-8') as f:
+                for name in re.findall(r'<link rel="stylesheet" href="[./]*assets/([\w-]+)\.\w+\.css">', f.read()):
+                    found.setdefault(name, set()).add(x)
+        self.assertEqual(found['site'], set(pages))
+        self.assertEqual(found['letter'], {x for x in pages if x.endswith('about/index.html')})
+        self.assertEqual(len(found['letter']), 1 + len(LANGUAGES))
+
+
 @unittest.skipIf(missing(), missing())
 class EveryRequest(Served):
     SAVES = False

@@ -256,6 +256,9 @@ folder `ALTIORA_SHOTS` names. On 25 December 2026 the heaviest were Start here a
 weighs 148 KB and the finder 144 KB. Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the
 limit at around 53 listings; the test says so then. The module `search-languages` would add 6 KB to both.
 
+- **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
+  stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
+  page (`src/letter.css`).
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
 - **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver

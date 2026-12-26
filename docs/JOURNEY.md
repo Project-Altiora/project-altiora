@@ -9,7 +9,7 @@ The home page is one continuous film, led by scrolling, with four places where i
 | `content/home.json` | Every word that only the home page shows, and the founder's letter. |
 | `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
-| `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page uses it too. |
+| `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page loads it as a stylesheet of its own. |
 | `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
 | `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the place where the header turns dark (`NIGHTFALL`). |
 | `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |

@@ -46,6 +46,7 @@ const sized = async (page, width, height) => {
   await page.evaluate(() => window.taken);
 };
 const place = (page) => page.evaluate(() => scrollY / document.querySelector('.stage').offsetHeight);
+const passes = (page, y, wrong) => page.waitForFunction((y) => scrollY / document.querySelector('.stage').offsetHeight > y, y, { timeout: 8000 }).catch(() => assert.fail(wrong));
 const LAYER = /assets\/((?:sky|sea|deck)(?:-narrow)?|person|ranges|mountain|cloud[ab]|earth\d)\.[0-9a-f]+\.webp$/;
 const SCREENS = [['', { viewport: { width: 1440, height: 900 } }], ['-narrow', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]];
 const cut = (list, narrow) => list.split(' ').filter(Boolean).map((n) => (/^(sky|sea|deck)$/.test(n) ? n + narrow : n)).sort();
@@ -194,12 +195,10 @@ const checks = {
     await spin(page, 600, 50);
     await stays(page, 4, 'a hard spin at Opportunity');
     await wheel(page, 100, 3);
-    await page.waitForTimeout(500);
+    await passes(page, REST[4] + .1, 'the letter does not scroll by itself');
     const inside = await place(page);
-    assert.ok(inside > REST[4] + .1, 'the letter does not scroll by itself');
     await wheel(page, 100, 6);
-    await page.waitForTimeout(500);
-    assert.ok(await place(page) > inside + .3, 'the page under the film is not free');
+    await passes(page, inside + .3, 'the page under the film is not free');
     await spin(page, -600, 40);
     await stays(page, 3, 'a hard spin up from inside the page');
     await flick(page, 60, .95);

@@ -793,7 +793,7 @@ def about_page(ctx, assets, asset):
     body = (head('About Altiora', lede, crumbs=(('Home', '../'), ('About Altiora', '')), eyebrow='About', title_html='About <em>Altiora</em>')
             + about_built(ctx) + '<div class="section"><div class="wrap">%s</div></div>' % home.letter(ctx, lambda path: asset(path, '../'), ' data-decoration')
             + '<section class="section"><div class="wrap narrow prose">%s</div></section>' % about_prose(ctx))
-    return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about')
+    return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about', styles=['letter.css'])
 
 
 LEGAL_PAGES = ('privacy', 'terms', 'cookies')
