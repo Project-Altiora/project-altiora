@@ -60,7 +60,7 @@ async function languages(v, what) {
 }
 
 const everyPage = (browser) => all(cfg.widths.flatMap((width) => cfg.pages.flatMap((at) => (home(at) ? [false, true] : [false]).map((film) => ({ at, width, film })))), async ({ at, width, film }) => {
-  const v = await visit(browser, { width, name: cfg.name + '-', allowed: [[404, '/'], [501, '/api/'], [503, '/api/']], options: { height: width === 320 ? 720 : 900, context: { reducedMotion: film ? 'no-preference' : 'reduce' } } });
+  const v = await visit(browser, { width, name: cfg.name + '-', allowed: [[404, '/'], [503, '/api/']], options: { height: width === 320 ? 720 : 900, context: { reducedMotion: film ? 'no-preference' : 'reduce' } } });
   const { page } = v, what = cfg.name + ' ' + at + (film ? ' film ' : ' ') + width;
   await v.step(at, async () => {
     if (film) await page.addInitScript(FILM);
@@ -113,7 +113,7 @@ const startHere = (browser) => all([...cfg.widths], async (width) => {
 });
 
 const picture = (browser) => all([...cfg.widths], async (width) => {
-  const v = await visit(browser, { width, name: 'picture-', allowed: [[501, '/api/'], [503, '/api/']] }), { page } = v;
+  const v = await visit(browser, { width, name: 'picture-', allowed: [[503, '/api/']] }), { page } = v;
   for (const at of ['/account/', '/forms/member-profile/']) await v.step('"Choose a picture" on ' + at, async () => {
     await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');
     await page.evaluate(() => { for (let e = document.querySelector('input[type=file]'); e; e = e.parentElement) { e.hidden = false; if (e.matches('details')) e.open = true; } });

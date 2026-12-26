@@ -92,7 +92,7 @@ async function check(v, what) {
 const LOOKS = [[390, 'dark'], [1440, 'light']].filter(([width]) => !cfg.width || cfg.width === width);
 const PAINTED = () => { const was = CSSStyleDeclaration.prototype.getPropertyValue; CSSStyleDeclaration.prototype.getPropertyValue = function (name) { return was.call(this, name === '-webkit-text-fill-color' ? 'color' : name); }; };
 async function open(browser, width, colorScheme, more) {
-  const v = await visit(browser, { width, allowed: [[404, '/'], [501, '/api/'], [503, '/api/']], ...more, options: { context: { forcedColors: 'active', colorScheme, reducedMotion: 'reduce' } } });
+  const v = await visit(browser, { width, allowed: [[404, '/'], [503, '/api/']], ...more, options: { context: { forcedColors: 'active', colorScheme, reducedMotion: 'reduce' } } });
   await v.ctx.addInitScript(PAINTED); return v;
 }
 

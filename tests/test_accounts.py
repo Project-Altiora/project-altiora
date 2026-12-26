@@ -322,6 +322,11 @@ class FromAddMemberToTheTeamPage(RB.Failing, People, TA.RoleLimits.__bases__[0])
         self.assertIn('<article class="member" id="newcomer">', page)
         for text in ('Synthetic Newcomer', values['statement'], 'Synthetic chess club'):
             self.assertIn(text, page)
+        self.assertEqual(self.row('newcomer')['next'], 'programme')
+        st, j = self.post('/api/manage/cards/newcomer/programmes', {'focus': [{'programme': 'health/mental-health-wellbeing'}]})
+        self.assertEqual(st, 200, j)
+        page = self.page()
+        self.assertLess(page.index('id="group.mental-health-wellbeing"'), page.index('id="newcomer"'))
         self.assertEqual(self.row('newcomer')['next'], 'picture')
 
 

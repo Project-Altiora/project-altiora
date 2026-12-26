@@ -445,6 +445,7 @@ class Browser(Server):
         for k in ('view', 'home_view', 'search', 'start_path', 'help_country', 'perf'):
             self.assertIn(k, kinds, sorted((r['kind'], r['page']) for r in rows))
         self.assertEqual({r['dims']['view'] for r in rows if r['kind'] == 'home_view'} >= {'health', 'knowledge', 'opportunity'}, True, rows)
+        self.assertEqual({'/', '/start/', '/opportunities/', '/help/'} - {r['page'] for r in rows if r['kind'] == 'perf'}, set(), 'each page says how fast it was when somebody leaves it')
         self.assertIn('/account/setup/', {r['page'] for r in rows})
         everything = self.everything()
         self.assertNotIn(secret, everything)

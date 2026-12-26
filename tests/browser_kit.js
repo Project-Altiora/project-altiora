@@ -33,6 +33,7 @@ async function visit(browser, { width, session, allowed = [], options = {}, name
   page.on('request', (r) => { if (r.method() === 'POST') out.posts.push(new URL(r.url()).pathname); });
   page.on('response', (r) => {
     const p = new URL(r.url()).pathname;
+    if (r.status() === 501 && p === '/api/stats') return;
     if (r.status() >= 400 && !allowed.some(([code, at]) => code === r.status() && p.startsWith(at))) out.problems.push(tag + ' ' + r.status() + ' ' + p);
   });
   const kit = {

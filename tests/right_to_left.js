@@ -16,7 +16,7 @@ const each = (list) => [360, 1280].flatMap((width) => [true, false].flatMap((rtl
 
 const everyPage = (browser) => all(each(cfg.pages), async ({ width, rtl, it: at }) => {
   const shoot = cfg.shoot[at], name = (rtl ? 'rtl-' : 'ltr-') + (shoot ? shoot + '-' : ''), what = at + ' ' + name + width, use = USE[at];
-  const v = await visit(browser, { width, name, allowed: [[404, '/api/'], [501, '/api/']] });
+  const v = await visit(browser, { width, name, allowed: [[404, '/api/']] });
   await side(v, rtl);
   await v.step(at, async () => {
     await v.page.goto(cfg.base + at); await v.page.waitForLoadState('networkidle');
