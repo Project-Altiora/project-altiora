@@ -17,7 +17,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | Path | What it is |
 |---|---|
 | `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter lies on two sheets of paper (`sheets`) and also appears on About. Each pillar's question and text also appear on What we do. |
-| `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order ("The team page", below). |
+| `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order and the groups ("The team page", below). |
 | `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The words of three of them are the founder's (December 2026). Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones. A list of plans has a heading of its own (`list_title`: What we’re developing, or Potential areas of education), so that nobody takes a plan for something finished; take it away only once the thing exists. Change the words here, add no facts, numbers or partners, and bring `tests/new_copy.txt` along: the tests compare the pages with it. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. With no contact email and no public form on, the Contact and Corrections pages and every link to them stay off the site. |
@@ -365,7 +365,7 @@ site says; admins also decide who can sign in and who appears:
 |---|---|---|
 | Members | Their own card, and listings: start one, edit their own, verify any that waits | Their own words, and a second pair of eyes on every listing |
 | Editors, with two-step sign-in | Everything about the words and pictures: any listing (edit, publish, hold, archive, bring back), any member's card (correct, hide, crop or remove a picture, bring words back), programmes, waiting answers, importing new rows, reading the Roster and Site settings | Correcting a page needs no power over people's accounts |
-| Admins, with two-step sign-in | All of that, and: add members, accounts, setup links, roles, suspend and restore, sign-in locks and two-step sign-in; who is on the Team page; approving members from an import; correcting listings from a sheet; bringing the listing files in; a Google link; Rebuild, Sign everyone out and the Audit log | These decide who gets in and who appears, change many records at once, or show who did what |
+| Admins, with two-step sign-in | All of that, and: add members, accounts, setup links, roles, suspend and restore, sign-in locks and two-step sign-in; who is on the Team page, in which order, and who is the founder, an Executive or a Head; approving members from an import; correcting listings from a sheet; bringing the listing files in; a Google link; Rebuild, Sign everyone out and the Audit log | These decide who gets in and who appears, change many records at once, or show who did what |
 
 **Adding a member.** In the admin area, Members, **Add a member**: their name to show, a username and, if you know them,
 their programmes. The page suggests a username from the name; you can change it, and it cannot be changed later. They sign
@@ -398,13 +398,29 @@ one (**Do not publish** asks for it, and it is optional), which parts an editor 
 and when. "Your profile is updated on the site" is said only when it is true for everything they changed.
 
 **The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team scroll on the home
-page, and in which order. Give each person a number (1 comes first) or press **Leave out**, then **Save the team page**.
-The site updates at once. A new profile joins at the end. Until an order is saved, the founder comes first (the name
-under the letter in `content/home.json`) and the others follow by their id. Two profiles with the same name count as one
-person, so only the newest approved one is shown and the other waits under Not shown. If they are two people, press
-**Show** on the other one and save. A card named with only the founder's first name or an initial never takes the place of
-the founder's own card. A card that is not on the Team page (left out, hidden, or a second card with the same name) is not
-public at all: nobody can ask for its email.
+page, in which order, and who leads. Give each person a number (1 comes first) or press **Leave out**, choose the
+**Founder**, tick **Executive** or **Head** beside a name (or both), then **Save the team page**. The site updates at once,
+and the Audit log names each change and who made it. If somebody else saved the list after you opened it, nothing is
+saved and the page asks you to reload.
+
+The Team page stands in groups: Founder, Executives, Heads, then the four programmes, then Team members. A group with
+nobody in it does not show.
+
+- Your numbers set the order inside each group. The home page shows each person once, in the order of the numbers.
+- Someone with two programmes stands under both, and someone who is an Executive and a Head stands in both groups.
+- The founder, Executives and Heads do not repeat under their programmes. Their cards name the programmes instead.
+- People without a programme stand under Team members, and nothing on the site says that one is missing. The admin area
+  does: this list and the Roster mark them with **No programme yet**. Set one with **Programmes** (below).
+- Founder, Executive and Head only say where somebody stands on the Team page. They are not the roles of accounts
+  (member, editor, admin) and give nobody any rights. Nothing but this list sets them. Until you choose the founder, the
+  card with the name under the letter in `content/home.json` stands there.
+- Somebody who is left out, or whose card an editor hides, stays an Executive or a Head for when the card is back.
+
+A new profile joins at the end. Until an order is saved, the founder comes first and the others follow by their id. Two
+profiles with the same name count as one person, so only the newest approved one is shown and the other waits under Not
+shown. If they are two people, press **Show** on the other one and save. A card named with only the founder's first name or
+an initial never takes the place of the founder's own card. A card that is not on the Team page (left out, hidden, or a
+second card with the same name) is not public at all: nobody can ask for its email.
 
 Every member card lives in the database; there is no hardcoded team list (the file `src/data/scholars.json` was removed
 on 21 December 2026, the names in `content/team.json` on 22 December 2026). For someone with a card but no account yet, use the Roster:
@@ -415,11 +431,11 @@ all together, which makes each card, account and link as Add a member does. You 
 name is already on a card is not ticked until you tick them. **Edit** corrects a row's name or programmes first. Importing the same file again never adds anyone twice.
 
 **Programmes** for any card are edited in the browser (Members, Roster, Programmes) and kept on the card. A profile
-appears on a programme page only when its card lists that programme. What you write as an interest goes through the same
-safety checks as a member's words.
+appears on a programme page, and in that programme's group on the Team page, only when its card lists that programme.
+What you write as an interest goes through the same safety checks as a member's words.
 
 **The Roster** shows each person's setup link (no link, waiting until a date, expired, or used) and what comes next,
-words and pictures that wait for an editor included. **Account** opens everything about one account. Each change asks you
+words and pictures that wait for an editor and a missing programme included. **Account** opens everything about one account. Each change asks you
 first and says what it does:
 
 - **New setup link**, for a first sign-in or a forgotten password. Any earlier link stops working. The links you made stay
@@ -484,7 +500,7 @@ Each command needs `DATABASE_URL='<the public address>'` in front, as above. Run
 
 ### Answers from the old shared link (history)
 
-Until 20 December 2026, scholars filled in one form opened from a shared link posted in the group chat, and an
+Until 20 December 2026, members filled in one form opened from a shared link posted in the group chat, and an
 editor approved each answer on the review page (`/admin/`) with a password (`ADMIN_TOKEN`). The admin area retired
 all three: `/admin/` now leads to the admin area, the review page's addresses answer that they are retired, the shared
 link answers "retired", and `tools/forms.py invite` refuses to make a new one. Answers that were already waiting are

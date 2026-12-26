@@ -61,7 +61,9 @@ def every_kind(ctx):
     service['contact_routes'] += [{'type': t, 'value': '112', 'label': MARK} for t in R.ROUTES if t not in ('phone', 'web', 'email')]
     member = {'statement': MARK, 'profile': True, 'name': MARK, 'bio': MARK, 'activities': [MARK], 'email_shown': True,
               'links': [{'url': 'https://example.org/', 'kind': 'Website'}], 'focus': [{'programme': k} for k in ctx['areas']]}
-    ctx.update(opps=out, team=[dict(member, id='kind-a'), dict(member, id='kind-b')],
+    people = [dict(member, id='kind-%s' % role, roles=[role]) for role in ('founder', 'executive', 'head')]
+    people += [dict(member, id='kind-a', roles=[]), dict(member, id='kind-b', roles=[], focus=[])]
+    ctx.update(opps=out, team=people,
                help=[dict(service, id='kind-%s-%s' % (n, c.lower()), need=n, country=c) for n in R.NEEDS for c in ('EG', 'GLOBAL')])
     return ctx
 

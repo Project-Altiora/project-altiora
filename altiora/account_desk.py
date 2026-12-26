@@ -8,6 +8,7 @@ from . import accounts as A
 from . import profile_desk as P
 from .forms import typed_line
 from .store import Conflict, LastAdmin, Taken
+from .team import works_in
 from .util import human_date, western
 
 USERNAME = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$')
@@ -206,6 +207,8 @@ def next_step(card, acc, link, waits):
         return 'profile', 'Waiting for them to sign in and write their profile.'
     if card['place'] == 'hidden':
         return 'hidden', 'An editor hid the card. Show it again under Edit the card when it is ready.'
+    if card['no_programme']:
+        return 'programme', 'They have no programme yet. Choose one with Programmes.'
     if not card['picture']:
         return 'picture', 'Waiting for their picture.'
     return 'done', 'Nothing to do.'
@@ -231,6 +234,7 @@ def roster(app, viewer, programmes):
                 'place': 'none' if not live else 'hidden' if rec.get('hidden') else 'page' if c['id'] in on else 'double' if doubles.get(c['id']) else 'left-out',
                 'account': A.public_account(acc) if acc else None, 'two_step': bool(acc and acc['totp_on']),
                 'waits': [k for k in ('words', 'picture') if k in waits.get(c['id'], ())],
+                'no_programme': c['id'] in on and not works_in(rec, [p['key'] for p in programmes]),
                 'link': link if acc else None, 'link_text': link_words(link) if acc else 'No link', 'locked_until': locks.get(c['id'], '') if acc else ''}
         if acc and viewer['role'] != 'admin':
             card['account'].pop('suspended_reason')

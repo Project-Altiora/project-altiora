@@ -8,7 +8,7 @@ import datetime, glob, html, json, os, re
 from . import arabic, i18n
 from . import records as R
 from .shapes import MEMBER, typed
-from .team import arrange, founder
+from .team import arrange, founder, roles_of
 from .util import h, js_json, load_json, parse_date, today as today_of
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -111,9 +111,11 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
             problems += ['members/%s: %s' % (m['_file'], p) for p in found]
             continue
         members[m['id']] = m
-    team = []
-    for m in arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], founder(content_dir))[0]:
-        person = {'id': m['id'], 'file': m['_file'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
+    team, lead = [], founder(content_dir)
+    shown = arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], lead)[0]
+    roles = roles_of(shown, {m['id']: m.get('roles') or [] for m in members.values()}, lead)
+    for m in shown:
+        person = {'id': m['id'], 'file': m['_file'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'roles': roles[m['id']], 'statement': '', 'profile': True}
         for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
             if m.get(k):
                 person[k] = m[k]

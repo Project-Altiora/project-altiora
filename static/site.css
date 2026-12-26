@@ -266,7 +266,12 @@ dialog::backdrop{background:#16081882}
 .routes li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 
 /* ---------------------------------------------------------------- team (V4 .roster and its profile panel) */
-.team{display:flex;flex-direction:column;border-top:1px solid #783d496e}
+.team{display:flex;flex-direction:column}
+.group{padding-block:clamp(12px,2vh,22px)}
+.group h2{padding-block:clamp(18px,3vh,30px)}
+.group .member:last-child{border-bottom:0}
+.works{list-style:none;margin:8px 0 0;padding:0;font:450 clamp(15px,1.05vw,17px)/1.4 var(--text);color:var(--label)}
+.works li+li{margin-top:6px}
 .member{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(18px,2vw,32px);padding:clamp(18px,3vh,30px) 0;border-bottom:1px solid #90585554}
 .member>*{grid-column:2}
 .member-top{display:contents}
@@ -307,7 +312,7 @@ dialog::backdrop{background:#16081882}
 .split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,88px);align-items:start}
 .split>h2{position:sticky;top:calc(var(--head-h) + 24px)}
 .split .prose>p:first-child,.split .prose>ul:first-child{margin-top:0}
-@media (max-width:900px){.split{grid-template-columns:1fr}.split>h2{position:static}}
+@media (max-width:900px){.split{grid-template-columns:1fr}.split>h2{position:static}.group .split{gap:0}.group h2{padding-bottom:0}}
 .mission{font:400 clamp(28px,2.7vw,48px)/1.14 var(--display);letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
 .mission::before{content:"\201C"}.mission::after{content:"\201D"}
 .mission.plain::before,.mission.plain::after{content:none}
@@ -373,7 +378,7 @@ main a:not(.btn){overflow-wrap:anywhere}
   .results .result:focus-visible{outline-offset:-1px}
   .result:focus-visible strong{color:var(--hover)}
   .directory .member{position:relative;align-items:center;min-height:105px;padding-inline-end:48px}
-  .directory .member-top>.avatar{grid-row:1;align-self:center}
+  .directory .member-top>.avatar{grid-row:1}
   .directory .member>p{display:none}
   .directory .member:hover h3{color:var(--hover)}
   .directory .profile-link{position:absolute;inset:0;grid-column:auto;cursor:pointer;background:none;border:0}
@@ -394,6 +399,7 @@ main a:not(.btn){overflow-wrap:anywhere}
   .profile .profile-next{margin-top:32px;border-top:1px solid #ffdabb66;width:100%;text-align:start}
   .profile .statement{color:var(--night-soft);margin:24px 0;font:italic 400 clamp(25px,2.3vw,38px)/1.2 var(--display)}
   .profile-text p{white-space:pre-line}
+  .profile .works{color:var(--night-soft)}
   html:has(dialog[open]){overflow:hidden}
   .filters,.panel{border-radius:9px}
   .task strong,.opp h3,.btn{overflow-wrap:anywhere}

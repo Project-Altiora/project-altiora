@@ -52,11 +52,16 @@ class Production(unittest.TestCase):
         for rel, text in pages.items():
             footer, motto = re.search(r'<footer.*?</footer>', text, re.S).group(0), said.get(rel.split('/')[0], MOTTO)
             self.assertEqual(re.findall('ad altiora[^<]*', footer, re.I), [motto], rel)
+            if not re.search('opportunities/|volunteer/', rel):
+                self.assertNotRegex(text, 'Yale|YYGS', rel)
             self.assertNotIn('Yale Young Global Scholars', footer, rel)
             self.assertNotIn('towards greater things', text, rel)
             self.assertEqual({m for m in re.findall('ad altiora(?:[,،，]| —)[^<]*', text, re.I)}, {motto}, rel)
         for rel in ('index.html', 'about/index.html'):
             self.assertIn('Our name, derived from Latin, reflects a pursuit of higher things.', pages[rel], rel)
+        for rel in ('README.md', 'content/site.json', 'content/home.json', 'content/team.json', 'src/home.html'):
+            with open(os.path.join(REPO, rel), encoding='utf-8') as f:
+                self.assertNotIn('Yale', f.read(), rel)
 
     def test_the_readme_carries_the_motto(self):
         with open(os.path.join(REPO, 'README.md'), encoding='utf-8') as f:
@@ -264,7 +269,7 @@ class Refuses(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertEqual(team.count('<article class="member"'), 2)
-            self.assertLess(team.index('id="kimberly"'), team.index('id="synthetic-two"'))
+            self.assertLess(team.index('id="synthetic-two"'), team.index('id="kimberly"'))
             self.assertNotIn('Introductions appear here once', team)
             self.assertNotIn('Synthetic Waiting', team)
             self.assertNotIn('programme</p>', team)

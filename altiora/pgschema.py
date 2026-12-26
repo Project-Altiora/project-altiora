@@ -226,5 +226,14 @@ alter table altiora_contact_requests drop constraint if exists altiora_contact_r
 alter table altiora_contact_requests add constraint altiora_contact_requests_sender_name_check check (length(sender_name) between 1 and 200);
 """
 
+V10_TEAM_ROLES = """
+create table altiora_team_roles (
+  member_id text not null references altiora_members (id) on delete cascade,
+  role text not null check (role in ('founder', 'executive', 'head')),
+  primary key (member_id, role)
+);
+create unique index altiora_team_roles_one_founder on altiora_team_roles (role) where role = 'founder';
+"""
+
 MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES),
-              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS), (9, V9_LONGER_NAMES)]
+              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS), (9, V9_LONGER_NAMES), (10, V10_TEAM_ROLES)]

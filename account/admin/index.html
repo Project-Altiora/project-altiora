@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="../../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../../assets/instrument-serif-regular.6aeacd9ea3.woff2" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="../../assets/instrument-sans-variable.90d9a4d0ec.woff2" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="stylesheet" href="../../assets/account-extra.563369a248.css">
-<link rel="stylesheet" href="../../assets/site.7d3f9dbbf3.css">
+<link rel="stylesheet" href="../../assets/account-extra.4430ef1d04.css">
+<link rel="stylesheet" href="../../assets/site.7ee65f29eb.css">
 <script>document.documentElement.classList.add('js');
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\{(\d*)\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
@@ -74,9 +74,13 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 
  <section id="team" class="admin-section" aria-labelledby="team-h" hidden>
   <h2 id="team-h">Team page</h2>
-  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out, then save. New profiles join at the end.</p>
+  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out. Say who is the founder, an Executive or a Head. Then save. New profiles join at the end.</p>
+  <p class="small muted">The Team page shows the founder first, then the Executives, the Heads, and everyone else under the programmes they work in. An Executive who is also a Head stands in both groups, and someone in two programmes stands under both. People without a programme stand under Team members. The numbers set the order inside each group, and the home page shows each person once.</p>
+  <p class="small muted">Founder, Executive and Head only say where someone stands on the Team page. They give nobody any rights on this site.</p>
   <p class="small muted">Two profiles with the same name count as one person, so only one of them is shown. If they are two people, press Show on the other one.</p>
   <form id="team-form" class="form-card">
+   <p id="team-no-programme" class="notice warn small" hidden></p>
+   <div class="field"><label for="team-founder">Founder</label><select id="team-founder"></select></div>
    <ol id="team-shown" class="team-list"></ol>
    <div id="team-out-box"><h3>Not shown</h3><ul id="team-out" class="team-list"></ul></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save the team page</button></div>
@@ -201,6 +205,6 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
     </div>
   </div>
 </footer>
-<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/glass.b7f18ca2e3.js" defer></script><script src="../../assets/arabic.f7bfb19e2b.js" defer></script><script src="../../assets/password.9f82747446.js" defer></script><script src="../../assets/desk.843e68df29.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.d15e36f05b.js" defer></script><script src="../../assets/picture-desk.c5824f0bf3.js" defer></script><script src="../../assets/member-desk.6d7145d391.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.f0ddb8935f.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
+<script type="application/json" id="page-data">{"api":"../../api/","input":true,"stats":false,"contact_requests":false}</script><script src="../../assets/glass.b7f18ca2e3.js" defer></script><script src="../../assets/arabic.f7bfb19e2b.js" defer></script><script src="../../assets/password.9f82747446.js" defer></script><script src="../../assets/desk.843e68df29.js" defer></script><script src="../../assets/listing-tools.ba765a1938.js" defer></script><script src="../../assets/avatar.d15e36f05b.js" defer></script><script src="../../assets/picture-desk.c5824f0bf3.js" defer></script><script src="../../assets/member-desk.6d7145d391.js" defer></script><script src="../../assets/admin-accounts.df0674ac26.js" defer></script><script src="../../assets/admin-site.02cbe0ccfb.js" defer></script><script src="../../assets/account-admin.e3f3ba888e.js" defer></script><script src="../../assets/admin-listings.cdfa3849a5.js" defer></script>
 </body>
 </html>

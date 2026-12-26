@@ -150,6 +150,10 @@ answer. Both only add columns with a default, so the code before them still runs
 Change 9 lets a name have 200 characters in `altiora_pending_members` and `altiora_contact_requests`. It only loosens two checks, so
 the code before it still runs against the same database.
 
+Change 10 adds `altiora_team_roles`: who is the founder, an Executive or a Head on the Team page, one row for each (`member_id`,
+`role`), with one founder at most. It stays empty until an admin sets somebody, a row goes when its member card goes, and nothing that
+was there changes, so the code before it still runs against the same database.
+
 Before the first deploy with this change, take a backup of the Railway database (or check the latest scheduled one).
 
 ## Fixes from the 18 December audit
@@ -231,9 +235,11 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
   Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and any member's
   card. A list that reloads keeps the rows somebody is working on (`sync` in `static/desk.js`). See "A member's card" below.
-- **Team page:** every published profile once, without a role, in the order saved in the admin area; `arrange()` in
-  `altiora/team.py` decides it for the Team page, the team scroll on the home page and the admin area alike. Activities
-  and the links a member chose show on their card. With the module on, a card
+- **Team page:** every published profile, in the order saved in the admin area; `arrange()` in `altiora/team.py` decides it for the
+  Team page, the team scroll on the home page and the admin area alike. `groups()` there puts the Team page into groups: Founder,
+  Executives, Heads, each programme, Team members. Somebody in two groups has two cards. Only the first has their id; the second
+  has `data-person`, and `static/team.js` opens the same profile from both. Activities and the links a member chose show on
+  their card. With the module on, a card
   also gets Show email where the member chose it (the address is fetched one at a time, never written into
   the page). Listing pages link to the corrections page ("Report something out of date") while a contact address is set.
 - **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
@@ -389,7 +395,7 @@ its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
 without two-step sign-in, an editor and an admin. Editors: waiting answers (with the picture
 editor), decided answers, all listings, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
-team page, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, sign-in locks, signing
+team page and set its founder, Executives and Heads, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, sign-in locks, signing
 everyone out, rebuilding the site, the audit log, members waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
 themselves, change their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays
 where it is and links to the admin area.
@@ -446,7 +452,16 @@ person: a placed one wins, then the newest approved, then one with a picture. Bo
 Several cards can look like the founder's. The own card is, in this order: the one with the full name, the one whose id is
 the founder's name without a number, with a number, then one with only the first name or an initial. A lower one never
 takes its place (`founder_rank`).
-Tests: `tests/test_team.py` and, in a browser, `tests/test_admin_browser.py`.
+
+Who leads is sent along: `"roles": {"founder": "<id>" or "", "executive": [ids], "head": [ids]}`. It is kept in `altiora_team_roles`
+and in nothing else: no name, profile, imported row or account role ever sets it. A role answers 422 unless its person is on the list
+that is sent (a founder who was already set may stay without being shown). Executives and Heads who are not on that list, because
+their card is hidden for now, keep theirs. Each change is one line in the audit log (`team-role-given`, `team-role-taken`).
+`GET` answers `seen`, a short mark of the places and roles as they are; when `POST` sends an older one, nothing is saved and the
+answer is 409. A page that was opened before there were roles sends neither, and leaves the roles alone. While nobody has been made
+the founder, `roles_of()` gives the place to the card that `founder_rank` puts first. `no_programme` marks everybody on the page
+without a programme, on this list and in the roster.
+Tests: `tests/test_team.py` and, in a browser, `tests/test_admin_browser.py` (the admin's list) and `tests/test_team_page.py` (the page).
 
 **A member's card** (`altiora/profile_desk.py`, `static/member-desk.js`, on the Editors' queue and in the admin area alike):
 

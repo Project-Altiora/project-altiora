@@ -15,7 +15,7 @@ KINDS = {
     'sign-ins': ('sign-in', 'sign-in-failed', 'password-check', 'password-check-failed'),
 }
 WHOLE = {'sign-ins'}
-ROLE = {'member': 'a member', 'editor': 'an editor', 'admin': 'an admin'}
+ROLE = {'member': 'a member', 'editor': 'an editor', 'admin': 'an admin', 'founder': 'the founder', 'executive': 'an Executive', 'head': 'a Head'}
 OWN = {'sign-in', 'password-check', 'password-check-failed', 'password-set', 'password-changed', 'two-step-on', 'two-step-started', 'profile-flagged', 'draft-started', 'draft-deleted'}
 SAYS = {
     'account-created': 'Made an account for {who}, as {role}.',
@@ -49,6 +49,8 @@ SAYS = {
     'picture_edited': 'Cropped the new picture of {who}.',
     'programmes-saved': 'Changed the programmes of {who}.',
     'team-arranged': 'Arranged the Team page: {shown} shown, {left_out} left out.',
+    'team-role-given': 'Set {who} as {role} on the Team page.',
+    'team-role-taken': 'Set that {who} is no longer {role} on the Team page.',
     'submitted': 'Sent a profile change or a picture for an editor to check.',
     'deleted': 'Deleted what {who} had sent.',
     'withdrawn': 'Deleted the card of {who} for good.',

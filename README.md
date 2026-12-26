@@ -2,7 +2,7 @@
 
 *Ad Altiora, Towards higher*
 
-The website for Project Altiora, a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity. A project by Yale Young Global Scholars.
+The website for Project Altiora, a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.
 
 ## What is here
 
@@ -54,8 +54,8 @@ pages, so they change in one place for all of them:
 | The organisation's name, motto and safety line | `content/site.json` |
 
 The Team page's headline and introduction are in `content/team.json`. The people are in no file: they come from their
-approved profiles in the database, and an admin sets who appears and in which order (`EDITING.md`, "The team page"). What the
-programme pages say is in `src/data/programmes.json`.
+approved profiles in the database, and an admin sets who appears, in which order, and who is the founder, an Executive or a
+Head (`EDITING.md`, "The team page"). What the programme pages say is in `src/data/programmes.json`.
 
 How the film itself works is in `docs/JOURNEY.md`, and the glass of the header in `docs/GLASS.md`.
 

@@ -10,12 +10,15 @@
 .roster td,.roster th{min-width:90px}
 .roster select{min-height:44px}
 .team-list{list-style:none;margin:0;padding:0}
-.team-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.team-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-soft)}
 .team-list select{width:auto;min-height:44px}
-.team-list span{display:grid;overflow-wrap:anywhere}
+.team-list .who{display:grid;justify-items:start;overflow-wrap:anywhere}
+.team-list .badge{margin-top:4px}
+.team-list .leads{display:flex;flex-wrap:wrap;gap:0 18px}
 .team-list small{color:var(--muted)}
 .team-list p{grid-column:1/-1;margin:0}
 #team-out li{grid-template-columns:minmax(0,1fr) auto}
+@media (max-width:760px){#team-shown li{grid-template-columns:auto minmax(0,1fr) auto}.team-list .leads{grid-column:2/-1;order:1}}
 #team-out-box h3{margin:0}
 .answer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px}
 @media (max-width:640px){.answer{grid-template-columns:1fr}}

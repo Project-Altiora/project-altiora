@@ -1,7 +1,8 @@
 // The generator has already applied the approval rules. Keep the full articles
 // available without JavaScript and enhance those same rows on capable browsers.
 (function () {
-  const people = Array.from(document.querySelectorAll('.member[id]'));
+  const cards = Array.from(document.querySelectorAll('.member'));
+  const people = cards.filter((c) => c.id);
   if ('IntersectionObserver' in window) {
     const near = new IntersectionObserver(
       (seen) => {
@@ -13,8 +14,8 @@
       },
       { rootMargin: '200px' },
     );
-    people.forEach((p) => near.observe(p));
-  } else people.forEach((p) => p.classList.add('near'));
+    cards.forEach((c) => near.observe(c));
+  } else cards.forEach((c) => c.classList.add('near'));
   if (!people.length || typeof HTMLDialogElement === 'undefined') return;
 
   const drawer = document.createElement('dialog');
@@ -32,7 +33,7 @@
     origin = null;
 
   function open(i) {
-    const article = people[i];
+    const article = cards[i];
     const parts = [];
     const avatar = article.querySelector('.avatar').cloneNode(true);
     if (avatar.dataset.full) {
@@ -47,7 +48,7 @@
     name.id = 'profile-title';
     name.textContent = article.querySelector('h3').textContent;
     parts.push(avatar, name);
-    for (const p of article.querySelectorAll('p, .review')) {
+    for (const p of article.querySelectorAll('.works, p, .review')) {
       const copy = p.cloneNode(true);
       for (const x of copy.querySelectorAll('[id]')) {
         x.removeAttribute('id');
@@ -58,7 +59,7 @@
     box.replaceChildren(...parts);
     current = i;
     if (!drawer.open) {
-      origin = article.querySelector('button');
+      origin = article.querySelector('.profile-link');
       drawer.showModal();
       close.focus({ preventScroll: true });
     } else {
@@ -72,7 +73,7 @@
     avatar.textContent = avatar.parentElement.querySelector('h2, h3').textContent.slice(0, 1);
   }
   document.addEventListener('error', (e) => photoFallback(e.target), true);
-  people.forEach((article, i) => {
+  cards.forEach((article, i) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
@@ -85,7 +86,12 @@
   });
   for (const list of document.querySelectorAll('.team')) list.classList.add('directory');
   next.hidden = people.length < 2;
-  next.addEventListener('click', () => open((current + 1) % people.length));
+  next.addEventListener('click', () => {
+    let i = current;
+    do i = (i + 1) % cards.length;
+    while (!cards[i].id);
+    open(i);
+  });
   close.addEventListener('click', () => drawer.close());
   drawer.addEventListener('click', (e) => {
     if (e.target !== drawer) return;
@@ -100,7 +106,7 @@
     if (origin) origin.focus({ preventScroll: true });
   });
   function deepLink() {
-    const i = people.findIndex((a) => '#' + a.id === location.hash);
+    const i = cards.findIndex((c) => c.id && '#' + c.id === location.hash);
     if (i >= 0) open(i);
     else if (drawer.open) drawer.close();
   }

@@ -2,6 +2,7 @@
 import datetime, json, os, re, struct
 
 from . import arabic, home, records as R
+from . import team
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
 from .util import h, human_date, js_json, parse_date, western
 
@@ -645,7 +646,10 @@ def help_page(ctx, assets):
 
 # ---------------------------------------------------------------- team
 
-def member_extra(ctx, p):
+GROUPS = {'founder': 'Founder', 'executive': 'Executives', 'head': 'Heads', '': 'Team members'}
+
+
+def member_extra(ctx, p, key):
     """Activities and the contact a member chose to show. The email address itself is never in the page: the
     Show email button asks the server for it (only when member accounts are switched on)."""
     out = ''
@@ -655,15 +659,15 @@ def member_extra(ctx, p):
     links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
     if links:
         out += '<p class="member-links">%s</p>' % ' '.join(
-            '<a href="%s" rel="nofollow noopener noreferrer"%s>%s</a>' % (h(ln['url']), named('web-%d-%s' % (n, p['id']), 'name-' + p['id']),
+            '<a href="%s" rel="nofollow noopener noreferrer"%s>%s</a>' % (h(ln['url']), named('web-%d-%s' % (n, key), 'name-' + key),
                                                                             h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
             for n, ln in enumerate(links[:4], 1))
     if on(ctx, 'accounts'):
         btns = ''
         if p.get('email_shown'):
-            btns += '<button type="button" class="btn small" data-show-email="%s"%s>Show email</button>' % (h(p['id']), named('email-' + p['id'], 'name-' + p['id']))
+            btns += '<button type="button" class="btn small" data-show-email="%s"%s>Show email</button>' % (h(p['id']), named('email-' + key, 'name-' + key))
         if contact_requests_on(ctx) and p.get('contact_open'):
-            btns += '<button type="button" class="btn small" data-contact="%s"%s>Ask to contact</button>' % (h(p['id']), named('ask-' + p['id'], 'name-' + p['id']))
+            btns += '<button type="button" class="btn small" data-contact="%s"%s>Ask to contact</button>' % (h(p['id']), named('ask-' + key, 'name-' + key))
         if btns:
             out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
     return out
@@ -678,20 +682,36 @@ def avatar(ctx, asset, p, prefix, tag='div', side=72):
         tag, ' data-full="%s"' % url(full) if picture else '', h(p['name'][:1]), picture or '', tag)
 
 
-def member_card(ctx, asset, p):
-    return '''<article class="member" id="%(id)s"><div class="member-top">%(pic)s<div><h3 id="name-%(id)s" dir="auto">%(name)s</h3></div></div>
+def member_card(ctx, asset, p, again=0):
+    key = p['id'] + ('.%d' % (again + 1) if again else '')
+    works = [ctx['areas'][k]['title'] for k in team.works_in(p, ctx['areas'])] if p.get('roles') else []
+    return '''<article class="member" %(own)s="%(id)s"><div class="member-top">%(pic)s<div><h3 id="name-%(key)s" dir="auto">%(name)s</h3>%(works)s</div></div>
 %(statement)s%(bio)s%(extra)s%(review)s</article>''' % {
-        'id': h(p['id']), 'pic': avatar(ctx, asset, p, '../'), 'name': h(p['name']), 'extra': member_extra(ctx, p),
+        'own': 'data-person' if again else 'id', 'id': h(p['id']), 'key': h(key), 'pic': avatar(ctx, asset, p, '../'), 'name': h(p['name']), 'extra': member_extra(ctx, p, key),
+        'works': '<ul class="works">%s</ul>' % ''.join('<li>%s</li>' % h(t) for t in works) if works else '',
         'statement': '<p class="statement" dir="auto">&ldquo;%s&rdquo;</p>' % h(p['statement']) if p.get('statement') else '',
         'bio': '<p dir="auto">%s</p>' % h(p['bio']) if p.get('bio') else '',
         'review': '<span class="badge review">Profile waiting for review</span>' if p.get('in_review') else ''}
 
 
+def team_groups(ctx, asset, shown):
+    out, cards = '', {}
+    for k, who in team.groups(shown, ctx['areas']):
+        rows = ''
+        for p in who:
+            rows += member_card(ctx, asset, p, cards.get(p['id'], 0))
+            cards[p['id']] = cards.get(p['id'], 0) + 1
+        name = 'group.%s' % (k.split('/')[-1] or 'others')
+        out += '<section class="section group" aria-labelledby="%s"><div class="wrap split"><h2 class="h2" id="%s">%s</h2><div class="team">%s</div></div></section>' % (
+            name, name, h(GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']), rows)
+    return out
+
+
 def team_page(ctx, assets, asset):
-    """Everyone with an approved profile in one list, in the order altiora/team.py gives."""
+    """Everyone with an approved profile, in the groups and the order altiora/team.py gives."""
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
-    people = '<div class="wrap"><h2 class="sr-only">Team members</h2><div class="team">%s</div></div>' % ''.join(member_card(ctx, asset, p) for p in shown) if shown else ''
+    people = team_groups(ctx, asset, shown)
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]

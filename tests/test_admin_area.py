@@ -763,10 +763,10 @@ class Schema(unittest.TestCase):
         from altiora import pgschema, pgstore
         got = {v: hashlib.sha256(sql.encode()).hexdigest()[:16] for v, sql in pgstore.MIGRATIONS + pgschema.MIGRATIONS if v in SHIPPED}
         self.assertEqual(got, SHIPPED)
-        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 
     def test_an_older_database_upgrades_and_keeps_its_data(self):
-        for version in (4, 5):
+        for version in (4, 5, 9):
             with self.subTest(version=version):
                 self.upgrade_from(version)
 
@@ -787,10 +787,17 @@ class Schema(unittest.TestCase):
                 c.execute("insert into altiora_listings (id, record, status, origin) values ('synthetic-kept', '{\"id\": \"synthetic-kept\"}', 'review', 'ai-import')")
                 c.execute("insert into altiora_submissions (id, form, received, status, answers) values ('s1', 'member-profile', now(), 'waiting', '{}')")
                 c.execute("insert into altiora_notifications (account_id, kind) values ('ney', 'queue_waiting')")
+                if version >= 6:
+                    c.execute("insert into altiora_members (id, record) values ('two', '{\"id\": \"two\", \"name\": \"Synthetic Two\", \"status\": \"published\"}')")
+                    c.execute("insert into altiora_team_places (member_id, place, shown) values ('two', 1, true), ('ney', 2, false)")
+                before = [c.execute('select * from %s order by 1' % t).fetchall() for t in ('altiora_members', 'altiora_accounts', 'altiora_submissions')]
             from altiora.pgstore import PgStore
             st = PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 9)
+            self.assertEqual(st.schema_version(), 10)
             self.assertEqual(st.secret, b'kept-secret')
+            with psycopg.connect(T.TEST_DB, options=opts) as c:
+                after = [c.execute('select * from %s order by 1' % t).fetchall() for t in ('altiora_members', 'altiora_accounts', 'altiora_submissions')]
+            self.assertEqual([[r[:len(before[n][0])] for r in rows] for n, rows in enumerate(after)], before)
             self.assertEqual(st.get_member('ney')['name'], 'Synthetic')
             self.assertEqual(st.get_account('ney')['role'], 'editor')
             self.assertEqual(st.get_listing('synthetic-kept')['origin'], 'ai-import')
@@ -800,10 +807,11 @@ class Schema(unittest.TestCase):
             self.assertEqual(st.pending_members(), [])
             st.add_pending_members([('S' * 200, [])], 'sheet.csv', 'account:ada')
             st.add_contact('ney', 'S' * 200, 'someone@example.org', 'A synthetic message, long enough.', 'screening', 'x')
-            self.assertEqual(st.team_places(), {})
+            self.assertEqual(st.team_places(), {'two': {'place': 1, 'shown': True}, 'ney': {'place': 2, 'shown': False}} if version >= 6 else {})
+            self.assertEqual(st.team_roles(), {})
             st.put_listing('synthetic-input', {'id': 'synthetic-input', 'status': 'review'}, 'input', 'test', 'imported')
             PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 9)
+            self.assertEqual(st.schema_version(), 10)
         finally:
             T.drop_schema(name)
 

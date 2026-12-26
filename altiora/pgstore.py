@@ -22,7 +22,7 @@ from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
 from .pg_inbox import InboxMixin
-from .pg_manage import ManageMixin, places
+from .pg_manage import ManageMixin, places, team_roles
 from .shapes import MEMBER, typed
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
@@ -550,7 +550,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             c.execute('set transaction isolation level repeatable read')
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
-            programmes, team = programme_keys(), places(c)
+            programmes, team, roles = programme_keys(), places(c), team_roles(c)
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
                 rec, wrong = typed(rec, MEMBER)
                 if wrong:
@@ -563,7 +563,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                     if len(keep) != len(rec['focus']):
                         self.log('programme-skipped-at-build', member=mid, count=len(rec['focus']) - len(keep))
                     rec = dict(rec, focus=keep)
-                rec = dict(rec, team=team.get(mid))
+                rec = dict(rec, team=team.get(mid), roles=roles.get(mid, []))
                 dump_json(os.path.join(mdir, mid + '.json'), build_member(rec, media, pics))
             listings = [r for r in c.execute('select id, record from altiora_listings').fetchall()]
         if listings:

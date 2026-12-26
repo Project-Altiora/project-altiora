@@ -15,7 +15,7 @@ answers only while its module is on (content/modules.json): admin-area, listing-
     POST /api/manage/cards/<id>/programmes POST /api/manage/listings/import-files
     GET  /api/manage/settings (read only)
     GET  /api/manage/stats | stats/csv     POST /api/manage/input/preview with a Google link
-    POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order)
+    POST /api/manage/input/preview | check | import      GET|POST /api/manage/team             (who appears, in which order, as what)
   Anyone signed in (listing drafts)
     GET  /api/drafts                       POST /api/drafts      GET|POST /api/drafts/<id>   POST /api/drafts/<id>/submit | delete
 """
@@ -39,7 +39,8 @@ from . import stats as T
 from . import tables as X
 from .forms import NAME_MAX, typed_line
 from .shapes import OPPORTUNITY, storable, typed
-from .store import Taken
+from .store import Conflict, Taken
+from .team import founder, roles_of, works_in
 from .util import load_json, same_name, western
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -168,10 +169,31 @@ def programmes(app, acc, mid, body):
 
 
 def team(app):
+    seen, held = app.store.team_seen(), app.store.team_roles()
     shown, doubles = app.team()
     on = {c['id'] for c in shown}
     rest = sorted((c for c in app.live_cards() if c['id'] not in on), key=lambda c: (c['team'] or {}).get('place', 0))
-    return 200, {'people': [{'id': c['id'], 'name': c['name'], 'shown': c['id'] in on, 'double': doubles.get(c['id'])} for c in shown + rest]}
+    chosen = next((mid for mid, roles in held.items() if 'founder' in roles), '')
+    signed = founder(app.content)
+    found = next((mid for mid, roles in roles_of(shown, {}, signed).items() if roles), '')
+    keys = [p['key'] for p in programme_list()]
+    return 200, {'people': [{'id': c['id'], 'name': c['name'], 'shown': c['id'] in on, 'double': doubles.get(c['id']),
+                             'roles': [r for r in ('executive', 'head') if r in held.get(c['id'], ())],
+                             'no_programme': not works_in(c, keys)} for c in shown + rest],
+                 'founder': {'set': chosen, 'name': (app.store.get_member(chosen) or {}).get('name') if chosen else '', 'found': found, 'signed': signed}, 'seen': seen}
+
+
+def roles_given(app, body, shown, left_out):
+    roles = body.get('roles')
+    if roles is None:
+        return None, None
+    held = next((mid for mid, r in app.store.team_roles().items() if 'founder' in r), None)
+    lists = [roles.get(r) for r in ('executive', 'head')] if isinstance(roles, dict) and set(roles) == {'founder', 'executive', 'head'} else [None]
+    if not all(isinstance(ids, list) and all(isinstance(mid, str) for mid in ids) and len(set(ids)) == len(ids) and set(ids) <= set(shown + left_out) for ids in lists):
+        return None, 'Send the founder, and each Executive and Head once, from the people on this list.'
+    if not isinstance(roles['founder'], str) or roles['founder'] and roles['founder'] not in shown + [held]:
+        return None, 'The founder must be one of the people shown.'
+    return dict(roles, founder=[roles['founder']] if roles['founder'] else []), None
 
 
 def save_team(app, acc, body):
@@ -181,7 +203,13 @@ def save_team(app, acc, body):
         return 422, {'error': 'Send each person once, shown or left out.'}
     if set(listed) - {p['id'] for p in team(app)[1]['people']}:
         return 409, {'error': 'Someone on this list no longer has a published profile. Reload the page and try again.'}
-    app.store.save_team(shown, left_out, by(acc))
+    roles, wrong = roles_given(app, body, shown, left_out)
+    if wrong:
+        return 422, {'error': wrong}
+    try:
+        app.store.save_team(shown, left_out, by(acc), roles, body.get('seen'))
+    except Conflict:
+        return 409, {'error': 'Someone else changed the Team page after you opened this list, so nothing was saved. Reload the page and make your change again.'}
     ok, msg = app.rebuild()
     return 200, {'ok': True, 'message': 'Team page saved. The site was updated.' if ok else msg}
 

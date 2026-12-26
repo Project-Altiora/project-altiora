@@ -8,6 +8,7 @@
   {"what": "The contact address and social accounts", "seen": "Contact, Corrections and the footer", "file": "content/site.json", "part": "contact", "decides": "the project lead"},
   {"what": "The four programmes: names, missions, descriptions and initiatives", "seen": "What we do, the programme pages and the home page's cards", "file": "src/data/programmes.json", "decides": "the project lead", "note": "Three programmes carry the founder's words of December 2026. Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones."},
   {"what": "The Team page's headline and introduction", "seen": "Team", "file": "content/team.json", "decides": "the project lead"},
+  {"what": "The names of the groups on the Team page", "seen": "Team", "file": "altiora/pages.py", "part": "GROUPS", "decides": "the project lead", "note": "An admin sets who stands in which group, under Team page."},
   {"what": "What each member says about themselves", "seen": "Team", "place": "The database. The member writes it on Your account; editors correct it under Edit the card.", "decides": "the member"},
   {"what": "The privacy policy, the terms and the cookies page", "seen": "Privacy, Terms & conditions and Cookies", "file": "content/legal.json", "decides": "the project lead"},
   {"what": "The privacy page's words about site statistics", "seen": "Privacy, once site statistics are on", "file": "content/analytics-privacy.json", "decides": "the project lead"},

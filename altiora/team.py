@@ -3,6 +3,8 @@ import re
 
 from .util import load_json, same_name
 
+ROLES = ('founder', 'executive', 'head')
+
 
 def founder(content_dir):
     return load_json(os.path.join(content_dir, 'home.json'))['letter']['name']
@@ -50,3 +52,26 @@ def arrange(cards, lead=''):
         doubles.update({c['id']: shown for c in group if c['id'] != shown})
     joined.sort(key=lambda c: c['id'])
     return [c for c in joined if not key[c['id']]] + placed + [c for c in joined if key[c['id']]], doubles
+
+
+def roles_of(shown, given, lead=''):
+    out = {c['id']: [r for r in ROLES if r in given.get(c['id'], ())] for c in shown}
+    if not any('founder' in roles for roles in given.values()):
+        rank = {c['id']: founder_rank(c, lead) for c in shown}
+        top = max(rank.values(), default=0)
+        for mid in [c['id'] for c in shown if top and rank[c['id']] == top][:1]:
+            out[mid].insert(0, 'founder')
+    return out
+
+
+def works_in(card, programmes):
+    chosen = [f.get('programme') for f in card.get('focus') or [] if isinstance(f, dict)]
+    return [k for k in programmes if k in chosen]
+
+
+def groups(people, programmes):
+    others = [p for p in people if not p['roles']]
+    out = [(role, [p for p in people if role in p['roles']]) for role in ROLES]
+    out += [(k, [p for p in others if k in works_in(p, programmes)]) for k in programmes]
+    out.append(('', [p for p in others if not works_in(p, programmes)]))
+    return [(k, who) for k, who in out if who]
