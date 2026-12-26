@@ -54,6 +54,16 @@ const leftOver = () => [...document.querySelectorAll('main :is(p,li,dd,.row-link
   return word.top > box(before, last - 1).top + 2 && word.width < .2 * e.getBoundingClientRect().width ? ['"' + text.slice(last) + '" is left over on a line of its own: ' + text.slice(0, 40)] : [];
 });
 
+const messages = () => {
+  const boxes = [...document.querySelectorAll('.section textarea')];
+  return (boxes.length === 5 ? [] : ['there are ' + boxes.length + ' ready messages']).concat(boxes.flatMap((box) => {
+    const title = box.closest('.section').querySelector('h2'), wrong = [];
+    if (box.getBoundingClientRect().top - title.getBoundingClientRect().bottom < 8) wrong.push('stands too close to its heading');
+    if (box.scrollHeight > box.clientHeight + 1) wrong.push('hides its last ' + (box.scrollHeight - box.clientHeight) + 'px');
+    return wrong.map((x) => 'the message "' + title.textContent + '" ' + x);
+  }));
+};
+
 run(async (browser) => {
   for (const width of [390, 1440]) for (const slug of REBUILT) {
     const v = await visit(browser, { width, name: slug + '-' }), { page } = v;
@@ -115,6 +125,20 @@ run(async (browser) => {
             await page.setViewportSize({ width, height: 900 });
             await page.waitForFunction((w) => innerWidth === w, width);
             for (const x of await page.evaluate(course, /^(ar|ur)/.test(code))) wrong.push(x + ' at ' + width + (spaced ? ' with wide spacing' : ''));
+          }
+        }
+        expect(!wrong.length, wrong.join('; '));
+      });
+      await page.goto(cfg.base + '/' + code + 'contact/');
+      await page.evaluate(() => document.fonts.ready);
+      await v.step('ready messages', async () => {
+        const wrong = [];
+        for (const spaced of [false, true]) {
+          if (spaced) await page.addStyleTag({ content: SPACED });
+          for (const width of [320, 390, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.waitForFunction((w) => innerWidth === w, width);
+            for (const x of await page.evaluate(messages)) wrong.push(x + ' at ' + width + (spaced ? ' with wide spacing' : ''));
           }
         }
         expect(!wrong.length, wrong.join('; '));

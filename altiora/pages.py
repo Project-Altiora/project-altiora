@@ -765,9 +765,9 @@ def contact_page(ctx, assets):
         soc = '<div class="section"><h2 class="h3">Find us on</h2><ul class="routes">%s</ul></div>' % ''.join(
             '<li><span class="small muted">%s</span> %s</li>' % (h(s['network']), ext(s['url'], h(s.get('handle') or s['url']))) for s in socials)
     tpl = ''.join('''<div class="section" id="%(id)s"><h2 class="h3" id="h-%(id)s">%(t)s</h2>
-<label class="sr-only" for="t-%(id)s">Message template: %(t)s</label><textarea id="t-%(id)s" readonly rows="7">%(body)s</textarea>
+<label class="sr-only" for="t-%(id)s">Message template: %(t)s</label><textarea id="t-%(id)s" readonly rows="%(rows)d">%(body)s</textarea>
 <div class="btns" style="margin-top:10px"><button type="button" class="btn small no-js-hide" data-copy-from="t-%(id)s" aria-describedby="h-%(id)s">Copy this message</button>%(mail)s</div></div>''' % {
-        'id': k, 't': h(t), 'body': h(b), 'mail': '<a class="btn small" href="mailto:%s?subject=%s" aria-describedby="h-%s">Open in my email app</a>' % (h(email), h(t), k) if email else ''}
+        'id': k, 't': h(t), 'body': h(b), 'rows': sum(1 + len(x) // 42 for x in b.split('\n')), 'mail': '<a class="btn small" href="mailto:%s?subject=%s" aria-describedby="h-%s">Open in my email app</a>' % (h(email), h(t), k) if email else ''}
         for k, t, b in TEMPLATES)
     body = head('Contact', 'Questions, partnerships, volunteering, corrections and listing suggestions.', crumbs=(('Home', '../'), ('Contact', '')),
                 eyebrow='Get in touch') + '<div class="wrap narrow">%s%s%s<p class="small muted" style="margin-top:16px">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, who, soc, tpl)

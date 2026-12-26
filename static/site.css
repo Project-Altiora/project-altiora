@@ -142,6 +142,7 @@ label{font-weight:540}
 input[type=text],input[type=search],input[type=number],input[type=email],input[type=url],input[type=password],select,textarea{width:100%;min-height:48px;padding:10px 14px;
   border:1px solid var(--field);border-radius:8px;background:var(--paper);font-size:16px;color:var(--ink)}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
+textarea[readonly]{field-sizing:content}
 input:focus-visible,select:focus-visible,textarea:focus-visible,input[type*=date]:focus-within,input[type=time]:focus-within{outline:2px solid var(--wine);outline-offset:1px;border-color:var(--wine)}
 .check{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;font-weight:470}
 .check input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--wine)}
@@ -431,7 +432,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 .page-head~.wrap{padding-top:clamp(28px,5vh,56px);padding-bottom:clamp(48px,8vh,96px)}
 .page-head~.section .wrap{padding-bottom:0}
 .emergency+.notice{margin-top:10px}
-.section>h2+p,.section>h2+div,.section>h2+ul{margin-top:12px}
+.section>h2+p,.section>h2+div,.section>h2+ul,.section>h2+label+textarea{margin-top:12px}
 /* Your account (account/) */
 .activity-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .link-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}

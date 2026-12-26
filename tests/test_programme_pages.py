@@ -1,6 +1,6 @@
 """What a comparison of the words cannot see on What we do and the programme pages: planned work looks planned and cannot be pressed,
 the four lessons and their three figures keep their shape in all eleven languages, small pictures wait until somebody gets near them,
-and the two buttons lead where they say. Needs Playwright and axe (ALTIORA_AXE)."""
+the two buttons lead where they say, and the ready messages on Contact show every line. Needs Playwright and axe (ALTIORA_AXE)."""
 import unittest
 
 from tests.browser_kit import drive, missing
