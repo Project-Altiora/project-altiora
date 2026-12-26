@@ -30,6 +30,7 @@ class EditorListings(TA.RoleLimits.__bases__[0]):
         self.db('delete from altiora_listing_history')
         self.db('delete from altiora_listings')
         self.db('delete from altiora_events')
+        self.tc.no_deadline_has_passed()
         api.import_files(self.app)
 
     def queue(self, session):

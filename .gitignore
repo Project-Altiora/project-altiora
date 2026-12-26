@@ -8,3 +8,4 @@ __pycache__/
 *.pyc
 # form answers never live in the repository (see EDITING.md, Forms)
 altiora-data/
+.altiora-next/

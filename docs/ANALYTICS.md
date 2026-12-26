@@ -1,7 +1,7 @@
 # Site statistics (the analytics module)
 
 Built on 19 December 2026 and switched off. With it off, no page loads the statistics script, the server records
-nothing, and the privacy page still says the site has no analytics. Everything is first-party: the script
+nothing, and the privacy page says that Altiora runs no statistics of its own. Everything is first-party: the script
 (`static/stats.js`) sends counts only to this site's own server (`POST /api/stats`), which keeps them in the site's
 own PostgreSQL database. No outside tool, script, pixel or request is involved.
 
@@ -15,7 +15,7 @@ own PostgreSQL database. No outside tool, script, pixel or request is involved.
 3. Deploy. The site needs the database (`DATABASE_URL`); without it nothing is counted.
 
 The build stops if the module is switched on before the wording is approved, and it refuses any build in which a
-page loads the statistics script while the privacy page says the site has no analytics, or in which a replaced
+page loads the statistics script while the privacy page says Altiora runs no statistics of its own, or in which a replaced
 sentence is still on a page (`altiora/site.py`, `statistics_honesty`). The server counts only when the build it
 serves says statistics are on (`.altiora-build.json`, `analytics`).
 
@@ -32,7 +32,7 @@ shows the draft wording on the privacy page, so never deploy it.
 | Listings | opened from a list; apply links followed |
 | Find local help | country and kind of help chosen from the lists; services opened (web or phone), by country |
 | Start here | which path was picked (home page Start here view and /start/) |
-| Forms, step by step | opened, started, sent, refused and why, approved: the profile link form, setup link, sign-in, profile edits, pictures, listings added and verified, reports, and suggest-a-listing and feedback when they are switched on |
+| Forms, step by step | opened, started, sent, refused and why, approved: the profile link form, setup link, sign-in, profile edits, pictures, listings added and verified, and suggest-a-listing and feedback when they are switched on |
 | Members | profile cards seen (half the card on screen for a second), Show email presses, links followed, by member |
 | Errors | browser script errors (message, with addresses, emails, numbers and quoted text removed, and file:line:column); server answers 400 and above by route |
 | Speed | time to first byte, first paint, largest paint, load, slowest interaction, layout shift, by page and device, in steps |

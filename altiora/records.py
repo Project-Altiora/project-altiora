@@ -4,34 +4,92 @@ Every record is a JSON file in content/opportunities/ or content/help/. validate
 plain-language problems; an empty list means the record can be built."""
 import datetime, os, re
 
-from .util import deadline_instant, human_date, is_slug, load_json, parse_date
+from .shapes import HELP, OPPORTUNITY, storable, typed
+from .util import deadline_instant, human_date, is_slug, load_json, parse_date, web_host, western
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
 TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
-              'internship': 'Internship', 'fellowship': 'Fellowship', 'volunteering': 'Volunteering', 'course': 'Free course'}
+              'internship': 'Internship', 'fellowship': 'Fellowship', 'volunteering': 'Volunteering', 'course': 'Course'}
 TYPE_PLURAL = {'programme': 'Programmes', 'scholarship': 'Scholarships', 'competition': 'Competitions',
                'internship': 'Internships', 'fellowship': 'Fellowships', 'volunteering': 'Volunteering', 'course': 'Courses'}
 STATUSES = ['draft', 'review', 'published', 'archived']
 COST_KEYS = ['application', 'participation', 'travel', 'lodging', 'materials', 'other']
+MORE_COSTS = ['visa', 'tests', 'documents', 'device']
+NEEDED = ('tests', 'documents', 'device')
 COST_LABEL = {'application': 'Application fee', 'participation': 'Taking part (tuition or fees)', 'travel': 'Travel',
-              'lodging': 'Housing', 'materials': 'Equipment or materials', 'other': 'Other costs'}
+              'lodging': 'Housing', 'materials': 'Equipment or materials', 'other': 'Other costs',
+              'visa': 'Visa or passport costs', 'tests': 'Required tests', 'documents': 'Documents', 'device': 'Device and data needs'}
+PAYMENT_LABEL = 'How payment is taken'
+COST_STATUSES = ('none', 'required', 'unknown', 'covered', 'not-applicable')
 NEEDS = ['emergency', 'wellbeing', 'legal', 'accessibility', 'education', 'food', 'directory']
 NEED_LABEL = {'emergency': 'Emergency numbers', 'wellbeing': 'Wellbeing and mental health', 'legal': 'Legal information and rights',
               'accessibility': 'Disability and accessible services', 'education': 'Free learning and school support',
               'food': 'Food support', 'directory': 'Official directories'}
+ROUTES = {'phone': 'Call', 'text': 'Text', 'chat': 'Chat', 'video': 'Video call', 'sign_language': 'Sign language', 'email': 'Email',
+          'web': 'Website', 'in_person': 'In person'}
+NOT_SPOKEN = ('text', 'chat', 'video', 'sign_language')
+NUMBER = re.compile(r'\+?[0-9][0-9 ().-]{1,24}')
 # Fields that never leave the content folder: they are for editors only.
 PRIVATE_FIELDS = ['editor_notes']
-URL_RE = re.compile(r'^https://[^\s/$.?#][^\s]*$')
+RESERVED_IDS = ('mine', 'queue', 'preview')
+PAID_AS = ('upfront', 'direct', 'reimbursement', 'unknown')
+TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+DAY_RE = re.compile(r'^20\d\d-\d\d-\d\d$')
+URL_RE = re.compile(r'^https://(?:[^\s/?#@:.\\]+\.)+[^\s/?#@:.\\]{2,}(?::\d{1,5})?(?:[/?#]\S*)?$')
 
 
-def _url(v):
-    return isinstance(v, str) and bool(URL_RE.match(v))
+def is_url(v):
+    return isinstance(v, str) and bool(URL_RE.fullmatch(v)) and bool(web_host(v))
+
+
+def _day(v):
+    return bool(DAY_RE.fullmatch(v or '')) and parse_date(v)
+
+
+def evidence_problems(item):
+    out = []
+    if not (item.get('fact') or '').strip():
+        out.append(('fact', 'does not say what the quote shows'))
+    if not (item.get('quote') or '').strip():
+        out.append(('quote', 'has no quote: copy the exact words from the page'))
+    if not is_url(item.get('url')):
+        out.append(('url', 'needs the full address of its page, starting with https://'))
+    return out
+
+
+def keep_live(r, countries):
+    problems = validate_opportunity(r, countries)
+    weak = [p for p in problems if p.startswith('evidence item ')]
+    if not weak or weak != problems or r.get('status') != 'published':
+        return r, problems, []
+    kept = [e for e in typed(r, OPPORTUNITY)[0]['evidence'] if not evidence_problems(e)]
+    return dict(r, evidence=kept, _evidence_left_out=True), [], weak
+
+
+def _checked(r, shape, what, rules, *args):
+    r, wrong = typed(r, shape, '') if isinstance(r, dict) else (None, None)
+    if r is None:
+        return ['the %s must be a group of fields' % what]
+    if not wrong and not storable({k: v for k, v in r.items() if k not in shape}):
+        wrong = ['the %s holds a character or number that cannot be saved' % what]
+    named = tuple(w.split(' must be ')[0].split(' item ')[0] for w in wrong)
+    return wrong + [p for p in rules(r, *args) if not p.startswith(named)]
 
 
 def validate_opportunity(r, countries):
+    return _checked(r, OPPORTUNITY, 'listing', _opportunity_rules, countries)
+
+
+def validate_help(r, countries):
+    return _checked(r, HELP, 'service', _help_rules, countries)
+
+
+def _opportunity_rules(r, countries):
     p = []
     if not is_slug(r.get('id')):
         p.append('id must be lower-case words joined by hyphens')
+    elif r['id'] in RESERVED_IDS:
+        p.append('id is a name the site uses itself; choose another')
     if r.get('status') not in STATUSES:
         p.append('status must be one of ' + ', '.join(STATUSES))
     for k in ('title', 'summary'):
@@ -42,10 +100,10 @@ def validate_opportunity(r, countries):
     prov = r.get('provider') or {}
     if not prov.get('name'):
         p.append('provider.name is missing')
-    if prov.get('url') and not _url(prov['url']):
+    if prov.get('url') and not is_url(prov['url']):
         p.append('provider.url must start with https://')
     for k in ('apply_url', 'source_url'):
-        if not _url(r.get(k)):
+        if not is_url(r.get(k)):
             p.append('%s must be a full https:// address' % k)
     aud = r.get('audience') or {}
     for k in ('age_min', 'age_max'):
@@ -71,27 +129,34 @@ def validate_opportunity(r, countries):
     dates = r.get('dates') or {}
     dl = dates.get('deadline')
     if dl:
-        if not parse_date(dl.get('date')):
+        if not _day(dl.get('date')):
             p.append('dates.deadline.date must be YYYY-MM-DD')
+        if dl.get('time') and not TIME_RE.fullmatch(dl['time']):
+            p.append('dates.deadline.time must be HH:MM, for example 23:59')
         if not dl.get('tz'):
             p.append('dates.deadline needs the time zone the provider states (tz), or set deadline to null and explain in dates.notes')
-        elif deadline_instant(dl) is None:
+        elif deadline_instant(dict(dl, date='2027-01-01', time='')) is None:
             p.append('dates.deadline.tz is not a known time zone name, e.g. America/New_York')
     for k in ('opens', 'starts', 'ends'):
-        if dates.get(k) and not parse_date(dates[k]):
+        if dates.get(k) and not _day(dates[k]):
             p.append('dates.%s must be YYYY-MM-DD or null' % k)
     costs = r.get('costs') or {}
-    for k in COST_KEYS:
+    for k in COST_KEYS + [k for k in MORE_COSTS if costs.get(k)]:
         st = (costs.get(k) or {}).get('status')
-        if st not in ('none', 'required', 'unknown', 'covered', 'not-applicable'):
+        if st not in COST_STATUSES:
             p.append('costs.%s.status must be none, required, unknown, covered or not-applicable' % k)
     if (r.get('funding') or {}).get('type') not in ('none', 'partial', 'full', 'unknown'):
         p.append('funding.type must be none, partial, full or unknown')
+    if (r.get('funding') or {}).get('paid_as') not in PAID_AS + (None, ''):
+        p.append('funding.paid_as must be upfront, direct, reimbursement or unknown')
     if (r.get('fee_waiver') or {}).get('available') not in ('yes', 'conditional', 'no', 'unknown', 'not-applicable'):
         p.append('fee_waiver.available must be yes, conditional, no, unknown or not-applicable')
     ev = r.get('evidence')
     if not isinstance(ev, list) or not ev:
-        p.append('evidence needs at least one quote from the official page')
+        if not r.get('_evidence_left_out'):
+            p.append('evidence needs at least one quote from the official page')
+    else:
+        p += ['evidence item %d %s' % (i + 1, why) for i, e in enumerate(ev) for _, why in evidence_problems(e)]
     checks = r.get('checks') or {}
     if not parse_date(checks.get('research_checked_on')) and not parse_date(checks.get('human_checked_on')):
         p.append('checks needs research_checked_on or human_checked_on')
@@ -144,18 +209,19 @@ def closing_soon(r, now):
     return bool(inst and status_at(r, now) == 'open' and inst - now <= datetime.timedelta(days=SOON_DAYS))
 
 
-def derive(r, today, now=None):
+def derive(r, today, now=None, more=False):
     """Facts worked out from the record, the same way at build time and in the browser. now is the build's instant;
     without it, midday UTC on today."""
     costs = r.get('costs') or {}
     funding = r.get('funding') or {}
-    st = {k: (costs.get(k) or {}).get('status', 'unknown') for k in COST_KEYS}
+    st = {k: (costs.get(k) or {}).get('status') or 'unknown' for k in COST_KEYS + MORE_COSTS}
+    shown = COST_KEYS + (MORE_COSTS if more else [])
     upfront = funding.get('paid_as') in ('upfront', 'direct')
     def free_part(k):
         return st[k] in ('none', 'not-applicable') or (st[k] == 'covered' and upfront)
-    no_spend = all(free_part(k) for k in COST_KEYS)
-    unknown = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'unknown']
-    required = [COST_LABEL[k] for k in COST_KEYS if st[k] == 'required']
+    no_spend = all(free_part(k) for k in st if k in shown or st[k] != 'unknown')
+    unknown = [COST_LABEL[k] for k in shown if st[k] == 'unknown']
+    required = [COST_LABEL[k] for k in shown if st[k] == 'required']
     dates = r.get('dates') or {}
     inst = deadline_instant(dates.get('deadline'))
     opens = opens_instant(dates)
@@ -205,7 +271,7 @@ def public(r):
     return out
 
 
-def validate_help(r, countries):
+def _help_rules(r, countries):
     p = []
     if not is_slug(r.get('id')):
         p.append('id must be lower-case words joined by hyphens')
@@ -217,36 +283,55 @@ def validate_help(r, countries):
         p.append('country must be a country code from countries.json or GLOBAL')
     if not r.get('name'):
         p.append('name is missing')
-    if not _url(r.get('source_url')):
+    if not is_url(r.get('source_url')):
         p.append('source_url must be a full https:// address')
     routes = r.get('contact_routes') or []
     if not routes:
         p.append('contact_routes needs at least one way to reach the service')
     for c in routes:
-        if c.get('type') not in ('phone', 'web', 'email', 'in_person'):
-            p.append('contact_routes type must be phone, web, email or in_person')
-        if c.get('type') == 'web' and not _url(c.get('value')):
+        kind, value = c.get('type'), c.get('value') or ''
+        if kind not in ROUTES:
+            p.append('contact_routes type must be one of ' + ', '.join(ROUTES))
+        if kind == 'web' and not is_url(value):
             p.append('a web contact route must be a full https:// address')
-        if c.get('type') in ('phone', 'email') and c.get('value') and c['value'] not in (r.get('evidence') or ''):
-            p.append('%s %s is not quoted in evidence; quote the official page' % (c['type'], c['value']))
+        if kind in NOT_SPOKEN and not (is_url(value) and kind != 'text' or NUMBER.fullmatch(western(value))):
+            p.append('a %s contact route must be a number%s' % (kind, '' if kind == 'text' else ' or a full https:// address'))
+        if kind in ('phone', 'email') + NOT_SPOKEN and value and western(value) not in western(r.get('evidence')):
+            p.append('%s %s is not quoted in evidence; quote the official page' % (kind, value))
     if r.get('sensitive') and r.get('status') == 'published' and not parse_date((r.get('checks') or {}).get('human_checked_on')):
         p.append('a sensitive service needs a human check before it is published (tools/approve.py)')
     return p
 
 
-def load_dir(path):
-    """Every *.json file in a folder except those starting with _ (templates and notes)."""
+def load_dir(path, problems=None, without=()):
+    """Every *.json file in a folder except those starting with _ (templates and notes). A file that cannot be read
+    is added to problems (or raised when there is no list for them). without: files to leave out, as folder/name."""
     out = []
     if not os.path.isdir(path):
         return out
+    folder = os.path.basename(os.path.normpath(path))
     for n in sorted(os.listdir(path)):
-        if n.endswith('.json') and not n.startswith('_'):
+        if not n.endswith('.json') or n.startswith('_') or '%s/%s' % (folder, n) in without:
+            continue
+        try:
             rec = load_json(os.path.join(path, n))
-            rec['_file'] = n
-            out.append(rec)
+            why = None if isinstance(rec, dict) else 'is not a record'
+        except ValueError as e:
+            why = 'cannot be read (%s)' % e
+        if why and problems is None:
+            raise ValueError('%s/%s %s' % (folder, n, why))
+        if why:
+            problems.append('%s/%s: %s' % (folder, n, why))
+            continue
+        rec['_file'] = n
+        out.append(rec)
     return out
 
 
-def phone_href(value):
-    digits = re.sub(r'[^\d+]', '', value)
-    return 'tel:' + digits if digits else ''
+def phone_href(value, scheme='tel:'):
+    digits = re.sub(r'[^0-9+]', '', western(value))
+    return scheme + digits if digits else ''
+
+
+def without_call(r):
+    return any(c.get('type') != 'phone' for c in r.get('contact_routes') or [])

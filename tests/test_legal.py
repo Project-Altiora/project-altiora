@@ -8,6 +8,7 @@ import unittest
 
 from altiora import accounts, api
 from tests.helpers import REPO, TempContent, load, save
+from tests.test_review_editor import browser_missing
 
 LEGAL = ('privacy', 'terms', 'cookies')
 
@@ -82,7 +83,41 @@ class LegalPages(unittest.TestCase):
         self.assertIn('Signing in stores one cookie', self.files['account/index.html'])
         self.assertIn('href="../privacy/#under-18"', self.files['account/index.html'])
         self.assertIn('id="under-18"', self.files['privacy/index.html'])
-        self.assertIn('How we handle reports', source('static', 'member.js'))
+
+    def built_with(self, address):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        site = load(tc.path('site.json'))
+        site['contact']['email'] = address
+        save(tc.path('site.json'), site)
+        p = tc.build()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return tc.read_all()
+
+    def test_the_words_follow_whether_there_is_an_address(self):
+        reached, unreached = self.built_with('team@example.org'), self.built_with('')
+        for name in LEGAL:
+            self.assertNotIn('contact page', unreached[name + '/index.html'], name)
+        self.assertEqual([reached[n + '/index.html'].count('<a href="../contact/">contact page</a>') for n in LEGAL], [2, 2, 0])
+        self.assertIn('Altiora has not published a contact address yet', unreached['privacy/index.html'])
+        self.assertIn('id="copyright"', reached['terms/index.html'])
+        for page in (reached['privacy/index.html'], unreached['terms/index.html'], reached['index.html']):
+            self.assertNotIn('has not published a contact address', page)
+        self.assertEqual(['href="contact/"' in x['index.html'] for x in (reached, unreached)], [True, False])
+
+    def test_the_words_say_that_reports_are_no_longer_taken(self):
+        self.assertIn('The site no longer takes reports of profiles.', self.files['privacy/index.html'])
+        self.assertNotRegex(re.search(r'<main.*?</main>', self.files['terms/index.html'], re.S).group(0), r'(?i)\breports?\b')
+
+    def test_a_mistyped_switch_is_named(self):
+        tc = TempContent()
+        self.addCleanup(tc.cleanup)
+        legal = load(tc.path('legal.json'))
+        legal['terms']['sections'][0]['body'][0] = {'only': 'no-email', 'text': 'x'}
+        save(tc.path('legal.json'), legal)
+        p = tc.build()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('"only" can be cloudflare, no-cloudflare, contact or no-contact, not "no-email".', p.stdout + p.stderr)
 
     def test_headings_never_skip_a_level(self):
         for rel, page in self.files.items():
@@ -98,9 +133,9 @@ class Filters(unittest.TestCase):
     buttons on a team card can be pressed (the button that opens the card once covered them)."""
 
     def test_filters_storage_and_the_buttons_on_a_team_card(self):
-        chrome = shutil.which('google-chrome') or shutil.which('chromium')
-        if not chrome or not shutil.which('node') or subprocess.run(['node', '-e', "require('playwright')"], capture_output=True).returncode:
-            self.skipTest('needs Node, Playwright and Chrome')
+        chrome = shutil.which('google-chrome') or shutil.which('chromium') or ''
+        if browser_missing():
+            self.skipTest(browser_missing())
         tc = TempContent()
         self.addCleanup(tc.cleanup)
         tc.publish('opportunities', 'harvard-cs50x')

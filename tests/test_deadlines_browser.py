@@ -13,6 +13,7 @@ import tempfile
 import threading
 import unittest
 
+from altiora.server import WebServer
 from tests.helpers import REPO, TempContent
 from tests.test_deadlines import STATES, fill
 from tests.test_review_editor import browser_missing
@@ -26,7 +27,7 @@ NOW = '2026-12-17T12:00:00Z'
 def serve(folder):
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
     handler.log_message = lambda *a: None
-    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    httpd = WebServer(('127.0.0.1', 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 

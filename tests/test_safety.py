@@ -1,11 +1,15 @@
 """The checks behind member accounts and member edits, without a database: password storage and rules,
 two-step codes, and what a profile or listing may contain."""
 import os
+import re
 import time
 import unittest
 
 from altiora import accounts as A
 from altiora import safety as S
+
+DISGUISED = ['https://evil.example%s.linkedin.com/in/x' % c for c in ('\\', '%5c', '%2f', '%23', '%00', '|', '<', '>', '^', '\x7f', '\x01', '\uff3c')] + [
+    'https://evil.example\\@linkedin.com/in/x', 'https://\\evil.example/.linkedin.com', 'https://evil.example\\.github.com/x']
 
 
 class Passwords(unittest.TestCase):
@@ -76,6 +80,16 @@ class Profiles(unittest.TestCase):
                     'https://github.com:8443/x', 'javascript:alert(1)', 'https://localhost/'):
             self.assertIsNone(S.link_kind(bad)[0], bad)
 
+    def test_a_link_never_says_linkedin_and_opens_another_site(self):
+        for url in DISGUISED:
+            with self.subTest(url=url):
+                self.assertEqual(S.link_kind(url), (None, 'That link cannot be used.'))
+                clean, errors, flags = S.clean_profile(self.base(contact={'links': [{'url': url, 'show': True}]}))
+                self.assertEqual((clean['contact']['links'], errors['links']), ([], 'That link cannot be used.'))
+        for url, kind in (('https://LinkedIn.com/in/x', 'LinkedIn'), ('https://github.com/x/%5C..%2F', 'GitHub'), ('https://m\u00fcnchen.example/ich', 'website'),
+                          ('https://\u0645\u062b\u0627\u0644.example/', 'website'), ('https://linkedin.com.evil.example/', 'website')):
+            self.assertEqual(S.link_kind(url), (kind, None), url)
+
     def test_email_needs_the_own_address_box_and_is_hidden_unless_chosen(self):
         clean, errors, flags = S.clean_profile(self.base(contact={'email': {'value': 'a@example.org'}}))
         self.assertIn('email', errors)
@@ -123,19 +137,21 @@ class AccountPages(unittest.TestCase):
         try:
             tc.disable_accounts()
             rec = {'id': 'ney', 'name': 'Ney', 'status': 'published', 'statement': 'A synthetic statement long enough.',
-                   'activities': ['Synthetic club'], 'links': [{'url': 'https://github.com/synthetic', 'kind': 'GitHub'}],
-                   'email_shown': True}
+                   'activities': ['Synthetic club'], 'email_shown': True,
+                   'links': [{'url': 'https://github.com/synthetic', 'kind': 'GitHub'}, {'url': DISGUISED[0], 'kind': 'LinkedIn'}, {'url': 'https://synthetic.example/', 'kind': 'GitHub'}]}
             with open(tc.path('members', 'ney.json'), 'w', encoding='utf-8') as f:
                 json.dump(rec, f)
             self.assertEqual(tc.build().returncode, 0)
             team = open(os.path.join(tc.out, 'team', 'index.html'), encoding='utf-8').read()
             self.assertIn('Synthetic club', team)
             self.assertIn('href="https://github.com/synthetic" rel="nofollow noopener noreferrer"', team)
+            links = re.findall(r'<a href="([^"]+)" rel="nofollow[^>]*>([^<]+)</a>', team)
+            self.assertEqual(links, [('https://github.com/synthetic', 'GitHub'), ('https://synthetic.example/', 'Website')])
             self.assertNotIn('data-show-email', team)
             self.assertEqual(tc.build(env={'ALTIORA_ENABLE': 'accounts'}).returncode, 0)
             team = open(os.path.join(tc.out, 'team', 'index.html'), encoding='utf-8').read()
             self.assertIn('data-show-email="ney"', team)
-            self.assertIn('data-report="ney"', team)
+            self.assertNotIn('data-report', team)
             self.assertNotIn('@', team.split('<main')[1].split('</main>')[0].replace('@context', ''))
         finally:
             tc.cleanup()

@@ -1,5 +1,5 @@
 """Small helpers shared by the generator, the forms server and the editor tools."""
-import datetime, html, json, os, re, unicodedata
+import datetime, html, json, os, re, unicodedata, urllib.parse
 
 try:
     from zoneinfo import ZoneInfo
@@ -28,7 +28,14 @@ def dump_json(path, data):
 
 def js_json(data):
     """JSON that is safe to place inside a <script> element."""
-    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('<!--', '<\\!--')
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+DIGITS = {ord(c): str(i % 10) for i, c in enumerate('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹')}
+
+
+def western(text):
+    return ('' if text is None else str(text)).translate(DIGITS)
 
 
 def same_name(name):
@@ -38,8 +45,25 @@ def same_name(name):
 SLUG_RE = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 
 
+def slug(s):
+    s = unicodedata.normalize('NFKD', str(s or '')).encode('ascii', 'ignore').decode().lower()
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:70].strip('-')
+
+
 def is_slug(s):
-    return isinstance(s, str) and bool(SLUG_RE.match(s)) and len(s) <= 80
+    return isinstance(s, str) and bool(SLUG_RE.fullmatch(s)) and len(s) <= 80
+
+
+NOT_IN_A_HOST = re.compile(r'[\x00-\x20#%/:<>?@\[\\\]^|\x7f]')
+
+
+def web_host(url):
+    try:
+        u = urllib.parse.urlsplit(url)
+        host = unicodedata.normalize('NFKC', u.hostname or '').lower()
+        return '' if u.port == 0 or NOT_IN_A_HOST.search(host) else host
+    except ValueError:
+        return ''
 
 
 def today(value=None):
@@ -74,7 +98,10 @@ def deadline_instant(deadline):
         tz = ZoneInfo(deadline['tz'])
     except Exception:
         return None
-    return datetime.datetime(d.year, d.month, d.day, hh, mm, tzinfo=tz).astimezone(datetime.timezone.utc)
+    try:
+        return datetime.datetime(d.year, d.month, d.day, hh, mm, tzinfo=tz).astimezone(datetime.timezone.utc)
+    except (ValueError, OverflowError):
+        return None
 
 
 def human_date(d):

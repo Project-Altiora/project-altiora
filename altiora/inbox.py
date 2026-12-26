@@ -4,7 +4,8 @@ import re
 from . import forms as F
 from . import safety as S
 from . import stats as T
-from .util import load_json
+from .profile_desk import place
+from .util import load_json, western
 
 POLICY = {'screening': 'editors-first', 'per_connection_hour': 3, 'per_member_day': 10,
           'retention_days': 90, 'min_seconds': 8}
@@ -33,17 +34,6 @@ def contact_on(app):
     return inbox_on(app) and T.manifest_get(app.site, 'contact_requests')
 
 
-def owner_account(app, kind, target):
-    st = app.store
-    if kind == 'profile':
-        return st.account_for_member(target)
-    if kind == 'listing':
-        rec = st.get_listing(target) or {}
-        by = rec.get('added_by') or ''
-        return by.split(':', 1)[1] if by.startswith('account:') else None
-    return None
-
-
 def safe(fn, *a, **k):
     try:
         return fn(*a, **k)
@@ -67,14 +57,6 @@ def recheck(store, listing_id, added_by, why):
         safe(store.notify, added_by.split(':', 1)[1], 'listing_recheck', listing_id, why)
 
 
-def reported(app, kind, target):
-    if not inbox_on(app):
-        return
-    if kind in ('profile', 'listing'):
-        safe(lambda: app.store.notify(owner_account(app, kind, target), 'reported', '%s:%s' % (kind, target)))
-    queue(app, 'A report waits in the editors\' queue.')
-
-
 def queue(app, note):
     if inbox_on(app):
         safe(app.store.notify_editors, note)
@@ -82,7 +64,7 @@ def queue(app, note):
 
 def contact_open(app, member_id):
     rec = app.store.get_member(member_id) or {}
-    if rec.get('status') != 'published' or rec.get('hidden') or 'contact' in (rec.get('hidden_fields') or []):
+    if place(app, member_id, rec) != 'page' or 'contact' in (rec.get('hidden_fields') or []):
         return False
     if not ((rec.get('contact') or {}).get('requests') is True):
         return False
@@ -118,12 +100,12 @@ def contact_send_inner(app, h, member_id, body):
         return 200, {'ok': True, 'message': 'Thank you. Your request was sent.'}, 'rejected', 'spam'
     if age > 6 * 3600:
         return 409, {'error': 'This page was open for a long time. Press Send once more.', 'started': app.started_stamp()}, 'rejected', 'stale'
-    name = F._clean_text(body.get('name') or '', False)[:81]
-    email = str(body.get('email') or '').strip()
+    name = F._clean_text(body.get('name') or '', False)[:F.NAME_MAX + 1]
+    email = western(body.get('email') or '').strip()
     message = F._clean_text(body.get('message') or '', True)
     fields = {}
-    if not 1 <= len(name) <= 80:
-        fields['name'] = 'Give your name, up to 80 characters.'
+    if not 1 <= len(name) <= F.NAME_MAX:
+        fields['name'] = 'Give your name, up to %d characters.' % F.NAME_MAX
     elif S.contact_in_text(name) or LINK_IN_TEXT.search(name):
         fields['name'] = 'Give only your name here.'
     if not F.EMAIL_RE.match(email) or len(email) > 200:

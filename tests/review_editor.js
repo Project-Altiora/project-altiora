@@ -79,7 +79,7 @@ async function main() {
   const cdp = await ctx.newCDPSession(page);
   await page.goto(cfg.base + '/admin/');
   await page.fill('#pw', cfg.admin);
-  await page.click('#login button');
+  await page.locator('#login').getByRole('button', { name: 'Open', exact: true }).click();
   await page.waitForSelector('#waiting .box');
   const card = name => page.locator('#waiting .box', { hasText: name });
   const view = sid => page.evaluate(id => window.AltioraAvatar.all()['review-' + id].view(), sid);

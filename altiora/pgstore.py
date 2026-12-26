@@ -22,7 +22,8 @@ from .pg_accounts import AccountsMixin
 from .pg_listings import ListingsMixin
 from .pg_stats import StatsMixin
 from .pg_inbox import InboxMixin
-from .pg_manage import ManageMixin, places
+from .pg_manage import ManageMixin, places, team_roles
+from .shapes import MEMBER, typed
 from .store import Conflict, Taken, fingerprint, iso, now
 from .util import dump_json, load_json
 
@@ -89,7 +90,7 @@ create table if not exists altiora_member_media (
 MIGRATIONS = [(1, SCHEMA)]
 
 INVITE_COLS = 'fingerprint, form, member_id, label, created, expires, revoked, revoked_on, uses, max_uses, last_used'
-SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by'
+SUB_COLS = 'id, form, member_id, received, status, answers, invite_ref, decided, decided_by, reason'
 
 
 def _t(v):
@@ -130,13 +131,22 @@ def build_member(rec, media, pics):
     return rec
 
 
+WORDS = ('name', 'statement', 'bio', 'activities', 'contact')
+WORDS_ACTIONS = ('member-edit', 'editor-edit', 'editor-restore')
+
+
 def published_only(folder):
     """Take the records that are not published, and the editors' notes, out of a copy of a content folder."""
     for fn in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if not fn.endswith('.json') or fn.startswith('_'):
             continue
         path = os.path.join(folder, fn)
-        rec = load_json(path)
+        try:
+            rec = load_json(path)
+        except ValueError:
+            continue
+        if not isinstance(rec, dict):
+            continue
         if rec.get('status') != 'published':
             os.remove(path)
         elif rec.get('editor_notes'):
@@ -145,6 +155,7 @@ def published_only(folder):
 
 class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin):
     kind = 'database'
+    left_out = ()
 
     def __init__(self, url, schema=None):
         self.url = url
@@ -193,6 +204,29 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         with self._conn() as c:
             return [dict(d, at=_t(at), event=e) for at, e, d in
                     c.execute('select at, event, detail from altiora_events order by id').fetchall()]
+
+    def events_page(self, starts, exact, without, person, since, until, before, limit):
+        test, args = ['true'], []
+        if starts:
+            test.append('(%s)' % ' or '.join(['starts_with(event, %s)'] * len(starts)))
+            args += starts
+        if exact:
+            test.append('event = any(%s)')
+            args.append(list(exact))
+        if without:
+            test.append('not event = any(%s)')
+            args.append(list(without))
+        if person:
+            test.append("(detail ->> 'by' = %s or detail ->> 'account' = %s or detail ->> 'member' = %s)")
+            args += ['account:' + person, person, person]
+        for word, value in (("at >= (%s::date)::timestamp at time zone 'UTC'", since), ("at < (%s::date)::timestamp at time zone 'UTC'", until), ('id < %s', before)):
+            if value is not None:
+                test.append(word)
+                args.append(value)
+        with self._conn() as c:
+            return [{'id': i, 'at': _t(at), 'event': e, 'detail': d} for i, at, e, d in c.execute(
+                'select id, at, event, detail from altiora_events where %s order by id desc limit %%s' % ' and '.join(test),
+                args + [limit]).fetchall()]
 
     # -------------------------------------------------------------- links
     @staticmethod
@@ -294,7 +328,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         d['files'] = files
         return {k: v for k, v in d.items() if v is not None or k in ('member_id', 'invite_ref')}
 
-    def add_submission(self, form_id, values, files, invite=None, member_id=None):
+    def add_submission(self, form_id, values, files, invite=None, member_id=None, part=None):
         sid = '%s-%s' % (datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f'), secrets.token_hex(4))
         received = now()
         with self._conn() as c:
@@ -305,7 +339,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 for name, (ext, data) in files.items():
                     c.execute('insert into altiora_files (submission, name, ext, data) values (%s, %s, %s, %s)', (sid, name, ext, data))
                 replaced = []
-                if member_id:
+                if member_id and part:
+                    replaced = self._supersede(c, form_id, member_id, part, sid)
+                elif member_id:
                     # a member who sends again replaces what was still waiting, so reviewers see one, the newest
                     replaced = [r[0] for r in c.execute(
                         "update altiora_submissions set status = 'replaced', decided = now(), decided_by = %s "
@@ -315,6 +351,23 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         for old in replaced:
             self.log('decided', id=old, status='replaced', by='newer answers from the same member')
         return self.get(sid)
+
+    def _supersede(self, c, form_id, member_id, part, newest=''):
+        replaced = []
+        rows = c.execute('select id, answers from altiora_submissions where form = %s and member_id = %s and status = %s '
+                         'and id <> %s for update', (form_id, member_id, 'waiting', newest)).fetchall()
+        for sid, answers in rows:
+            has_words = any(k in answers for k in WORDS)
+            has_picture = bool(self._files(c, sid))
+            if part == 'words' and has_words and has_picture:
+                c.execute('update altiora_submissions set answers = %s where id = %s',
+                          (Jsonb({k: v for k, v in answers.items() if k not in WORDS}), sid))
+            elif part == 'picture' and has_words and has_picture:
+                c.execute('delete from altiora_files where submission = %s', (sid,))
+            elif (part == 'words' and has_words) or (part == 'picture' and has_picture):
+                self._set_status(c, sid, 'replaced', 'newer answers from the same member', None, 'waiting')
+                replaced.append(sid)
+        return replaced
 
     def _files(self, c, sid):
         return {n: '%s.%s' % (n, e) for n, e in c.execute(
@@ -334,25 +387,25 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
             raise KeyError(name)
         return row[0], bytes(row[1])
 
-    def set_status(self, sid, status, by='', member_id=None, expect=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None, reason=''):
         with self._conn() as c:
-            self._set_status(c, sid, status, by, member_id, expect)
+            self._set_status(c, sid, status, by, member_id, expect, reason)
         rec = self.get(sid)
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
 
     @staticmethod
-    def _set_status(c, sid, status, by, member_id, expect):
-        n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, '
+    def _set_status(c, sid, status, by, member_id, expect, reason=''):
+        n = c.execute('update altiora_submissions set status = %s, decided = now(), decided_by = %s, reason = %s, '
                       'member_id = coalesce(%s, member_id) where id = %s and (%s::text is null or status = %s)',
-                      (status, by, member_id, sid, expect, expect)).rowcount
+                      (status, by, reason, member_id, sid, expect, expect)).rowcount
         if not n:
             row = c.execute('select status from altiora_submissions where id = %s', (sid,)).fetchone()
             if not row:
                 raise KeyError(sid)
             raise Conflict(row[0])
 
-    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False, seen=None):
         """Publish a profile and mark its answer approved in one transaction. The answer must still be waiting
         (a second tab or a repeated request is refused); create_only refuses a card id another approval took."""
         with self._conn() as c:
@@ -363,6 +416,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 if st[0] != 'waiting':
                     raise Conflict(st[0])
                 if create_only and c.execute('select 1 from altiora_members where id = %s', (member_id,)).fetchone():
+                    raise Taken(member_id)
+                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+                if seen is not None and (row[0] if row else {}) != seen:
                     raise Taken(member_id)
                 new = self._put_member(c, member_id, record, pictures, by=by, action='approved')
                 self._set_status(c, sid, 'approved', by, member_id, 'waiting')
@@ -379,10 +435,10 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                 files.setdefault(sid, {})[n] = '%s.%s' % (n, e)
         return [self._sub(r, files.get(r[0], {})) for r in rows]
 
-    def delete(self, sid):
+    def delete(self, sid, by=''):
         with self._conn() as c:
-            c.execute('delete from altiora_submissions where id = %s', (sid,))
-        self.log('deleted', id=sid)
+            row = c.execute('delete from altiora_submissions where id = %s returning member_id', (sid,)).fetchone()
+        self.log('deleted', id=sid, by=by, **({'member': row[0]} if row and row[0] else {}))
 
     def purge(self, retention):
         """Delete answers older than each form's retention_days. retention: {form id: days}."""
@@ -406,6 +462,12 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         with self._conn() as c:
             return {i: r for i, r in c.execute('select id, record from altiora_members order by id').fetchall()}
 
+    def member_picture(self, member_id, key='photo'):
+        with self._conn() as c:
+            row = c.execute('select p.ext, p.data from altiora_members m join altiora_member_media p on p.member_id = m.id '
+                            'and p.filename = m.record ->> %s where m.id = %s', (key, member_id)).fetchone()
+        return (row[0], bytes(row[1])) if row else None
+
     def put_member(self, member_id, record, pictures, by='', action='saved'):
         """Save an approved profile. pictures: {'photo': (filename, ext, bytes), 'photo_small': ...}; a picture
         not given keeps the one already approved. Pictures the profile no longer uses are deleted. The record it
@@ -413,6 +475,28 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         with self._conn() as c:
             with c.transaction():
                 return self._put_member(c, member_id, record, pictures, by=by, action=action)
+
+    def change_member(self, member_id, change, by, action, replaces_waiting_words=False, pictures=None):
+        with self._conn() as c:
+            with c.transaction():
+                row = c.execute('select record from altiora_members where id = %s for update', (member_id,)).fetchone()
+                new = change(dict(row[0]) if row else {})
+                if action in WORDS_ACTIONS:
+                    new['words_at'] = iso(now())
+                new = self._put_member(c, member_id, new, pictures or {}, by=by, action=action)
+                replaced = self._supersede(c, 'member-profile', member_id, 'words') if replaces_waiting_words else []
+        for sid in replaced:
+            self.log('decided', id=sid, status='replaced', by=by)
+        return new
+
+    def words_changed(self, member_id):
+        current = self.get_member(member_id) or {}
+        if current.get('words_at'):
+            return current['words_at']
+        history = self.member_history(member_id)
+        when = next((x['at'] for x in history if x['action'] in WORDS_ACTIONS), None)
+        first = [x['record'] for x in reversed(history)] + [current]
+        return when or next((r.get('approved_on') for r in first if r.get('edited_by_member')), None)
 
     @staticmethod
     def _put_member(c, member_id, record, pictures, by='', action='saved'):
@@ -423,7 +507,9 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                       (member_id, Jsonb(old), action, by))
         new = dict(record)
         for key in ('photo', 'photo_small'):
-            if key in pictures:
+            if key in pictures and pictures[key] is None:
+                new.pop(key, None)
+            elif key in pictures:
                 fn, ext, data = pictures[key]
                 c.execute('insert into altiora_member_media (filename, member_id, ext, data) values (%s, %s, %s, %s) '
                           'on conflict (filename) do update set data = excluded.data', (fn, member_id, ext, data))
@@ -438,13 +524,13 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                   (member_id, [k for k in keep if k] or ['']))
         return new
 
-    def delete_member(self, member_id):
+    def delete_member(self, member_id, by=''):
         with self._conn() as c:
             with c.transaction():
                 n = c.execute('delete from altiora_members where id = %s', (member_id,)).rowcount
                 c.execute('delete from altiora_member_media where member_id = %s', (member_id,))
         if n:
-            self.log('withdrawn', member=member_id)
+            self.log('withdrawn', member=member_id, by=by)
         return bool(n)
 
     def materialize(self, content, drafts=True):
@@ -458,27 +544,38 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
         mdir = os.path.join(dst, 'members')
         media = os.path.join(mdir, 'media')
         os.makedirs(media, exist_ok=True)
+        left_out = []
         with self._conn() as c, c.transaction():
             # one snapshot for every read, so a profile approved meanwhile is built whole or not at all
             c.execute('set transaction isolation level repeatable read')
             pics = {fn: (ext, bytes(data)) for fn, ext, data in
                     c.execute('select filename, ext, data from altiora_member_media').fetchall()}
-            programmes, team = programme_keys(), places(c)
+            programmes, team, roles = programme_keys(), places(c), team_roles(c)
             for mid, rec in c.execute('select id, record from altiora_members').fetchall():
+                rec, wrong = typed(rec, MEMBER)
+                if wrong:
+                    self.log('member-skipped-at-build', member=mid, problems=len(wrong))
+                    left_out += [{'record': 'members/' + mid, 'why': w} for w in wrong]
+                    continue
+                rec['id'] = mid
                 if isinstance(rec.get('focus'), list):
                     keep = [f for f in rec['focus'] if isinstance(f, dict) and f.get('programme') in programmes]
                     if len(keep) != len(rec['focus']):
                         self.log('programme-skipped-at-build', member=mid, count=len(rec['focus']) - len(keep))
                     rec = dict(rec, focus=keep)
-                rec = dict(rec, team=team.get(mid))
+                rec = dict(rec, team=team.get(mid), roles=roles.get(mid, []))
                 dump_json(os.path.join(mdir, mid + '.json'), build_member(rec, media, pics))
             listings = [r for r in c.execute('select id, record from altiora_listings').fetchall()]
         if listings:
             countries = {x['code']: x for x in load_json(os.path.join(dst, 'countries.json'))['countries']}
             odir = os.path.join(dst, 'opportunities')
             for lid, rec in listings:
-                problems = R.validate_opportunity(rec, countries)
-                if problems or rec.get('id') != lid:
+                rec, problems, weak = R.keep_live(rec, countries)
+                left_out += [{'record': 'opportunities/' + lid, 'why': p} for p in weak]
+                if not problems and rec['id'] != lid:
+                    problems = ['its id does not match']
+                if problems:
+                    left_out += [{'record': 'opportunities/' + lid, 'why': p} for p in problems]
                     # a record that would stop the build is left out, so one bad listing never takes the site down
                     self.log('listing-skipped-at-build', listing=lid, problems=len(problems))
                     stale = os.path.join(odir, lid + '.json')
@@ -486,6 +583,7 @@ class PgStore(AccountsMixin, ListingsMixin, StatsMixin, InboxMixin, ManageMixin)
                         os.remove(stale)
                     continue
                 dump_json(os.path.join(odir, lid + '.json'), rec)
+        self.left_out = left_out
         if not drafts:
             for folder in ('opportunities', 'help'):
                 published_only(os.path.join(dst, folder))

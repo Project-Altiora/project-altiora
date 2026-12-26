@@ -245,7 +245,7 @@ class Profiles(Base):
     def test_the_email_is_never_written_for_the_build_and_shows_only_on_request(self):
         self.account('kimberly')
         s = self.sign_in('kimberly')[2]
-        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values()}, session=s)
+        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(name='Synthetic Kimberly')}, session=s)
         folder, cleanup = self.app.store.materialize(self.tc.content)
         try:
             text = ''.join(open(os.path.join(dp, f), encoding='utf-8', errors='ignore').read()
@@ -256,7 +256,7 @@ class Profiles(Base):
             cleanup()
         st, j, _ = self.call('GET', '/api/profile/kimberly/email')
         self.assertEqual((st, j['email']), (200, 'synthetic.member@example.org'))
-        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(contact={'email': {
+        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values(name='Synthetic Kimberly', contact={'email': {
             'value': 'synthetic.member@example.org', 'show': False, 'mine': True}})}, session=s)
         self.assertEqual(self.call('GET', '/api/profile/kimberly/email')[0], 404)
 
@@ -332,19 +332,6 @@ class Profiles(Base):
         self.assertEqual(st, 200, j)
         self.assertEqual(self.app.store.get_member('maven')['statement'], 'The first synthetic statement, kept.')
 
-    def test_reports_reach_the_editors_and_hide_nothing_by_themselves(self):
-        self.account('jerry')
-        s = self.sign_in('jerry')[2]
-        self.call('POST', '/api/account/profile', {'consent': True, 'values': _values()}, session=s)
-        st, j, _ = self.call('POST', '/api/report', {'kind': 'profile', 'target': 'jerry', 'reason': 'This is a synthetic report.'})
-        self.assertEqual(st, 200, j)
-        self.assertEqual(self.app.store.get_member('jerry').get('hidden'), None)
-        es, _ = self.editor('neer')
-        reports = self.call('GET', '/api/editor/queue', session=es)[1]['reports']
-        self.assertEqual([r['target'] for r in reports], ['jerry'])
-        self.assertEqual(self.call('POST', '/api/editor/reports/%d/close' % reports[0]['id'], session=es)[0], 200)
-        self.assertEqual(self.call('POST', '/api/report', {'kind': 'profile', 'target': 'nobody', 'reason': 'Nothing here to report.'})[0], 404)
-
 
 # ====================================================================================== listings
 def _listing(lid='synthetic-listing', **kw):
@@ -383,7 +370,7 @@ class Listings(Base):
             st, j, _ = self.call('POST', '/api/listings', {'record': bad, 'verify': True, 'confirm': True}, session=s)
             self.assertEqual(st, 422, (bad['id'], j))
         st, j, _ = self.call('POST', '/api/listings', {'record': _listing('Bad Id!')}, session=s)
-        self.assertEqual(st, 422)
+        self.assertEqual((st, j['listing']['id']), (200, 'synthetic-listing-for-the-tests'), j)
 
     def test_without_verifying_it_waits_and_any_member_can_verify_it(self):
         self.account('kole')

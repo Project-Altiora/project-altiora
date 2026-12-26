@@ -15,12 +15,15 @@ Every form is off until both "enabled": true and "status": "published" (or a --p
 import re
 import unicodedata
 
+from .util import western
+
 MODES = ('invite', 'link', 'public')
 TARGETS = ('member', 'submissions')
 FIELD_TYPES = ('text', 'textarea', 'select', 'radio', 'checkbox', 'email', 'url', 'image')
 CONTACT_TYPES = ('email', 'url')
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{1,60}$')
 NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,40}$')
+NAME_MAX = 200
 EMAIL_RE = re.compile(r'^[^@\s<>]{1,64}@[^@\s<>]{1,190}\.[a-z]{2,24}$', re.I)
 URL_RE = re.compile(r'^https://[^\s<>"]{3,300}$')
 # member profiles may only write these fields onto the public team page
@@ -125,6 +128,10 @@ def _clean_text(s, multiline):
     return s.strip()
 
 
+def typed_line(body, key, most):
+    return _clean_text(' '.join(str(body.get(key) or '').split()), False)[:most]
+
+
 def option_values(fl):
     return [o if isinstance(o, str) else o.get('value') for o in fl.get('options') or []]
 
@@ -147,6 +154,7 @@ def clean(form, values):
         if raw is not None and not isinstance(raw, (str, int, float)):
             raw = ''
         v = _clean_text(raw if raw is not None else '', t == 'textarea')
+        v = western(v) if t == 'email' else v
         mx = fl.get('max') or (2000 if t == 'textarea' else 120)
         mn = fl.get('min') or 0
         if not v:

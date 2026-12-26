@@ -2,27 +2,38 @@
 (function(){
   var S = window.AltioraSearch, el = document.getElementById('page-data'); if(!S || !el) return;
   var D = JSON.parse(el.textContent), form = document.getElementById('ask'), input = document.getElementById('ask-q');
-  var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest');
+  var out = document.getElementById('ask-results'), sug = document.getElementById('ask-suggest'), now = document.getElementById('ask-now'), count = document.getElementById('ask-count'), urgent = false, later;
   var TYPE = {opportunity:T('Listing'), help:T('Local help'), programme:T('Programme'), page:T('Page'), app:T('App')};
+  var LISTINGS = ['opportunities/', 'volunteer/'];
   function score(it, w){
     var text = [it.title, it.summary, it.kind, it.words].join(' '), s = 0;
     if(w.rest.length && !S.matches(text, w.rest)) return 0;
+    if(it.type === 'opportunity' && !w.costs.every(function(c){ return it.costs.indexOf(c) > -1; })) return 0;
     if(w.rest.length) s += S.matches(it.title, w.rest) ? 3 : 1;
     if(w.kinds.length && it.type === 'page' && it.url === 'volunteer/' && w.kinds.includes('volunteering')) s += 6;
     else if(w.kinds.includes('programme') && it.type==='programme')s+=4;
     else if(w.kinds.length){ if(it.type === 'opportunity' && w.kinds.indexOf(it.kind) > -1) s += 4; else if(!w.rest.length) return 0; }
     if(w.place){ if(it.countries.indexOf(w.place.code) > -1) s += 3; else if(it.type === 'help' && it.countries.length) return 0; }
     if(!w.rest.length && !w.kinds.length && w.place && !s) return 0;
-    return s || (w.rest.length ? 1 : 0);
+    return s || (w.rest.length || (w.costs.length && !w.kinds.length && it.type === 'opportunity') ? 1 : 0);
   }
+  function find(w){
+    return D.index.map(function(it){ return [score(it, w), it]; }).filter(function(x){ return x[0] > 0 && !(urgent && (x[1].type === 'opportunity' || LISTINGS.indexOf(x[1].url) > -1)); })
+      .sort(function(a, b){ return b[0] - a[0]; }).slice(0, 8);
+  }
+  function tell(text){ clearTimeout(later); later = setTimeout(function(){ count.textContent = text; }, 500); }
   function render(){
     var q = input.value.trim(); out.innerHTML = ''; sug.innerHTML = '';
-    if(!q) return;
-    var w = S.understand(q, D.countries);
-    var hits = D.index.map(function(it){ return [score(it, w), it]; }).filter(function(x){ return x[0] > 0; })
-      .sort(function(a, b){ return b[0] - a[0]; }).slice(0, 8);
-    var go = new URLSearchParams(); if(q) go.set('q', q);
-    if(w.kinds.indexOf('volunteering') > -1){
+    urgent = S.urgent(q);
+    if(!q){ S.needNow(now, false); tell(''); return; }
+    var w = S.understand(q, D.countries), hits = find(w), costly = false;
+    if(!hits.length && w.costs.length){ hits = find(Object.assign({}, w, {costs: []})); costly = hits.some(function(x){ return x[1].type === 'opportunity'; }); }
+    var go = new URLSearchParams(); go.set('q', costly ? w.minus.costs : q);
+    S.needNow(now, urgent || !hits.length, w.place);
+    var help = now.querySelector('b'), found = !hits.length ? T('No results') : hits.length === 1 ? T('1 result') : T('{} results', hits.length);
+    tell(!help ? found : urgent ? help.textContent + ' ' + found : found + '. ' + help.textContent);
+    if(urgent || !hits.length) sug.innerHTML = '';
+    else if(w.kinds.indexOf('volunteering') > -1){
       sug.innerHTML = '<p>' + T('Looking to volunteer?') + ' <a href="' + D.prefix + 'volunteer/">' + T('See volunteering roles and ways to help locally') + '</a></p>';
     } else if(w.place){
       var p = document.createElement('p'); p.textContent = T('Showing what we have for {}.', w.place.name) + ' ';
@@ -30,10 +41,10 @@
       sug.appendChild(p);
     }
     if(!hits.length){
-      var none = document.createElement('p'); none.className = 'notice';
-      none.innerHTML = T('Nothing on Altiora matches that yet.') + ' <a href="' + D.prefix + 'opportunities/">' + T('See all opportunities') + '</a> · <a href="' + D.prefix + 'help/#directories">' + T('See the official directories') + '</a>';
-      out.appendChild(none); return;
+      if(!urgent){ var none = document.createElement('p'); none.textContent = T('No page or listing matches those words yet. Try other words.'); out.appendChild(none); }
+      return;
     }
+    if(costly){ var dear = document.createElement('p'); dear.textContent = T('No listing fits the cost you asked for. These match your other words, and each page shows what it costs.'); out.appendChild(dear); }
     hits.forEach(function(x){
       var it = x[1], a = document.createElement('a'); a.className = 'result';
       a.href = /^https?:\/\//.test(it.url) ? it.url : D.prefix + it.url;
@@ -42,6 +53,7 @@
       var d = document.createElement('span'); d.textContent = it.summary; a.appendChild(d);
       out.appendChild(a);
     });
+    if(urgent) return;
     var all = document.createElement('a'); all.className = 'btn small'; all.style.marginTop = '12px';
     all.href = D.prefix + 'opportunities/?' + go.toString(); all.textContent = T('See matching opportunities');
     out.appendChild(all);
@@ -73,9 +85,9 @@
   form.addEventListener('submit', function(e){
     e.preventDefault();
     update();
-    var first = out.querySelector('a.result');
-    if(first) first.click();
-    else input.focus();
+    var first = urgent ? null : out.querySelector('a.result');
+    if(first && first.origin === location.origin) first.click();
+    else (first || now.querySelector('a') || input).focus();
   });
   window.addEventListener('pageshow', update);
   input.value = new URLSearchParams(location.search).get('q') || input.value;

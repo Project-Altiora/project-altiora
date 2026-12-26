@@ -28,6 +28,7 @@ AXE = os.environ.get('ALTIORA_AXE') or '/tmp/axe/node_modules/axe-core/axe.min.j
 ENABLE = 'admin-area,listing-drafts,input,analytics'
 TEAM = [('synthetic-a', 'Synthetic A', '2026-12-01'), ('synthetic-b', 'Synthetic B', '2026-12-01'), ('synthetic-b-2', 'Synthetic B', '2026-12-09'),
         ('synthetic-c', 'سارة', '2026-12-01'), ('synthetic-d', 'A synthetic person with a very long name to show', '2026-12-01')]
+WORK = {'foundation': 'health', 'interest': '', 'programme': 'health/global-health-literacy'}
 PEOPLE = {'en': {'member': 'Synthetic Keyboard Member', 'title': 'Synthetic Keyboard Programme', 'pending': 'Synthetic Waiting Member',
                  'answer': 'Synthetic Shared Link Answer'},
           'ar': {'member': 'عضو تجريبي بلوحة المفاتيح', 'title': 'برنامج تجريبي بلوحة المفاتيح', 'pending': 'عضو تجريبي ينتظر',
@@ -52,7 +53,7 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
         st.add_submission('member-profile', {'name': names['answer'], 'statement': 'A synthetic statement written only for the browser test.',
                                              'bio': '', 'consent': True},
                           {'photo_full': ('webp', fixture('avatar-512-exif.webp')), 'photo_small': ('webp', fixture('avatar-128-exif.webp'))})
-        st.add_pending_members([(names['pending'], [{'foundation': 'health', 'interest': '', 'programme': 'health/global-health-literacy'}])],
+        st.add_pending_members([(names['pending'], [WORK])],
                                'members.docx', 'test')
         day = datetime.date.today()
         self.db("delete from altiora_stats_daily")
@@ -69,7 +70,7 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
         self.app.build_enabled = True
         for mid, name, day in TEAM:
             self.app.store.put_member(mid, {'id': mid, 'name': name, 'status': 'published', 'statement': 'A synthetic statement by %s.' % mid,
-                                            'approved_on': day}, {})
+                                            'approved_on': day, 'focus': [WORK] if mid == 'synthetic-a' else []}, {})
         result = {'problems': [], 'steps': [], 'axe': {}}
         used = int(time.time() // 30)
         for lang in ('en', 'ar'):
@@ -77,6 +78,7 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
             for width in (390, 1440):
                 self.app.limits.hits.clear()
                 self.app.store.save_team([], [], 'test')
+                self.db('delete from altiora_team_roles')
                 self.seed(lang)
                 stamp = '%s-%d' % (lang, width)
                 rows = [TA.opp_row(Title='%s %s' % (names['title'], stamp), **{'Where to apply': 'https://example.org/apply-%s' % stamp,
@@ -88,7 +90,7 @@ class AdminBrowser(TA.RoleLimits.__bases__[0]):
                        'newMember': '%s %s' % (names['member'], stamp), 'csv': TA.csv_bytes(rows).decode('utf-8'),
                        'google': TA.SHEET, 'address': 'https://example.org/programme-%s' % stamp,
                        'listingTitle': '%s %s draft' % (names['title'], stamp),
-                       'quote': 'Applications are open all year.', 'team': {'double': 'synthetic-b', 'instead': 'synthetic-b-2'}}
+                       'quote': 'Applications are open all year.', 'team': {'double': 'synthetic-b', 'instead': 'synthetic-b-2', 'programme': 'Global Health Literacy & Engagement'}}
                 with mock.patch.object(X, 'open_url', lambda url, timeout: TA.FakeResponse(sheet, url)):
                     p = subprocess.run(['node', SCRIPT, json.dumps(cfg, ensure_ascii=False)], capture_output=True, text=True, cwd=REPO, timeout=900)
                 self.assertEqual(p.returncode, 0, p.stderr[-3000:])

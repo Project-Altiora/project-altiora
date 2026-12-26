@@ -9,6 +9,7 @@ because a translation is behind. tools/check.py counts what is missing.
 What members write about themselves, and what a listing says, is never translated here."""
 import datetime, html, json, os, re
 
+from . import arabic
 from .util import h, js_json, load_json
 
 KEEP = {'Project Altiora', 'Altiora', 'Project <0>Altiora</0>'}     # the name is the same everywhere
@@ -21,7 +22,7 @@ DATE = re.compile(r'^(\d{1,2}) (%s) (\d{4})$' % '|'.join(MONTHS))
 
 INLINE = {'a', 'b', 'strong', 'em', 'i', 'span', 'small', 'abbr', 'time', 'sup', 'sub', 'code', 'bdi', 'button', 'q'}
 ATOMS = {'wbr'}
-PRIVATE_SCRIPTS = ('account', 'avatar', 'contact', 'form', 'planner', 'stats')   # scripts of pages that stay in English
+PRIVATE_SCRIPTS = ('account', 'admin-', 'avatar', 'contact', 'desk', 'form', 'listing-', 'member-', 'password', 'picture-', 'planner', 'stats')   # scripts of pages that stay in English
 THEIRS = re.compile(r'dir="auto"|class="evidence"')     # written by a member, or quoted from a provider
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 TOKEN = re.compile(r'(<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<svg\b.*?</svg>|<textarea\b.*?</textarea>|<[^>]+>)', re.S)
@@ -31,6 +32,9 @@ META = re.compile(r'^<meta (?:name="description"|property="og:(?:title|descripti
 LINK = re.compile(r'(\s(?:href|src|srcset|data-full|poster)=")([^"]*)(")')
 LETTER = re.compile(r'[^\W\d_]')
 MARK = re.compile(r'</?\d+/?>')
+LISTED = re.compile(r', | and ')
+LONGEST, DEEPEST, TYPED = 4000, 6, '\ue000'
+PRICED = re.compile(r'^([^:;\d]+): ((?:[A-Z]{3} )?\d[\d.,]*)$')
 
 
 class Language:
@@ -45,9 +49,29 @@ class Language:
         self.patterns = [(re.compile('^' + re.sub(r'^\(\.\+\?\)(?=\\ )', r'(\\d+)', re.escape(k).replace(r'\{\}', '(.+?)')) + '$', re.S), v)
                          for k, v in sorted(self.strings.items(), key=lambda x: -len(x[0])) if '{}' in k]
         self.missing = set()
+        self.found, self.said = {}, {}
 
-    def find(self, text):
+    def find(self, text, deep=0):
         """The translation of one piece of English, or None. A key with {} matches any words there."""
+        if text in self.found:
+            return self.found[text]
+        said = self.look(text, deep) if deep < DEEPEST and len(text) < LONGEST else None
+        if not deep:
+            self.found[text] = said
+        return said
+
+    def look(self, text, deep):
+        said = self.exact(text, deep)
+        m = said is None and PRICED.match(text)
+        name = m and self.find(m[1], deep + 1)
+        if name:
+            return name + self.strings.get(': ', ': ') + m[2]
+        if said is None and re.match('[A-Za-z][a-z]', text):
+            said = self.exact(text[0].swapcase() + text[1:], deep)
+            return said and (said[0].upper() if text[0].isupper() else said[0].lower()) + said[1:]
+        return said
+
+    def exact(self, text, deep):
         if text in KEEP:
             return text
         if text in self.strings:
@@ -56,20 +80,27 @@ class Language:
             return self.countries[text]
         if ', ' in text and all(x in self.countries for x in text.split(', ')):
             return self.strings.get(', ', ', ').join(self.countries[x] for x in text.split(', '))
+        if '; ' in text:
+            said = [self.find(x, deep + 1) for x in text.split('; ')]
+            if all(said):
+                return self.strings.get('; ', '; ').join(said)
         m = DATE.match(text)
         if m:
             return self.date.replace('{d}', m[1]).replace('{m}', self.months[MONTHS.index(m[2])]).replace('{y}', m[3])
         for pattern, words in self.patterns:
             m = pattern.match(text)
             if m:
-                return fill(words, [self.part(x) for x in m.groups()])
+                return fill(words, [self.part(x, deep + 1) for x in m.groups()])
         return None
 
-    def part(self, text):
-        whole = self.find(text)
-        if whole is None and ', ' in text:
-            return self.strings.get(', ', ', ').join(self.find(x) or x for x in text.split(', '))
-        return text if whole is None else whole
+    def part(self, text, deep=0):
+        whole = self.find(text, deep)
+        if whole is None:
+            named = [self.find(x, deep + 1) for x in LISTED.split(text)]
+            if len(named) < 2 or not all(named):
+                named = [self.find(x, deep + 1) or x for x in text.split(', ')]
+            return self.strings.get(', ', ', ').join(named)
+        return whole
 
     def get(self, text):
         found = self.find(text)
@@ -84,11 +115,11 @@ def fill(words, values):
 
 
 def public_scripts(folder):
-    out = ''
+    out = {}
     for n in sorted(os.listdir(folder)):
         if n.endswith('.js') and not n.startswith(PRIVATE_SCRIPTS):
             with open(os.path.join(folder, n), encoding='utf-8') as f:
-                out += f.read()
+                out[n[:-3]] = f.read()
     return out
 
 
@@ -176,7 +207,7 @@ def key_of(nodes):
         out = ''
         for n in items:
             if n[0] == 'text':
-                out += html.unescape(n[1])
+                out += html.unescape(n[1]).replace('<', TYPED)
             else:
                 i = len(tags)
                 tags.append((n[1], n[3]) if n[0] == 'el' else (n[1], None))
@@ -192,7 +223,7 @@ def put_back(words, tags):
             opening, closing = tags[int(re.search(r'\d+', part)[0])]
             out += closing if part[1] == '/' else opening
         else:
-            out += html.escape(part, quote=False)
+            out += html.escape(part.replace(TYPED, '<'), quote=False)
     return out
 
 
@@ -301,6 +332,10 @@ def translate(page, lang, rel, exists, scripts):
         if found is not None:
             return put_back(found, tags)
         plain = source(nodes)
+        words = html.unescape(re.sub(r'<[^>]+>', ' ', plain))
+        if arabic.is_arabic(words, True):
+            same = lang.dir == 'ltr' or (arabic.language(words) == 'ar') == (lang.code == 'ar')
+            return plain if same else '<bdi%s>%s</bdi>' % (arabic.attributes(words), plain.strip())
         return plain if quiet[0] else '<span lang="en" dir="ltr">%s</span>' % plain.strip()
     quiet = [False]
 
@@ -335,11 +370,11 @@ def translate(page, lang, rel, exists, scripts):
     if data:
         rest = re.sub(r'(<script type="application/json" id="page-data">).*?(</script>)',
                       lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang)) + m[2], rest, count=1, flags=re.S)
-        words = script_words(lang, scripts)
+        words = script_words(lang, scripts, rest)
         rest = rest.replace('<script type="application/json" id="page-data">',
                             '<script type="application/json" id="i18n">%s</script><script type="application/json" id="page-data">' % js_json(words), 1)
     elif any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.')):
-        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts)), 1)
+        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts, rest)), 1)
     return head + '</head>' + rest
 
 
@@ -347,9 +382,14 @@ LEGAL_NOTE = 'This page is in English only, because its exact words matter. Ask 
 AI_NOTE = 'This translation was made with AI and nobody has checked it yet, so it may contain mistakes. <0>Read this page in English</0>'
 
 
-def script_words(lang, scripts):
-    """The translations of the words the scripts show, and no others."""
-    return {k: v for k, v in lang.strings.items() if "'" + k.replace("'", "\\'") + "'" in scripts}
+def script_words(lang, scripts, page):
+    """The translations of the words this page's scripts show, and no others."""
+    used = [n for n in re.findall(r'<script src="[^"]*/([\w-]+)\.[0-9a-f]+\.js"', page) if n in scripts]
+    for n in used:
+        if n not in lang.said:
+            text = re.sub(r'\\u([0-9a-f]{4})', lambda m: chr(int(m[1], 16)), scripts[n])
+            lang.said[n] = {k for k in lang.strings if "'" + k.replace("'", "\\'") + "'" in text}
+    return {k: v for k, v in lang.strings.items() if any(k in lang.said[n] for n in used)}
 
 
 def page_data(d, lang):
@@ -376,9 +416,7 @@ GLOBE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
          'aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg>')
 
 
-# the list opens without JavaScript; this only closes it with Escape or a click outside
-CLOSE = ("<script>(function(l){document.addEventListener('keydown',function(e){if(e.key==='Escape'&&l.open){l.open=false;l.firstChild.focus()}});"
-         "document.addEventListener('click',function(e){if(l.open&&!l.contains(e.target))l.open=false})})(document.querySelector('.langs-bar'))</script>")
+GLASS = '<span class="glass" aria-hidden="true"><i></i></span>'
 
 
 def menu(place, langs, here, rel):
@@ -390,9 +428,8 @@ def menu(place, langs, here, rel):
         url = '../' * depth + ('' if x['code'] == 'en' else x['code'] + '/') + route or './'
         items += '<li><a href="%s" lang="%s" hreflang="%s"%s>%s</a></li>' % (
             h(url), x['code'], x['code'], ' aria-current="true"' if x['code'] == here['code'] else '', h(x['name']))
-    close = CLOSE if place == 'bar' else ''
-    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary><ul>%s</ul></details>%s'
-            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), items, close))
+    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary>%s<ul>%s</ul></details>'
+            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), GLASS if place == 'bar' else '', items))
 
 
 def finish(page, langs, here, rel, base):

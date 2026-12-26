@@ -202,4 +202,38 @@ create table altiora_team_places (
 );
 """
 
-MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES)]
+V7_LISTING_HOLDS = """
+alter table altiora_listings
+  add column held_by text,
+  add column held_on timestamptz,
+  add column held_reason text not null default '';
+update altiora_listings l set held_by = coalesce(nullif(h.by, ''), 'an editor'), held_on = h.at, held_reason = l.note
+  from (select distinct on (listing_id) listing_id, id, by, at from altiora_listing_history
+        where action = 'editor-hide' order by listing_id, id desc) h
+  where h.listing_id = l.id and l.status = 'review' and not exists (
+    select 1 from altiora_listing_history later where later.listing_id = l.id and later.id > h.id
+      and (later.status = 'published' or later.action = 'editor-restore'));
+"""
+
+V8_DECISION_REASONS = """
+alter table altiora_submissions add column reason text not null default '' check (length(reason) <= 300);
+"""
+
+V9_LONGER_NAMES = """
+alter table altiora_pending_members drop constraint if exists altiora_pending_members_name_check;
+alter table altiora_pending_members add constraint altiora_pending_members_name_check check (length(name) between 1 and 200);
+alter table altiora_contact_requests drop constraint if exists altiora_contact_requests_sender_name_check;
+alter table altiora_contact_requests add constraint altiora_contact_requests_sender_name_check check (length(sender_name) between 1 and 200);
+"""
+
+V10_TEAM_ROLES = """
+create table altiora_team_roles (
+  member_id text not null references altiora_members (id) on delete cascade,
+  role text not null check (role in ('founder', 'executive', 'head')),
+  primary key (member_id, role)
+);
+create unique index altiora_team_roles_one_founder on altiora_team_roles (role) where role = 'founder';
+"""
+
+MIGRATIONS = [(2, V2_ACCOUNTS_LISTINGS), (3, V3_STATS), (4, V4_INBOX_CONTACT), (5, V5_ADMIN_AREA), (6, V6_TEAM_PLACES),
+              (7, V7_LISTING_HOLDS), (8, V8_DECISION_REASONS), (9, V9_LONGER_NAMES), (10, V10_TEAM_ROLES)]

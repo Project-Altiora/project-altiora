@@ -36,6 +36,10 @@ class Conflict(Exception):
     """The answer is no longer in the state the caller expected (for example, someone already decided it)."""
 
 
+class LastAdmin(Exception):
+    """The change would leave nobody who can use the admin area."""
+
+
 class Taken(Exception):
     """A new member card id that another approval took first."""
 
@@ -117,6 +121,7 @@ class Store(_Members):
     """Keeps everything in one folder. For local use: on a host whose disk is wiped on each deploy
     (such as Railway), use the database store in pgstore.py instead."""
     kind = 'folder'
+    left_out = ()
 
     def __init__(self, root, content=None):
         self.root = os.path.abspath(root)
@@ -269,7 +274,7 @@ class Store(_Members):
         with open(os.path.join(self._sub_dir(sid), fn), 'rb') as f:
             return fn.rsplit('.', 1)[1], f.read()
 
-    def set_status(self, sid, status, by='', member_id=None, expect=None):
+    def set_status(self, sid, status, by='', member_id=None, expect=None, reason=''):
         with self.lock:
             rec = self.get(sid)
             if expect and rec.get('status') != expect:
@@ -277,13 +282,17 @@ class Store(_Members):
             rec['status'] = status
             rec['decided'] = iso(now())
             rec['decided_by'] = by
+            rec['reason'] = reason
             if member_id:
                 rec['member_id'] = member_id
             dump_json(os.path.join(self._sub_dir(sid), 'record.json'), rec)
         self.log('decided', id=sid, status=status, by=by, member=rec.get('member_id'))
         return rec
 
-    def approve_member(self, sid, member_id, record, pictures, by, create_only=False):
+    def words_changed(self, member_id):
+        return None
+
+    def approve_member(self, sid, member_id, record, pictures, by, create_only=False, seen=None):
         """Publish a profile and mark its answer approved together. The answer must still be waiting;
         create_only refuses a card id that already has a profile."""
         with self.lock:
@@ -307,9 +316,9 @@ class Store(_Members):
                 out.append(rec)
         return out
 
-    def delete(self, sid):
+    def delete(self, sid, by=''):
         shutil.rmtree(self._sub_dir(sid), ignore_errors=True)
-        self.log('deleted', id=sid)
+        self.log('deleted', id=sid, by=by)
 
     def purge(self, retention):
         """Delete answers older than each form's retention_days. retention: {form id: days}."""

@@ -75,6 +75,9 @@ class Check(unittest.TestCase):
         self.tc.cleanup()
 
     def test_clean_content_passes_and_lists_the_setup_gaps(self):
+        site = load(self.tc.path('site.json'))
+        site['contact']['email'] = ''
+        save(self.tc.path('site.json'), site)
         p = run('check.py', '--content', self.tc.content, '--today', TODAY)
         self.assertEqual(p.returncode, 0, p.stdout)
         self.assertIn('Contact email: empty', p.stdout)
@@ -85,6 +88,19 @@ class Check(unittest.TestCase):
         p = run('check.py', '--content', self.tc.content, '--today', '2027-01-10')
         self.assertEqual(p.returncode, 1)
         self.assertIn('gates-cambridge-scholarship: the deadline (2027-01-06) has passed', p.stdout)
+
+    def test_a_badly_shaped_record_is_named_and_the_rest_is_still_checked(self):
+        path = self.tc.path('opportunities', 'harvard-cs50x.json')
+        rec = load(path)
+        rec.update(interests=[1], dates='soon')
+        save(path, rec)
+        with open(self.tc.path('opportunities', 'broken.json'), 'w') as f:
+            f.write('{')
+        p = run('check.py', '--content', self.tc.content, '--today', TODAY)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        for words in ('opportunities/harvard-cs50x: interests item 1 must be text', 'harvard-cs50x: dates must be a group of fields',
+                      'opportunities/broken.json: cannot be read'):
+            self.assertIn(words, p.stdout)
 
     def test_deadlines_coming_up_are_listed(self):
         p = run('check.py', '--content', self.tc.content, '--today', '2026-12-30')

@@ -104,7 +104,13 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         secret = self.two_step(s)
         self.assertEqual(self.call('GET', '/api/manage/pending', session=s)[0], 200)
 
+        with self.assertRaises(SystemExit) as e:
+            self.cli('suspend', 'simon', '--reason', 'test')
+        self.assertIn('nobody who can use the admin area', str(e.exception))
+        self.assertEqual(self.call('GET', '/api/manage/pending', session=s)[0], 200)
+        self.make('sophia', 'admin')
         self.cli('suspend', 'simon', '--reason', 'test')
+        self.app.store.set_totp('sophia', None, False)
         self.assertEqual(self.call('GET', '/api/manage/pending', session=s)[0], 401)
         self.assertEqual(SRV.admin_warnings(self.app), [A.LOCKED_OUT])
         self.cli('restore', 'simon')
@@ -117,8 +123,12 @@ class WayBackIn(TA.RoleLimits.__bases__[0]):
         self.assertNotIn('needs_code', self.sign_in('simon')[1])
         self.assertTrue(self.sign_in('simon', PASSWORD + ' again')[1].get('needs_code'))
 
+        with self.assertRaises(SystemExit):
+            self.cli('role', 'simon', 'member')
+        self.app.store.set_totp('simon', None, False)
         self.cli('role', 'simon', 'member')
         self.assertEqual(SRV.admin_warnings(self.app), [A.LOCKED_OUT])
+        self.app.store.set_totp('simon', secret, True)
         self.cli('role', 'simon', 'admin')
         self.assertEqual(SRV.admin_warnings(self.app), [])
 

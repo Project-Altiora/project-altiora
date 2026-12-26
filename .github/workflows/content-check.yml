@@ -1,33 +1,96 @@
-# Checks the content every Monday and on every pull request. It builds the site into a temporary folder
-# and runs tools/check.py. It never deploys, commits or contacts anyone; a failed run only shows up in
-# the repository's Actions tab. The link check (--links) reads each listed page once.
+# Runs on every pull request, on everything that reaches main (a direct push too) and every Monday. It never deploys,
+# commits or contacts anyone: a failed run shows up as a red cross in the repository's Actions tab.
 name: Content check
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "0 7 * * 1"
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: content-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  source:
+    name: The site is what its source builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Build into a temporary folder
         run: python3 build.py --out "$RUNNER_TEMP/site"
-      - name: Unit tests
-        run: python3 -m unittest discover -s tests -v
+      - name: The committed pages are exactly what the source builds
+        run: python3 tools/same_as_build.py
       - name: Content check (deadlines, overdue checks, broken records)
         run: python3 tools/check.py --soon 21
       - name: Links (information only)
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: python3 tools/check.py --links
+
+  tests:
+    name: Tests, part ${{ matrix.part }} of 8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: altiora_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ALTIORA_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/altiora_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the database driver, the browser and the accessibility checker
+        run: |
+          python3 -m pip install -r requirements.txt
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright@1.63.0 axe-core@4.14.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          echo "ALTIORA_AXE=$RUNNER_TEMP/browser/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
+          echo "ALTIORA_SHOTS=$RUNNER_TEMP/shots" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/shots"
+      - name: Run every eighth test file, this part's own
+        shell: bash
+        run: |
+          files=$(ls tests/test_*.py | awk 'NR % 8 == ${{ matrix.part }} % 8')
+          python3 -W ignore -m unittest -v $files 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: No test was skipped
+        run: |
+          if grep -nE "skipped=[0-9]+" "$RUNNER_TEMP/tests.log"; then
+            echo "::error::A test was skipped, so something was not checked."
+            exit 1
+          fi
+
+  every-test:
+    name: Every test, with PostgreSQL and a browser
+    needs: tests
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All eight parts passed
+        run: test "${{ needs.tests.result }}" = success

@@ -6,6 +6,7 @@ const cfg = JSON.parse(process.argv[2]);
 const out = { problems: [], steps: [], axe: {}, posts: [], used: cfg.used };
 const CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const tag = 'en-' + cfg.width;
+const READ = 'Read it, then verify';
 const TICK = 'I opened this page today and it says what the listing says.';
 
 function totp(secret) {
@@ -56,7 +57,6 @@ async function context(browser) {
   page.on('response', r => {
     const p = new URL(r.url()).pathname;
     const expected = (r.status() === 401 && (p === '/api/account/me' || p === '/api/account/sign-in'))
-      || (r.status() === 422 && p === '/api/listings/' + cfg.closed.id + '/verify')
       || (r.status() === 403 && p === '/api/editor/queue' && cfg.asMember);
     if (r.status() >= 400 && !expected) out.problems.push(tag + ' ' + r.status() + ' ' + p);
   });
@@ -91,14 +91,15 @@ const postsTo = p => out.posts.filter(x => x === p).length;
     await page.waitForSelector('#queue:not([hidden])', { timeout: 15000 });
     await page.waitForSelector('#listings > .listing-row', { timeout: 15000 });
 
-    await step('every waiting listing has the tick and Verify and publish', async () => {
+    await step('every open waiting listing can be read and then verified, and the tick comes only after reading', async () => {
       const rows = page.locator('#listings > .listing-row');
       const n = await rows.count();
       expect(n >= 10, 'only ' + n + ' waiting listings shown');
       for (let i = 0; i < n; i++) {
         const r = rows.nth(i);
-        expect(await r.getByRole('checkbox', { name: TICK }).count() === 1, 'row ' + i + ' has no tick');
-        expect(await r.getByRole('button', { name: 'Verify and publish' }).count() === 1, 'row ' + i + ' has no Verify and publish');
+        const closed = await r.getAttribute('data-listing') === cfg.closed.id;
+        expect(await r.getByRole('checkbox', { name: TICK }).count() === 0, 'row ' + i + ' has the tick before the listing is read');
+        expect(await r.getByRole('button', { name: READ }).count() === (closed ? 0 : 1), 'row ' + i + (closed ? ' is closed and offers Verify' : ' cannot be read and verified'));
         expect(await r.getByRole('button', { name: 'Archive' }).count() === 1, 'row ' + i + ' has no Archive');
       }
       expect(await row(page, 'listings', cfg.yale.id).count() === 0, 'the archived listing shows as waiting');
@@ -109,19 +110,23 @@ const postsTo = p => out.posts.filter(x => x === p).length;
     await step('Verify without the tick sends nothing', async () => {
       const r = row(page, 'listings', cfg.verify.id);
       const before = out.posts.length;
+      await r.getByRole('button', { name: READ }).focus();
+      await page.keyboard.press('Enter');
+      await r.getByRole('checkbox', { name: TICK }).waitFor({ timeout: 10000 });
+      expect(await r.locator('.read-first .evidence li').count() === cfg.verify.quotes, 'not every quote is shown before the tick');
+      await shot(page, 'editor-queue-read-first', r);
+      await axe(page, 'editor-queue-read-first');
       await r.getByRole('button', { name: 'Verify and publish' }).focus();
       await page.keyboard.press('Enter');
       await r.locator('[data-row-msg]').filter({ hasText: 'Tick the box first.' }).waitFor({ timeout: 5000 });
       expect(out.posts.length === before, 'a request was sent without the tick');
     });
 
-    await step('the same server rules refuse a listing whose deadline passed', async () => {
-      const r = row(page, 'listings', cfg.closed.id);
-      await r.getByRole('checkbox', { name: TICK }).focus();
-      await page.keyboard.press('Space');
-      await r.getByRole('button', { name: 'Verify and publish' }).focus();
-      await page.keyboard.press('Enter');
-      await r.locator('[data-row-msg]').filter({ hasText: 'The deadline has passed, so it cannot be published.' }).waitFor({ timeout: 10000 });
+    await step('a listing whose deadline passed is plainly closed', async () => {
+      const r = row(page, 'listings', cfg.closed.id), t = await r.textContent();
+      expect(t.includes('Closed') && t.includes('This listing is closed.'), 'the closed listing does not say so: ' + t);
+      expect(await r.getByRole('button', { name: 'Archive', exact: true }).count() === 1, 'the closed listing cannot be archived');
+      await shot(page, 'editor-queue-closed', r);
     });
 
     await step('tick and Verify and publish from the queue', async () => {
@@ -129,7 +134,7 @@ const postsTo = p => out.posts.filter(x => x === p).length;
       await r.getByRole('checkbox', { name: TICK }).focus();
       await page.keyboard.press('Space');
       expect(await r.getByRole('checkbox', { name: TICK }).isChecked(), 'the tick did not take');
-      expect((await r.locator('[data-row-msg]').textContent()) === '', 'Tick the box first stayed after the tick');
+      expect((await r.locator('.read-first [data-row-msg]').textContent()) === '', 'Tick the box first stayed after the tick');
       await shot(page, 'editor-queue-verify-ticked', r);
       await r.getByRole('button', { name: 'Verify and publish' }).focus();
       await page.keyboard.press('Enter');
@@ -196,7 +201,7 @@ const postsTo = p => out.posts.filter(x => x === p).length;
       await row(page, 'listings', cfg.yale.id).waitFor({ timeout: 10000 });
       expect(await row(page, 'archived', cfg.yale.id).count() === 0, 'still under Archived listings');
       const back = row(page, 'listings', cfg.yale.id);
-      expect(await back.getByRole('checkbox', { name: TICK }).count() === 1, 'the restored listing cannot be verified');
+      expect(await back.getByRole('button', { name: READ }).count() === 1, 'the restored listing cannot be verified');
       expect((await back.textContent()).includes('brought back by an editor'), 'the restored listing does not say how it came back');
       await page.locator('#listings-msg .notice').filter({ hasText: 'goes live once a member verifies it' }).waitFor({ timeout: 5000 });
       await shot(page, 'editor-queue-restored', page.locator('#listings-h'));

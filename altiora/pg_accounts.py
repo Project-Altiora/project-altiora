@@ -3,14 +3,18 @@
 Part of PgStore (pgstore.py). Setup links and session tokens are never stored: only a SHA-256 fingerprint of
 each, as with form links. Passwords are stored only as scrypt hashes (accounts.py).
 """
+import contextlib
 import datetime
 
-
-from .accounts import FAIL_WINDOW_MINUTES, FAILS_PER_ACCOUNT, SESSION_DAYS, SETUP_LINK_DAYS, TRIES_PER_CONNECTION
-from .store import fingerprint, iso
+from .accounts import FAIL_WINDOW_MINUTES, FAILS_PER_ACCOUNT, PASSWORD_CHECK, SESSION_DAYS, SETUP_LINK_DAYS, TRIES_PER_CONNECTION
+from .store import Conflict, LastAdmin, Taken, fingerprint, iso
 
 ACCOUNT_COLS = ('id, member_id, role, password_hash, password_set, totp_secret, totp_on, totp_last, status, '
                 'suspended_on, suspended_reason, created')
+
+
+def _when(t):
+    return iso(t.astimezone(datetime.timezone.utc).replace(microsecond=0))
 
 
 def _account(row):
@@ -35,6 +39,41 @@ class AccountsMixin:
         self.log('account-created', account=member_id, role=role, by=by)
         return _account(row)
 
+    def create_accounts(self, rows, role, days, by):
+        with self._conn() as c:
+            with c.transaction():
+                for member_id, _ in rows:
+                    if not c.execute('insert into altiora_accounts (id, member_id, role) values (%s, %s, %s) on conflict do nothing returning id',
+                                     (member_id, member_id, role)).fetchone():
+                        raise Taken(member_id)
+                expires = self._put_links(c, rows, days)
+        self._log_new_accounts(rows, role, by)
+        return expires
+
+    @staticmethod
+    def _put_links(c, rows, days):
+        for account_id, token in rows:
+            expires = c.execute('insert into altiora_account_links (fingerprint, account_id, expires) '
+                                'values (%s, %s, now() + make_interval(days => %s)) returning expires',
+                                (fingerprint(token), account_id, int(days))).fetchone()[0]
+        return _when(expires)
+
+    def _log_new_accounts(self, rows, role, by):
+        for account_id, token in rows:
+            self.log('account-created', account=account_id, role=role, by=by)
+            self.log('setup-link-created', account=account_id, ref=fingerprint(token)[:10], by=by)
+
+    @contextlib.contextmanager
+    def _keeping_an_admin(self, keep=True):
+        usable = ("select 1 from altiora_accounts where role = 'admin' and status = 'active' and password_hash is not null and totp_on limit 1")
+        with self._conn() as c:
+            with c.transaction():
+                c.execute('lock table altiora_accounts in share row exclusive mode')
+                before = c.execute(usable).fetchone()
+                yield c
+                if keep and before and not c.execute(usable).fetchone():
+                    raise LastAdmin()
+
     def get_account(self, account_id):
         with self._conn() as c:
             return _account(c.execute('select %s from altiora_accounts where id = %%s' % ACCOUNT_COLS,
@@ -45,19 +84,18 @@ class AccountsMixin:
             return [_account(r) for r in c.execute('select %s from altiora_accounts order by id' % ACCOUNT_COLS).fetchall()]
 
     def set_role(self, account_id, role, by=''):
-        with self._conn() as c:
+        with self._keeping_an_admin() as c:
             n = c.execute('update altiora_accounts set role = %s where id = %s', (role, account_id)).rowcount
         if n:
             self.log('account-role', account=account_id, role=role, by=by)
         return bool(n)
 
     def suspend(self, account_id, reason, by=''):
-        with self._conn() as c:
-            with c.transaction():
-                n = c.execute("update altiora_accounts set status = 'suspended', suspended_on = now(), suspended_reason = %s "
-                              'where id = %s', (reason, account_id)).rowcount
-                c.execute('delete from altiora_sessions where account_id = %s', (account_id,))
-                c.execute('update altiora_account_links set revoked = true where account_id = %s and used_on is null', (account_id,))
+        with self._keeping_an_admin() as c:
+            n = c.execute("update altiora_accounts set status = 'suspended', suspended_on = now(), suspended_reason = %s "
+                          'where id = %s', (reason, account_id)).rowcount
+            c.execute('delete from altiora_sessions where account_id = %s', (account_id,))
+            c.execute('update altiora_account_links set revoked = true where account_id = %s and used_on is null', (account_id,))
         if n:
             self.log('account-suspended', account=account_id, by=by)
         return bool(n)
@@ -71,17 +109,34 @@ class AccountsMixin:
         return bool(n)
 
     # -------------------------------------------------------------- setup links (first sign-in and resets)
-    def account_link(self, account_id, token, days=SETUP_LINK_DAYS, by=''):
-        """Store a new setup link's fingerprint. Any older unused link for the account stops working."""
+    def account_link(self, account_id, token, days=SETUP_LINK_DAYS, by='', seen=None):
+        """Store a new setup link's fingerprint. Any older unused link for the account stops working. With seen, the newest
+        link the admin saw: nothing is made if another link came after it."""
         with self._conn() as c:
             with c.transaction():
+                c.execute('select 1 from altiora_accounts where id = %s for update', (account_id,))
+                if seen is not None and self._link_states(c, account_id).get(account_id, {}).get('ref', '') != seen:
+                    raise Conflict('a newer link')
                 c.execute('update altiora_account_links set revoked = true where account_id = %s and used_on is null',
                           (account_id,))
-                row = c.execute("insert into altiora_account_links (fingerprint, account_id, expires) "
-                                "values (%s, %s, now() + make_interval(days => %s)) returning expires",
-                                (fingerprint(token), account_id, int(days))).fetchone()
+                expires = self._put_links(c, [(account_id, token)], days)
         self.log('setup-link-created', account=account_id, ref=fingerprint(token)[:10], by=by)
-        return iso(row[0].astimezone(datetime.timezone.utc).replace(microsecond=0))
+        return expires
+
+    @staticmethod
+    def _link_states(c, account_id=None):
+        out = {}
+        for aid, fp, used, revoked, expires, late in c.execute(
+                'select distinct on (account_id) account_id, fingerprint, used_on, revoked, expires, expires < now() from altiora_account_links '
+                'where %s::text is null or account_id = %s order by account_id, (used_on is null and not revoked) desc, created desc',
+                (account_id, account_id)).fetchall():
+            state = 'used' if used else 'none' if revoked else 'expired' if late else 'waiting'
+            out[aid] = {'state': state, 'at': _when(used or expires) if state != 'none' else '', 'ref': fp[:10]}
+        return out
+
+    def link_states(self):
+        with self._conn() as c:
+            return self._link_states(c)
 
     def check_account_link(self, token):
         """(account, None) for a usable setup link, or (None, reason)."""
@@ -160,12 +215,27 @@ class AccountsMixin:
                 c.execute('update altiora_login_attempts set ok = true, at = now() where id = %s', (attempt,))
         self.log(event if ok else event + '-failed', account=username)
 
-    # -------------------------------------------------------------- two-step sign-in
-    def set_totp(self, account_id, secret, on):
+    def sign_in_locks(self):
+        window = datetime.timedelta(minutes=FAIL_WINDOW_MINUTES)
         with self._conn() as c:
+            rows = c.execute('select f.username, array_agg(f.at order by f.at desc) from altiora_login_attempts f where not f.ok and '
+                             'f.at > now() - %s and not exists (select 1 from altiora_login_attempts g where g.username = f.username and g.ok '
+                             'and g.at >= f.at) group by f.username having count(*) >= %s', (window, FAILS_PER_ACCOUNT)).fetchall()
+        return {name: _when(at[FAILS_PER_ACCOUNT - 1] + window) for name, at in rows}
+
+    def clear_sign_in_lock(self, account_id, by):
+        with self._conn() as c:
+            c.execute("delete from altiora_login_attempts where username = any(%s) and not ok and at > now() - interval '1 hour'",
+                      ([account_id, PASSWORD_CHECK + account_id],))
+        self.log('sign-in-lock-cleared', account=account_id, by=by)
+
+    # -------------------------------------------------------------- two-step sign-in
+    def set_totp(self, account_id, secret, on, by='', keep_admin=False):
+        with self._keeping_an_admin(keep_admin) as c:
             c.execute('update altiora_accounts set totp_secret = %s, totp_on = %s, totp_last = null where id = %s',
                       (secret, on, account_id))
-        self.log('two-step-on' if on else ('two-step-started' if secret else 'two-step-off'), account=account_id)
+        self.log('two-step-on' if on else ('two-step-started' if secret else 'two-step-off'), account=account_id,
+                 by=by or 'account:%s' % account_id)
 
     def use_totp_step(self, account_id, step):
         """Accept a code's time step once: the same code can never be used twice."""
@@ -197,6 +267,12 @@ class AccountsMixin:
     def end_sessions(self, account_id):
         with self._conn() as c:
             return c.execute('delete from altiora_sessions where account_id = %s', (account_id,)).rowcount
+
+    def end_every_session(self, keep_token, by):
+        with self._conn() as c:
+            n = c.execute('delete from altiora_sessions where fingerprint <> %s', (fingerprint(keep_token) if keep_token else '',)).rowcount
+        self.log('everyone-signed-out', count=n, by=by)
+        return n
 
     # -------------------------------------------------------------- profile history
     def member_history(self, member_id):

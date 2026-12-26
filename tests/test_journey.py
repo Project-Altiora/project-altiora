@@ -9,6 +9,7 @@ import subprocess
 import threading
 import unittest
 
+from altiora.server import WebServer
 from tests.helpers import REPO, TempContent, save, sign_as
 
 SCENES = ('hero', 'health', 'knowledge', 'opportunity')
@@ -45,7 +46,15 @@ class HomePage(unittest.TestCase):
             self.assertTrue(said.startswith('Project Altiora' if name == 'hero' else name.title()), said)
             self.assertIn(' '.join(copy['title' if name == 'hero' else 'question']).replace('*', ''), said)
             self.assertIn(copy['text'], said)
+            self.assertEqual([words(x) for x in re.findall(r'<li>(.*?)</li>', scene)], copy.get('list', []), name)
+            self.assertEqual(scene.count('<h3>%s</h3><ul role="list">' % self.copy['pillars']['list_title']), int('list' in copy), name)
         self.assertEqual(self.page.count('<h1'), 1)
+        self.assertEqual([len(self.copy[n]['list']) for n in SCENES[1:]], [3, 3, 3])
+
+    def test_search_results_and_shared_links_say_what_altiora_does(self):
+        said = html.escape(self.copy['hero']['text'])
+        self.assertIn('<meta name="description" content="%s">' % said, self.page)
+        self.assertIn('<meta property="og:description" content="%s">' % said, self.page)
 
     def test_the_founders_letter_follows_the_film_and_is_the_same_on_about(self):
         letter = self.copy['letter']
@@ -53,16 +62,15 @@ class HomePage(unittest.TestCase):
         self.assertLess(self.page.index('class="scene opportunity"'), self.page.index(section))
         self.assertLess(self.page.index(section), self.page.index('data-part="programmes"'))
         with open(os.path.join(self.site.out, 'about', 'index.html'), encoding='utf-8') as f:
-            about = words(f.read())
-        for text in [letter['opening'], *letter['text'], letter['close']]:
-            self.assertIn(text, words(section))
-            self.assertIn(text, about)
-        self.assertTrue(words(section).endswith('%s %s %s' % (letter['close'], letter['name'], letter['role'])), words(section)[-90:])
-        self.assertIn('%s %s %s' % (letter['close'], letter['name'], letter['role']), about)
+            about = re.search(r'<section class="letter".*?</section>', f.read(), re.S).group(0)
+        self.assertEqual(about.replace('src="../', 'src="').replace(' data-decoration', ''), section)
+        said = [' '.join([s['opening'], *s['text']]) for s in letter['sheets']]
+        said[-1] += ' %s %s %s' % (letter['close'], letter['name'], letter['role'])
+        self.assertEqual([words(x) for x in section.split('<div class="leaf">')[1:]], said)
         self.assertEqual('class="blank"' in section, not letter['photo'])
 
     def test_the_first_screen_ends_with_the_motto(self):
-        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards Higher'), words(self.scenes['hero']))
+        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards higher'), words(self.scenes['hero']))
         self.assertNotIn('Yale', self.scenes['hero'])
 
     def test_the_letter_shows_the_founders_picture_once_there_is_one(self):
@@ -102,7 +110,7 @@ class HomePage(unittest.TestCase):
         self.assertEqual([n for n in os.listdir(folder) if 'person' in n or 'hair' in n], ['person.webp'])
 
 
-class Film(unittest.TestCase):
+class Shots(unittest.TestCase):
     def test_no_shot_jumps_into_the_next(self):
         if not shutil.which('node'):
             self.skipTest('Node.js is needed for the browser checks')
@@ -111,17 +119,22 @@ class Film(unittest.TestCase):
             self.skipTest('Playwright and Chromium are needed for the browser checks')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_in_a_browser(self):
+
+class Film(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
         if not shutil.which('node'):
-            self.skipTest('Node.js is needed for the browser checks')
+            raise unittest.SkipTest('Node.js is needed for the browser checks')
         site = TempContent()
-        self.addCleanup(site.cleanup)
+        cls.addClassCleanup(site.cleanup)
         sign_as(site.content, 'Synthetic Founder')
         for name in ['Person %s' % x for x in 'ABCDEFGHIJK'] + ['Synthetic Founder']:
             mid = name.lower().replace(' ', '-')
             save(site.path('members', mid + '.json'), {'id': mid, 'name': name, 'status': 'published', 'statement': 'A synthetic statement by %s.' % mid})
         result = site.build()
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        if result.returncode:
+            raise AssertionError(result.stdout + result.stderr)
 
         class Handler(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *args, **kwargs):
@@ -130,21 +143,56 @@ class Film(unittest.TestCase):
             def log_message(self, *args):
                 pass
 
-        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
+        server = WebServer(('127.0.0.1', 0), Handler)
+        cls.addClassCleanup(server.server_close)
+        cls.addClassCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        cls.base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
+
+    def together(self, *names, limit=120):
+        runs = [(n, subprocess.Popen(self.base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in names]
+        for name, run in runs:
             try:
-                for pair in (('scrolling', 'travelling'), ('keyboard', 'quiet', 'waiting'), ('locked', 'through', 'pace'), ('swiping', 'outside', 'fits', 'people')):
-                    runs = [(n, subprocess.Popen(base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in pair]
-                    for name, run in runs:
-                        try:
-                            said = run.communicate(timeout=120)[0]
-                        except subprocess.TimeoutExpired:
-                            run.kill()
-                            said = run.communicate()[0] + '\ntimed out'
-                        with self.subTest(name):
-                            if run.returncode == 77:
-                                self.skipTest('Playwright and Chromium are needed for the browser checks')
-                            self.assertEqual(run.returncode, 0, said)
-            finally:
-                server.shutdown()
+                said = run.communicate(timeout=limit)[0]
+            except subprocess.TimeoutExpired:
+                run.kill()
+                said = run.communicate()[0] + '\ntimed out'
+            with self.subTest(name):
+                if run.returncode == 77:
+                    self.skipTest('Playwright and Chromium are needed for the browser checks')
+                self.assertEqual(run.returncode, 0, said)
+                self.assertIn(name + ' ok', said)
+
+    def test_scrolling_and_trips(self):
+        self.together('scrolling', 'travelling')
+
+    def test_the_keyboard_and_the_still_versions(self):
+        self.together('keyboard', 'quiet', 'tabbing')
+
+    def test_one_push_moves_one_stage(self):
+        self.together('locked', 'pace')
+
+    def test_a_spin_into_the_page_and_back(self):
+        self.together('through')
+
+    def test_touch_and_scrollbar(self):
+        self.together('swiping', 'outside')
+
+    def test_every_size(self):
+        self.together('fits', 'people', 'spaced', 'letter')
+
+    def test_a_phone_that_is_turned(self):
+        self.together('turning')
+
+    def test_the_words_over_the_picture(self):
+        self.together('legible', limit=400)
+
+    def test_what_is_fetched_and_when(self):
+        self.together('lighter', 'again', 'waiting')
+
+    def test_pictures_that_are_not_ready_yet(self):
+        self.together('below', 'blinking')
+
+
+if __name__ == '__main__':
+    unittest.main()

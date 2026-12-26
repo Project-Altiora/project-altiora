@@ -38,7 +38,7 @@ class Config(unittest.TestCase):
         f = form('member-profile')
         self.assertEqual((f['mode'], f['status'], f['enabled'], f['review_before_publish']), ('link', 'published', True, True))
         self.assertEqual([(x['name'], x['type'], x.get('required'), x.get('min'), x.get('max')) for x in f['fields']],
-                         [('name', 'text', True, None, 60), ('statement', 'textarea', True, 20, 280),
+                         [('name', 'text', True, None, 200), ('statement', 'textarea', True, 20, 280),
                           ('bio', 'textarea', False, None, 600), ('photo', 'image', False, None, None)])
         self.assertEqual(f['limits'], {'per_hour': 20, 'min_seconds': 3})
         self.assertEqual(F.limits(f), {'per_hour': 20, 'min_seconds': 3, 'link_per_hour': 200})

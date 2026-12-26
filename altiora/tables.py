@@ -11,6 +11,7 @@ address for a file shared as "anyone with the link", with no redirect off Google
 import csv
 import io
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -28,6 +29,7 @@ GOOGLE_HOSTS = ('docs.google.com',)
 GOOGLE_CONTENT = '.googleusercontent.com'
 KINDS = {'csv': 'CSV', 'xlsx': 'Excel (.xlsx)', 'ods': 'OpenDocument (.ods)', 'docx': 'Word (.docx)'}
 FORMULA = 'holds a formula, so it was not read. Type the value itself.'
+BROKEN = re.compile('[\x00\ud800-\udfff]')
 
 
 class TableError(Exception):
@@ -84,6 +86,10 @@ def part(z, name):
     return z.read(info)
 
 
+def text_of(value):
+    return BROKEN.sub('', '' if value is None else str(value))
+
+
 class Table:
     def __init__(self, kind):
         self.kind = kind
@@ -93,7 +99,7 @@ class Table:
     def put(self, r, c, value):
         if r >= MAX_ROWS + 50 or c >= MAX_COLS:
             return
-        value = '' if value is None else str(value)
+        value = text_of(value)
         if len(value) > MAX_CELL:
             value = value[:MAX_CELL]
             self.skipped.append((r, c, 'is longer than %d characters, so only the start was read.' % MAX_CELL))
@@ -123,13 +129,10 @@ class Table:
 
 
 def read_csv(data):
-    if data.startswith(b'\xff\xfe') or data.startswith(b'\xfe\xff'):
-        text = data.decode('utf-16')
-    else:
-        try:
-            text = data.decode('utf-8-sig')
-        except UnicodeDecodeError:
-            raise TableError('The CSV file is not in UTF-8. In your spreadsheet app, save it as "CSV UTF-8" and upload it again.')
+    try:
+        text = data.decode('utf-16' if data.startswith((b'\xff\xfe', b'\xfe\xff')) else 'utf-8-sig')
+    except UnicodeDecodeError:
+        raise TableError('The CSV file is not in UTF-8. In your spreadsheet app, save it as "CSV UTF-8" and upload it again.')
     sample = text[:5000]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=',;\t')
@@ -329,7 +332,13 @@ def read(filename, data):
         raise TableError('The file is larger than %d MB. Split it into smaller files.' % (MAX_BYTES // 1_000_000))
     if not data:
         raise TableError('The file is empty.')
-    return READERS[kind](data).grid()
+    try:
+        return READERS[kind](data).grid()
+    except TableError:
+        raise
+    except Exception as e:
+        sys.stderr.write('input file not read: %s\n' % type(e).__name__)
+        raise TableError('The file could not be read. It may be damaged or protected with a password. Save it again and upload it once more.')
 
 
 GOOGLE_RE = re.compile(r'^https://docs\.google\.com/(spreadsheets|document)/d/([A-Za-z0-9_-]{20,100})(?:/[^?#]*)?(?:\?([^#]*))?(?:#(.*))?$')

@@ -8,6 +8,7 @@
 "account/admin/opportunities-template.csv",
 "account/editor/index.html",
 "account/index.html",
+"account/listings/edit/index.html",
 "account/listings/index.html",
 "account/setup/index.html",
 "apple-touch-icon.png",
@@ -218,5 +219,24 @@
 "contact_requests": false,
 "admin_area": true,
 "listing_drafts": true,
-"input": true
+"input": true,
+"modules": [
+"start",
+"opportunities",
+"volunteer",
+"help",
+"team",
+"contact",
+"about",
+"accessibility",
+"privacy",
+"terms",
+"cookies",
+"corrections",
+"team-video",
+"accounts",
+"admin-area",
+"listing-drafts",
+"input"
+]
 }

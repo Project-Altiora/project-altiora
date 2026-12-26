@@ -71,7 +71,9 @@ def summary(coll, rec, today):
         lines += ['  %s  (%s, %s)' % (rec.get('name'), rec.get('country'), R.NEED_LABEL.get(rec.get('need'), rec.get('need'))),
                   '  Check against: %s' % rec.get('source_url', '')]
         for c in rec.get('contact_routes') or []:
-            lines.append('  %s: %s' % (c.get('type'), c.get('value')))
+            lines.append('  %s: %s%s' % (R.ROUTES.get(c.get('type'), c.get('type')), c.get('value'), ' (%s)' % c['note'] if c.get('note') else ''))
+        if any(c.get('type') in R.NOT_SPOKEN for c in rec.get('contact_routes') or []):
+            lines.append('  Text, chat, video or sign language: publish it only if the official page itself says it can be reached that way.')
         if rec.get('sensitive'):
             lines.append('  SENSITIVE: a wrong number here can hurt someone. Call or open it yourself before you publish.')
         if (rec.get('checks') or {}).get('confidence') not in (None, 'high'):

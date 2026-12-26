@@ -39,6 +39,7 @@ class EditorQueueBrowser(TA.RoleLimits.__bases__[0]):
         self.db('delete from altiora_listing_history')
         self.db('delete from altiora_listings')
         self.db('delete from altiora_events')
+        self.tc.no_deadline_has_passed()
         api.import_files(self.app)
         archive_as_before(st, YALE)
         past = (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
@@ -61,7 +62,7 @@ class EditorQueueBrowser(TA.RoleLimits.__bases__[0]):
             titles = {k: self.app.store.get_listing(k)['record']['title'] for k in (VERIFY, ARCHIVE, YALE)}
             cfg = {'base': 'http://127.0.0.1:%d' % self.port, 'password': TA.PASSWORD, 'shots': SHOTS, 'axe': AXE, 'width': width,
                    'used': used, 'admin': {'id': 'simon', 'secret': secret}, 'member': 'amaroo',
-                   'verify': {'id': VERIFY, 'title': titles[VERIFY]}, 'archive': {'id': ARCHIVE, 'title': titles[ARCHIVE]},
+                   'verify': {'id': VERIFY, 'title': titles[VERIFY], 'quotes': len(self.app.store.get_listing(VERIFY)['record']['evidence'])}, 'archive': {'id': ARCHIVE, 'title': titles[ARCHIVE]},
                    'yale': {'id': YALE, 'title': titles[YALE]}, 'closed': {'id': CLOSED}}
             p = subprocess.run(['node', SCRIPT, json.dumps(cfg, ensure_ascii=False)], capture_output=True, text=True, cwd=REPO, timeout=900)
             self.assertEqual(p.returncode, 0, p.stderr[-3000:])
@@ -85,9 +86,9 @@ class EditorQueueBrowser(TA.RoleLimits.__bases__[0]):
             json.dump(result, f, indent=1, ensure_ascii=False)
         self.assertEqual(result['problems'], [], json.dumps(result, indent=1, ensure_ascii=False)[-5000:])
         self.assertEqual([k for k, v in result['axe'].items() if v['violations']], [])
-        self.assertEqual(len(result['axe']), 12)
+        self.assertEqual(len(result['axe']), 14)
         verifies = [p for p in result['posts'] if p.endswith('/verify')]
-        self.assertEqual(sorted(set(verifies)), sorted(['/api/listings/%s/verify' % CLOSED, '/api/listings/%s/verify' % VERIFY]))
+        self.assertEqual(sorted(set(verifies)), ['/api/listings/%s/verify' % VERIFY])
         self.assertFalse([p for p in result['posts'] if p.startswith('/api/editor/') and p.endswith('/verify')])
 
 
