@@ -48,9 +48,11 @@ missing is shown in the roster under its id until its member writes a profile. T
   stays as it was. Refused outright: phone numbers or email addresses typed into the text. Flagged: what looks like
   a street address, any personal website link, and what `altiora/wordscreen.py` finds: a social media name or an
   invitation to one (Instagram, Snapchat, Discord, WhatsApp, Telegram, TikTok and similar, short forms and @names
-  included), an email address written out in words, an age next to a school, and profanity in English or Arabic, starred
-  forms included. `tests/test_word_screen.py` holds the table of what must and must not be flagged: add a line there
-  first when changing the lists.
+  included), an email address written out in words, an age next to a school, profanity in English or Arabic, starred
+  forms included, and some words an editor sees first (drugs, kill, suicide, betting and similar). Those pass in ordinary
+  phrases such as "addicted to drugs", "antibiotics kill bacteria" or "suicide prevention" (`ORDINARY`); selling or buying
+  drugs is always flagged. `tests/test_word_screen.py` holds the table of what must and must not be flagged: add a line
+  there first when changing the lists.
 - **Pictures** always wait for one editor tap, because no automatic check can judge a picture. Only the parts of the
   file that draw the picture are kept; anything else inside it or after it is removed. A waiting picture carries only
   the picture, and a waiting change of words only the words: each is approved by itself.

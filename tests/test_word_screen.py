@@ -37,6 +37,9 @@ FLAGGED = [
     ('متابعة على الانستا vick', HANDLE), ('رقمي على الواتس', HANDLE), ('vick_at_gmail.com', EMAIL), ('im 15 at doha college', AGE),
     ('fck', WORD), ('phuck', WORD), ('Fück', WORD), ('ابن الكلب', WORD), ('a' * 200 + ' fuck', WORD),
     ('Buy crypto with me', WORD), ('forex giveaway', WORD), ('onlyfans', WORD),
+    ('I sell drugs', WORD), ('he deals drugs', WORD), ('I sell new drugs, cheap', WORD), ('selling prescription drugs', WORD), ('buy and sell affordable drugs', WORD), ('Ask me for drugs', WORD), ('drugs for sale', WORD), ('We do drugs at parties', WORD), ('He got addicted to drugs, now he sells drugs', WORD),
+    ('I will kill him', WORD), ('kill yourself', WORD), ('kill all people like that', WORD), ('kill time, kill him', WORD),
+    ('He is a nazi', WORD), ('the nazis were right', WORD), ('thinking about suicide', WORD), ('suicide is the way out', WORD),
 ]
 
 BIOS = [
@@ -71,6 +74,12 @@ BIOS = [
     'Passionate about sex equality and gender studies.', 'I read Snap Judgments. We work 2*3*4 = 24 and C*-algebra.',
     'نحن مجموعة من الطلاب نكتب عن تيك توك.', 'أنا عضو في مجموعة تكتب عن انستغرام.', 'Je suis souvent en retard.',
     'J’aime la biologie, l’école et le football; je parle arabe et anglais.',
+    'I volunteer with families dealing with addiction to drugs.', 'I speak to younger students about the dangers of alcohol and drugs.',
+    'Our club runs a drugs awareness week and a campaign against drugs.', 'I want to develop new drugs for rare diseases.',
+    'We help young people affected by drugs, and I want life-saving drugs to reach everyone.',
+    'My project looks at how antiviral drugs work and why essential drugs cost so much.',
+    'Antibiotics kill bacteria, not viruses.', 'Heart disease and cancer kill millions of people; malaria and TB kill over 1.8 million people every year.',
+    'I read to kill time on the bus.', 'I wrote my history essay on life in Nazi Germany.', 'I study suicide rates and answer messages for a suicide helpline.',
 ]
 
 LISTINGS = [
@@ -82,6 +91,8 @@ LISTINGS = [
     'A two-week course on drug discovery, sex education and safe medicines.',
     'Learn how Instagram, TikTok and WhatsApp keep messages private.',
     'مسابقة لطلاب المدارس من سن 14 إلى 18 سنة.',
+    'Learn how drugs are discovered, tested and approved, and how drugs act on the brain.',
+    'An essay prize on resistance to the Nazi regime.', 'Design a filter that can kill germs in drinking water.',
 ]
 
 

@@ -18,10 +18,20 @@ ARABIC = set('''كسم كسمك كسمكم كسختك طيز طيزك طيزي �
 ARABIC_PREFIX = re.compile('^[وف]?(?:يا|[بلك])?(?:ال)?')
 SPACED = [re.compile(r'(?<!\w)%s(?!\w)' % r'[\s._\-]+'.join(w)) for w in ('fuck', 'shit', 'bitch', 'cunt', 'pussy', 'nude')]
 PHRASES = [re.compile(r'\bk[ou]s+ ?[ou]m+[aeiy]?k\b'), re.compile(r'(?<!\w)(?:ابن|بنت|ولد|اولاد|ولاد) (?:ال)?(?:كلب|كلاب|حرام)(?!\w)'),
-           re.compile(r'(?<!\w)(?:يلعن|ينعل) (?:ابو|ابوك|دين|دينك|امك|ام|شكلك|ربك)(?!\w)')]
+           re.compile(r'(?<!\w)(?:يلعن|ينعل) (?:ابو|ابوك|دين|دينك|امك|ام|شكلك|ربك)(?!\w)'),
+           re.compile(r'\b(?:sell|sells|selling|sold|buy|buys|buying) [^.!?\n]{0,40}\bdrugs\b')]
 TOPIC = '(?:race|gender|age|religion|colou?r|disability|ethnicity|nationality|origin|belief)'
 ORDINARY = [re.compile(p) for p in (
-    r'\bsuicide (?:prevention|awareness)\b', r'\b(?:prevent|preventing|against) suicide\b', r'\bsex (?:education|equality|discrimination|differences|ratios?|chromosomes?|determination|hormones?)\b', r'\ben retard\b', r'\bmoby[ -]dick\b',
+    r'\bsuicide (?:prevention|awareness|rates?|research|helplines?|hotlines?)\b', r'\b(?:prevent|preventing|against) suicide\b',
+    r'\b(?:to|from|by|against|without|prevent(?:ing)?|(?:ab|mis)?use of|effects of|dangers of|risks of) '
+    r'(?:(?:alcohol|tobacco|smoking) (?:and|or) )?(?:illegal |illicit |hard )?drugs\b',
+    r'\b(?:new|affordable|essential|generic|prescription|medical|psychiatric|cancer|life[ -]saving|anti-?[a-z]{3,}) drugs\b',
+    r'\bdrugs (?:(?:and|or) (?:alcohol|tobacco) )?(?:awareness|prevention|education|abuse|misuse|addiction|policy|research|trials?|testing|discovery|development|safety'
+    r'|work|act|affect|(?:are|were|get) (?:discovered|developed|designed|tested|approved|made|studied))\b',
+    r'\bkill (?:(?:the|all|most|harmful|infected|cancer|tumou?r|more|than|over|about|up|to|\d[\d.,]*|million|billion) ){0,4}'
+    r'(?:bacteria|germs|virus(?:es)?|microbes|pathogens|cells|fungi|parasites|pests|mosquitoe?s|millions|thousands|time|people (?:every|each|a|per) year)\b',
+    r'\bnazi (?:germany|regime|era|rule|occupation|persecution|party|ideology|propaganda|camps?)\b',
+    r'\bsex (?:education|equality|discrimination|differences|ratios?|chromosomes?|determination|hormones?)\b', r'\ben retard\b', r'\bmoby[ -]dick\b',
     TOPIC + r',? (?:and |or )?sex\b', r'\bsex,? (?:and |or )?' + TOPIC)]
 LOOKALIKE = str.maketrans({'1': 'i', '!': 'i', '0': 'o', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't'})
 
@@ -104,11 +114,11 @@ def bad(token):
 
 
 def flag_words(text):
-    t = normal(text)
+    whole = t = normal(text)
     for p in ORDINARY:
         t = p.sub(' ', t)
     found = {x.strip('.,;:?"\'()[]{}«»،؛؟…') for x in t.split() if bad(x)}
-    found |= {m.group() for p in SPACED + PHRASES for m in p.finditer(t)}
+    found |= {m.group() for p in SPACED + PHRASES for m in p.finditer(whole)}
     return sorted(found)
 
 
