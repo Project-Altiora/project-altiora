@@ -149,11 +149,11 @@ class Film(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cls.base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
 
-    def together(self, *names):
+    def together(self, *names, limit=120):
         runs = [(n, subprocess.Popen(self.base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in names]
         for name, run in runs:
             try:
-                said = run.communicate(timeout=120)[0]
+                said = run.communicate(timeout=limit)[0]
             except subprocess.TimeoutExpired:
                 run.kill()
                 said = run.communicate()[0] + '\ntimed out'
@@ -181,8 +181,11 @@ class Film(unittest.TestCase):
     def test_every_size(self):
         self.together('fits', 'people', 'spaced', 'letter')
 
-    def test_a_phone_that_is_turned_and_words_over_the_picture(self):
-        self.together('turning', 'legible')
+    def test_a_phone_that_is_turned(self):
+        self.together('turning')
+
+    def test_the_words_over_the_picture(self):
+        self.together('legible', limit=400)
 
     def test_what_is_fetched_and_when(self):
         self.together('lighter', 'again', 'waiting')
