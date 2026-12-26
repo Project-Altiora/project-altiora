@@ -40,6 +40,11 @@ const quick = async (browser, path = '', options = {}) => {
   await loaded(page);
   return page;
 };
+const sized = async (page, width, height) => {
+  await page.evaluate(() => { window.taken = new Promise((ok) => addEventListener('resize', () => requestAnimationFrame(() => requestAnimationFrame(ok)), { once: true })); });
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => window.taken);
+};
 const place = (page) => page.evaluate(() => scrollY / document.querySelector('.stage').offsetHeight);
 const LAYER = /assets\/((?:sky|sea|deck)(?:-narrow)?|person|ranges|mountain|cloud[ab]|earth\d)\.[0-9a-f]+\.webp$/;
 const SCREENS = [['', { viewport: { width: 1440, height: 900 } }], ['-narrow', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]];
@@ -412,8 +417,7 @@ const checks = {
     await phone.brought([], 'a phone on its side brings pictures of a film it does not show');
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.brought([], 'a phone turned back brings its pictures again');
-    await phone.setViewportSize({ width: 844, height: 390 });
-    await phone.waitForTimeout(300);
+    await sized(phone, 844, 390);
     await phone.setViewportSize({ width: 1100, height: 640 });
     await phone.brought(['sea', 'sky'], 'a wider window gets the whole pictures');
     await phone.keyboard.press('PageDown');
@@ -577,8 +581,7 @@ const checks = {
     const wrong = [];
     if (await page.evaluate(() => document.querySelector('.stage').scrollTop)) wrong.push('a link to a stage scrolls the picture under the header');
     for (const [width, height, still] of [[667, 331, 1], [390, 664], [844, 340, 1], [820, 1180], [320, 568, 1], [1024, 768], [844, 390, 1], [1100, 640], [1366, 650], [390, 844], [1280, 720], [1440, 790], [1440, 900], [1920, 950]]) {
-      await page.setViewportSize({ width, height });
-      await page.waitForTimeout(250);
+      await sized(page, width, height);
       const { film, bar, found } = await page.evaluate(() => ({
         film: document.documentElement.classList.contains('film'),
         bar: document.querySelector('.bar').getBoundingClientRect().bottom,

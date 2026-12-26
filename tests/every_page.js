@@ -67,7 +67,11 @@ const everyPage = (browser) => all(cfg.widths.flatMap((width) => cfg.pages.flatM
     await page.goto(cfg.base + at);
     if (film) {
       await page.evaluate(() => dispatchEvent(new Event('pointermove')));
-      await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
+      const shows = await (await page.waitForFunction(() => {
+        const root = document.documentElement;
+        return root.classList.contains('film') ? document.querySelector('.picture').classList.contains('shown') && !root.dataset.scene && 'the film' : 'the stills';
+      }, null, { timeout: 45000 })).jsonValue();
+      expect(width === 320 || shows === 'the film', 'the home page shows ' + shows + ' where the film has room');
     }
     await page.waitForLoadState('networkidle');
     if (film) await stops(page, what);
