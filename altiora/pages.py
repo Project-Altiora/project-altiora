@@ -917,10 +917,11 @@ def art(assets, name, prefix, alt='', eager=False):
 
 
 LATE = '''<script>(function(){
-var near=function(e){e.classList.add('near')},late=[].slice.call(document.querySelectorAll('[data-late]'));
-if(!window.IntersectionObserver)return late.forEach(near);
-var seen=new IntersectionObserver(function(all){all.forEach(function(x){if(x.isIntersecting){near(x.target);seen.unobserve(x.target)}})},{rootMargin:'200px'});
-late.forEach(function(e){seen.observe(e)});
+var late=[].slice.call(document.querySelectorAll('[data-late]'));
+if(!window.IntersectionObserver)return late.forEach(function(e){e.classList.add('near')});
+var watch=function(margin){var seen=new IntersectionObserver(function(all){all.forEach(function(x){if(x.isIntersecting){x.target.classList.add('near');seen.unobserve(x.target)}})},{rootMargin:margin});late.forEach(function(e){seen.observe(e)})};
+watch('0px');
+addEventListener('scroll',function(){watch('300px')},{once:true,passive:true});
 })()</script>'''
 
 

@@ -10,6 +10,8 @@ async function load(ctx, at) {
   cdp.on('Network.responseReceived', (e) => { got[e.requestId] = { url: e.response.url, type: e.type, size: 0 }; });
   cdp.on('Network.loadingFinished', (e) => { const r = got[e.requestId]; if (r && r.url.startsWith('http')) { r.size = e.encodedDataLength; all.push(r); } });
   await page.goto(cfg.base + at);
+  await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length, null, { polling: 50 });
+  last = Date.now();
   while (open.size || Date.now() - last < 500) { expect(Date.now() - from < 30000, at + ' is still loading: ' + open.size); await page.waitForTimeout(50); }
   return { page, all };
 }

@@ -76,7 +76,7 @@ run(async (browser) => {
     page.on('request', (r) => { if (/-small\.\w+\.(avif|webp)$/.test(r.url())) asked.push(r.url()); });
     await page.goto(cfg.base + '/programmes/', { waitUntil: 'networkidle' });
     await v.step('pictures', async () => {
-      expect(asked.length <= (width < 600 ? 0 : 1), asked.length + ' small pictures are fetched before anybody gets near them');
+      expect(!asked.length, asked.length + ' small pictures are fetched before anybody scrolls to them');
       const all = page.locator('.programme');
       expect(await all.count() === 4, 'there are not four programmes');
       for (let i = 0; i < 4; i++) {
@@ -88,6 +88,10 @@ run(async (browser) => {
     await v.axe('all');
     await v.close();
   }
+  const tall = await visit(browser, { width: 1440, name: 'what-we-do-tall-', options: { height: 1500 } });
+  await tall.page.goto(cfg.base + '/programmes/');
+  await tall.step('a picture that stands in the first window', () => tall.page.waitForFunction(() => { const p = document.querySelector('.programme img'); return p.checkVisibility() && p.complete && p.naturalWidth > 0; }, null, { timeout: 5000 }));
+  await tall.close();
 
   const codes = [...cfg.codes];
   await Promise.all([0, 1, 2].map(async () => {
