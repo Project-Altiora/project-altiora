@@ -6,6 +6,15 @@
     return new Blob([u], {type: t.slice(0, 4) === 'RIFF' ? 'image/webp' : 'image/jpeg'});
   }
   function shown(im, blob){ if(im.src) URL.revokeObjectURL(im.src); if(blob) im.src = URL.createObjectURL(blob); else im.removeAttribute('src'); }
+  var coming = null;
+  function tool(){
+    if(window.AltioraAvatar) return Promise.resolve();
+    return coming = coming || new Promise(function(done, failed){
+      var s = el('script'); s.src = K.data.picture_tool; s.onload = done;
+      s.onerror = function(){ coming = null; s.remove(); failed(new Error('The picture tool could not be loaded. Check the connection and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
   function get(path){ return K.call('GET', path).then(function(r){ if(r.blob) return r.blob; throw new Error(K.said(r)); }); }
 
   function picture(o){
@@ -27,10 +36,10 @@
     });
     ready.catch(function(e){ o.say(e.message, true); });
     var tpl = K.$('picture-editor');
-    if(!o.waiting || !tpl || !window.AltioraAvatar) return null;
+    if(!o.waiting || !tpl) return null;
     noteP = el('p', 'As the member sent it.', 'small'); open = button('Edit picture', function(){
+      if(!panel) return tool().then(function(){ st.editing = true; build(); }, function(e){ o.say(e.message, true); });
       st.editing = true;
-      if(!panel){ build(); return; }
       panel.hidden = false; ed.view(st.pending ? st.pending.view : {zoom: 1, x: 0, y: 0}); panel.querySelector('[data-crop]').focus();
     }, '', o.about);
     o.left.appendChild(noteP); o.left.appendChild(open);

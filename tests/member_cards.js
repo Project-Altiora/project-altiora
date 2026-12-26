@@ -11,6 +11,10 @@ async function queue(browser, width) {
   await v.step('a new picture is cropped and approved in the queue', async () => {
     const r = row(cfg.picture);
     await page.waitForFunction((id) => [...document.querySelectorAll('[data-submission="' + id + '"] img.answer-pic')].every((i) => i.naturalWidth > 0), cfg.picture);
+    expect(!await page.evaluate(() => !!window.AltioraAvatar), 'the picture tool is fetched before anybody needs it');
+    await page.route('**/assets/avatar.*.js', (t) => t.abort());
+    await press(r, 'Edit picture'); await r.getByText('The picture tool could not be loaded. Check the connection and try again.').waitFor();
+    await page.unroute('**/assets/avatar.*.js');
     await press(r, 'Edit picture');
     const crop = r.locator('[data-crop]'); await crop.waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('.picture-edit button')].some((b) => b.textContent === 'Use this picture' && !b.disabled));

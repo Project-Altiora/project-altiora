@@ -26,7 +26,7 @@ def picture(side, size, shade):
 
 
 class Served(unittest.TestCase):
-    MODULES = ''
+    MODULES = 'admin-area,listing-drafts,input'
 
     @classmethod
     def setUpClass(cls):
@@ -149,6 +149,7 @@ class EveryRequest(Served):
             inner = [x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
         pages = ['/' + x for x in inner if (x.split('/')[0] in LANGUAGES) == translated] + ([] if translated else ['/no-such-page/'])
         self.assertGreater(len(pages), 150 if translated else 30)
+        self.assertEqual('/account/admin/' in pages, not translated)
         got = drive(self, 'light_pages.js', base='http://127.0.0.1:%d' % self.httpd.server_port, pages=pages, limit=LIMIT, people=len(PICTURES), saves=self.SAVES, more=not translated)
         with open(os.path.join(SHOTS, 'requests%s%s.txt' % ('-translated' if translated else '', '-save-data' if self.SAVES else '')), 'w', encoding='utf-8') as f:
             f.write('\n'.join(got['data']['log']) + '\n')
@@ -161,7 +162,7 @@ class EveryRequest(Served):
 
 
 class EveryRequestSavingData(EveryRequest):
-    MODULES = ','.join(OFF)
+    MODULES = ','.join([Served.MODULES] + OFF)
     SAVES = True
 
 

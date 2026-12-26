@@ -448,8 +448,8 @@ def editor_page(ctx, assets):
  <h2 style="margin-top:28px">Contact requests waiting</h2>
  <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
  <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else ''}
-    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'account-editor.js'] + more_script(ctx),
-                                         head_extra=extra_css(assets, 2), data={'api': '../../api/', 'contact_requests': contact_requests_on(ctx)}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'picture-desk.js', 'member-desk.js', 'account-editor.js'] + more_script(ctx),
+                                         head_extra=extra_css(assets, 2), data={'api': '../../api/', 'contact_requests': contact_requests_on(ctx), 'picture_tool': '../../' + assets['avatar.js']}, noindex=True)
 
 
 def admin_page(ctx, assets):
@@ -619,8 +619,9 @@ def admin_page(ctx, assets):
  </section>
 </div>
 </div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html}
-    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'avatar.js', 'picture-desk.js', 'member-desk.js', 'admin-accounts.js', 'admin-site.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
-                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx)}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'picture-desk.js', 'member-desk.js', 'admin-accounts.js', 'admin-site.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
+                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx),
+                                               'picture_tool': '../../' + assets['avatar.js']}, noindex=True)
 
 
 def pages(ctx, assets):

@@ -257,10 +257,13 @@ What the privacy policy, the terms and the cookies page say about accounts, cont
 An inner page (every page except the home page) stays **under 150 KB on its first load**, tab icon included, and a visitor whose
 browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page on a phone
 and on a computer, fails above the limit, and writes each request with its size to `requests.txt` and `requests-save-data.txt` in the
-folder `ALTIORA_SHOTS` names. On 25 December 2026 the heaviest were Start here and Global Health Literacy & Engagement in Russian at
-142 KB, then the same two in English at 139 and 141 KB. Listings add to this: with all 39 listing files shown, Start here in Russian
-weighs 148 KB and the finder 144 KB. Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the
-limit at around 53 listings; the test says so then. The module `search-languages` would add 6 KB to both.
+folder `ALTIORA_SHOTS` names. On 26 December 2026 the heaviest were the admin area at 146 KB, before anybody signs in, and Global
+Health Literacy & Engagement at 143 KB (144 KB in Russian); Start here weighed 138 KB. A tool that few presses need can load when it is
+opened, as the picture editor does in the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`). Listings add to
+the public pages: with all 39 listing files shown, Start here in Russian weighs 147 KB and the finder 143 KB. Each further listing adds
+about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the limit between 55 and 60 listings; the test says so then. The
+module `search-languages` would add 6 KB to both. The test's windows are 390 and 1440 pixels wide and 900 high. A higher window shows
+more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 151 KB, and the Team page 156 KB.
 
 - **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
   stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
@@ -277,6 +280,8 @@ limit at around 53 listings; the test says so then. The module `search-languages
 - **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels. `start`, behind Start here, is 1280 by 720. They
   are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
   48 KB at most, for older ones. A new picture needs both under the same name. With the WebP alone the page works too and is heavier.
+- **The small pictures on What we do** are copies of the four programme pictures, 440 by 550 pixels, named `<picture>-small`: AVIF of 8
+  to 10 KB and WebP of 11 to 19 KB. A picture is fetched when it stands in the window, and once somebody scrolls, 300 pixels before.
 - **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
 - **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3).
 
