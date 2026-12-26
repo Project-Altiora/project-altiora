@@ -290,11 +290,11 @@ def table_from(body):
         raise api.Stop(422, {'error': 'Upload the file again.'})
     if len(rows) > X.MAX_ROWS or len(headers) > X.MAX_COLS or any(len(r) > X.MAX_COLS for r in rows):
         raise api.Stop(422, {'error': 'At most %d rows and %d columns.' % (X.MAX_ROWS, X.MAX_COLS)})
-    cell = lambda v: str(v if v is not None else '')[:X.MAX_CELL]
+    cell = lambda v: X.text_of(v)[:X.MAX_CELL]
     notes = {}
     for k, v in (body.get('notes') or {}).items() if isinstance(body.get('notes'), dict) else []:
         if str(k).isdigit() and isinstance(v, list):
-            notes[int(k)] = [(int(c), str(w)[:200]) for c, w in v if isinstance(c, int)]
+            notes[int(k)] = [(x[0], str(x[1])[:200]) for x in v if isinstance(x, list) and len(x) == 2 and type(x[0]) is int]
     return {'kind': str(body.get('file_kind') or ''), 'headers': [cell(x) for x in headers],
             'rows': [[cell(x) for x in r] for r in rows], 'notes': notes, 'header_notes': []}
 

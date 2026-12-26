@@ -61,7 +61,7 @@ PLACES = {
     '/api/manage/accounts': 'member_id role', '/api/manage/accounts/everyone': 'members', '/api/manage/accounts/victoria/role': 'role seen',
     '/api/manage/accounts/victoria/suspend': 'reason', '/api/manage/cards/victoria/programmes': 'focus', '/api/manage/log': 'kind person from before',
     '/api/manage/pending/approve': 'rows', '/api/manage/team': 'shown left_out', '/api/manage/input/preview': 'kind filename data',
-    '/api/manage/input/check': 'kind mapping source headers rows', '/api/manage/input/import': 'kind include source headers rows'}
+    '/api/manage/input/check': 'kind mapping source headers rows notes', '/api/manage/input/import': 'kind include source headers rows notes seen'}
 
 
 def seconds():
@@ -284,6 +284,20 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
                         st, j, _ = self.call('POST', path, ('{%s}' % ', '.join('"%s": %s' % x for x in given.items())).encode(), session=admin)
                         self.assertIn(st, (200, 400, 401, 403, 404, 409, 422, 429), j)
         self.assertEqual(self.call('POST', '/api/manage/accounts/victoria/restore', {}, session=admin)[0], 200)
+
+    def test_a_damaged_sheet_is_read_or_refused_in_words(self):
+        admin = self.make('simon', 'admin')
+        st, j, _ = TA.Input.preview(self, admin, b'Name\nLamar\x00 Te\x00st\n', kind='members')
+        self.assertEqual((st, j['rows'], j['preview'][0]['ok']), (200, [['Lamar Test']], True), j)
+        st, j, _ = self.call('POST', '/api/manage/input/import', TA.Input.body(self, j, [2]), session=admin)
+        self.assertEqual((st, j.get('count')), (200, 1), j)
+        for damaged in (b'\xff\xfeN\x00a', b'\xfe\xff\x00N\xd8', b'Name\n\xed\xa0\x80x\n', b'\x00' * 50):
+            st, j, _ = TA.Input.preview(self, admin, damaged, kind='members')
+            self.assertEqual(st, 422, (damaged, j))
+        st, j, _ = TA.Input.preview(self, admin, b'Name\nLamar\n', kind='members')
+        for broken in ('a\ud800b', 'a\x00b'):
+            st, r, _ = self.call('POST', '/api/manage/input/check', dict(j, rows=[[broken]]), session=admin)
+            self.assertEqual((st, r['rows']), (200, [['ab']]), r)
 
     def test_a_password_nobody_can_type_does_not_tell_which_usernames_exist(self):
         self.make('victoria')
