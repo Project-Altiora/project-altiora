@@ -354,6 +354,10 @@ keeping something, changes these words in the same commit. Set `updated` to the 
   it is empty the site has no Contact page, so the sentences that send people there are left out, and the privacy policy says
   that no address has been published yet. They come back when an address is set. A paragraph, bullet or section follows
   this through `"only": "contact"` or `"no-contact"`, the same way as `"cloudflare"` and `"no-cloudflare"`.
+- **Cloudflare hides email addresses** in the pages it delivers ("Email Address Obfuscation" in its dashboard, on unless
+  someone switched it off). A visitor without JavaScript then reads "[email protected]" instead of the address. The build puts
+  `<!--email_off-->` and `<!--/email_off-->` around every email link (`leave_addresses()` in `altiora/site.py`), which tells
+  Cloudflare to leave it as it is. An address typed as plain text, for example in a member's introduction, is still hidden.
 
 ## Members, accounts and the admin area
 

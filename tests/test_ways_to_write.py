@@ -10,6 +10,8 @@ LINK = re.compile(r'href="[^"]*(?:\bcontact/|\bcorrections/)[^"]*"|mailto:')
 OFFER = re.compile(r'contact page|get in touch|connect with us|tell us|suggest it|suggestions and corrections|report something out of date|report a problem|'
                    r'(?:mistake|barrier)[^.<]{0,30}, <a|contact address yet|ready to copy', re.I)
 SAID_PLAINLY = {'privacy/index.html': ['contact address yet', 'tell us', 'contact address yet']}
+LEFT_ALONE = re.compile(r'<!--email_off-->(.*?)<!--/email_off-->|<head>.*?</head>|<(script|noscript|textarea)\b.*?</\2>', re.S)
+WOULD_BE_HIDDEN = re.compile(r'<a [^>]*href="mailto:[^>]*>|[\w.+-]+@[\w-]+\.\w+(?=[^<>]*<)')
 
 
 class WaysToWrite(unittest.TestCase):
@@ -59,6 +61,20 @@ class WaysToWrite(unittest.TestCase):
             self.assertRegex(foot, 'contact/')
             self.assertRegex(foot, 'corrections/')
         self.assertIn('corrections/', pages['sitemap.xml'])
+
+    def test_an_address_stays_readable_behind_a_host_that_hides_addresses(self):
+        self.tc.publish('help', 'qa-mada-assistive-technology')
+        self.assertEqual(WOULD_BE_HIDDEN.findall(LEFT_ALONE.sub('', '<p>Write to <a href="mailto:%s?subject=Hello"><b>%s</b></a></p>' % (ADDRESS, ADDRESS))),
+                         ['<a href="mailto:%s?subject=Hello">' % ADDRESS, ADDRESS])
+        links = {}
+        for rel, text in self.site(ADDRESS).items():
+            if rel.endswith('.html'):
+                self.assertEqual(WOULD_BE_HIDDEN.findall(LEFT_ALONE.sub('', text)), [], rel)
+                kept = [m[1] for m in LEFT_ALONE.finditer(text) if m[1]]
+                self.assertEqual([x for x in kept if not re.fullmatch(r'<a [^>]*href="mailto:[^"]*"[^>]*>(?:(?!</a>).)*</a>', x, re.S)], [], rel)
+                if kept:
+                    links.setdefault(re.sub('^[a-z]{2}/', '', rel), []).append(len(kept))
+        self.assertEqual(links, {'contact/index.html': [6] * 11, 'help/index.html': [2] * 11})
 
     def test_a_public_form_is_also_a_way_to_write(self):
         pages = self.site(form=True)

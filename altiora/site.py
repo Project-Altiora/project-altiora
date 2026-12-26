@@ -312,6 +312,13 @@ def light(page):
     return DECORATION.sub(b'', page).replace(b'<html ', b'<html data-light ', 1) if DECORATION.search(page) else page
 
 
+WRITE_TO = re.compile(r'<a [^>]*href="mailto:[^>]*>.*?</a>', re.S)
+
+
+def leave_addresses(page):
+    return WRITE_TO.sub(r'<!--email_off-->\g<0><!--/email_off-->', page)
+
+
 def crumbs_html(crumbs):
     if not crumbs:
         return ''
@@ -449,7 +456,9 @@ def build_pages(ctx, out, asset, extra=(), home=None):
         made.append((rel, text))
     first = {'index.html'} | {x.code + '/index.html' for x in ctx['languages']}
     for rel, text in [x for x in made if not x[0].endswith('.html')] + i18n.pages(ctx, made, i18n.public_scripts(STATIC)):
-        write(out, rel, arabic.mark(text) if rel.endswith('.html') and rel not in first else text, written)
+        if rel.endswith('.html'):
+            text = leave_addresses(text if rel in first else arabic.mark(text))
+        write(out, rel, text, written)
     if home:
         written.remove('index.html')   # build.py lists the home page itself
     # remove pages an earlier build wrote that are no longer part of the site (a module switched off)
