@@ -213,7 +213,7 @@ const under = (page) => async (text, { low, high, way, LOW }) => {
   await page.evaluate(([a, b, w, l]) => {
     let e = document.querySelector('.ramp');
     if (!e) { e = document.createElement('div'); e.className = 'ramp'; document.querySelector('main').prepend(e); }
-    e.style.cssText = `position:absolute;left:0;top:0;width:${innerWidth}px;height:400px;z-index:5;background:linear-gradient(${w},rgb(${l} ${l} ${l}) ${a}px,#fff ${b}px)`;
+    e.style.cssText = `animation:none;position:absolute;left:0;top:0;width:${innerWidth}px;height:400px;z-index:5;background:linear-gradient(${w},rgb(${l} ${l} ${l}) ${a}px,#fff ${b}px)`;
     dispatchEvent(new Event('scroll'));
   }, [low, high, way, LOW]);
   await page.waitForTimeout(700);
