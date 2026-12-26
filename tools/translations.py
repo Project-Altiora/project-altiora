@@ -66,14 +66,15 @@ def every_kind(ctx):
     return ctx
 
 
-def reachable(content, folder):
-    """The same content with a contact address, which brings the contact and corrections pages and every link to them."""
+def reachable(content, folder, address):
+    """The same content with this contact address, which brings the contact and corrections pages and every link to them,
+    or with none, which leaves them out."""
     copy = os.path.join(folder, 'content')
     shutil.copytree(content, copy)
     path = os.path.join(copy, 'site.json')
     with open(path, encoding='utf-8') as f:
         words = json.load(f)
-    words['contact']['email'] = 'a@example.org'
+    words['contact']['email'] = address
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(words, f)
     return copy
@@ -96,16 +97,16 @@ def spoken(scripts):
 
 
 def survey(content=None, codes=()):
-    """Build every page without keeping it: as the site is today, then with every kind of listing, service and member, then
-    also with every module that is ready but off and a contact address. Return the languages with what each one missed
-    and used."""
+    """Build every page without keeping it: as the site is today, then with every kind of listing, service and member and no
+    contact address, then with an address and every module that is ready but off. Return the languages with what each one
+    missed and used."""
     import build
     from altiora import i18n, pages, site
     built = []
     content = content or os.path.join(HERE, 'content')
-    for full, more in ((False, False), (True, False), (True, True)):
+    for full, more, address in ((False, False, None), (True, False, ''), (True, True, 'a@example.org')):
         with tempfile.TemporaryDirectory() as out:
-            ctx = site.load(reachable(content, out) if more else content, src=os.path.join(HERE, 'src'), enable=MODULES if more else ())
+            ctx = site.load(content if address is None else reachable(content, out, address), src=os.path.join(HERE, 'src'), enable=MODULES if more else ())
             ctx = every_kind(ctx) if full else ctx
             asset = build.Assets(os.path.join(out, 'site'))
             built.append((ctx, [('index.html', build.build_home(asset, ctx))] + pages.all_pages(ctx, site.static_assets(ctx, asset), asset)))
@@ -129,7 +130,7 @@ def survey(content=None, codes=()):
             i18n.pages(dict(ctx, languages=[lang]), made, scripts)
         for w in said:
             lang.get(w.replace("\\'", "'").replace('\\u201c', '“').replace('\\u201d', '”'))
-        lang.missing -= {'London', 'Neyhandah Weekes', 'example.org', 'a@example.org', 'I', 'II', 'III', 'English'}
+        lang.missing -= {'London', 'Neyhandah Weekes', 'example.org', 'a@example.org', built[0][0]['site']['contact']['email'], 'I', 'II', 'III', 'English'}
     return langs, used
 
 

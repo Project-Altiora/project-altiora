@@ -75,14 +75,16 @@ class WaysToWrite(unittest.TestCase):
             self.assertNotIn('Traceback', p.stdout + p.stderr)
 
     def test_the_check_tool_says_what_really_happens(self):
-        line = lambda: [x for x in check.setup_list(self.tc.content) if x.startswith('Contact email')]
-        self.assertRegex(line()[0], 'stay off the site')
-        self.assertNotIn('instead', line()[0])
         path = self.tc.path('site.json')
-        s = load(path)
-        s['contact']['email'] = ADDRESS
-        save(path, s)
-        self.assertEqual(line(), [])
+
+        def line(address):
+            s = load(path)
+            s['contact']['email'] = address
+            save(path, s)
+            return [x for x in check.setup_list(self.tc.content) if x.startswith('Contact email')]
+        self.assertRegex(line('')[0], 'stay off the site')
+        self.assertNotIn('instead', line('')[0])
+        self.assertEqual(line(ADDRESS), [])
 
 
 if __name__ == '__main__':

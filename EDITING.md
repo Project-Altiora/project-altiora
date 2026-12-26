@@ -327,11 +327,12 @@ the visitor's browser and no other company's service is used.
   deadlines, costs, calls and languages on.
 - **Costs, lists and prices are put together from their parts,** so "you pay for {}", "travel" and "; " each have a line of
   their own in the file.
-- **Checked by a person.** The translations of 23 December 2026 were made with AI. Until somebody who speaks the language has
+- **Checked by a person.** The translations of December 2026 were made with AI. Until somebody who speaks the language has
   read them, every page says so at the bottom. When they have, write their first name and the date in `reviewed_by` in that
   language's file and build: the note goes away. Start with the pages about health and help.
 - **What stays in English:** the words of the privacy, terms and cookies pages (a note at the top says why), listings and
-  services in their provider's words, members' profiles, and the signed-in pages. The project's name is never translated.
+  services in their provider's words, members' profiles, the signed-in pages, and the messages to copy on the Contact page,
+  because the team reads them. The project's name is never translated.
 - **To add a language,** copy a file, change `code`, `name` and `dir` (`rtl` for languages written from right to left),
   translate it, and add the code and name to `languages` in `content/site.json`. To switch one off, take it out of that list and
   move its file away.

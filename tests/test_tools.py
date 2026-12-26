@@ -75,6 +75,9 @@ class Check(unittest.TestCase):
         self.tc.cleanup()
 
     def test_clean_content_passes_and_lists_the_setup_gaps(self):
+        site = load(self.tc.path('site.json'))
+        site['contact']['email'] = ''
+        save(self.tc.path('site.json'), site)
         p = run('check.py', '--content', self.tc.content, '--today', TODAY)
         self.assertEqual(p.returncode, 0, p.stdout)
         self.assertIn('Contact email: empty', p.stdout)

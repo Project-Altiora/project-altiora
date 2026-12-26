@@ -1,6 +1,6 @@
 {
  "_about": "The words of the Privacy, Terms and Cookies pages. Each section has a heading and a body: a piece of text is a paragraph, a list is a bullet list. **Two stars** make words bold, and [words](contact/) makes a link to a page of this site. Then run python3 build.py. Everything here describes what the code really does (docs/BACKEND.md, altiora/pgschema.py): when the site starts keeping something new, or stops, change these words in the same commit and set updated to that day. cloudflare_measurement says whether Cloudflare Web Analytics is switched on for the site's domain. It is a setting in the Cloudflare dashboard, not in this repository, so nothing here can check it. Set it to false after switching it off there, and the pages stop mentioning it. A section with \"only\": \"cloudflare\" or \"no-cloudflare\" follows that switch. \"contact\" and \"no-contact\" work the same way and follow whether the site has a Contact page, which it has only while contact.email in content/site.json holds an address or a public form is on. One paragraph or bullet can have its own: {\"only\": \"contact\", \"text\": \"...\"}.",
- "updated": "2026-12-23",
+ "updated": "2026-12-26",
  "cloudflare_measurement": true,
  "privacy": {
   "title": "Privacy policy",

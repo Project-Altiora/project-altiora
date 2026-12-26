@@ -84,15 +84,18 @@ class LegalPages(unittest.TestCase):
         self.assertIn('href="../privacy/#under-18"', self.files['account/index.html'])
         self.assertIn('id="under-18"', self.files['privacy/index.html'])
 
-    def test_the_words_follow_whether_there_is_an_address(self):
+    def built_with(self, address):
         tc = TempContent()
         self.addCleanup(tc.cleanup)
         site = load(tc.path('site.json'))
-        site['contact']['email'] = 'team@example.org'
+        site['contact']['email'] = address
         save(tc.path('site.json'), site)
         p = tc.build()
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        reached, unreached = tc.read_all(), self.files
+        return tc.read_all()
+
+    def test_the_words_follow_whether_there_is_an_address(self):
+        reached, unreached = self.built_with('team@example.org'), self.built_with('')
         for name in LEGAL:
             self.assertNotIn('contact page', unreached[name + '/index.html'], name)
         self.assertEqual([reached[n + '/index.html'].count('<a href="../contact/">contact page</a>') for n in LEGAL], [2, 2, 0])
@@ -104,7 +107,7 @@ class LegalPages(unittest.TestCase):
 
     def test_the_words_say_that_reports_are_no_longer_taken(self):
         self.assertIn('The site no longer takes reports of profiles.', self.files['privacy/index.html'])
-        self.assertNotRegex(self.files['terms/index.html'], r'(?i)\breports?\b')
+        self.assertNotRegex(re.search(r'<main.*?</main>', self.files['terms/index.html'], re.S).group(0), r'(?i)\breports?\b')
 
     def test_a_mistyped_switch_is_named(self):
         tc = TempContent()
