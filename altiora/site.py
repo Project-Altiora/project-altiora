@@ -3,17 +3,19 @@
 load() reads content/ and src/data/ into one context. layout() is the shared page frame in the V4 design
 (header, phone menu, footer). build_pages() writes the pages. check_output() scans what was written for
 leaks (records waiting for review, editor notes) and broken internal links."""
-import datetime, json, os, re
+import datetime, glob, html, json, os, re
 
-from . import i18n
+from . import arabic, i18n
 from . import records as R
-from .team import arrange, founder
-from .util import h, js_json, load_json, today as today_of
+from .shapes import MEMBER, typed
+from .team import arrange, founder, roles_of
+from .util import h, js_json, load_json, parse_date, today as today_of
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
+HEADER = os.path.join(HERE, 'src', 'header')
 LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
 LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
 PAGE_ART = os.path.join(HERE, 'src', 'media', 'pages')   # smaller copies of the home page's pictures, for the other pages
@@ -27,44 +29,93 @@ def _visible(status, preview):
     return status == 'published' or (preview and status == 'review')
 
 
-def load(content_dir, src, preview=False, today=None, enable=()):
-    """Read and check everything in content/. Raises ContentError listing every problem found."""
-    day = today_of(today)
-    now = R.noon(day) if today else datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
-    problems = []
-    site = load_json(os.path.join(content_dir, 'site.json'))
+def public_forms(forms):
+    return [f for f in forms if f.get('mode') == 'public' and f.get('target') == 'submissions' and f.get('enabled') is True
+            and f.get('status') == 'published']
+
+
+def load_modules(content_dir, preview=False, enable=()):
     modules = sorted(load_json(os.path.join(content_dir, 'modules.json'))['modules'], key=lambda m: m.get('order', 999))
     env_enable = [x for x in os.environ.get('ALTIORA_ENABLE', '').split(',') if x]
     for m in modules:
         m['on'] = (m.get('enabled') or m['id'] in enable or m['id'] in env_enable) and _visible(m.get('status'), preview or m['id'] in enable or m['id'] in env_enable)
-    mods = {m['id']: m for m in modules}
+    return modules, {m['id']: m for m in modules}
+
+
+def search_words(content_dir, preview=False):
+    words = load_json(os.path.join(content_dir, 'search-words.json'))
+    ready = {k: v for k, v in words['languages'].items() if preview or (v.get('checked_by') and parse_date(v.get('checked_on')))}
+    return {'languages': {k: {x: v[x] for x in v if x not in ('name', 'checked_by', 'checked_on')} for k, v in ready.items()},
+            'countries': {code: {k: names[k] for k in ready} for code, names in words['countries'].items()}}
+
+
+def language_names(content_dir):
+    known = {}
+    for x in load_json(os.path.join(content_dir, 'languages.json'))['languages']:
+        for word in [x['code'], x['name']] + x['aliases']:
+            known[word.casefold()] = (x['code'], x['name'])
+    return known
+
+
+def listing_context(content_dir, preview=False):
+    modules, mods = load_modules(content_dir, preview)
+    countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
+    return {'modules': modules, 'mods': dict(mods, corrections={'on': False}), 'countries': countries, 'cmap': {c['code']: c for c in countries},
+            'language_names': language_names(content_dir), 'today': datetime.date.today(), 'now': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)}
+
+
+def load(content_dir, src, preview=False, today=None, enable=(), without=()):
+    """Read and check everything in content/. Raises ContentError listing every problem found. without: records to
+    leave out, as opportunities/<file>, help/<file> or members/<file>."""
+    day = today_of(today)
+    now = R.noon(day) if today else datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    problems = []
+    site = load_json(os.path.join(content_dir, 'site.json'))
+    modules, mods = load_modules(content_dir, preview, enable)
     countries = load_json(os.path.join(content_dir, 'countries.json'))['countries']
     cmap = {c['code']: c for c in countries}
     legacy = load_json(os.path.join(content_dir, 'legacy-routes.json'))['routes']
 
+    def records(sub):
+        return R.load_dir(os.path.join(content_dir, sub), problems, without)
+
     opps = []
-    for r in R.load_dir(os.path.join(content_dir, 'opportunities')):
-        for p in R.validate_opportunity(r, cmap):
-            problems.append('opportunities/%s: %s' % (r.get('_file'), p))
+    for r in records('opportunities'):
+        found = R.validate_opportunity(r, cmap)
         if r.get('_file') != '%s.json' % r.get('id'):
-            problems.append('opportunities/%s: the file name must be the id followed by .json' % r.get('_file'))
-        r['derived'] = R.derive(r, day, now)
+            found.append('the file name must be the id followed by .json')
+        if found:
+            problems += ['opportunities/%s: %s' % (r['_file'], p) for p in found]
+            continue
+        r['derived'] = R.derive(r, day, now, on({'mods': mods}, 'student-costs'))
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             opps.append(r)
     helps = []
-    for r in R.load_dir(os.path.join(content_dir, 'help')):
-        for p in R.validate_help(r, cmap):
-            problems.append('help/%s: %s' % (r.get('_file'), p))
+    for r in records('help'):
+        found = R.validate_help(r, cmap)
+        if found:
+            problems += ['help/%s: %s' % (r['_file'], p) for p in found]
+            continue
         r['in_review'] = r.get('status') == 'review'
         if _visible(r.get('status'), preview):
             helps.append(r)
-    apps = [a for a in R.load_dir(os.path.join(content_dir, 'apps')) if _visible(a.get('status'), preview)]
+    apps = [a for a in records('apps') if _visible(a.get('status'), preview)]
 
-    members = {m['id']: m for m in R.load_dir(os.path.join(content_dir, 'members'))}
-    team = []
-    for m in arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], founder(content_dir))[0]:
-        person = {'id': m['id'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'statement': '', 'profile': True}
+    members = {}
+    for m in records('members'):
+        m, found = typed(m, MEMBER)
+        if not found and not m.get('id'):
+            found = ['id is missing']
+        if found:
+            problems += ['members/%s: %s' % (m['_file'], p) for p in found]
+            continue
+        members[m['id']] = m
+    team, lead = [], founder(content_dir)
+    shown = arrange([m for m in members.values() if m.get('name') and _visible(m.get('status'), preview)], lead)[0]
+    roles = roles_of(shown, {m['id']: m.get('roles') or [] for m in members.values()}, lead)
+    for m in shown:
+        person = {'id': m['id'], 'file': m['_file'], 'focus': m['focus'] if isinstance(m.get('focus'), list) else [], 'roles': roles[m['id']], 'statement': '', 'profile': True}
         for k in ('name', 'bio', 'statement', 'photo', 'photo_small', 'activities', 'links', 'email_shown', 'contact_open'):
             if m.get(k):
                 person[k] = m[k]
@@ -73,6 +124,8 @@ def load(content_dir, src, preview=False, today=None, enable=()):
     media_file = os.path.join(content_dir, 'team-media.json')
     clips = [c for c in (load_json(media_file).get('clips', []) if os.path.exists(media_file) else [])
              if _visible(c.get('status'), preview) and c.get('consent_recorded_on') and (c.get('file') or c.get('youtube_id'))]
+    problems += ['team-media.json: the clip %s needs captions and a transcript, as the Accessibility page promises' % c.get('id')
+                 for c in clips if c.get('file') and not (c.get('captions') and c.get('transcript'))]
 
     areas = {}
     for a in load_json(os.path.join(src, 'data', 'programmes.json'))['programmes']:
@@ -90,12 +143,19 @@ def load(content_dir, src, preview=False, today=None, enable=()):
 
     forms_dir = os.path.join(content_dir, 'forms')
     forms = []
+    from . import forms as F
     if os.path.isdir(forms_dir):
-        from . import forms as F
-        for f in R.load_dir(forms_dir):
+        for f in records('forms'):
             for p in F.validate_config(f):
                 problems.append('forms/%s: %s' % (f.get('_file'), p))
             forms.append(f)
+    address = (site.get('contact') or {}).get('email')
+    if address and not (isinstance(address, str) and F.EMAIL_RE.match(address)):
+        problems.append('site.json: contact.email is not an email address')
+    if not address and not public_forms(forms):
+        for mid in ('contact', 'corrections'):
+            if mid in mods:
+                mods[mid]['on'] = False
     wording_file = os.path.join(content_dir, 'analytics-privacy.json')
     wording = load_json(wording_file) if os.path.exists(wording_file) else None
     a = mods.get('analytics')
@@ -106,11 +166,19 @@ def load(content_dir, src, preview=False, today=None, enable=()):
                             'says the site has none.')
     if a and a['on'] and not wording:
         problems.append('content/analytics-privacy.json is missing, so the privacy page cannot describe the statistics.')
+    legal = load_json(os.path.join(content_dir, 'legal.json'))
+    for part in (x for page in legal.values() if isinstance(page, dict) for s in page['sections'] for x in [s] + [y for b in s['body'] for y in (b if isinstance(b, list) else [b])]):
+        if isinstance(part, dict) and part.get('only', 'contact').removeprefix('no-') not in ('cloudflare', 'contact'):
+            problems.append('content/legal.json: "only" can be cloudflare, no-cloudflare, contact or no-contact, not "%s".' % part['only'])
+    spoken = mods.get('search-languages')
+    words = search_words(content_dir, preview) if spoken and spoken['on'] else None
+    if words and not words['languages']:
+        spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'languages': i18n.languages(content_dir), 'analytics_privacy': wording, 'legal': load_json(os.path.join(content_dir, 'legal.json')), 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
-            'preview': preview, 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
+            'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
 
 
@@ -156,7 +224,7 @@ def nav_items(ctx, prefix, active=None):
     return items
 
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra=''):
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, styles=()):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
@@ -164,30 +232,31 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     items = nav_items(ctx, prefix, active)
     cur = lambda c: ' aria-current="page"' if c else ''
     dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
-    nav = ''.join('<a href="%s"%s>%s%s%s</a>' % (h(u), cur(c), dot(k), h(t), NE_SVG if t == 'Start here' else '') for t, u, k, c in items)
+    nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
     menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in scripts)
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'prefix': prefix,
+        'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
+        'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
-        'motto': h(site.get('motto', '')), 'aff': h(site.get('affiliation', '')), 'disc': h(site.get('disclaimer', '')),
+        'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
         'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
 
 
-# The phone menu is a details element, so it opens without JavaScript. The small script only closes it
-# with Escape or a tap outside, as the home page's menu box closes.
+# The phone menu is a details element, so it opens without JavaScript. src/header/glass.js closes it with
+# Escape, a tap outside or a Tab past its last link, here and on the home page.
 TEMPLATE = '''<!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr"%(night)s>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -197,21 +266,22 @@ TEMPLATE = '''<!doctype html>
 %(robots)s%(canonical)s<meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
-<link rel="icon" type="image/png" href="%(prefix)s%(icon)s">
+<link rel="icon" type="image/png" sizes="48x48" href="%(prefix)s%(tab_icon)s">
 <link rel="apple-touch-icon" href="%(prefix)s%(icon)s">
-<link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
+<link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-<script>document.documentElement.classList.add('js');
+%(styles)s<script>document.documentElement.classList.add('js');
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
-<header class="top">
+<header class="top bar">
+  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
   <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
-    <nav class="menu-box" aria-label="Menu"><h2>Project Altiora</h2>%(menu)s<!--LANGS:box--></nav>
+    <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
@@ -225,19 +295,28 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
     </div>
     %(foot)s
     <div class="foot-row">
-      <div>%(aff)s</div>
       <div>%(disc)s</div>
     </div><!--AI-NOTE-->
   </div>
 </footer>
-<script>(function(){var m=document.querySelector('.menu');if(!m)return;
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}});
-document.addEventListener('click',function(e){if(m.open&&(!m.contains(e.target)||e.target.closest('a')))m.open=false});
-window.addEventListener('pageshow',function(){m.open=false});})()</script>
 %(data)s%(scripts)s
 </body>
 </html>
 '''
+
+
+DECORATION = re.compile(rb'<(?:img|link|source) [^>]* data-decoration>\n?')
+
+
+def light(page):
+    return DECORATION.sub(b'', page).replace(b'<html ', b'<html data-light ', 1) if DECORATION.search(page) else page
+
+
+WRITE_TO = re.compile(r'<a [^>]*href="mailto:[^>]*>.*?</a>', re.S)
+
+
+def leave_addresses(page):
+    return WRITE_TO.sub(r'<!--email_off-->\g<0><!--/email_off-->', page)
 
 
 def crumbs_html(crumbs):
@@ -277,7 +356,11 @@ def input_on(ctx):
     return on(ctx, 'input') and admin_area_on(ctx)
 
 
-OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on,'stats.js': lambda ctx: on(ctx, 'analytics'),
+OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'admin-accounts.js': admin_area_on,
+                    'admin-site.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'), 'password.js': lambda ctx: on(ctx, 'accounts'),
+                    'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
+                    'picture-desk.js': lambda ctx: on(ctx, 'accounts'), 'member-desk.js': lambda ctx: on(ctx, 'accounts'),
+                    'stats.js': lambda ctx: on(ctx, 'analytics'),
                     'contact.js': contact_requests_on,
                     'account-more.js': lambda ctx: on(ctx, 'accounts') and (on(ctx, 'inbox') or on(ctx, 'analytics'))}
 
@@ -291,6 +374,7 @@ def static_assets(ctx, asset):
     a = {}
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
+    css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
@@ -298,20 +382,29 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
-    a['css'] = asset.add_bytes('site.css', css.encode('utf-8'))
+    bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
+    a['css'] = asset.add_bytes('site.css', bare(css))
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
+        with open(path, encoding='utf-8') as f:
+            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
+    with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
+        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
+    a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
         for n in sorted(os.listdir(PAGE_ART)):
-            if n.endswith('.webp'):
-                a['art:' + n[:-5]] = asset(os.path.join(PAGE_ART, n))
-    a['art:start-full'] = asset(os.path.join(HERE, 'src', 'media', 'home', 'start.webp'))   # the same file as the home page's Start here view
-    if admin_area_on(ctx) or drafts_on(ctx):
+            kind = {'.webp': 'art:', '.avif': 'light:'}.get(n[-5:])
+            if kind:
+                a[kind + n[:-5]] = asset(os.path.join(PAGE_ART, n))
+    if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
             with open(os.path.join(STATIC, n), 'rb') as f:
                 a[n] = asset.add_bytes(n, f.read())
+    if on(ctx, 'search-languages'):
+        a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a
 
 
@@ -323,6 +416,29 @@ def write(out, rel, text, written):
         f.write(data)
     os.replace(path + '.tmp', path)
     written.append(rel)
+
+
+def try_records(ctx, asset):
+    from . import pages
+    assets, problems = static_assets(ctx, asset), []
+
+    def listing(r):
+        out = [pages.opp_detail(ctx, assets, r)[1], pages.opp_card(ctx, r, '../'), json.dumps(pages.finder_data(ctx, [r]), ensure_ascii=False),
+               json.dumps(pages.search_index(dict(ctx, opps=[r])), ensure_ascii=False)]
+        R.urgency(r, ctx['now'])
+        return out + ([pages.ics(ctx, r)] if r['derived']['deadline_utc'] else [])
+
+    parts = [('opportunities', ctx['opps'], '_file', listing), ('help', ctx['help'], '_file', lambda r: [pages.help_card(ctx, r)]),
+             ('members', ctx['team'], 'file', lambda r: [pages.member_card(ctx, asset, r)])]
+    for sub, records, key, show in parts:
+        for r in records:
+            try:
+                for text in show(r):
+                    text.encode('utf-8')
+            except Exception as e:
+                problems.append('%s/%s: its page could not be made (%s)' % (sub, r[key], type(e).__name__))
+    if problems:
+        raise ContentError('\n'.join(problems))
 
 
 def build_pages(ctx, out, asset, extra=(), home=None):
@@ -338,7 +454,10 @@ def build_pages(ctx, out, asset, extra=(), home=None):
             for old, new in swaps:
                 text = text.replace(old, new)
         made.append((rel, text))
+    first = {'index.html'} | {x.code + '/index.html' for x in ctx['languages']}
     for rel, text in [x for x in made if not x[0].endswith('.html')] + i18n.pages(ctx, made, i18n.public_scripts(STATIC)):
+        if rel.endswith('.html'):
+            text = leave_addresses(text if rel in first else arabic.mark(text))
         write(out, rel, text, written)
     if home:
         written.remove('index.html')   # build.py lists the home page itself
@@ -355,7 +474,8 @@ def build_pages(ctx, out, asset, extra=(), home=None):
     with open(man, 'w') as f:
         json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
                    'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx),
-                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx)}, f, indent=0)
+                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx),
+                   'modules': [m['id'] for m in ctx['modules'] if m['on']]}, f, indent=0)
     return written
 
 
@@ -384,53 +504,87 @@ def statistics_honesty(ctx, out, files):
     return problems
 
 
+OWN_WORDS = ('title', 'name', 'summary', 'what_it_offers', 'statement', 'bio', 'apply_url')
+TAG_RE = re.compile(r'<[^>]*>')
+
+
+def plain_words(text):
+    text = text.replace('\\u003c', '&lt;').replace('\\"', '"').replace('\\n', ' ')
+    return ' '.join(html.unescape(TAG_RE.sub(' ', text)).split())
+
+
+def one_line(text):
+    return ' '.join(text.split())
+
+
+def strings(value):
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in strings(v)]
+    if isinstance(value, (list, tuple)):
+        return [s for v in value for s in strings(v)]
+    return [value] if isinstance(value, str) else []
+
+
+def approved_words(ctx):
+    parts = strings([R.public(r) for k in ('opps', 'help', 'apps', 'team') for r in ctx[k]])
+    parts += strings([load_json(p) for p in sorted(glob.glob(os.path.join(ctx['content_dir'], '*.json')))])
+    for pattern in ('altiora/*.py', 'static/*.js', 'src/*.html', 'src/data/*.json', 'src/journey/*.js'):
+        for path in sorted(glob.glob(os.path.join(HERE, pattern))):
+            with open(path, encoding='utf-8') as f:
+                parts.append(f.read())
+    return '\n'.join(x for text in parts for x in (one_line(text), plain_words(text)))
+
+
+def leaks(ctx, texts):
+    needles = []
+    for sub in ('opportunities', 'help', 'apps', 'members'):
+        for r in R.load_dir(os.path.join(ctx['content_dir'], sub), [], ctx['without']):
+            where = '%s/%s' % (sub, r['_file'])
+            note = one_line(r.get('editor_notes') or '')[:60]
+            if len(note) >= 24:
+                needles.append((where, 'its editor notes are', note))
+            if ctx['preview'] or r.get('status') == 'published':
+                continue
+            needles += [(where, 'it is not published, but its words are', w) for w in
+                        (one_line(r[k])[:60] for k in OWN_WORDS if isinstance(r.get(k), str)) if len(w) >= 20]
+            needles += [(where, 'it is not published, but its picture is', os.path.splitext(os.path.basename(r[k]))[0])
+                        for k in ('photo', 'photo_small') if r.get(k)]
+            if sub != 'members' and r.get('id'):
+                needles.append((where, 'it is not published, but its address is', '../%s/%s/' % (sub, r['id'])))
+                needles.append((where, 'it is not published, but its address is', '"%s/%s/' % (sub, r['id'])))
+    if not needles:
+        return []
+    allowed, problems = approved_words(ctx), []
+    needles = [n for n in needles if n[2] not in allowed]
+    for rel, text in texts.items():
+        seen = text + '\n' + plain_words(text)
+        for where, what, needle in needles:
+            line = '%s: %s on %s' % (where, what, rel)
+            if needle in seen and line not in problems:
+                problems.append(line)
+    return problems
+
+
 HREF_RE = re.compile(r'''<[a-zA-Z][^<>]*?\s(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"''')   # in a real tag, not in words someone typed
 
 
 def check_output(ctx, out, files):
     """Look through what was written for anything that must not be public, and for broken links."""
     problems = []
-    content = ctx['content_dir']
-    forbidden = {}
-    if not ctx['preview']:
-        for sub in ('opportunities', 'help', 'apps'):
-            for r in R.load_dir(os.path.join(content, sub)):
-                if r.get('status') != 'published' and r.get('id'):
-                    # an unpublished record's own page or data must not appear
-                    forbidden['"%s"' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
-                    forbidden['/%s/' % r['id']] = '%s/%s is not published' % (sub, r['_file'])
-        # a member profile still waiting for review: its words and picture must not appear
-        approved = '\n'.join(p.get(k) or '' for p in ctx['team'] for k in ('statement', 'bio'))
-        for r in R.load_dir(os.path.join(content, 'members')):
-            if r.get('status') != 'published':
-                for k in ('statement', 'bio'):
-                    if len(r.get(k) or '') >= 20 and r[k][:60] not in approved:
-                        forbidden[r[k][:60]] = 'the unapproved profile members/%s' % r['_file']
-                for k in ('photo', 'photo_small'):
-                    if r.get(k):
-                        forbidden[os.path.splitext(os.path.basename(r[k]))[0]] = 'the unapproved picture in members/%s' % r['_file']
-    for sub in ('opportunities', 'help'):
-        for r in R.load_dir(os.path.join(content, sub)):
-            note = (r.get('editor_notes') or '').strip()
-            if len(note) >= 24:
-                forbidden[note[:60]] = 'the editor notes of %s/%s' % (sub, r['_file'])
     texts = {}
     problems += statistics_honesty(ctx, out, files)
     for rel in files:
         p = os.path.join(out, rel)
         if rel.endswith(('.html', '.json', '.xml', '.ics', '.txt', '.js', '.css')) and os.path.exists(p):
             texts[rel] = open(p, encoding='utf-8', errors='replace').read()
-    for rel, t in texts.items():
-        for needle, why in forbidden.items():
-            if needle in t:
-                problems.append('%s contains %s (%s)' % (rel, needle[:40], why))
+    problems += leaks(ctx, texts)
     for rel, t in texts.items():
         if not rel.endswith('.html'):
             continue
         base = os.path.dirname(rel)
         for m in HREF_RE.finditer(t):
             u = m.group(1)
-            if not u or "'+" in u or u.startswith(('http:', 'https:', 'mailto:', 'tel:', 'data:', 'blob:', '/')):
+            if not u or "'+" in u or u.startswith(('http:', 'https:', 'mailto:', 'tel:', 'sms:', 'data:', 'blob:', '/')):
                 continue
             target = os.path.normpath(os.path.join(out, base, u))
             if u.endswith('/'):

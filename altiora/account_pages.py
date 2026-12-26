@@ -3,6 +3,7 @@
 Written only when the accounts module is on (content/modules.json, id "accounts"). They need the forms server
 with a database; the API they use is altiora/api.py."""
 from .extras import field_html, picture_editor
+from .forms import NAME_MAX
 from .site import admin_area_on, contact_requests_on, drafts_on, head, inbox_on, input_on, layout, on, optional_script_on
 from .util import h
 
@@ -22,8 +23,10 @@ def text_field(name, label, kind='text', hint='', maxlength=None, rows=None, aut
     if rows:
         ctl = '<textarea id="%s" name="%s" rows="%d" dir="auto"%s%s></textarea>' % (fid, name, rows, mx, desc)
     else:
-        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s>' % (
-            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind == 'text' else '')
+        own = ' spellcheck="false" autocorrect="off"' if name in ('name', 'username') else ''
+        secret = ' data-secret="%s"' % h({'repeat': 'repeated password'}.get(name, label.lower())) if kind == 'password' else ''
+        ctl = '<input type="%s" id="%s" name="%s"%s%s autocomplete="%s"%s%s%s>' % (
+            kind, fid, name, mx, desc, autocomplete, ' dir="auto"' if kind in ('text', 'password') else '', own, secret)
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s<p class="field-error" id="%s-err" data-error-for="%s" hidden></p></div>' % (
         name, fid, h(label), star, hint_html, ctl, fid, name)
 
@@ -47,8 +50,8 @@ def setup_page(ctx, assets):
 </div>''' % (text_field('password', 'New password', 'password', 'At least 12 characters. A short sentence you will remember works well.',
                         200, autocomplete='new-password'),
              text_field('repeat', 'The same password again', 'password', '', 200, autocomplete='new-password'))
-    return route + 'index.html', layout(ctx, assets, route, 'Choose your password', body, scripts=['account.js'],
-                                         data={'page': 'setup', 'api': '../../api/account/'}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, 'Choose your password', body, scripts=['desk.js', 'account.js'],
+                                         data={'page': 'setup', 'root': '../../api/', 'api': '../../api/account/'}, noindex=True)
 
 
 def account_page(ctx, assets):
@@ -57,7 +60,7 @@ def account_page(ctx, assets):
         '<input type="text" name="activity" aria-label="Activity %d" maxlength="80" dir="auto" autocomplete="off">' % (i + 1) for i in range(8))
     links = ''.join(
         '<div class="link-row"><input type="url" name="link" aria-label="Link %d" placeholder="https://" autocomplete="off">'
-        '<label class="check"><input type="checkbox" name="link_show"> Show</label></div>' % (i + 1) for i in range(4))
+        '<label class="check"><input type="checkbox" name="link_show"> <span>Show<span class="sr-only"> link %d</span></span></label></div>' % (i + 1, i + 1) for i in range(4))
     body = head('Your account', 'Sign in to change your profile on the team page.',
                 crumbs=(('Home', '../'), ('Your account', '')), eyebrow='Members') + '''
 <div class="wrap narrow">
@@ -76,6 +79,8 @@ def account_page(ctx, assets):
 
 <div id="me" hidden>
  <div id="two-step-needed" class="notice warn" hidden><b>Turn on two-step sign-in below.</b> Editors need it before they can use the editors' tools.</div>
+ <div id="to-do" class="notice" style="margin-bottom:28px" hidden></div>
+ <section id="card" class="form-card" aria-labelledby="card-h" style="margin-bottom:28px"><h2 id="card-h">Your card</h2><div id="card-state"></div></section>
  <form id="profile" class="form-card" novalidate>
   <h2>Your profile</h2>
   <div id="profile-summary" class="notice bad" tabindex="-1" hidden></div>
@@ -141,7 +146,7 @@ def account_page(ctx, assets):
         'user': text_field('username', 'Username', autocomplete='username'),
         'pw': text_field('password', 'Password', 'password', '', 200, autocomplete='current-password'),
         'code': text_field('code', 'Six-digit code from your authenticator app', 'text', '', 6, autocomplete='one-time-code'),
-        'name': text_field('name', 'Name to show', maxlength=60),
+        'name': text_field('name', 'Name to show', maxlength=NAME_MAX),
         'statement': text_field('statement', 'Your statement', hint='One or two sentences on why this work matters to you.',
                                 maxlength=280, rows=3),
         'bio': text_field('bio', 'A short introduction', hint='Leave out your school, city and age if you prefer.',
@@ -154,8 +159,8 @@ def account_page(ctx, assets):
                                'help': 'A clear picture of you, or anything that represents you. Location and camera details are removed.'}),
         'newcode': text_field('totp', 'The six-digit code your app shows now', 'text', '', 6, autocomplete='one-time-code'),
     }
-    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['account.js', 'avatar.js'] + more_script(ctx),
-                                         data={'page': 'account', 'api': '../api/account/'}, noindex=True)
+    return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['desk.js', 'account.js', 'avatar.js'] + more_script(ctx), head_extra=extra_css(assets, 1),
+                                         data={'page': 'account', 'root': '../api/', 'api': '../api/account/'}, noindex=True)
 
 
 def more_script(ctx):
@@ -211,7 +216,7 @@ def inbox_page(ctx, assets):
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
 </div>'''
-    return route + 'index.html', layout(ctx, assets, route, 'Inbox', body, scripts=['account-more.js'],
+    return route + 'index.html', layout(ctx, assets, route, 'Inbox', body, scripts=['desk.js', 'account-more.js'],
                                          data={'page': 'inbox', 'api': '../../api/'}, noindex=True)
 
 
@@ -227,7 +232,8 @@ def lfield(name, label, kind='text', hint='', optional=False, rows=None, maxleng
     star = ' <small>Optional</small>' if optional else ''
     mx = ' maxlength="%d"' % maxlength if maxlength else ''
     ctl = ('<textarea id="%s" name="%s" rows="%d" dir="auto"%s></textarea>' % (fid, h(name), rows, mx) if rows else
-           '<input type="%s" id="%s" name="%s" autocomplete="off"%s%s>' % (kind, fid, h(name), mx, ' dir="auto"' if kind == 'text' else ''))
+           '<input type="%s" id="%s" name="%s" autocomplete="off"%s%s>' % (
+               'text' if kind == 'number' else kind, fid, h(name), mx, {'text': ' dir="auto"', 'number': ' inputmode="numeric"'}.get(kind, '')))
     return '<div class="field" data-field="%s"><label for="%s">%s%s</label>%s%s</div>' % (
         h(name), fid, h(label), star, '<p class="small muted">%s</p>' % h(hint) if hint else '', ctl)
 
@@ -235,9 +241,11 @@ def lfield(name, label, kind='text', hint='', optional=False, rows=None, maxleng
 def listings_page(ctx, assets):
     from . import records as R
     route = 'account/listings/'
-    cost_status = [('unknown', 'Not stated on the page'), ('none', 'Free'), ('required', 'Must pay'),
-                   ('covered', 'Paid for by the provider'), ('not-applicable', 'Does not apply')]
-    costs = ''.join(select('costs.%s' % k, R.COST_LABEL[k], cost_status) for k in R.COST_KEYS)
+    from .listing_fields import COST, NEED
+    more = on(ctx, 'student-costs')
+    costs = ''.join(select('costs.%s' % k, R.COST_LABEL[k], NEED if k in R.NEEDED else COST) for k in R.COST_KEYS + (R.MORE_COSTS if more else []))
+    if more:
+        costs += lfield('payment', R.PAYMENT_LABEL, hint='In the words of the provider\u2019s page, for example card or bank transfer.', optional=True, maxlength=160)
     evidence = ''.join(
         '<div class="evidence-row">%s%s%s</div>' % (
             lfield('ev%d.fact' % i, 'What it proves', hint='For example: deadline, cost, who can apply' if i == 0 else '', optional=i > 0),
@@ -294,20 +302,57 @@ def listings_page(ctx, assets):
  <h3>Evidence</h3>
  <p class="small muted">Copy the exact words from the provider's page for the deadline, the costs and who can apply. At least one is needed.</p>
  %(evidence)s
- <label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label>
- <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save</button><button type="button" class="btn" id="cancel">Cancel</button></div>
+ %(as_shown)s
+ <div class="btns" style="margin-top:0" id="send-row"><button type="submit" class="btn solid">Save</button><button type="button" class="btn" id="cancel">Close</button></div>
 </form>
 <div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
-</div>''' % parts
-    return route + 'index.html', layout(ctx, assets, route, 'Listings', body, scripts=['account-listings.js'],
-                                         head_extra=extra_css(assets, 2) if drafts_on(ctx) else '',
+</div>''' % dict(parts, as_shown=AS_SHOWN)
+    return route + 'index.html', layout(ctx, assets, route, 'Listings', body, scripts=['desk.js', 'listing-tools.js', 'account-listings.js'],
+                                         head_extra=extra_css(assets, 2),
                                          data={'api': '../../api/', 'opp_types': R.TYPE_LABEL, 'drafts': drafts_on(ctx)}, noindex=True)
+
+
+def listing_page(ctx, assets):
+    route = 'account/listings/edit/'
+    body = head('A listing', 'The listing as visitors see it. Check it against the provider\u2019s own page, and change what is wrong where it stands.',
+                crumbs=(('Home', '../../../'), ('Your account', '../../'), ('Listings', '../'), ('A listing', '')), eyebrow='Members') + '''
+<div class="wrap">
+<div id="state" class="notice" role="status">Loading&hellip;</div>
+<noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
+<div id="desk" hidden>
+ <div id="bar" class="desk-bar"></div>
+ <p id="provider"></p>
+ <section class="listing-page" id="view" aria-label="The listing as visitors see it"></section>
+ <section class="form-card" id="hidden-part" aria-labelledby="hidden-h" hidden>
+  <h2 id="hidden-h">Not shown on the site</h2>
+  <div id="hidden-fields" class="field-group"></div>
+ </section>
+ <section class="form-card" id="save-box" aria-labelledby="save-h">
+  <h2 id="save-h">Save</h2>
+  <div id="save-notes"></div>
+  <div id="tick-box"><label class="check"><input type="checkbox" id="tick"> I opened the provider's own page today, and it says what this listing says. Publish it.</label></div>
+  <p id="what-happens" class="notice" role="status"></p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn solid" id="save">Save</button><button type="button" class="btn" id="close">Close</button></div>
+  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
+ </section>
+</div>
+</div>'''
+    return route + 'index.html', layout(ctx, assets, route, 'A listing', body, scripts=['desk.js', 'listing-tools.js', 'listing-editor.js'],
+                                         head_extra=extra_css(assets, 3), data={'root': '../../../api/'}, noindex=True)
 
 
 def extra_css(assets, depth):
     return '<link rel="stylesheet" href="%s%s">\n' % ('../' * depth, assets['account-extra.css'])
 
 
+AS_SHOWN = '''<div><div class="btns" style="margin-top:0"><button type="button" class="btn" id="show-it">See it as it will appear</button></div>
+ <p class="small muted" style="margin-top:8px">To publish it yourself, look at it as it will appear, compare it with the provider's own page, and tick the box under it. Without the tick it waits until any member verifies it.</p></div>
+ <div id="as-shown" hidden>
+  <h3 id="as-shown-h" tabindex="-1">As it will appear on the site</h3>
+  <div id="as-shown-view" class="listing-page"></div>
+  <div id="as-shown-notes" class="field-group"></div>
+  <div id="verify-box"><label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label></div>
+ </div>'''
 SECTION_TITLES = [('what', 'What it is'), ('who', 'Who can apply'), ('dates', 'Dates'), ('costs', 'Costs and money'), ('evidence', 'Evidence')]
 
 
@@ -336,11 +381,19 @@ def drafts_listings_body(parts):
   <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Start</button></div>
  </form>
  <h2 style="margin-top:28px">Needs you</h2>
+ <div id="left-part" hidden><h3>On the list, but missing from the site</h3>
+ <p class="small muted">These are published, but the site had to leave them, or a part of them, out. Open each one and put right what it names.</p>
+ <div id="left" class="listing-rows"></div></div>
+ <div id="taken-part" hidden><h3>Your listings the daily check took off the site</h3>
+ <p class="small muted">Their deadline passed, or nobody checked them for 90 days. Read each one against the provider's page to put it back.</p>
+ <div id="taken" class="listing-rows"></div></div>
  <h3>Your drafts</h3><div id="drafts" class="listing-rows"></div>
  <h3>Waiting for a member to verify</h3>
  <p class="small muted">Open the provider's own page. If it says what the listing says, verify it and it goes live.</p>
  <div id="queue" class="listing-rows"></div>
- <h3>90-day checks due</h3><div id="checks" class="listing-rows"></div>
+ <h3>90-day checks due</h3>
+ <p class="small muted">These are on the site now. Read each one against the provider's page and verify it again before its date, or it comes off the site.</p>
+ <div id="checks" class="listing-rows"></div>
  <h3>Deadlines in the next 14 days</h3><div id="deadlines" class="listing-rows"></div>
  <h2 style="margin-top:28px">Your listings</h2><div id="mine" class="listing-rows"></div>
 </div>
@@ -351,49 +404,52 @@ def drafts_listings_body(parts):
  <nav aria-label="Sections"><ol class="section-nav">%(nav)s</ol></nav>
  %(sections)s
  <p id="autosave" class="small muted" role="status"></p>
- <label class="check"><input type="checkbox" name="verify"> I opened the provider's own page today, and it says what this listing says. Publish it.</label>
- <p class="small muted">Without the tick it waits until any member verifies it.</p>
- <div class="btns" style="margin-top:0"><button type="submit" class="btn solid" id="send">Send the listing</button><button type="button" class="btn" id="save-draft">Save the draft</button><button type="button" class="btn" id="cancel">Close</button></div>
+ %(as_shown)s
+ <div class="btns" style="margin-top:0" id="send-row"><button type="submit" class="btn solid" id="send">Send the listing</button><button type="button" class="btn" id="save-draft">Save the draft</button><button type="button" class="btn" id="cancel">Close</button></div>
 </form>
 <div id="done" class="notice ok" role="status" tabindex="-1" hidden></div>
-</div>''' % {'nav': nav, 'sections': sections}
+</div>''' % {'nav': nav, 'sections': sections, 'as_shown': AS_SHOWN}
+
+
+def picture_template():
+    return '''
+<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
+%s <p class="small" data-status aria-live="polite"></p>
+</div></template>''' % picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
 
 
 def editor_page(ctx, assets):
     route = 'account/editor/'
-    body = head("Editors' queue", 'Reports, waiting profile changes and pictures, and listings that wait for a check.',
+    body = head("Editors' queue", 'Waiting profile changes and pictures, and listings that wait for a check.',
                 crumbs=(('Home', '../../'), ('Your account', '../'), ("Editors' queue", '')), eyebrow='Editors') + '''
 <div class="wrap narrow">
 <div id="state" class="notice" role="status">Loading&hellip;</div>
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
 <div id="queue" hidden>
- <h2>Reports</h2><div id="reports" class="listing-rows"></div>
- <h2 style="margin-top:28px">Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
+ <section id="reports-part" aria-labelledby="reports-h" style="margin-bottom:28px" hidden><h2 id="reports-h">Reports</h2><div id="reports" class="listing-rows"></div></section>
+ <h2>Profile changes and pictures waiting</h2><div id="profiles" class="listing-rows"></div>
  <h2 style="margin-top:28px" id="listings-h">Listings waiting</h2>
- <p class="small muted">Open the provider's own page. If it says what the listing says, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings.</p>
+ <p class="small muted">Read each listing as it will appear and compare it with the provider's own page. If they agree, tick the box and verify it, and it goes live. Archive takes a listing off this list; you can bring it back from Archived listings. Listings an editor took off the site are under All listings in the admin area.</p>
  <div id="listings-msg" role="status"></div>
  <div id="listings" class="listing-rows"></div>
  <h2 style="margin-top:28px" id="archived-h">Archived listings</h2>
  <p class="small muted">Off the site and off the waiting list. A listing you bring back, or an earlier version of it, waits for a member to verify it before it goes live.</p>
  <div id="archived" class="listing-rows"></div>%(contacts)s
- <h2 style="margin-top:28px">Hide or restore a profile</h2>
- <form id="hide" class="form-card" novalidate>
+ <h2 style="margin-top:28px" id="card-h">A member's card</h2>
+ <p class="small muted">Correct a member's words, remove their picture, hide a part of the card, or bring earlier words back. The member sees each change on their account page.</p>
+ <form id="member-pick" class="form-card" novalidate>
   <div class="field"><label for="e-member">Member</label><select id="e-member" name="member"></select></div>
-  <div class="field"><label for="e-field">What to hide</label><select id="e-field" name="field">
-   <option value="">The whole profile</option><option value="statement">Statement</option><option value="bio">Introduction</option>
-   <option value="activities">Activities</option><option value="links">Links</option><option value="email">Email</option><option value="photo">Picture</option>%(contact_opt)s</select></div>
-  <div class="btns" style="margin-top:0"><button type="button" class="btn" data-act="hide">Hide</button><button type="button" class="btn" data-act="show">Show again</button><button type="button" class="btn" data-act="history">Earlier versions</button></div>
-  <div id="history" class="listing-rows"></div>
+  <div class="btns" style="margin-top:0"><button type="submit" class="btn">Open the card</button></div>
  </form>
+ <div id="card-desk" hidden></div>
 </div>
 <div id="msg" class="notice" role="status" hidden></div>
 %(admin)s</div>''' % {'admin': '<div class="btns"><a class="btn" href="../admin/">Admin area</a></div>' if admin_area_on(ctx) else '', 'contacts': '''
  <h2 style="margin-top:28px">Contact requests waiting</h2>
  <p class="small muted">Pass a request on only if it is safe and polite. The member sees the sender's name and message, and their reply address when they ask for it.</p>
- <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else '',
-             'contact_opt': '<option value="contact">Contact requests</option>' if contact_requests_on(ctx) else ''}
-    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body, scripts=['account-editor.js'] + more_script(ctx),
-                                         data={'api': '../../api/'}, noindex=True)
+ <div id="contacts" class="listing-rows"></div>''' if contact_requests_on(ctx) else ''}
+    return route + 'index.html', layout(ctx, assets, route, "Editors' queue", body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'picture-desk.js', 'member-desk.js', 'account-editor.js'] + more_script(ctx),
+                                         head_extra=extra_css(assets, 2), data={'api': '../../api/', 'contact_requests': contact_requests_on(ctx), 'picture_tool': '../../' + assets['avatar.js']}, noindex=True)
 
 
 def admin_page(ctx, assets):
@@ -401,18 +457,19 @@ def admin_page(ctx, assets):
     route = 'account/admin/'
     progs = ''.join('<label class="check"><input type="checkbox" name="programme" value="%s"> %s</label>' % (
         h(k), h(a.get('title') or k)) for k, a in sorted(ctx['areas'].items()))
-    editor = picture_editor('review', zoom=2, buttons='<button type="button" class="btn small" data-reset>Back to the sent picture</button>')
-    sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers')]
+    sections = [('members', 'Members'), ('team', 'Team page'), ('answers', 'Waiting answers'), ('listings', 'All listings')]
     if input_on(ctx):
         sections.append(('input', 'Input'))
     if on(ctx, 'analytics'):
         sections.append(('stats', 'Site statistics'))
     sections.append(('files', 'Listing files'))
+    sections += [('settings', 'Site settings'), ('site', 'Site'), ('audit', 'Audit log')]
     tabs = ''.join('<a class="btn small" href="#%s">%s</a>' % (k, h(t)) for k, t in sections)
     input_html = '''
  <section id="input" class="admin-section" aria-labelledby="input-h" hidden>
   <h2 id="input-h">Input</h2>
   <p>Bring opportunities or members in from a table. You see every row and its problems before anything is saved. Opportunities are saved waiting for a member to verify them, never published. Members wait for an admin to approve them; no account or link is made until then.</p>
+  <p>An admin can also correct listings that are already here: write each listing's id in the Id column and only the cells to change. You see what each row changes, old beside new, before anything is saved. All listings shows a listing's id when you open it.</p>
   <p class="small muted">Limits: one file of at most %(mb)d MB and %(rows)d rows, in .xlsx, .csv, .ods or .docx (the first sheet, or the first table in a document). Only the values typed into cells are read: formulas, macros, pictures and links in the file are never run or opened. The file is not kept after the import.</p>
   <form id="input-form" class="form-card" novalidate>
    <div id="input-summary" class="notice bad" tabindex="-1" hidden></div>
@@ -442,6 +499,8 @@ def admin_page(ctx, assets):
 <noscript><p class="notice warn">This page needs JavaScript.</p></noscript>
 <div id="area" hidden>
  <nav class="admin-tabs btns" aria-label="Admin area">%(tabs)s<a class="btn small" href="../editor/">Editors' queue</a></nav>
+ <div id="site-stopped" class="notice bad" role="alert" hidden></div>
+ <div id="site-left-out" class="notice warn" role="status" hidden></div>
  <div id="msg" class="notice" role="status" tabindex="-1" hidden></div>
 
  <section id="members" class="admin-section" aria-labelledby="members-h">
@@ -450,16 +509,23 @@ def admin_page(ctx, assets):
    <h3>Add a member</h3>
    <p class="small muted">Makes their card, their account and a setup link in one step. The card stays off the team page until they write their profile. The link is shown once and never stored: send it to them privately, never in the group chat.</p>
    <div id="add-summary" class="notice bad" tabindex="-1" hidden></div>
-   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="60" dir="auto" autocomplete="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <div class="field" data-field="name"><label for="m-name">Name to show</label><input type="text" id="m-name" name="name" maxlength="200" dir="auto" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="m-name-err"><p class="field-error" id="m-name-err" data-error-for="name" hidden></p></div>
+   <div class="field" data-field="username"><label for="m-username">Username</label>
+    <p class="small muted" id="m-username-help">They sign in with it, and it shows in the address of their card on the Team page. It cannot be changed later. Small letters a to z, numbers and hyphens.</p>
+    <input type="text" id="m-username" name="username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="m-username-help m-username-hint m-username-err">
+    <p class="small muted" id="m-username-hint" role="status"></p><p class="field-error" id="m-username-err" data-error-for="username" hidden></p></div>
    <fieldset class="field" data-field="programmes"><legend>Programmes <small>Optional</small></legend>%(progs)s<p class="field-error" data-error-for="programmes" hidden></p></fieldset>
    <div class="field"><label for="m-role">Role</label><select id="m-role" name="role"><option value="member">Member</option><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Add member</button></div>
   </form>
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
-  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Approve makes the card, the account and a setup link, as Add a member does.</p><div id="pending" class="listing-rows"></div></div>
+  <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does. You can check the username first.</p><div id="approve-all" class="btns" style="margin-top:0" hidden><button type="button" class="btn small solid">Approve all of them</button></div><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next.</p>
+  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back. The member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
+  <div id="everyone" hidden></div>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
+  <div id="card-desk" hidden></div>
+  <div id="account-desk" hidden></div>
   <form id="prog-form" class="form-card" novalidate hidden>
    <h3 id="prog-title">Programmes</h3>
    <p class="small muted">The programme pages list a member under each programme here once their profile is published.</p>
@@ -471,9 +537,13 @@ def admin_page(ctx, assets):
 
  <section id="team" class="admin-section" aria-labelledby="team-h" hidden>
   <h2 id="team-h">Team page</h2>
-  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out, then save. New profiles join at the end.</p>
+  <p>Everyone with a published profile is on the Team page and at the bottom of the home page. Give each person a number, 1 comes first, or leave them out. Say who is the founder, an Executive or a Head. Then save. New profiles join at the end.</p>
+  <p class="small muted">The Team page shows the founder first, then the Executives, the Heads, and everyone else under the programmes they work in. An Executive who is also a Head stands in both groups, and someone in two programmes stands under both. People without a programme stand under Team members. The numbers set the order inside each group, and the home page shows each person once.</p>
+  <p class="small muted">Founder, Executive and Head only say where someone stands on the Team page. They give nobody any rights on this site.</p>
   <p class="small muted">Two profiles with the same name count as one person, so only one of them is shown. If they are two people, press Show on the other one.</p>
-  <form id="team-form" class="form-card">
+  <form id="team-form" class="form-card" hidden>
+   <p id="team-no-programme" class="notice warn small" hidden></p>
+   <div class="field"><label for="team-founder">Founder</label><select id="team-founder"></select></div>
    <ol id="team-shown" class="team-list"></ol>
    <div id="team-out-box"><h3>Not shown</h3><ul id="team-out" class="team-list"></ul></div>
    <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Save the team page</button></div>
@@ -483,32 +553,81 @@ def admin_page(ctx, assets):
 
  <section id="answers" class="admin-section" aria-labelledby="answers-h">
   <h2 id="answers-h">Waiting answers</h2>
-  <p class="small muted">Answers sent through the shared profile link. Choose the card each one updates, check the picture, then approve. Nothing is public until you approve.</p>
+  <p class="small muted">Profile changes and pictures that wait for an editor, and answers to the site's forms. Read each one, check the picture, then approve it or do not publish it. Nothing here is public until you approve.</p>
   <div id="waiting" class="listing-rows"></div>
   <h3>Decided</h3>
   <div id="decided" class="listing-rows"></div>
  </section>
+ <section id="listings" class="admin-section" aria-labelledby="listings-h">
+  <h2 id="listings-h">All listings</h2>
+  <p>Every listing that is not archived: on the site, waiting for a check, taken off by an editor, or closed. Open one to read it as visitors see it and change any part of it.</p>
+  <p id="only-files" class="notice warn" hidden></p>
+  <form id="all-form" class="map-grid" role="search" aria-label="All listings">
+   <div class="field"><label for="all-find">Find by title</label><input type="search" id="all-find" dir="auto" autocomplete="off"></div>
+   <div class="field"><label for="all-state">Show<span class="sr-only"> these listings</span></label><select id="all-state"><option value="">Every listing</option><option value="live">On the site</option><option value="waiting">Waiting for a check</option><option value="held">Taken off by an editor</option><option value="closed">Closed</option><option value="missing">With missing values</option></select></div>
+  </form>
+  <p id="all-count" class="small muted" role="status"></p>
+  <div id="all-closed" hidden><button type="button" class="btn small" id="archive-closed">Archive all closed listings</button></div>
+  <div id="all-msg" class="notice" role="status" tabindex="-1" hidden></div>
+  <div id="all-listings" class="listing-rows"></div>
+ </section>
 %(input)s%(stats)s
  <section id="files" class="admin-section" aria-labelledby="files-h">
   <h2 id="files-h">Listing files</h2>
-  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Files already copied are left alone, so pressing it again changes nothing.</p>
-  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit and verify listings on <a href="../listings/">Listings</a>.</p>
+  <p>Copies every listing in content/opportunities/ into the database once, every field unchanged. They arrive waiting for a member to verify them. Every file is checked first: if one has a problem, nothing is brought in and each problem is named. Files already copied are left alone, so pressing it again changes nothing.</p>
+  <p>Afterwards the database copy is the one that counts: the site shows it, and a change to a file with the same id no longer reaches the site. Edit them under All listings.</p>
   <div class="btns" style="margin-top:0"><button type="button" class="btn" id="import-files">Bring the listing files in</button></div>
   <div id="files-msg" class="notice" role="status" hidden></div>
  </section>
+
+ <section id="settings" class="admin-section" aria-labelledby="settings-h">
+  <h2 id="settings-h">Site settings</h2>
+  <p>What is switched on, the organisation details, and which file holds each piece of the site's wording. This page only shows them. To change one, change its file and publish the site again: EDITING.md says how.</p>
+  <p id="settings-err" class="field-error" role="alert" hidden></p>
+  <div id="settings-box" hidden>
+   <h3>Pages and tools that are on</h3><ul id="modules-on" class="facts"></ul>
+   <h3>Pages and tools that are off</h3><ul id="modules-off" class="facts"></ul>
+   <p class="small muted">Switched on and off in content/modules.json. The project lead decides.</p>
+   <h3>Organisation details</h3><dl id="organisation" class="row-values"></dl>
+   <p class="small muted">Kept in content/site.json. The project lead decides.</p>
+   <h3>Who decides the words</h3><ul id="wording" class="facts"></ul>
+  </div>
+  <div class="btns" style="margin-top:0" id="settings-again" hidden><button type="button" class="btn small">Try again</button></div>
+ </section>
+
+ <section id="site" class="admin-section" aria-labelledby="site-h" hidden>
+  <h2 id="site-h">Site</h2>
+  <p>The site rebuilds by itself after every change here. Rebuild it by hand if a page looks out of date.</p>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="rebuild-now">Rebuild site now</button><button type="button" class="btn" id="sign-out-all">Sign everyone out</button></div>
+  <div id="site-msg" class="notice" role="status" tabindex="-1" hidden></div>
+ </section>
+
+ <section id="audit" class="admin-section" aria-labelledby="audit-h" hidden>
+  <h2 id="audit-h">Audit log</h2>
+  <p>Who changed what, and when. Nothing in it can be edited. It never shows passwords, setup links or email addresses.</p>
+  <form id="log-form" class="map-grid" aria-label="Audit log" novalidate>
+   <div class="field"><label for="log-kind">Show<span class="sr-only"> these entries</span></label><select id="log-kind" name="kind"><option value="changes">Every change</option><option value="accounts">Accounts and sign-in settings</option><option value="members">Members and their cards</option><option value="listings">Listings</option><option value="site">The site and its forms</option><option value="sign-ins">Sign-ins</option><option value="all">Everything</option></select></div>
+   <div class="field"><label for="log-person">Person, by or about them</label><select id="log-person" name="person"><option value="">Anyone</option></select></div>
+   <div class="field"><label for="log-from">From</label><input type="date" id="log-from" name="from"></div>
+   <div class="field"><label for="log-to">To</label><input type="date" id="log-to" name="to"></div>
+   <div class="btns" style="margin-top:0"><button type="submit" class="btn">Show the log</button></div>
+  </form>
+  <p id="log-err" class="field-error" role="alert" hidden></p>
+  <p id="log-count" class="small muted" role="status"></p>
+  <ol id="log" class="log-list"></ol>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="log-more" hidden>Show older entries</button></div>
+ </section>
 </div>
-</div>
-<template id="picture-editor"><div class="avatar-editor" data-avatar="review">
-%(editor)s <p class="small" data-status aria-live="polite"></p>
-</div></template>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html, 'editor': editor}
-    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body, scripts=['avatar.js', 'account-admin.js'], head_extra=extra_css(assets, 2),
-                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics')}, noindex=True)
+</div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html}
+    return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'picture-desk.js', 'member-desk.js', 'admin-accounts.js', 'admin-site.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
+                                         data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx),
+                                               'picture_tool': '../../' + assets['avatar.js']}, noindex=True)
 
 
 def pages(ctx, assets):
     if not on(ctx, 'accounts'):
         return []
-    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), editor_page(ctx, assets)] + (
+    return [setup_page(ctx, assets), account_page(ctx, assets), listings_page(ctx, assets), listing_page(ctx, assets), editor_page(ctx, assets)] + (
         [inbox_page(ctx, assets)] if inbox_on(ctx) else []) + ([admin_page(ctx, assets)] if admin_area_on(ctx) else []) + (
         templates() if input_on(ctx) else [])
 

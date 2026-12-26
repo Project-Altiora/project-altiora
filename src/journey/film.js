@@ -315,29 +315,21 @@ void main(){
 precision highp float;
 in vec2 at;
 out vec4 color;
-uniform vec4 uBar,uStrip,uTint,uEdge;
-uniform float uRadius;
+uniform vec4 uBar,uStrip,uLens;
+uniform vec2 uShape;
 uniform sampler2D tStrip;
+const vec2 RING[6]=vec2[](vec2(1,0),vec2(.5,.866),vec2(-.5,.866),vec2(-1,0),vec2(-.5,-.866),vec2(.5,-.866));
 vec3 under(vec2 p){vec2 s=(p-uStrip.xy)/uStrip.zw;return textureLod(tStrip,vec2(s.x,1.-s.y),0.).rgb;}
 void main(){
-  vec2 h=uBar.zw*.5,p=at-uBar.xy-h,q=abs(p)-h+uRadius;
-  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uRadius;
+  vec2 h=uBar.zw*.5,p=at-uBar.xy-h,q=abs(p)-h+uShape.x;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uShape.x;
+  if(d>.5)discard;
   vec2 n=max(q.x,q.y)>0.?normalize(max(q,0.)+1e-4)*sign(p):vec2(0,sign(p.y));
-  if(d>.5){
-    float s=.16*exp(-max(d-2.,0.)/9.)*smoothstep(-h.y,h.y*1.4,p.y);
-    color=vec4(vec3(.22,.10,.10)*s*uTint.a,s*uTint.a);
-    return;
-  }
-  float bend=pow(1.-clamp(-d/(uRadius*.62),0.,1.),2.2);
-  vec2 o=at-n*bend*uRadius*.95;
-  float w=2.+3.*(1.-bend);
-  vec3 c=under(o)*.24+(under(o+vec2(w,w*.4))+under(o-vec2(w,w*.4))+under(o+vec2(-w*.4,w))+under(o+vec2(w*.4,-w)))*.19;
-  float g=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(g),c,1.35);
-  c=mix(c,uTint.rgb,uTint.a*(1.-.35*bend));
-  float lit=smoothstep(-1.8,-.4,d);
-  c=mix(c,uEdge.rgb,uEdge.a*lit*(.55+.45*smoothstep(h.y,-h.y,p.y)));
-  c+=.10*uEdge.a*bend*smoothstep(.2,-1.,p.y/h.y);
+  float u=clamp(1.+d/uLens.x,0.,1.),w=mix(uLens.w,uLens.z,smoothstep(0.,.6,u)*uShape.y);
+  vec2 o=at-n*u*u*uLens.y*uShape.y;
+  vec3 c=under(o)*.1175;
+  for(int i=0;i<6;i++)c+=under(o+RING[i]*w)*.093+under(o+RING[i].yx*w*2.1)*.0541;
+  c=mix(vec3(dot(c,vec3(.213,.715,.072))),c,1.35);
   float a=smoothstep(.5,-.5,d);
   color=vec4(c*a,a);
 }`];
@@ -351,16 +343,9 @@ const SCENES = {
   deck: 'HIGH DECK PLANET',
   orbit: 'HIGH PLANET',
 };
-const NEEDS = {
-  shore: ['sky', 'sea', 'person'],
-  restage: ['sky', 'sea', 'person', 'mountain', 'ranges'],
-  climb: ['sky', 'mountain', 'ranges', 'clouda', 'cloudb'],
-  above: ['sky', 'mountain', 'clouda', 'cloudb', 'deck'],
-  deck: ['deck', 'earth6', 'earth5'],
-  orbit: ['earth6', 'earth5', 'earth4', 'earth3', 'earth2', 'earth1', 'earth0'],
-};
+const MIRRORED = new Set(['sky', 'sea', 'ranges', 'deck', 'clouda', 'cloudb']);
 
-function createFilm(canvas, media, stars, plates) {
+function createFilm(canvas, stars, plates) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const textures = new Map(), programs = new Map(), units = ['tSky', 'tAir', 'tSea', 'tRanges', 'tPerson', 'tMountain', 'tCloudA', 'tCloudB', 'tDeck', 'tNear', 'tFar'];
@@ -385,7 +370,6 @@ function createFilm(canvas, media, stars, plates) {
     const look = () => (gl.isContextLost() || test() ? go() : setTimeout(look, 12));
     look();
   });
-  const linked = ({ p, at }) => until(() => at || !compile || gl.getProgramParameter(p, compile.COMPLETION_STATUS_KHR));
   function finished() {
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
@@ -415,21 +399,28 @@ function createFilm(canvas, media, stars, plates) {
     return programs.get(scene);
   }
   const dots = link(...POINTS), glass = link(...GLASS);
+  async function linked(scene) {
+    for (const entry of [program(scene), dots, glass]) {
+      await until(() => entry.at || !compile || gl.getProgramParameter(entry.p, compile.COMPLETION_STATUS_KHR));
+      use(entry);
+    }
+  }
 
-  function keep(name, source, options = {}) {
-    const t = gl.createTexture();
+  function keep(name, source) {
+    const t = gl.createTexture(), flat = !!source.data, wrap = MIRRORED.has(name) ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D, t);
-    if (source.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
+    if (flat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.width, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source.data);
     else {
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !(self.ImageBitmap && source instanceof ImageBitmap));
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     }
-    if (!options.flat) gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, options.flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, options.mirror ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
+    if (!flat) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flat ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    if (textures.has(name)) gl.deleteTexture(textures.get(name));
     textures.set(name, t);
     if (source.close) source.close();
   }
@@ -441,51 +432,8 @@ function createFilm(canvas, media, stars, plates) {
     from.forEach((v, j) => (air[i * 4 + j] = mix(v, to[j], t)));
     air[i * 4 + 3] = 255;
   }
-  keep('air', { data: air, width: 256 }, { flat: true });
-
-  const mirrored = { sky: 1, sea: 1, ranges: 1, deck: 1, clouda: 1, cloudb: 1 };
-  async function picture(url) {
-    const blob = await (await fetch(url, live ? {} : { priority: 'low' })).blob();
-    try {
-      return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    } catch {
-      const image = new Image();
-      image.src = URL.createObjectURL(blob);
-      await image.decode();
-      URL.revokeObjectURL(image.src);
-      return image;
-    }
-  }
-  const waiting = new Map(), ready = new Set(), queue = [];
-  const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
-  const held = new Map();
-  function hold(name) {
-    if (!held.has(name)) held.set(name, picture(media[name]).then(async (source) => {
-      await idle();
-      keep(name, source, { mirror: mirrored[name] });
-    }));
-    return held.get(name);
-  }
-  function load(scene, poses = []) {
-    if (!waiting.has(scene)) waiting.set(scene, (async () => {
-      program(scene);
-      await Promise.all(NEEDS[scene].map(hold));
-      await finished();
-      for (const entry of [program(scene), dots, glass]) {
-        await linked(entry);
-        use(entry);
-      }
-      for (const s of poses) {
-        if (live) queue.push(s);
-        else {
-          rehearse(s);
-          await finished();
-        }
-      }
-      ready.add(scene);
-    })());
-    return waiting.get(scene);
-  }
+  keep('air', { data: air, width: 256 });
+  const blank = textures.get('air'), queue = [];
 
   const cloud = gl.createBuffer(), spots = gl.createVertexArray();
   gl.bindVertexArray(spots);
@@ -513,9 +461,9 @@ function createFilm(canvas, media, stars, plates) {
   function layers(s, view, bare, pixels) {
     const u = use(program(s.scene));
     files.forEach((name, i) => {
-      if (!u[units[i]] || !textures.has(name)) return;
+      if (!u[units[i]]) return;
       gl.activeTexture(gl.TEXTURE0 + i);
-      gl.bindTexture(gl.TEXTURE_2D, textures.get(name));
+      gl.bindTexture(gl.TEXTURE_2D, textures.get(name) || blank);
     });
     const put = (name, ...v) => u[name] && gl['uniform' + v.length + 'f'](u[name], ...v);
     put('uView', ...view);
@@ -525,7 +473,7 @@ function createFilm(canvas, media, stars, plates) {
       const { near, far, blend, matrices } = s.globe;
       [near, far].forEach((k, j) => {
         gl.activeTexture(gl.TEXTURE9 + j);
-        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || null);
+        gl.bindTexture(gl.TEXTURE_2D, textures.get('earth' + k) || blank);
         const tag = j ? 'uFar' : 'uNear';
         gl.uniformMatrix3fv(u[tag], true, matrices[j]);
         put(tag + 'Box', ...plates[k].box);
@@ -561,8 +509,8 @@ function createFilm(canvas, media, stars, plates) {
   function draw(s, frame, bar) {
     const unit = 1080 / frame.height, next = queue.shift();
     if (bar) {
-      const pad = bar.height * .8, box = [bar.x - pad, bar.y - pad, bar.width + pad * 2, bar.height + pad * 2];
-      sizeStrip(Math.round(box[2] / 3), Math.round(box[3] / 3));
+      const pad = 10, box = [bar.x - pad, bar.y - pad, bar.width + pad * 2, bar.height + pad * 2], fine = .7 * Math.min(1, canvas.height / frame.height);
+      sizeStrip(...[box[2], box[3]].map((v) => Math.ceil(v * fine / 16) * 16));
       gl.bindFramebuffer(gl.FRAMEBUFFER, strip.f);
       if (next) {
         gl.viewport(0, 0, 8, 8);
@@ -580,7 +528,7 @@ function createFilm(canvas, media, stars, plates) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     layers(s, [0, 0, frame.width * unit, 1080], false, canvas.height);
     if (!bar) return;
-    const u = use(glass), m = 34;
+    const u = use(glass), m = 1;
     gl.activeTexture(gl.TEXTURE15);
     gl.bindTexture(gl.TEXTURE_2D, strip.t);
     gl.uniform1i(u.tStrip, 15);
@@ -588,13 +536,12 @@ function createFilm(canvas, media, stars, plates) {
     gl.uniform2f(u.uScreen, frame.width, frame.height);
     gl.uniform4f(u.uBar, bar.x, bar.y, bar.width, bar.height);
     gl.uniform4f(u.uStrip, ...bar.box);
-    gl.uniform1f(u.uRadius, bar.height / 2);
-    gl.uniform4f(u.uTint, ...bar.tint);
-    gl.uniform4f(u.uEdge, ...bar.edge);
+    gl.uniform4f(u.uLens, bar.band, bar.deep, bar.clear, bar.soft);
+    gl.uniform2f(u.uShape, bar.round, bar.bend);
     gl.bindVertexArray(none);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { gl, load, ready, queue, draw, finished, start: () => (live = true) };
+  return { gl, queue, linked, keep, has: (name) => textures.has(name), rehearse, draw, finished, start: () => (live = true), live: () => live };
 }

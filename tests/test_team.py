@@ -1,3 +1,4 @@
+import html
 import os
 import re
 import subprocess
@@ -16,6 +17,10 @@ except Exception:
 
 FOUNDER = 'Synthetic Founder'
 HEALTH = [{'foundation': 'health', 'interest': '', 'programme': 'health/mental-health-wellbeing'}]
+MONEY = [{'foundation': 'knowledge', 'interest': '', 'programme': 'knowledge/financial-digital-literacy'}]
+MIND, MONEYS = 'Mental Health & Psychological Wellbeing', 'Financial & Digital Literacy'
+GROUP = re.compile(r'<h2[^>]*id="group\.[^"]+"[^>]*>(.*?)</h2>(.*?)</section>', re.S)
+ONE = re.compile(r'<article class="member" (?:id|data-person)="([a-z0-9-]+)"')
 
 
 def people(team, home):
@@ -42,7 +47,23 @@ class Order(unittest.TestCase):
         other = card('aaa', 'Aaa')
         for mid in ('synthetic', 'synthetic-2', 'synthetic-founder', 'synthetic-founder-3'):
             self.assertEqual(self.shown(other, card(mid, 'Nickname')), [mid, 'aaa'], mid)
-        self.assertEqual(self.shown(other, card('synthetic', 'Nickname'), card('synthetic-2', 'Synthetic', approved_on='2026-12-09')), ['synthetic-2', 'aaa'])
+        self.assertEqual(self.shown(other, card('synthetic', 'Nickname'), card('synthetic-2', 'Synthetic', approved_on='2026-12-09')), ['synthetic', 'aaa'])
+
+    def test_a_card_with_only_the_founders_first_name_or_initial_never_pushes_out_the_founders_own(self):
+        from altiora.team import arrange
+        at = lambda n, shown=True: {'team': {'place': n, 'shown': shown}}
+        newer = {'approved_on': '2026-12-09', 'photo': 'x'}
+        other = card('ccc', 'Ccc', **at(2))
+        for name in ('Synthetic', 'Synthetic F', 'Synthetic F.'):
+            for own in (card('zzz', FOUNDER), card('zzz', FOUNDER, **at(3)), card('synthetic', 'Synthetic'), card('synthetic-founder', 'S. Founder')):
+                shown, doubles = arrange([own, card('kkk-2', name, **newer), other], FOUNDER)
+                self.assertIn(own['id'], [c['id'] for c in shown], (own, name))
+                self.assertEqual(doubles, {'kkk-2': own['id']}, (own, name))
+                self.assertEqual(shown[0]['id'], 'ccc' if own.get('team') else own['id'])
+            shown, doubles = arrange([card('zzz', FOUNDER), card('kkk-2', name, **dict(newer, **at(1))), other], FOUNDER)
+            self.assertEqual(([c['id'] for c in shown], doubles), (['zzz', 'kkk-2', 'ccc'], {}), 'an admin put the other card on the page: both are shown')
+        shown, doubles = arrange([card('zzz', FOUNDER, **at(9, False)), card('kkk-2', 'Synthetic', **newer), other], FOUNDER)
+        self.assertEqual(([c['id'] for c in shown], doubles), (['ccc', 'kkk-2'], {}))
 
     def test_nobody_is_listed_twice(self):
         old, new = card('person', 'Synthetic Person'), card('person-2', 'synthetic  PERSON', approved_on='2026-12-09')
@@ -50,7 +71,7 @@ class Order(unittest.TestCase):
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-10'), new), ['person'])
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-09'), new), ['person-2'])
         self.assertEqual(self.shown(dict(old, approved_on='2026-12-09', photo='x'), new), ['person'])
-        self.assertEqual(self.shown(card('founder', 'Synthetic Founder'), card('founder-2', 'Synthetic', approved_on='2026-12-09')), ['founder-2'])
+        self.assertEqual(self.shown(card('founder', 'Synthetic Founder'), card('founder-2', 'Synthetic', approved_on='2026-12-09')), ['founder'])
 
     def test_a_chosen_order_is_kept_and_new_people_join_at_the_end(self):
         at = lambda n: {'team': {'place': n, 'shown': True}}
@@ -79,6 +100,43 @@ class Order(unittest.TestCase):
         self.assertEqual(doubles, {'person': 'person-2'})
 
 
+class Groups(unittest.TestCase):
+    PROGRAMMES = ['health/one', 'health/two', 'knowledge/three']
+
+    def grouped(self, *people, roles=None, lead=FOUNDER):
+        from altiora.team import arrange, groups, roles_of
+        shown = arrange([dict(card(mid, mid.title()), focus=[{'programme': k} for k in works]) for mid, works in people], lead)[0]
+        given = roles_of(shown, roles or {}, lead)
+        return [(k, [p['id'] for p in who]) for k, who in groups([dict(p, roles=given[p['id']]) for p in shown], self.PROGRAMMES)]
+
+    def test_the_groups_stand_in_the_order_of_the_brief_and_empty_ones_are_left_out(self):
+        people = [('aaa', ['knowledge/three']), ('bbb', []), ('ccc', ['health/one']), ('ddd', []), ('eee', []), ('fff', [])]
+        self.assertEqual(self.grouped(*people, roles={'ddd': ['head'], 'eee': ['executive'], 'fff': ['founder']}),
+                         [('founder', ['fff']), ('executive', ['eee']), ('head', ['ddd']), ('health/one', ['ccc']), ('knowledge/three', ['aaa']), ('', ['bbb'])])
+        self.assertEqual(self.grouped(('aaa', ['health/two'])), [('health/two', ['aaa'])])
+        self.assertEqual(self.grouped(('aaa', [])), [('', ['aaa'])])
+        self.assertEqual(self.grouped(), [])
+
+    def test_someone_in_two_programmes_or_with_two_roles_is_in_both_groups(self):
+        self.assertEqual(self.grouped(('aaa', ['knowledge/three', 'health/one', 'health/one'])), [('health/one', ['aaa']), ('knowledge/three', ['aaa'])])
+        self.assertEqual(self.grouped(('aaa', []), roles={'aaa': ['head', 'executive']}), [('executive', ['aaa']), ('head', ['aaa'])])
+
+    def test_leaders_do_not_repeat_under_their_programmes(self):
+        people = [('aaa', ['health/one']), ('bbb', ['health/one']), ('ccc', ['health/one'])]
+        self.assertEqual(self.grouped(*people, roles={'aaa': ['executive'], 'bbb': ['head']}), [('executive', ['aaa']), ('head', ['bbb']), ('health/one', ['ccc'])])
+
+    def test_the_card_with_the_name_under_the_letter_is_the_founders_only_until_an_admin_names_one(self):
+        people = [('synthetic', ['health/one']), ('aaa', ['health/one'])]
+        self.assertEqual(self.grouped(*people), [('founder', ['synthetic']), ('health/one', ['aaa'])])
+        self.assertEqual(self.grouped(*people, roles={'aaa': ['founder']}), [('founder', ['aaa']), ('health/one', ['synthetic'])])
+        self.assertEqual(self.grouped(*people, roles={'hidden-now': ['founder']}), [('health/one', ['synthetic', 'aaa'])])
+        self.assertEqual(self.grouped(*people, lead=''), [('health/one', ['aaa', 'synthetic'])])
+
+    def test_a_role_never_comes_from_anything_but_the_admins_list(self):
+        self.assertEqual(self.grouped(('executive', []), ('head', [])), [('', ['executive', 'head'])])
+        self.assertEqual(self.grouped(('aaa', []), roles={'aaa': ['admin', 'chair']}), [('', ['aaa'])])
+
+
 class Pages(unittest.TestCase):
 
     def setUp(self):
@@ -103,20 +161,63 @@ class Pages(unittest.TestCase):
         self.assertIn('Introductions appear here once', files['team/index.html'])
         self.assertIn('class="orbs"', files['index.html'])
 
-    def test_everyone_with_an_approved_profile_is_in_one_list_without_roles(self):
+    def groups(self, team):
+        return [(html.unescape(title), ONE.findall(rows)) for title, rows in GROUP.findall(team)]
+
+    def test_nobody_gets_a_role_from_their_profile_and_people_without_a_programme_are_team_members(self):
         self.put('synthetic-two', 'Synthetic Two', focus=HEALTH, role='Synthetic Title')
-        self.put('synthetic-one', 'Synthetic One')
+        self.put('synthetic-one', 'Synthetic One', role='executive')
         self.put('zz-founder-2', 'Synthetic')
         self.put('synthetic-waiting', 'Synthetic Waiting', status='review')
         files = self.built()
         team, home = files['team/index.html'], files['index.html']
-        order = ['zz-founder-2', 'synthetic-one', 'synthetic-two']
-        self.assertEqual(people(team, home), (order, order))
+        self.assertEqual(self.groups(team), [('Founder', ['zz-founder-2']), (MIND, ['synthetic-two']), ('Team members', ['synthetic-one'])])
+        self.assertEqual(people(team, home), (['zz-founder-2', 'synthetic-two', 'synthetic-one'], ['zz-founder-2', 'synthetic-one', 'synthetic-two']))
         for page in (team, home):
-            for absent in ('Synthetic Title', 'member-role', 'Synthetic Waiting', 'team-group', 'class="orbs"'):
+            for absent in ('Synthetic Title', 'Synthetic Waiting', 'class="orbs"', 'Executives', 'Heads'):
                 self.assertNotIn(absent, page)
-        self.assertEqual(team.count('<div class="team">'), 1)
         self.assertNotIn('Introductions appear here once', team)
+        self.assertNotRegex(team, '(?i)no programme|without a programme|not yet')
+
+    def everyone(self):
+        self.put('zz-founder', FOUNDER, focus=HEALTH + MONEY)
+        self.put('aaa-both', 'Synthetic Both', focus=MONEY, roles=['head', 'executive'], activities=['Reads'], links=[{'url': 'https://example.org/', 'kind': 'website'}])
+        self.put('bbb-head', 'Synthetic Head', roles=['head'])
+        self.put('ccc-two', 'Synthetic Two', focus=MONEY + HEALTH + MONEY, activities=['Writes'], links=[{'url': 'https://example.org/', 'kind': 'website'}])
+        self.put('ddd-one', 'Synthetic One', focus=HEALTH)
+        self.put('eee-none', 'Synthetic None')
+        return self.built()
+
+    def test_the_team_stands_in_groups_and_leaders_name_their_programmes(self):
+        files = self.everyone()
+        team = files['team/index.html']
+        self.assertEqual(self.groups(team), [('Founder', ['zz-founder']), ('Executives', ['aaa-both']), ('Heads', ['aaa-both', 'bbb-head']),
+                                             (MIND, ['ccc-two', 'ddd-one']), (MONEYS, ['ccc-two']), ('Team members', ['eee-none'])])
+        works = lambda mid: [[html.unescape(t) for t in re.findall('<li>(.*?)</li>', re.search('<ul class="works">(.*?)</ul>', card).group(1))] if 'class="works"' in card else []
+                             for card in re.findall(r'<article class="member" (?:id|data-person)="%s"(.*?)</article>' % mid, team, re.S)]
+        self.assertEqual(works('zz-founder'), [[MIND, MONEYS]])
+        self.assertEqual(works('aaa-both'), [[MONEYS], [MONEYS]])
+        self.assertEqual((works('bbb-head'), works('ccc-two'), works('eee-none')), ([[]], [[], []], [[]]))
+
+    def test_a_person_shown_twice_has_one_address_and_no_id_is_used_twice(self):
+        files = self.everyone()
+        everyone = ['aaa-both', 'bbb-head', 'ccc-two', 'ddd-one', 'eee-none', 'zz-founder']
+        for code in [''] + ['%s/' % n[:-5] for n in sorted(os.listdir(os.path.join(REPO, 'content', 'i18n'))) if n.endswith('.json')]:
+            team, home = files[code + 'team/index.html'], files[code + 'index.html']
+            ids = re.findall(r'\sid="([^"]+)"', team)
+            self.assertEqual(sorted(x for x in set(ids) if ids.count(x) > 1), [], code)
+            named = [x for refs in re.findall(r'aria-(?:labelledby|describedby)="([^"]+)"', team) for x in refs.split()]
+            self.assertEqual(set(named) - set(ids), set(), code)
+            own, linked = people(team, home)
+            self.assertEqual((sorted(own), sorted(linked)), (everyone, everyone), code)
+            self.assertEqual(len(ONE.findall(team)), 8, code)
+
+    def test_the_groups_are_named_in_every_language(self):
+        files = self.everyone()
+        for name in sorted(os.listdir(os.path.join(REPO, 'content', 'i18n'))):
+            words = load(os.path.join(REPO, 'content', 'i18n', name))['strings']
+            self.assertEqual([t for t, _ in self.groups(files[name[:-5] + '/team/index.html'])],
+                             [words[t] for t in ('Founder', 'Executives', 'Heads', MIND, MONEYS, 'Team members')], name)
 
     def test_a_double_is_nowhere_on_the_site(self):
         self.put('synthetic-one', 'Synthetic One', focus=HEALTH, approved_on='2026-12-01')
@@ -142,7 +243,7 @@ class Pages(unittest.TestCase):
         rows = re.findall(r'<a href="team/#[a-z0-9-]+">(.*?)</a>', files['index.html'], re.S)
         self.assertIn('Synthetic &lt;One&gt;', rows[0])
         pictures = [re.search(r'<img src="(assets/[^"]+)"', row).group(1) for row in rows]
-        small = re.search(r'<img src="\.\./(assets/[^"]+)" data-full', files['team/index.html']).group(1)
+        small = re.search(r'<img src="\.\./(assets/[^"]+)"', files['team/index.html']).group(1)
         self.assertEqual(pictures[0], small)
         for picture in pictures:
             self.assertTrue(os.path.exists(os.path.join(self.site.out, picture)), picture)
@@ -154,7 +255,7 @@ if HAVE_AREA:
 
         def setUp(self):
             super().setUp()
-            for t in ('altiora_sessions', 'altiora_account_links', 'altiora_accounts', 'altiora_member_media', 'altiora_members'):
+            for t in ('altiora_sessions', 'altiora_account_links', 'altiora_accounts', 'altiora_member_media', 'altiora_members', 'altiora_events'):
                 self.db('delete from %s' % t)
             sign_as(self.tc.content, FOUNDER)
             self.admin = self.make('synthetic-admin', 'admin')
@@ -171,10 +272,18 @@ if HAVE_AREA:
             return ([p['id'] for p in reply['people'] if p['shown']],
                     {p['id']: p.get('double') for p in reply['people'] if not p['shown']})
 
-        def assign(self, shown, left_out=()):
-            return self.call('POST', '/api/manage/team', {'shown': list(shown), 'left_out': list(left_out)}, session=self.admin)[:2]
+        def assign(self, shown, left_out=(), **more):
+            return self.call('POST', '/api/manage/team', dict({'shown': list(shown), 'left_out': list(left_out)}, **more), session=self.admin)[:2]
 
-        def on_the_site(self):
+        def roles(self):
+            reply = self.call('GET', '/api/manage/team', session=self.admin)[1]
+            return reply['founder']['set'], {p['id']: p['roles'] for p in reply['people'] if p['roles']}
+
+        def log(self, *events):
+            rows = self.db("select event, detail from altiora_events where event = any(%s) order by id", (list(events),))
+            return [(e, d.get('member'), d.get('role'), d.get('by')) for e, d in rows]
+
+        def on_the_site(self, grouped=False):
             content, cleanup = self.app.store.materialize(self.tc.content)
             out = tempfile.mkdtemp(prefix='altiora-team-')
             try:
@@ -185,8 +294,8 @@ if HAVE_AREA:
                     with open(os.path.join(out, rel), encoding='utf-8') as f:
                         pages.append(f.read())
                 team, home = people(*pages)
-                self.assertEqual(team, home)
-                return team
+                self.assertEqual(sorted(team), sorted(home))
+                return [(html.unescape(title), ONE.findall(rows)) for title, rows in GROUP.findall(pages[0])] if grouped else home
             finally:
                 cleanup()
 
@@ -239,6 +348,100 @@ if HAVE_AREA:
                 self.assertEqual(got, code, (body, reply))
                 self.assertTrue(reply['error'])
             self.assertEqual(self.listed()[0], order)
+
+        def test_an_admin_sets_the_founder_the_executives_and_the_heads_and_each_change_is_logged(self):
+            everyone, by = ['zz-founder-2', 'synthetic-one', 'synthetic-two'], 'account:synthetic-admin'
+            self.publish('synthetic-two', 'Synthetic Two', focus=HEALTH + MONEY)
+            self.assertEqual(self.on_the_site(True), [('Founder', ['zz-founder-2']), (MIND, ['synthetic-two']), (MONEYS, ['synthetic-two']), ('Team members', ['synthetic-one'])])
+            self.assertEqual(self.roles(), ('', {}))
+            code, reply = self.assign(everyone, roles={'founder': 'synthetic-one', 'executive': ['synthetic-two'], 'head': ['synthetic-two', 'zz-founder-2']})
+            self.assertEqual((code, reply['message']), (200, 'Team page saved. The site was updated.'), reply)
+            self.assertEqual(self.roles(), ('synthetic-one', {'synthetic-two': ['executive', 'head'], 'zz-founder-2': ['head']}))
+            self.assertEqual(self.on_the_site(True), [('Founder', ['synthetic-one']), ('Executives', ['synthetic-two']), ('Heads', ['zz-founder-2', 'synthetic-two'])])
+            given = [('team-role-given', 'synthetic-one', 'founder', by), ('team-role-given', 'synthetic-two', 'executive', by),
+                     ('team-role-given', 'synthetic-two', 'head', by), ('team-role-given', 'zz-founder-2', 'head', by)]
+            self.assertEqual(self.log('team-role-given', 'team-role-taken'), given)
+            self.assertEqual(self.assign(everyone, roles={'founder': 'synthetic-one', 'executive': ['synthetic-two'], 'head': ['zz-founder-2']})[0], 200)
+            self.assertEqual(self.log('team-role-given', 'team-role-taken'), given + [('team-role-taken', 'synthetic-two', 'head', by)])
+            self.assertEqual(len(self.log('team-arranged')), 1, 'the order was saved once and did not change after that')
+            said = [r['what'] for r in self.call('POST', '/api/manage/log', {'kind': 'members'}, session=self.admin)[1]['rows']]
+            for line in ('Set Synthetic One as the founder on the Team page.', 'Set Synthetic Two as an Executive on the Team page.',
+                         'Set Synthetic Two as a Head on the Team page.', 'Set that Synthetic Two is no longer a Head on the Team page.'):
+                self.assertIn(line, said)
+
+        def test_an_account_role_or_a_typed_title_is_no_role_on_the_team_page(self):
+            self.publish('synthetic-admin', 'Synthetic Admin', role='head', roles=['executive', 'founder'], focus=HEALTH)
+            self.make('synthetic-one', 'editor')
+            self.assertEqual(self.on_the_site(True), [('Founder', ['zz-founder-2']), (MIND, ['synthetic-admin']), ('Team members', ['synthetic-one', 'synthetic-two'])])
+
+        def test_a_list_from_a_page_opened_before_there_were_roles_leaves_them_alone(self):
+            everyone = ['zz-founder-2', 'synthetic-one', 'synthetic-two']
+            self.assertEqual(self.assign(everyone, roles={'founder': 'zz-founder-2', 'executive': [], 'head': ['synthetic-one']})[0], 200)
+            self.assertEqual(self.assign(everyone[::-1])[0], 200)
+            self.assertEqual(self.roles(), ('zz-founder-2', {'synthetic-one': ['head']}))
+
+        def test_an_older_list_never_undoes_a_newer_one(self):
+            everyone = ['zz-founder-2', 'synthetic-one', 'synthetic-two']
+            seen = lambda: self.call('GET', '/api/manage/team', session=self.admin)[1]['seen']
+            first = seen()
+            roles = {'founder': '', 'executive': ['synthetic-one'], 'head': []}
+            self.assertEqual(self.assign(everyone, roles=roles, seen=first)[0], 200)
+            code, reply = self.assign(everyone, roles=dict(roles, executive=[]), seen=first)
+            self.assertEqual(code, 409)
+            self.assertIn('Reload the page', reply['error'])
+            self.assertEqual(self.roles(), ('', {'synthetic-one': ['executive']}))
+            self.publish('synthetic-later', 'Synthetic Later')
+            self.assertEqual(self.assign(everyone, roles=dict(roles, executive=[]), seen=seen())[0], 200)
+            self.assertEqual(self.roles(), ('', {}))
+
+        def test_a_role_stays_while_a_card_is_hidden_or_left_out_and_goes_with_the_card(self):
+            everyone = ['zz-founder-2', 'synthetic-one', 'synthetic-two']
+            roles = {'founder': 'synthetic-one', 'executive': [], 'head': ['synthetic-two']}
+            self.assertEqual(self.assign(everyone, roles=roles)[0], 200)
+            self.publish('synthetic-one', 'Synthetic One', hidden=True)
+            self.publish('synthetic-two', 'Synthetic Two', hidden=True)
+            self.assertEqual(self.on_the_site(True), [('Team members', ['zz-founder-2'])], 'a hidden founder is not replaced by a guess')
+            reply = self.call('GET', '/api/manage/team', session=self.admin)[1]
+            self.assertEqual((reply['founder']['set'], reply['founder']['name']), ('synthetic-one', 'Synthetic One'))
+            self.assertEqual(self.assign(['zz-founder-2'], roles={'founder': 'synthetic-one', 'executive': [], 'head': []})[0], 200)
+            self.publish('synthetic-one', 'Synthetic One')
+            self.publish('synthetic-two', 'Synthetic Two')
+            self.assertEqual(self.roles(), ('synthetic-one', {'synthetic-two': ['head']}))
+            self.assertEqual(self.assign(['zz-founder-2', 'synthetic-one'], ['synthetic-two'], roles=roles)[0], 200)
+            self.assertEqual(self.roles(), ('synthetic-one', {'synthetic-two': ['head']}))
+            self.assertEqual(self.on_the_site(True), [('Founder', ['synthetic-one']), ('Team members', ['zz-founder-2'])])
+            self.app.store.delete_member('synthetic-one')
+            self.app.store.delete_member('synthetic-two')
+            self.assertEqual(self.db('select * from altiora_team_roles'), [])
+            self.assertEqual(self.on_the_site(True), [('Founder', ['zz-founder-2'])])
+
+        def test_wrong_roles_change_nothing(self):
+            everyone = ['zz-founder-2', 'synthetic-one', 'synthetic-two']
+            good = {'founder': '', 'executive': ['synthetic-one'], 'head': []}
+            self.assertEqual(self.assign(everyone, roles=good)[0], 200)
+            for wrong in ([], 'head', {}, {'head': ['synthetic-two']}, dict(good, chair=['synthetic-two']), dict(good, head='synthetic-two'), dict(good, head=[['synthetic-two']]),
+                          dict(good, head=['synthetic-two', 'synthetic-two']), dict(good, head=['synthetic-nobody']), dict(good, founder='synthetic-nobody'),
+                          dict(good, founder=['synthetic-one']), dict(good, founder=None), dict(good, head=[None])):
+                code, reply = self.assign(everyone[::-1], roles=wrong)
+                self.assertEqual(code, 422, (wrong, reply))
+                self.assertTrue(reply['error'])
+            self.assertEqual(self.assign(everyone[:2], everyone[2:], roles=dict(good, founder='synthetic-two'))[0], 422, 'the founder is one of the people shown')
+            self.assertEqual((self.listed()[0], self.roles()), (everyone, ('', {'synthetic-one': ['executive']})))
+
+        def test_the_roster_flags_people_on_the_page_without_a_programme_and_the_site_says_nothing(self):
+            self.publish('synthetic-two', 'Synthetic Two', focus=HEALTH)
+            self.publish('synthetic-old', 'Synthetic Old', focus=[{'foundation': 'health', 'interest': '', 'programme': 'health/closed-long-ago'}])
+            self.publish('synthetic-hidden', 'Synthetic Hidden', hidden=True)
+            self.publish('synthetic-card', 'Synthetic Card', status='card')
+            self.assertEqual(self.assign(['zz-founder-2', 'synthetic-one', 'synthetic-two', 'synthetic-old'], roles={'founder': '', 'executive': [], 'head': ['synthetic-one']})[0], 200)
+            for role in ('admin', 'editor'):
+                session = self.admin if role == 'admin' else self.make('synthetic-two', 'editor')
+                cards = self.call('GET', '/api/manage/roster', session=session)[1]['cards']
+                self.assertEqual(sorted(c['id'] for c in cards if c['no_programme']), ['synthetic-old', 'synthetic-one', 'zz-founder-2'], role)
+            self.make('synthetic-one')
+            row = next(c for c in self.call('GET', '/api/manage/roster', session=self.admin)[1]['cards'] if c['id'] == 'synthetic-one')
+            self.assertEqual((row['next'], row['next_text']), ('programme', 'They have no programme yet. Choose one with Programmes.'))
+            self.assertEqual(self.on_the_site(True), [('Founder', ['zz-founder-2']), ('Heads', ['synthetic-one']), (MIND, ['synthetic-two']), ('Team members', ['synthetic-old'])])
 
         def test_a_deleted_member_leaves_no_place_behind(self):
             self.assertEqual(self.assign(['synthetic-two', 'synthetic-one'], ['zz-founder-2'])[0], 200)

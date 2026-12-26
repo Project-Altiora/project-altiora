@@ -1,7 +1,7 @@
 /* Find opportunities and Volunteer.
    The cards are already in the page, so the list works without this script.
-   This script filters, sorts, explains why each card shows, keeps the filters in the address,
-   and keeps a shortlist in this browser only. */
+   This script filters, sorts, explains why each card shows, keeps the filters in the address
+   (never the age or the country), and keeps a shortlist in this browser only. */
 (function(){
   var S = window.AltioraSearch, DL = window.AltioraDeadline, D = JSON.parse(document.getElementById('page-data').textContent);
   var byId = {}; D.opps.forEach(function(o){ byId[o.id] = o; });
@@ -43,10 +43,11 @@
   });
 
   /* ---- read and write the filters ---- */
+  function whole(v){ return parseInt(S.digits(v), 10) || null; }
   function read(){
     var fd = new FormData(form);
-    return { q: (fd.get('q') || '').trim(), live: fd.get('live') || '', age: parseInt(fd.get('age'), 10) || null,
-      where: fd.get('where') || '', type: fd.getAll('type'), cost: fd.getAll('cost'), open: !!fd.get('open'),
+    return { q: (fd.get('q') || '').trim(), live: fd.get('live') || '', age: whole(fd.get('age')),
+      where: fd.get('where') || '', language: fd.get('language') || '', type: fd.getAll('type'), cost: fd.getAll('cost'), open: !!fd.get('open'),
       sort: sortEl ? sortEl.value : '' };
   }
   function write(st){
@@ -54,28 +55,41 @@
     [].forEach.call(form.querySelectorAll('[name=where]'), function(r){ r.checked = r.value === (st.where || ''); });
     [].forEach.call(form.querySelectorAll('[name=type]'), function(c){ c.checked = st.type.indexOf(c.value) > -1; });
     [].forEach.call(form.querySelectorAll('[name=cost]'), function(c){ c.checked = st.cost.indexOf(c.value) > -1; });
+    if(D.languages) form.elements.language.value = st.language || '';
     form.elements.open.checked = !!st.open; if(sortEl) sortEl.value = st.sort || '';
   }
-  /* Age and country are personal, so they never go into the page address, which is sent to the server when the page
-     is opened again. They are kept in this tab's history entry instead, so Back and reload still find them. */
   function fromUrl(){
-    var p = new URLSearchParams(location.search), own = (history.state && history.state.altiora) || {};
-    var st = { q: p.get('q') || '', live: p.get('live') || own.live || '', age: parseInt(p.get('age'), 10) || own.age || null, where: p.get('where') || '',
+    var p = new URLSearchParams(location.search), own = new URLSearchParams(location.hash.slice(1)), had = read();
+    var st = { q: p.get('q') || '', live: p.get('live') || own.get('live') || had.live, age: whole(p.get('age') || own.get('age')) || had.age, where: p.get('where') || '',
+      language: D.languages && D.languages[p.get('language')] ? p.get('language') : '',
       type: p.getAll('type'), cost: p.getAll('cost'), open: p.get('open') === '1', sort: p.get('sort') || '' };
     if(D.mode === 'volunteer') st.type = ['volunteering'];
     if(st.live && !countryName[st.live]) st.live = '';
     return st;
   }
-  function toUrl(st){
-    var p = new URLSearchParams(location.search);
-    ['q','live','age','where','type','cost','open','sort'].forEach(function(k){p.delete(k)});
+  function address(st, own){
+    var p = new URLSearchParams(location.search), hash = /[#&](live|age)=/.test(location.hash) ? '' : location.hash, mine = new URLSearchParams();
+    ['q','live','age','where','language','type','cost','open','sort'].forEach(function(k){p.delete(k)});
     if(st.q) p.set('q', st.q);
-    if(st.where) p.set('where', st.where); st.type.forEach(function(t){ p.append('type', t); });
+    if(own){ if(st.live) mine.set('live', st.live); if(st.age) mine.set('age', st.age); hash = '#' + mine; }
+    if(st.where) p.set('where', st.where); if(st.language) p.set('language', st.language); st.type.forEach(function(t){ p.append('type', t); });
     st.cost.forEach(function(c){ p.append('cost', c); }); if(st.open) p.set('open', '1'); if(st.sort) p.set('sort', st.sort);
     var s = p.toString();
-    var state = Object.assign({}, history.state, {altiora: {live: st.live, age: st.age}});
-    try { history.replaceState(state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch(e) {}
+    return location.pathname + (s ? '?' + s : '') + hash;
   }
+  function toUrl(st){
+    try { history.replaceState(history.state, '', address(st)); } catch(e) {}
+    $('own-link').hidden = !(st.age || st.live); $('own-text').hidden = true; $('own-said').textContent = '';
+    if(st.age || st.live) $('own-copy').textContent = st.age && st.live ? T('Copy a link with your age and country') : st.age ? T('Copy a link with your age') : T('Copy a link with your country');
+  }
+  $('own-copy').addEventListener('click', function(){
+    var url = location.origin + address(read(), true), box = $('own-text');
+    function done(ok){
+      box.hidden = ok; $('own-said').textContent = ok ? T('Copied') : T('Select the text and copy it');
+      if(!ok){ box.value = url; box.focus(); box.select(); }
+    }
+    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); }); else done(false);
+  });
 
   /* ---- one listing against the filters: a yes or no, the reasons it fits, and what stopped it ---- */
   function test(o, st, words){
@@ -103,6 +117,7 @@
       if(!st.live) {} else if(o.location.indexOf(st.live) > -1 || o.format === 'online') why.push(o.format === 'online' ? T('online, so you can join from {}', countryName[st.live]) : T('takes place in {}', countryName[st.live]));
       else fail.push('where');
     }
+    if(st.language){ if(o.languages.indexOf(st.language) > -1) why.push(T('run in {}', D.languages[st.language])); else fail.push('language'); }
     var d = o.derived;
     st.cost.forEach(function(c){
       if(c === 'free'){ if(d.no_required_spending) why.push(T('no costs')); else fail.push('cost'); }
@@ -119,6 +134,7 @@
   function apply(push){
     var st = read(); lastState = st;
     var words = S.understand(st.q, D.countries);
+    S.needNow($('now'), S.urgent(st.q), words.place);
     /* words that name a kind or a cost act like the boxes, without ticking them */
     var eff = JSON.parse(JSON.stringify(st));
     words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
@@ -155,10 +171,17 @@
     var total = cards.length;
     countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
       : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);
+    if(D.languages) silent(st, inPage);
     place(words, st);
-    empty(shown.length, failCounts, st, total);
+    empty(shown.length, failCounts, st, total, words.unread);
     toUrl(st);
     syncButtons();
+  }
+
+  function silent(st, inPage){
+    var n = D.opps.filter(function(o){ return st.language && inPage[o.id] && !o.languages.length && o._r.fail.length === 1; }).length, note = $('language-note');
+    note.hidden = !n;
+    note.textContent = n === 1 ? T('1 more listing fits but does not say which language it runs in.') : n ? T('{} more listings fit but do not say which language they run in.', n) : '';
   }
 
   /* ---- a place typed into the search box: offer it as where they live, never assume ---- */
@@ -171,8 +194,7 @@
       b.textContent = T('Yes, show what I can apply for from {}', words.place.name);
       b.addEventListener('click', function(){
         form.live.value = words.place.code;
-        var rest = S.fold(form.q.value).split(' ').filter(function(w){ return (words.place.aliases.concat([words.place.name])).map(S.fold).join(' ').split(' ').indexOf(w) < 0; }).join(' ');
-        form.q.value = rest; apply(); form.live.focus();
+        form.q.value = words.without; apply(); form.live.focus();
       });
       p.appendChild(b);
       var small = document.createElement('span'); small.className = 'small muted';
@@ -183,8 +205,8 @@
   }
 
   /* ---- nothing matched: say which filter emptied the list and offer one-tap ways out ---- */
-  var LABEL = { q: T('Remove your search words'), type: T('Remove the kind of listing'), age: T('Remove your age'), live: T('Remove where you live'), where: T('Remove where it happens'), cost: T('Remove the cost filters'), open: T('Remove \u201copen now\u201d'), saved: T('Remove saved only') };
-  function empty(n, failCounts, st, total){
+  var LABEL = { q: T('Remove your search words'), type: T('Remove the kind of listing'), age: T('Remove your age'), live: T('Remove where you live'), where: T('Remove where it happens'), language: T('Remove the language'), cost: T('Remove the cost filters'), open: T('Remove \u201copen now\u201d'), saved: T('Remove saved only') };
+  function empty(n, failCounts, st, total, unread){
     emptyEl.innerHTML = ''; emptyEl.hidden = n > 0;
     if(n > 0 || !total){ emptyEl.hidden = true; return; }
     var h = document.createElement('h3');
@@ -192,13 +214,13 @@
     emptyEl.appendChild(h);
     var p = document.createElement('p');
     p.textContent = T('Try removing one filter. These would bring listings back:'); emptyEl.appendChild(p);
-    if(st.q && (document.documentElement.lang !== 'en' || /[\u0600-\u06FF]/.test(st.q))){
+    if(unread || (st.q && document.documentElement.lang !== 'en')){
       var ar = document.createElement('p'); ar.className = 'notice';
       ar.textContent = T('Listings are written in English for now, so search in English, for example "scholarship", "volunteering" or "Egypt".');
       emptyEl.insertBefore(ar, p);
     }
     var row = document.createElement('div'); row.className = 'btns';
-    ['q','cost','open','where','type','age','live','saved'].forEach(function(k){
+    ['q','cost','open','where','language','type','age','live','saved'].forEach(function(k){
       if(!failCounts[k]) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small';
       b.textContent = LABEL[k];
@@ -208,14 +230,16 @@
     var all = document.createElement('button'); all.type = 'button'; all.className = 'btn small dark'; all.textContent = T('Show everything');
     all.addEventListener('click', function(){ showOnly = null; write({q:'',live:'',age:null,where:'',type:D.mode==='volunteer'?['volunteering']:[],cost:[],open:false,sort:''}); apply(); countEl.focus && countEl.focus(); });
     row.appendChild(all); emptyEl.appendChild(row);
-    var more = document.createElement('p'); more.className = 'small';
-    more.innerHTML = '<a href="' + D.prefix + 'help/#directories">' + T('Still nothing? See the official directories, which cover most countries.') + '</a>';
-    emptyEl.appendChild(more);
+    if(D.directories){
+      var more = document.createElement('p'); more.className = 'small';
+      more.innerHTML = '<a href="' + D.prefix + 'help/#directories">' + T('See the official directories') + '</a>';
+      emptyEl.appendChild(more);
+    }
   }
   function relax(k){
-    var st = read();
-    if(k === 'q') st.q = ''; if(k === 'cost') st.cost = []; if(k === 'open') st.open = false; if(k === 'where') st.where = '';
-    if(k === 'type') st.type = []; if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
+    var st = read(), left = S.understand(st.q, D.countries).minus;
+    if(k === 'q') st.q = ''; if(k === 'cost'){ st.cost = []; st.q = left.costs; } if(k === 'open') st.open = false; if(k === 'where') st.where = ''; if(k === 'language') st.language = '';
+    if(k === 'type'){ st.type = []; st.q = left.kinds; } if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
     write(st); apply();
   }
 
@@ -293,7 +317,7 @@
   /* ---- events ---- */
   var timer;
   form.addEventListener('input', function(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); });
-  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'number') return; apply(); });
+  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
   form.addEventListener('submit', function(e){ e.preventDefault(); apply(); });
   form.addEventListener('reset', function(e){
     e.preventDefault(); showOnly = null;
@@ -306,6 +330,9 @@
     apply();
   }
   window.addEventListener('popstate', restore);
-  window.addEventListener('pageshow', function(e){if(e.persisted)restore()});
+  window.addEventListener('pageshow', function(e){
+    var st = read();
+    if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
+  });
   restore();
 })();

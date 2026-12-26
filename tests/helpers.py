@@ -1,4 +1,5 @@
 """Shared helpers for the tests. Every test works on a copy of content/ in a temporary folder."""
+import datetime
 import json
 import os
 import shutil
@@ -92,6 +93,16 @@ class TempContent:
         r.update(extra)
         save(p, r)
         return r
+
+    def no_deadline_has_passed(self):
+        day = datetime.date.today()
+        for name in sorted(os.listdir(self.path('opportunities'))):
+            p = self.path('opportunities', name)
+            r = load(p) if name.endswith('.json') else {}
+            deadline = (r.get('dates') or {}).get('deadline')
+            if deadline and deadline['date'] < (day + datetime.timedelta(days=2)).isoformat():
+                deadline['date'] = (day + datetime.timedelta(days=60)).isoformat()
+                save(p, r)
 
     def build(self, *args, env=None):
         e = dict(os.environ, ALTIORA_ENABLE='')

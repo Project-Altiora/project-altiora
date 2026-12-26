@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{page.title}}">
 <meta property="og:description" content="{{page.share}}">
-<link rel="icon" type="image/png" href="/*LOGO:icon*/">
+<link rel="icon" type="image/png" sizes="48x48" href="/*LOGO:icon-48*/">
 <link rel="apple-touch-icon" href="/*LOGO:icon*/">
 <!--PRELOAD-->
 <style>
@@ -20,7 +20,8 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full*/" width="263" height="180" alt="">{{site.name}}</a>
+  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
+  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="">{{site.name}}</a>
   <nav class="nav" aria-label="Main">{{nav}}</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu{{icon.menu}}</summary>
     <nav class="menu-box" aria-label="Menu">{{menu}}<!--LANGS:box--></nav>
@@ -44,6 +45,7 @@
         <h2 id="health-title">{{name.health}}</h2>
         <p class="ask">{{health.question}}</p>
         <p class="more">{{health.text}}</p>
+        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{health.list}}</ul></div>
         <div class="ways"><a class="button" href="programmes/#health">{{health.button}}</a>{{if help}}<a class="link" href="{{page:help}}">{{health.link}}</a>{{end}}</div>
       </div>
     </section>
@@ -53,6 +55,7 @@
         <h2 id="knowledge-title">{{name.knowledge}}</h2>
         <p class="ask">{{knowledge.question}}</p>
         <p class="more">{{knowledge.text}}</p>
+        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{knowledge.list}}</ul></div>
         <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">{{knowledge.button}}</a></div>
       </div>
     </section>
@@ -62,6 +65,7 @@
         <h2 id="opportunity-title">{{name.opportunity}}</h2>
         <p class="ask">{{opportunity.question}}</p>
         <p class="more">{{opportunity.text}}</p>
+        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{opportunity.list}}</ul></div>
         <div class="ways">{{if opportunities}}<a class="button" href="{{page:opportunities}}">{{opportunity.button}}</a>{{end}}<a class="link" href="programmes/youth-innovation-entrepreneurship/">{{opportunity.link}}</a></div>
       </div>
     </section>
@@ -69,19 +73,7 @@
   </div>
 </div>
 <div class="page">
-  <section class="letter" aria-labelledby="letter-title">
-    <div class="cover">
-      <h2 id="letter-title">{{letter.title}}</h2>
-      {{letter.picture}}
-    </div>
-    <div class="sheet">
-      <span class="stamp" aria-hidden="true">{{letter.stamp}}</span>
-      <p class="opening">{{letter.opening}}</p>
-      <div class="lines">{{letter.text}}</div>
-      <p class="farewell">{{letter.close}}</p>
-      <p class="sign"><b>{{letter.name}}</b> <span>{{letter.role}}</span></p>
-    </div>
-  </section>
+  {{letter}}
   <section class="work" data-part="programmes" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">{{work.title}}</a></h2>
     <ul class="cards">{{cards}}</ul>
@@ -102,8 +94,7 @@
 </div>
 </main>
 <footer class="foot">
-  <div class="foot-top"><p class="foot-brand"><img src="/*LOGO:full*/" width="263" height="180" alt="" loading="lazy">{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
-  <p class="aff">{{site.affiliation}}</p>
+  <div class="foot-top"><p class="foot-brand"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="" loading="lazy">{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
   <p class="disc">{{site.disclaimer}}</p>
   <nav class="foot-links" aria-label="Site information">{{foot.links}}</nav><!--AI-NOTE-->
 </footer>

@@ -15,9 +15,9 @@
  ],
  "contact_routes": [
   {
-   "type": "phone",
+   "type": "sign_language",
    "value": "992",
-   "note": "Emergency line for the Deaf, sign language"
+   "note": "Emergency line for the Deaf"
   }
  ],
  "hours": null,

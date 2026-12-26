@@ -38,9 +38,9 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(cfg.shots, 'after-' + name + '-' + tag + '.png'), fullPage: true });
 }
 
-async function tabTo(page, test, what, max = 400) {
+async function tabTo(page, test, what, max = 400, key = 'Tab') {
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(key);
     if (await page.evaluate(test)) return;
   }
   throw new Error(tag + ': keyboard never reached ' + what);
@@ -160,13 +160,28 @@ async function step(name, fn) {
       const moved = [...first.slice(0, -3), last, ...first.slice(-3, -1)];
       same(await ids('team-shown'), moved, 'two places up');
       await says('Not saved yet');
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Enter');
+      const next = async (...keys) => { for (const k of keys) await page.keyboard.press(k); };
+      const ticked = id => page.$$eval('#team-shown [data-id="' + id + '"] input', boxes => boxes.map(b => b.checked));
+      await next('Tab', 'Space');
+      await says('is an Executive. Not saved yet');
+      await next('Tab', 'Space');
+      await says('is a Head. Not saved yet');
+      await next('Tab', 'Enter');
       same(await ids('team-out'), [cfg.team.double, last], 'left out');
-      await page.keyboard.press('Enter');
+      if (!(await page.textContent('#team-out li:last-child')).includes('Executive, Head once shown again')) throw new Error('the row left out does not say that the roles are kept');
+      await next('Enter');
       same(await ids('team-shown'), first, 'shown again, at the end');
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Enter');
+      same(await ticked(last), [true, true], 'the roles after showing them again');
+      await next('Tab', 'Tab', 'Tab', 'Enter');
+      const flagged = () => page.$$eval('#team-shown .badge', b => b.map(x => x.closest('li').dataset.id));
+      same(await flagged(), first.slice(1, -1), 'the people without a programme');
+      await tabTo(page, byId('team-founder'), 'the founder', 60, 'Shift+Tab');
+      await next('ArrowDown', 'ArrowDown', 'ArrowDown');
+      await says('is the founder. Not saved yet');
+      same(await page.inputValue('#team-founder'), first[2], 'the founder chosen');
+      await page.focus('#team-shown li:nth-child(2) select');
+      await next('Tab', 'Space', 'Tab', 'Space');
+      same(await ticked(first[1]), [true, true], 'an Executive who is also a Head');
       await shot(page, 'admin-team');
       await axe(page, 'admin-team');
       await tabTo(page, byText('Save the team page'), 'Save the team page', 60);
@@ -175,11 +190,15 @@ async function step(name, fn) {
       await open();
       same(await ids('team-shown'), first.slice(0, -1), 'the saved order');
       same(await ids('team-out'), [cfg.team.double, last], 'the saved people left out');
+      same([await page.inputValue('#team-founder'), await ticked(first[1])], [first[2], [true, true]], 'the saved roles');
+      await page.waitForFunction(() => /^2 people on the page have no programme yet/.test(document.getElementById('team-no-programme').textContent), null, { timeout: 15000 });
+      same(await page.$$eval('#roster tr', rows => rows.filter(r => r.querySelector('.badge')).map(r => r.querySelector('th').textContent)), await page.$$eval('#team-shown li', rows => rows.filter(r => r.querySelector('.badge')).map(r => r.querySelector('b').textContent)), 'the people flagged in the roster');
       const site = await ctx.newPage();
-      for (const [address, row] of [['/team/', '.member'], ['/', '.roster li a']]) {
-        await site.goto(cfg.base + address);
-        same(await site.$$eval(row, rows => rows.map(r => r.id || r.hash.slice(1))), first.slice(0, -1), 'the public list at ' + address);
-      }
+      await site.goto(cfg.base + '/team/');
+      same(await site.$$eval('.group', groups => groups.map(g => [g.querySelector('h2').textContent, ...[...g.querySelectorAll('.member')].map(m => m.id || m.dataset.person)])),
+        [['Founder', first[2]], ['Executives', first[1]], ['Heads', first[1]], [cfg.team.programme, first[0]]], 'the groups on the Team page');
+      await site.goto(cfg.base + '/');
+      same(await site.$$eval('.roster li a', rows => rows.map(r => r.hash.slice(1))), first.slice(0, -1), 'the list on the home page');
       await site.close();
     });
 
@@ -214,7 +233,7 @@ async function step(name, fn) {
       await axe(page, 'admin-input-preview');
       await tabTo(page, () => document.activeElement && /^Import/.test(document.activeElement.textContent), 'Import', 400);
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /listings saved/.test(n.textContent); }, null, { timeout: 20000 });
+      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /listings? saved/.test(n.textContent); }, null, { timeout: 20000 });
       await shot(page, 'admin-input-done');
     });
 
@@ -234,7 +253,7 @@ async function step(name, fn) {
       await axe(page, 'admin-input-google');
       await tabTo(page, () => document.activeElement && /^Import/.test(document.activeElement.textContent), 'Import', 400);
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /wait for an admin/.test(n.textContent); }, null, { timeout: 20000 });
+      await page.waitForFunction(() => { const n = document.querySelector('#input-preview .notice.ok'); return n && /waits? for an admin/.test(n.textContent); }, null, { timeout: 20000 });
     });
 
     await step('editors queue links to the admin area', async () => {
@@ -256,6 +275,7 @@ async function step(name, fn) {
       const fill = async (name, text) => { await tabTo(page, byName(name), name, 200); await page.keyboard.type(text); };
       await fill('ev0.fact', 'deadline');
       await fill('ev0.quote', cfg.quote);
+      await fill('ev0.url', cfg.address);
       await page.waitForFunction(() => /Saved at/.test(document.getElementById('autosave').textContent), null, { timeout: 15000 });
       await page.evaluate(() => document.getElementById('listing-title').focus());
       await fill('title', cfg.listingTitle);

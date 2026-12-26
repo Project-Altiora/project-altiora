@@ -40,13 +40,13 @@ class InboxMixin:
 
     def inbox(self, account_id, limit=100):
         with self._conn() as c:
-            rows = c.execute('select %s from altiora_notifications where account_id = %%s order by id desc limit %%s' % NOTE_COLS,
+            rows = c.execute("select %s from altiora_notifications where account_id = %%s and kind <> 'reported' order by id desc limit %%s" % NOTE_COLS,
                              (account_id, limit)).fetchall()
         return [{'id': i, 'kind': k, 'ref': r, 'note': n, 'created': _t(cr), 'read': bool(rd)} for i, k, r, n, cr, rd in rows]
 
     def unread(self, account_id):
         with self._conn() as c:
-            return c.execute('select count(*) from altiora_notifications where account_id = %s and read_on is null',
+            return c.execute("select count(*) from altiora_notifications where account_id = %s and read_on is null and kind <> 'reported'",
                              (account_id,)).fetchone()[0]
 
     def mark_read(self, account_id, ids=None):

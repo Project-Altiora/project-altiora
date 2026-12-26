@@ -27,6 +27,8 @@ What it does
 import argparse
 import base64
 import datetime
+import functools
+import gzip
 import hashlib
 import hmac
 import http.server
@@ -36,21 +38,21 @@ import mimetypes
 import os
 import re
 import secrets
-import shutil
-import subprocess
 import sys
 import threading
 import time
-import unicodedata
 import urllib.parse
 
 from . import accounts as A
 from . import api
+from . import rebuild
 from . import stats
 from . import inbox
 from . import forms as F
 from . import images as I
 from .extras import picture_editor
+from .profile_desk import approved, decide_reason
+from .site import light
 from .store import Conflict, RateLimit, Taken, iso, now, open_store
 from .team import arrange, founder
 from .util import load_json, same_name
@@ -58,6 +60,7 @@ from .util import load_json, same_name
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('instrument-serif-regular', 'instrument-sans-variable')}
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
+COMPRESSED = ('text/', 'image/svg+xml', 'application/javascript', 'application/json', 'application/xml')
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
 REVIEW_MAX_ZOOM = 2
 MIME = {'webp': 'image/webp', 'png': 'image/png', 'jpeg': 'image/jpeg', 'jpg': 'image/jpeg'}
@@ -114,6 +117,7 @@ class App:
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
         self.limits = RateLimit()
         self.build_lock = threading.Lock()
+        self.builds = rebuild.Rebuilder(self.site)
         self.approve_lock = threading.Lock()
         self.stats, self.stats_lock = None, threading.Lock()
         self.load_forms()
@@ -345,14 +349,8 @@ class App:
 
     # ------------------------------------------------------------ review
     def new_member_id(self, name):
-        base = unicodedata.normalize('NFKD', str(name or '')).encode('ascii', 'ignore').decode().lower()
-        base = re.sub(r'[^a-z0-9]+', '-', base).strip('-')[:30].strip('-') or 'member'
-        taken = {c['id'] for c in self.cards()} | {'new'}
-        mid, n = base, 1
-        while mid in taken:
-            n += 1
-            mid = '%s-%d' % (base, n)
-        return mid
+        from .account_desk import suggest, taken_names
+        return suggest(name, taken_names(self)) or 'card-%s' % secrets.token_hex(3)
 
     def choose_card(self, rec, member_id=None, replace_live=False):
         """The card a member answer updates. Answers from a link for one member go to that member. Answers from
@@ -417,14 +415,21 @@ class App:
         for _ in range(50):
             mid = self.choose_card(rec, member_id, replace_live)
             old = self.store.get_member(mid) or {}
+            words = [k for k in ('name', 'statement', 'bio', 'activities', 'contact') if k in rec['values']]
+            if words and old and self.newer_words(mid, rec):
+                if 'photo_full' not in rec['files']:
+                    self.store.set_status(sid, 'replaced', by=by, expect='waiting')
+                    raise Refused(409, 'The live profile was changed after this was sent, so the newer words stay. Nothing was published.')
+                words = []
             # fields the answer does not carry (for example activities or contact links a member set while
             # signed in) are kept; the answer's own fields replace the old ones
             new = {k: v for k, v in old.items() if k not in ('photo', 'photo_small', 'hidden', 'hidden_fields')}
             new.update({'id': mid, 'status': 'published', 'approved_on': iso(now())[:10], 'approved_by': by,
                         'consent_recorded_on': iso(now())[:10] if rec['values'].get('consent') else old.get('consent_recorded_on')})
-            for k in ('name', 'statement', 'bio', 'activities', 'contact'):
-                if k in rec['values']:
-                    new[k] = rec['values'][k]
+            for k in words:
+                new[k] = rec['values'][k]
+            if words and self.store.kind == 'database':
+                new['words_at'] = rec['received']
             for k in ('hidden', 'hidden_fields'):
                 if old.get(k):
                     new[k] = old[k]
@@ -434,13 +439,17 @@ class App:
                     ext, data = edited[size] if edited else self.store.file(sid, 'photo_' + size)
                     pictures[key] = ('%s-%s-%s.%s' % (mid, size, hashlib.sha256(data).hexdigest()[:8], ext), ext, data)
             try:
-                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card)
+                self.store.approve_member(sid, mid, new, pictures, by, create_only=new_card, seen=old)
             except Taken:
-                continue                       # another approval took this new id first: take the next one
+                continue                       # the card changed or another approval took this new id: look again
             if edited:
                 self.store.log('picture_edited', id=sid, member=mid, by=by)
             return mid
         raise Refused(409, 'A new card could not be made for these answers. Try again.')
+
+    def newer_words(self, member_id, rec):
+        changed, sent = self.store.words_changed(member_id), rec['received']
+        return bool(changed) and (changed > sent if len(changed) > 10 else changed >= sent[:10])
 
     def decide(self, sid, act, body, by):
         """Approve, do not publish, or delete one answer, as the review page always has. Returns (code, reply)."""
@@ -456,25 +465,29 @@ class App:
                                        replace_live=body.get('replace_live') is True, images=body.get('images'))
             except Refused as e:
                 return e.code, {'ok': False, 'message': e.message}
-            return (200 if ok else 500), {'ok': ok, 'message': msg}
+            return (200 if ok else 500), {'ok': ok, 'message': approved(self, dict(rec, member_id=rec.get('member_id')), (ok, msg))}
         if act == 'reject':
-            self.store.set_status(sid, 'rejected', by=by)
+            try:
+                self.store.set_status(sid, 'rejected', by=by, reason=decide_reason(body), expect='waiting')
+            except Conflict:
+                return 409, {'ok': False, 'message': 'These answers were already decided. Refresh the review page to see the newest answers.'}
             stats.form_step(self, None, self.funnel_of(rec), 'not-approved', visitor=False)
             inbox.decided(self, rec, False)
             return 200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'}
-        self.store.delete(sid)
+        self.store.delete(sid, by=by)
         return 200, {'ok': True, 'message': 'Deleted.'}
 
     def review_list(self):
         subs = self.store.submissions()
         cards = self.cards()
         edited = {e.get('id') for e in self.store.events() if e.get('event') == 'picture_edited'}
-        waiting = {}
+        waiting, named = {}, {c['id']: c['name'] for c in cards}
         for s in subs:
             form = self.forms.get(s['form']) or {}
             s['form_title'] = form.get('title', s['form'])
             s['picture_edited'] = s['id'] in edited
             s['needs_card'] = form.get('target') == 'member' and not s.get('member_id')
+            s['shown_name'] = s['values'].get('name') or named.get(s.get('member_id')) or s.get('member_id') or ''
             if s['needs_card'] and s['status'] == 'waiting':
                 waiting.setdefault((s['form'], same_name(s['values'].get('name'))), []).append(s['id'])
         for s in subs:
@@ -484,23 +497,47 @@ class App:
                 s['name_matches'] = [c['id'] for c in cards if key and key == same_name(c['name'])]
         return {'submissions': subs, 'cards': cards}
 
-    def rebuild(self):
+    def rebuild(self, anew=False):
         if not self.build_enabled:
             return True, 'Saved. The site was not rebuilt (building is switched off for this server).'
         with self.build_lock:
-            # the build reads the approved profiles from the store: with the database store, a temporary
-            # copy of content/ with the profiles written in; with the folder store, content/ itself
-            content, cleanup = self.store.materialize(self.content, drafts=self.preview) if self.store else (self.content, lambda: None)
+            if anew:
+                self.builds.unshowable.clear()
+            cleanup = lambda: None
             try:
-                cmd = [sys.executable, os.path.join(HERE, 'build.py'), '--out', self.site, '--content', content]
-                if self.preview:
-                    cmd.append('--preview')
-                p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                # the build reads the approved profiles from the store: with the database store, a temporary
+                # copy of content/ with the profiles written in; with the folder store, content/ itself
+                content, cleanup = self.store.materialize(self.content, drafts=self.preview) if self.store else (self.content, cleanup)
+                problems = self.builds.attempt(content, self.preview, self.store.left_out if self.store else ())
+            except Exception as e:
+                problems = ['%s: %s' % (type(e).__name__, str(e)[:300])]
             finally:
                 cleanup()
-        if p.returncode:
-            return False, 'Saved, but the site could not be rebuilt: ' + (p.stdout + p.stderr)[-600:]
-        return True, 'Saved and the site was rebuilt.'
+            return self.builds.finished(problems)
+
+    def build_state(self):
+        return self.builds.state()
+
+    def on_site(self, rel):
+        return not self.build_enabled or rel in self.allowed_files()
+
+
+@functools.lru_cache(maxsize=256)
+def squeeze(b):
+    return gzip.compress(b, 9, mtime=0)
+
+
+def takes_gzip(accept):
+    for part in (accept or '').lower().split(','):
+        name, _, more = part.partition(';')
+        if name.strip() == 'gzip':
+            q = re.fullmatch(r'\s*q\s*=\s*([0-9.]+)\s*', more)
+            return not q or q.group(1).strip('0.') != ''
+    return False
+
+
+def saves_data(headers):
+    return (headers.get('Save-Data') or '').split(';')[0].strip().lower() == 'on'
 
 
 class _NoBody:
@@ -591,7 +628,10 @@ def make_handler(app):
                 raise ValueError('too large')
             if 'application/json' not in self.headers.get('Content-Type', ''):
                 raise ValueError('not json')
-            return json.loads(self.rfile.read(n) or b'null')
+            try:
+                return json.loads(self.rfile.read(n) or b'null')
+            except RecursionError:
+                raise ValueError('nested too deep')
 
         # ---------------------------------------------------- GET
         def do_GET(self):
@@ -604,7 +644,7 @@ def make_handler(app):
                     sys.stderr.write('form error: %r\n' % e)
                     return self.json(503, {'error': 'The form cannot be opened just now. Please try again in a few minutes.'})
             if path == '/healthz':
-                ok = os.path.exists(os.path.join(app.site, '.altiora-build.json'))
+                ok = os.path.exists(os.path.join(app.site, '.altiora-build.json')) and not app.builds.standing_in
                 b = b'ok' if ok else b'building'
                 self.head(200 if ok else 503, 'text/plain; charset=utf-8', len(b), {'Cache-Control': 'no-store'})
                 return self.wfile.write(b)
@@ -632,11 +672,28 @@ def make_handler(app):
                 return self.static_file(os.path.join(HERE, 'altiora', 'admin', 'admin.js'), 'text/javascript; charset=utf-8')
             if path == '/admin/avatar.js':
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.js'), 'text/javascript; charset=utf-8')
+            if path == '/admin/password.js':
+                return self.static_file(os.path.join(HERE, 'static', 'password.js'), 'text/javascript; charset=utf-8')
             if path == '/admin/avatar.css':
                 return self.static_file(os.path.join(HERE, 'static', 'avatar.css'), 'text/css; charset=utf-8')
             if path in ADMIN_FONTS:   # the site's own typefaces, so the review page looks like the site
                 return self.static_file(os.path.join(HERE, 'src', 'media', 'fonts', path.rsplit('/', 1)[1]), 'font/woff2')
             return self.site_file(path)
+
+        def built(self, code, ctype, b, cache):
+            extra, vary = {'Cache-Control': cache}, []
+            if ctype.startswith('text/html'):
+                vary.append('Save-Data')
+                if saves_data(self.headers):
+                    b = light(b)
+            if ctype.startswith(COMPRESSED):
+                vary.append('Accept-Encoding')
+                if len(b) > 1000 and takes_gzip(self.headers.get('Accept-Encoding')):
+                    b, extra['Content-Encoding'] = squeeze(b), 'gzip'
+            if vary:
+                extra['Vary'] = ', '.join(vary)
+            self.head(code, ctype, len(b), extra)
+            self.wfile.write(b)
 
         def static_file(self, fp, ctype, extra=None):
             with open(fp, 'rb') as f:
@@ -666,17 +723,13 @@ def make_handler(app):
                 if os.path.exists(fp404):
                     with open(fp404, 'rb') as f:
                         b = f.read()
-                self.head(404, 'text/html; charset=utf-8', len(b))
-                self.wfile.write(b)
-                return
+                return self.built(404, 'text/html; charset=utf-8', b, 'no-cache')
             ctype = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
             if ctype.startswith('text/') or ctype in ('application/javascript', 'application/json'):
                 ctype += '; charset=utf-8'
             cache = 'public, max-age=31536000, immutable' if parts[0] == 'assets' else 'no-cache'
             with open(fp, 'rb') as f:
-                b = f.read()
-            self.head(200, ctype, len(b), {'Cache-Control': cache})
-            self.wfile.write(b)
+                self.built(200, ctype, f.read(), cache)
 
         def admin_get(self, path):
             if path == '/api/admin/submissions':
@@ -778,20 +831,26 @@ def stats_daily(app):
         sys.stderr.write('statistics roll-up failed: %r\n' % type(e).__name__)
 
 
+def daily(app):
+    stats_daily(app)
+    try:
+        app.purge()
+    except Exception as e:
+        sys.stderr.write('purge failed: %r\n' % e)
+    hidden = 0
+    try:
+        hidden = app.sweep_listings()
+    except Exception as e:
+        sys.stderr.write('listing check failed: %r\n' % e)
+    if hidden or not app.build_state()['updating']:
+        app.rebuild()
+
+
 def purge_daily(app):
     stats_daily(app)
     while True:
         time.sleep(24 * 3600)
-        stats_daily(app)
-        try:
-            app.purge()
-        except Exception as e:
-            sys.stderr.write('purge failed: %r\n' % e)
-        try:
-            if app.sweep_listings():
-                app.rebuild()
-        except Exception as e:
-            sys.stderr.write('listing check failed: %r\n' % e)
+        daily(app)
 
 
 def review_state(app):
@@ -808,6 +867,11 @@ def admin_warnings(app):
     except Exception as e:
         return ['Could not check the admin accounts (%s).' % type(e).__name__]
     return []
+
+
+class WebServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 1024
 
 
 def main(argv=None):
@@ -851,12 +915,8 @@ def main(argv=None):
             print('The database cannot be reached yet (%s); trying again.' % type(e).__name__)
             time.sleep(10)
     if a.railway:
-        # remove what a previous start built, then build the site with the approved profiles
-        if os.listdir(app.site) and not os.path.exists(os.path.join(app.site, '.altiora-build.json')):
-            raise SystemExit('%s is not empty and was not built by Altiora: not clearing it.' % app.site)
-        for name in os.listdir(app.site):
-            p = os.path.join(app.site, name)
-            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        if set(os.listdir(app.site)) - {rebuild.STAGE} and not os.path.exists(os.path.join(app.site, rebuild.MANIFEST)):
+            raise SystemExit('%s is not empty and was not built by Altiora: not building into it.' % app.site)
         try:
             hidden = app.sweep_listings()
             if hidden:
@@ -865,12 +925,12 @@ def main(argv=None):
             print('The daily listing check could not run (%s).' % type(e).__name__)
         ok, msg = app.rebuild()
         print(msg)
-        if not ok:
-            raise SystemExit(1)
+        if not ok and not os.path.exists(os.path.join(app.site, rebuild.MANIFEST)):
+            app.builds.stand_in()
+            print('Nothing could be built, so the site is shown as it was committed, without members or database listings.')
     if app.store:
         threading.Thread(target=purge_daily, args=(app,), daemon=True).start()
-    srv = http.server.ThreadingHTTPServer((a.host, a.port), make_handler(app))
-    srv.daemon_threads = True
+    srv = WebServer((a.host, a.port), make_handler(app))
     where = 'answers kept in the database' if a.database_url else ('answers kept in ' + data if data else 'no database, so forms are closed')
     print('Serving %s on http://%s:%d, %s (%s)' % (app.site, a.host, a.port, where, review_state(app)))
     for line in admin_warnings(app):

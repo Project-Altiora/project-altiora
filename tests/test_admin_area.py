@@ -21,6 +21,7 @@ import tests.test_members as TM
 from tests.test_members import _skip_inherited
 
 Base = TM.Accounts.__bases__[0]
+from altiora import account_desk as AD
 from altiora import accounts as A
 from altiora import api
 from altiora import importer as M
@@ -296,7 +297,7 @@ class AreaBase(Base):
             st.create_account(member_id, role, by='test')
         else:
             st.set_role(member_id, role)
-        token = api.setup_link(st, member_id, 'test')['path'].split('#t=')[1]
+        token = AD.new_link(st, member_id, 'test')['path'].split('#t=')[1]
         self.assertEqual(self.call('POST', '/api/account/setup', {'password': PASSWORD}, token=token)[0], 200)
         st_, j, s, _ = self.sign_in(member_id)
         self.assertEqual(st_, 200, j)
@@ -328,8 +329,11 @@ class RoleLimits(AreaBase):
         editor = self.make('sophia', 'editor')
         no_two_step = self.make('neer', 'editor', two_step=False)
         admin = self.make('simon', 'admin')
+        st, j, _ = self.call('POST', '/api/manage/input/preview', {'kind': 'members', 'google': SHEET}, session=editor)
+        self.assertEqual(st, 403, j)
+        self.assertIn('Only admins', j['error'])
         seen = []
-        for method, pattern, role, module, _ in manage.ROUTES:
+        for method, pattern, role, module, _ in sorted(manage.ROUTES, key=lambda r: 'sign-out-everyone' in r[1]):
             path = sample_path(pattern)
             self.assertRegex(path, pattern)
             seen.append(path)
@@ -348,9 +352,6 @@ class RoleLimits(AreaBase):
             st, j, _ = self.call(method, path, body, session=admin)
             self.assertNotIn(st, (401, 403), (path, j))
         self.assertEqual(len(seen), len(manage.ROUTES))
-        st, j, _ = self.call('POST', '/api/manage/input/preview', {'kind': 'members', 'google': SHEET}, session=editor)
-        self.assertEqual(st, 403, j)
-        self.assertIn('Only admins', j['error'])
 
     def test_every_action_is_off_while_its_module_is_off(self):
         admin = self.make('simon', 'admin')
@@ -453,7 +454,7 @@ class Members(AreaBase):
     def test_a_refused_add_makes_nothing(self):
         admin = self.make('simon', 'admin')
         before = (self.db('select count(*) from altiora_accounts')[0][0], self.db('select count(*) from altiora_members')[0][0])
-        for body in ({'name': ''}, {'name': 'x' * 61}, {'name': 'Synthetic', 'programmes': ['health/not-a-programme']},
+        for body in ({'name': ''}, {'name': 'x' * 201}, {'name': 'Synthetic', 'programmes': ['health/not-a-programme']},
                      {'name': 'Synthetic', 'role': 'owner'}):
             self.assertEqual(self.call('POST', '/api/manage/members', body, session=admin)[0], 422, body)
         after = (self.db('select count(*) from altiora_accounts')[0][0], self.db('select count(*) from altiora_members')[0][0])
@@ -540,7 +541,7 @@ class Input(AreaBase):
         self.assertEqual(ok, [True, False, False])
         second = ' '.join(j['preview'][1]['problems'])
         for words in ('Kind: "Grant" is not one of', 'Where to apply must be a full address starting with https://',
-                      'Time zone', 'Evidence: copy at least one exact quote'):
+                      'Time zone', 'Evidence 1: exact words from the page: it has no quote: copy the exact words'):
             self.assertIn(words, second)
         third = ' '.join(j['preview'][2]['problems'])
         self.assertIn('YYYY-MM-DD', third)
@@ -566,7 +567,7 @@ class Input(AreaBase):
             self.assertIn('sophia', row['record']['checks']['research_method'])
         st, r2, _ = self.call('POST', '/api/manage/input/import', self.body(j, [2]), session=editor)
         self.assertEqual(st, 422)
-        self.assertIn('already used', ' '.join(self.call('POST', '/api/manage/input/check', self.body(j, []), session=editor)[1]['preview'][0]['problems']))
+        self.assertIn('already here', ' '.join(self.call('POST', '/api/manage/input/check', self.body(j, []), session=editor)[1]['preview'][0]['problems']))
 
     def test_possible_copies_are_marked_in_the_preview_and_on_the_listing(self):
         editor = self.make('sophia', 'editor')
@@ -611,6 +612,7 @@ class Input(AreaBase):
         editor = self.make('sophia', 'editor')
         rows = [opp_row(Title='Synthetic Atomic One', **{'Where to apply': 'https://example.org/a1', 'The page you checked': 'https://example.org/a1'}),
                 opp_row(Title='Synthetic Atomic Two', **{'Where to apply': 'https://example.org/a2', 'The page you checked': 'https://example.org/a2'})]
+        rows[0]['Id'], rows[1]['Id'] = 'synthetic-atomic-one', 'synthetic-atomic-two'
         st, j, _ = self.preview(editor, csv_bytes(rows))
         self.app.store.put_listing('synthetic-atomic-two', dict(api.prepare({'title': 'x'}, {'id': 'test'}, False)), 'member', 'test', 'added')
         before = self.listings_count()
@@ -761,10 +763,10 @@ class Schema(unittest.TestCase):
         from altiora import pgschema, pgstore
         got = {v: hashlib.sha256(sql.encode()).hexdigest()[:16] for v, sql in pgstore.MIGRATIONS + pgschema.MIGRATIONS if v in SHIPPED}
         self.assertEqual(got, SHIPPED)
-        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6])
+        self.assertEqual([v for v, _ in pgstore.MIGRATIONS + pgschema.MIGRATIONS], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 
     def test_an_older_database_upgrades_and_keeps_its_data(self):
-        for version in (4, 5):
+        for version in (4, 5, 9):
             with self.subTest(version=version):
                 self.upgrade_from(version)
 
@@ -785,10 +787,17 @@ class Schema(unittest.TestCase):
                 c.execute("insert into altiora_listings (id, record, status, origin) values ('synthetic-kept', '{\"id\": \"synthetic-kept\"}', 'review', 'ai-import')")
                 c.execute("insert into altiora_submissions (id, form, received, status, answers) values ('s1', 'member-profile', now(), 'waiting', '{}')")
                 c.execute("insert into altiora_notifications (account_id, kind) values ('ney', 'queue_waiting')")
+                if version >= 6:
+                    c.execute("insert into altiora_members (id, record) values ('two', '{\"id\": \"two\", \"name\": \"Synthetic Two\", \"status\": \"published\"}')")
+                    c.execute("insert into altiora_team_places (member_id, place, shown) values ('two', 1, true), ('ney', 2, false)")
+                before = [c.execute('select * from %s order by 1' % t).fetchall() for t in ('altiora_members', 'altiora_accounts', 'altiora_submissions')]
             from altiora.pgstore import PgStore
             st = PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 6)
+            self.assertEqual(st.schema_version(), 10)
             self.assertEqual(st.secret, b'kept-secret')
+            with psycopg.connect(T.TEST_DB, options=opts) as c:
+                after = [c.execute('select * from %s order by 1' % t).fetchall() for t in ('altiora_members', 'altiora_accounts', 'altiora_submissions')]
+            self.assertEqual([[r[:len(before[n][0])] for r in rows] for n, rows in enumerate(after)], before)
             self.assertEqual(st.get_member('ney')['name'], 'Synthetic')
             self.assertEqual(st.get_account('ney')['role'], 'editor')
             self.assertEqual(st.get_listing('synthetic-kept')['origin'], 'ai-import')
@@ -796,10 +805,13 @@ class Schema(unittest.TestCase):
             self.assertEqual(st.unread('ney'), 1)
             self.assertEqual(st.drafts('ney'), [])
             self.assertEqual(st.pending_members(), [])
-            self.assertEqual(st.team_places(), {})
+            st.add_pending_members([('S' * 200, [])], 'sheet.csv', 'account:ada')
+            st.add_contact('ney', 'S' * 200, 'someone@example.org', 'A synthetic message, long enough.', 'screening', 'x')
+            self.assertEqual(st.team_places(), {'two': {'place': 1, 'shown': True}, 'ney': {'place': 2, 'shown': False}} if version >= 6 else {})
+            self.assertEqual(st.team_roles(), {})
             st.put_listing('synthetic-input', {'id': 'synthetic-input', 'status': 'review'}, 'input', 'test', 'imported')
             PgStore(T.TEST_DB, name)
-            self.assertEqual(st.schema_version(), 6)
+            self.assertEqual(st.schema_version(), 10)
         finally:
             T.drop_schema(name)
 

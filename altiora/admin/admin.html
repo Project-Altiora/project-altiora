@@ -27,6 +27,8 @@ input,select,button{font:inherit;min-height:44px;padding:8px 12px;border-radius:
 button{background:var(--wine);color:#fff6f1;border-color:var(--wine);cursor:pointer;font-weight:540}button:hover{background:#5a2639}
 button.ghost{background:#fffbefbd;color:var(--ink);border-color:var(--rose)}button.ghost:hover{color:#8c2841;border-color:#8c2841}
 button.danger{background:#8a1c2b;border-color:#8a1c2b}
+.secret{display:flex;gap:8px}.secret input{flex:1;min-width:0}.secret button{min-width:5em}.secret input::-ms-reveal{display:none}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .sub{display:grid;grid-template-columns:140px 1fr;gap:16px}
 .sub img{width:128px;height:128px;border-radius:50%;object-fit:cover;background:var(--tint)}
@@ -53,7 +55,7 @@ pre{white-space:pre-wrap;margin:4px 0;font:inherit;unicode-bidi:plaintext}
 <div class="hero"><div><h1>Review</h1>
 <p class="muted">Only for the Altiora team. Nothing you do here is public until you approve it.</p></div></div>
 <main>
-<form id="login" class="box row"><div style="flex:1"><label for="pw">Review password</label><input type="password" id="pw" autocomplete="current-password" style="width:100%"></div><button>Open</button></form>
+<form id="login" class="box row"><div style="flex:1"><label for="pw">Review password</label><input type="password" id="pw" autocomplete="current-password" data-secret="review password"></div><button>Open</button></form>
 <div id="app" hidden>
  <div id="msg" role="status" aria-live="polite"></div>
  <h2>Waiting for review</h2><div id="waiting"></div>
@@ -86,5 +88,6 @@ pre{white-space:pre-wrap;margin:4px 0;font:inherit;unicode-bidi:plaintext}
 </main>
 <template id="picture-editor"></template>
 <script src="/admin/avatar.js"></script>
+<script src="/admin/password.js"></script>
 <script src="/admin.js"></script>
 </body></html>

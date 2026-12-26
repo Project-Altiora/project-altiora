@@ -118,6 +118,18 @@ class Pages(unittest.TestCase):
                 self.assertEqual('class="ai-note"' in page, not lang.reviewed_by, lang.code)
         self.assertNotIn('class="ai-note"', self.files['index.html'])
 
+    def test_a_page_carries_the_words_of_its_own_scripts_and_no_others(self):
+        plain = lambda text: re.sub(r'\\u([0-9a-f]{4})', lambda m: chr(int(m[1], 16)), text)
+        said = {n: plain(text) for n, text in i18n.public_scripts(os.path.join(REPO, 'static')).items()}
+        shown = {n: {w.replace("\\'", "'") for w in translations.spoken(text)} for n, text in said.items()}
+        self.assertIn('Remove “open now”', shown['finder'])
+        for lang in i18n.languages(os.path.join(REPO, 'content')):
+            for rel, page in ((k, v) for k, v in self.files.items() if k.startswith(lang.code + '/')):
+                here = set(re.findall(r'<script src="[^"]*/([\w-]+)\.\w+\.js"', page)) & set(said)
+                words = json.loads((re.search(r'<script type="application/json" id="i18n">(.*?)</script>', page, re.S) or ['', '{}'])[1])
+                self.assertEqual({w for n in here for w in shown[n]} - set(words), set(), rel)
+                self.assertEqual([w for w in words if not any("'%s'" % w.replace("'", "\\'") in said[n] for n in here)], [], rel)
+
     def test_no_page_asks_another_site_for_a_translation(self):
         for rel, page in self.files.items():
             self.assertNotRegex(page, r'(?i)translate\.goog|googleapis|google_translate|<script[^>]+src="https?:', rel)

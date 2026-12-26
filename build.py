@@ -9,7 +9,7 @@
 
 src/home.html       the home page (V7): the layout of the scroll-led film and the page under it. Its words
                     are in content/home.json, its styles and film code in src/journey/
-src/data/           the four programmes (programmes.json, from the official pillar proposals)
+src/data/           the four programmes (programmes.json)
 src/media/          fonts, the logo, the film's picture layers and settled frames (home/film/) and the
                     pictures the other pages use (pages/)
 altiora/, static/   every other page, in the same design: What we do and the programme pages
@@ -80,11 +80,11 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb') + tuple('earth%d' % i for i in range(7))
+FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb', 'sky-narrow', 'sea-narrow', 'deck-narrow') + tuple('earth%d' % i for i in range(7))
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
-WIDE = '(min-aspect-ratio: 9/10)'
+WIDE, TALL = '(min-aspect-ratio: 9/10)', '(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)'
 
 
 def still(asset, media, name):
@@ -93,7 +93,7 @@ def still(asset, media, name):
     wide, tall = (asset(media('home', 'film', 'still-%s-%s.webp' % (name, shape))) for shape in ('wide', 'tall'))
     when = 'fetchpriority="high"' if name == 'hero' else 'loading="lazy" decoding="async"'
     return ('<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" %s></picture>'
-            % (WIDE, wide, tall, when))
+            % ((WIDE, wide, tall, when) if name == 'hero' else (TALL, tall, wide, when)))
 
 
 def build_home(asset, ctx):
@@ -104,6 +104,7 @@ def build_home(asset, ctx):
     from altiora import home
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
+    page = page.replace('/*HEADER*/', read('header', 'header.css').strip()).replace('/*LETTER*/', read('letter.css').strip())
     art = lambda n: asset(media('home', 'film', n + '.webp'))
     lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
             if not os.path.exists(media('home', 'film', n + '.webp'))]
@@ -112,14 +113,14 @@ def build_home(asset, ctx):
     page = home.render(ctx, page, art, asset)
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
-    page = page.replace('/*LOGO:icon*/', asset(media('logo', 'icon.png'))).replace('/*LOGO:full*/', asset(media('logo', 'full-mark.png')))
+    page = re.sub(r'/\*LOGO:([a-z0-9-]+)\*/', lambda m: asset(media('logo', m[1] + '.png')), page)
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
     page = page.replace('<!--GLOBE-->', read('media', 'home', 'film', 'globe.svg').strip())
     plates = json.loads(read('journey', 'plates.json'))
     tidy = lambda x: json.dumps(x, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
         tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
-        '\n'.join(read('journey', n) for n in ('story.js', 'film.js', 'journey.js')))
+        '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'journey.js')]))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []
@@ -152,6 +153,8 @@ def main(argv=None):
     ap.add_argument('--preview', action='store_true', help='include records still waiting for review, marked as such')
     ap.add_argument('--out', default=HERE, help='where to write the site (default: beside this file)')
     ap.add_argument('--content', default=os.path.join(HERE, 'content'), help='the content folder to build from')
+    ap.add_argument('--without', action='append', default=[], metavar='FOLDER/FILE',
+                    help='leave out a record, for example opportunities/one.json; can be given more than once')
     ap.add_argument('--today', default=None, help='build as if it were this date (YYYY-MM-DD); used by tests')
     args = ap.parse_args(argv)
     out = os.path.abspath(args.out)
@@ -159,8 +162,15 @@ def main(argv=None):
     sys.path.insert(0, HERE)
     from altiora import site as sitegen  # every page other than the home page
 
-    ctx = sitegen.load(args.content, src=SRC, preview=args.preview, today=args.today)
     asset = Assets(out, inline=args.inline)
+    try:
+        ctx = sitegen.load(args.content, src=SRC, preview=args.preview, today=args.today, without=args.without)
+        if not args.inline:
+            sitegen.try_records(ctx, asset)
+    except sitegen.ContentError as e:
+        for p in str(e).splitlines():
+            print('PROBLEM:', p)
+        return 1
     page = build_home(asset, ctx)
 
     if args.inline:

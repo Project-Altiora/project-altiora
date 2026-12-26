@@ -6,10 +6,13 @@ is never stored or logged. Two-step codes are the six-digit codes an authenticat
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import struct
 import time
 import urllib.parse
+
+from .util import western
 
 SCRYPT = {'n': 2 ** 15, 'r': 8, 'p': 1}
 MIN_PASSWORD = 12
@@ -19,6 +22,7 @@ SESSION_DAYS = 30
 FAILS_PER_ACCOUNT = 5          # wrong passwords for one account ...
 FAIL_WINDOW_MINUTES = 15       # ... within this time lock it for the same time
 TRIES_PER_CONNECTION = 20      # sign-in tries from one connection in an hour
+PASSWORD_CHECK = 'PASSWORD-CHECK:'
 ROLES = ('member', 'editor', 'admin')
 TWO_STEP_REQUIRED = ('editor', 'admin')
 
@@ -39,7 +43,7 @@ class PasswordProblem(ValueError):
 
 def hash_password(password):
     salt = secrets.token_bytes(16)
-    dk = hashlib.scrypt(password.encode('utf-8'), salt=salt, dklen=32, maxmem=64 * 1024 * 1024, **SCRYPT)
+    dk = hashlib.scrypt(password.encode('utf-8', 'surrogatepass'), salt=salt, dklen=32, maxmem=64 * 1024 * 1024, **SCRYPT)
     return 'scrypt$%d$%d$%d$%s$%s' % (SCRYPT['n'], SCRYPT['r'], SCRYPT['p'],
                                      base64.b64encode(salt).decode(), base64.b64encode(dk).decode())
 
@@ -57,7 +61,7 @@ def verify_password(password, stored):
         # no password yet: still do the work, so the time taken does not tell which accounts exist
         hashlib.scrypt(b'x', salt=b'0' * 16, dklen=32, maxmem=64 * 1024 * 1024, **SCRYPT)
         return False
-    got = hashlib.scrypt(password.encode('utf-8'), salt=salt, dklen=len(dk), n=n, r=r, p=p, maxmem=64 * 1024 * 1024)
+    got = hashlib.scrypt(password.encode('utf-8', 'surrogatepass'), salt=salt, dklen=len(dk), n=n, r=r, p=p, maxmem=64 * 1024 * 1024)
     return hmac.compare_digest(got, dk)
 
 
@@ -92,8 +96,8 @@ def totp(secret, at=None, step=30, digits=6):
 def totp_match(secret, code, at=None, window=1):
     """The time step of a matching code (the current one or one either side, for a phone clock that is a
     little off), or None. The caller refuses a step it has already accepted, so a code works only once."""
-    code = ''.join(str(code or '').split())
-    if not secret or len(code) != 6 or not code.isdigit():
+    code = ''.join(western(code).split())
+    if not secret or not re.match(r'^[0-9]{6}$', code):
         return None
     t = time.time() if at is None else at
     for d in range(-window, window + 1):

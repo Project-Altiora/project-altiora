@@ -1,5 +1,5 @@
 {
- "_about": "The words on the Team page. Nobody is named here: the people are the approved profiles in the database, and an admin sets who appears and in which order under Your account, Admin area, Team page.",
+ "_about": "The words on the Team page. Nobody is named here: the people are the approved profiles in the database, and an admin sets who appears, in which order, and who is the founder, an Executive or a Head under Your account, Admin area, Team page. The names of the groups are in altiora/pages.py (GROUPS).",
  "headline": "Across borders, *towards higher things*",
  "intro": ["Meet the young people behind Project Altiora.", "Across borders, cultures and disciplines, our team brings together diverse perspectives and a shared commitment to creating meaningful change."],
  "introductions": {"title": "Personal introductions", "text": "Each member shares their own story, interests and motivations for being part of Altiora."},

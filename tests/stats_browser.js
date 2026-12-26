@@ -61,9 +61,9 @@ async function visit(ctx, name) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const modes = {person: { person: true }, gpc: { person: true, gpc: true }, automation: {}, 'headless-ua': { person: true, ua: false }};
+  const browser = await chromium.launch(modes[cfg.mode].ua === false ? {} : { args: ['--user-agent=' + CHROME] });
   try {
-    const modes = {person: { person: true }, gpc: { person: true, gpc: true }, automation: {}, 'headless-ua': { person: true, ua: false }};
     const ctx = await context(browser, cfg.mode, modes[cfg.mode]);
     await visit(ctx, cfg.mode);
     await ctx.close();

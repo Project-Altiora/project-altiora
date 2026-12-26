@@ -6,6 +6,7 @@ import unittest
 
 from tests.helpers import REPO, TempContent, load, save
 
+MOTTO = 'Ad Altiora, Towards higher'
 NOTE = 'EDITOR-ONLY-NOTE: this sentence must never be published anywhere.'
 
 
@@ -31,8 +32,8 @@ class Production(unittest.TestCase):
 
     def test_expected_pages_exist(self):
         for rel in ('index.html', 'start/index.html', 'opportunities/index.html', 'opportunities/harvard-cs50x/index.html',
-                    'volunteer/index.html', 'help/index.html', 'team/index.html', 'contact/index.html', 'about/index.html',
-                    'privacy/index.html', 'terms/index.html', 'cookies/index.html', 'accessibility/index.html', 'corrections/index.html', '404.html',
+                    'volunteer/index.html', 'help/index.html', 'team/index.html', 'about/index.html',
+                    'privacy/index.html', 'terms/index.html', 'cookies/index.html', 'accessibility/index.html', '404.html',
                     'search-index.json', 'sitemap.xml', 'robots.txt'):
             self.assertTrue(rel in self.files, rel)
 
@@ -41,6 +42,30 @@ class Production(unittest.TestCase):
         self.assertNotIn('Gates Cambridge', ''.join(self.files.values()))
         self.assertFalse(os.path.exists(os.path.join(self.tc.out, 'opportunities', 'gates-cambridge-scholarship')))
         self.assertIn('999', self.files['help/index.html'])
+
+    def test_every_footer_shows_the_motto_once_and_no_page_shows_the_old_line(self):
+        pages = {rel: text for rel, text in self.files.items() if rel.endswith('.html')}
+        self.assertGreater(len(pages), 170)
+        words = os.path.join(REPO, 'content', 'i18n')
+        said = {n[:-5]: load(os.path.join(words, n))['strings'][MOTTO] for n in os.listdir(words)}
+        self.assertEqual(len(said), 10)
+        for rel, text in pages.items():
+            footer, motto = re.search(r'<footer.*?</footer>', text, re.S).group(0), said.get(rel.split('/')[0], MOTTO)
+            self.assertEqual(re.findall('ad altiora[^<]*', footer, re.I), [motto], rel)
+            if not re.search('opportunities/|volunteer/', rel):
+                self.assertNotRegex(text, 'Yale|YYGS', rel)
+            self.assertNotIn('Yale Young Global Scholars', footer, rel)
+            self.assertNotIn('towards greater things', text, rel)
+            self.assertEqual({m for m in re.findall('ad altiora(?:[,،，]| —)[^<]*', text, re.I)}, {motto}, rel)
+        for rel in ('index.html', 'about/index.html'):
+            self.assertIn('Our name, derived from Latin, reflects a pursuit of higher things.', pages[rel], rel)
+        for rel in ('README.md', 'content/site.json', 'content/home.json', 'content/team.json', 'src/home.html'):
+            with open(os.path.join(REPO, rel), encoding='utf-8') as f:
+                self.assertNotIn('Yale', f.read(), rel)
+
+    def test_the_readme_carries_the_motto(self):
+        with open(os.path.join(REPO, 'README.md'), encoding='utf-8') as f:
+            self.assertIn('*%s*' % MOTTO, f.read())
 
     def test_editor_notes_and_checker_names_never_appear(self):
         everything = ''.join(self.files.values())
@@ -244,7 +269,7 @@ class Refuses(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
             self.assertEqual(team.count('<article class="member"'), 2)
-            self.assertLess(team.index('id="kimberly"'), team.index('id="synthetic-two"'))
+            self.assertLess(team.index('id="synthetic-two"'), team.index('id="kimberly"'))
             self.assertNotIn('Introductions appear here once', team)
             self.assertNotIn('Synthetic Waiting', team)
             self.assertNotIn('programme</p>', team)
@@ -266,7 +291,7 @@ class Refuses(unittest.TestCase):
             p = tc.build()
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             team = tc.read_all()['team/index.html']
-            m = re.search(r'<img src="\.\./(assets/[^"]+)" data-full="\.\./(assets/[^"]+)"', team)
+            m = re.search(r'data-full="\.\./(assets/[^"]+)"><span aria-hidden="true">K</span><img src="\.\./(assets/[^"]+)"', team)
             self.assertIsNotNone(m, team)
             self.assertNotEqual(m.group(1), m.group(2))
             for rel in m.groups():
