@@ -555,9 +555,10 @@ function direct(width, clear) {
   const shore = neck[1] + 25 * bust;
   const heroSun = [1234 + .643 * dx, 839];
   const rock = tall ? clamp((1080 - clear.knowledge - 24) / 728, width / 1340, 1) : 1;
-  const peak = tall ? [width * .36, 1080 - 728 * rock] : [549 + .4 * Math.min(dx, 0), 352];
-  const hillsX = tall ? width - 560 : 1180 + .4 * Math.min(dx, 0);
-  const hills = tall ? 1 : Math.max(1, (width - 1180) / 740);
+  const lower = tall ? Math.max(0, clear.knowledge + 24 - 1080 + 728 * rock) : 0;
+  const peak = tall ? [width * .36, 1080 - 728 * rock + lower] : [309 + .4 * Math.min(dx, 0), 352];
+  const hillsX = tall ? width - 560 : 940 + .4 * Math.min(dx, 0);
+  const hills = tall ? 1 : Math.max(1, (width - hillsX) / 740);
   const morning = [peak[0] + 331 * rock, peak[1] + 163 * rock];
   const summit = tall ? [width * .5, 560] : [at(905, .3), 540];
   const world = tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
@@ -622,7 +623,7 @@ function direct(width, clear) {
       uSun: sun, uHalo: [1, spread(t), 1, 1], uSunTint: DAWN,
       uSky: [1234 - sun[0], 0, 1, 0],
       uSea: [sun[0] - 1234, water(t), 1 - ramp(t, .55, .85), 0],
-      uRanges: [hillsX, 800 + 150 * (1 - ramp(t, .4, .98)), hills, ramp(t, .45, .9)],
+      uRanges: [hillsX, 800 + lower + 150 * (1 - ramp(t, .4, .98)), hills, ramp(t, .45, .9)],
       uPeak: [...top, rock, 1 - ramp(t, .66, 1)],
       uLight: [dawnOn(t), eclipse(t), eclipse(t), 9999],
       uPerson: [foot - 400 * k, floor - 950 * k, k, clamp((size - .012) / .02)],
@@ -643,7 +644,7 @@ function direct(width, clear) {
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: p < NIGHTFALL ? 0 : 1,
     };
-    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
+    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + lower + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];
@@ -1247,7 +1248,7 @@ function uncut(source, { x, width, height, full }) {
 function createLoader(film, media, { narrow, needed, free, calm, poses, changed, failed }) {
   const asked = new Map(), decoded = new Map(), stale = new Set(), ready = new Set();
   const compiling = new Set(), linked = new Set(), prepared = new Set();
-  let flying = 0, busy = false, over = false;
+  let flying = 0, busy = false, over = false, broken = false;
   const address = (name) => media[narrow && CUTS[name] ? name + '-narrow' : name];
   const pause = (ms) => new Promise((go) => setTimeout(go, ms));
   const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
@@ -1368,9 +1369,14 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
   }
 
   function stop(e) {
-    if (over) return;
-    over = true;
+    if (broken) return;
+    broken = over = true;
     failed(e);
+  }
+
+  function rest(on) {
+    over = on || broken;
+    look();
   }
 
   function widen() {
@@ -1383,7 +1389,7 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
     narrow = false;
     look();
   }
-  return { ready, look, widen, close: () => (over = true) };
+  return { ready, look, widen, rest, close: () => (broken = over = true) };
 }
 
 const root = document.documentElement;
@@ -1391,7 +1397,7 @@ const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const REST = [0, 1.35, 3.35, 6], COVER = 6.25, END = COVER + 1, STOPS = [...REST, END], HOLD = .2, FADE = .16;
 const AHEAD = { legs: [1.15, 1.75, 2.2], haste: [1, .72, .62] }, BACK = { legs: [.8, 1, 1.2], haste: [1, .66, .56] };
-const PAUSE = 600, DWELL = 800, LATE = 450, BLANK = 3000;
+const PAUSE = 600, DWELL = 800, LATE = 450, BLANK = 3000, UPRIGHT = 1.2, ROOM = .92;
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0 };
 const place = track(
   [0, 0], [HOLD, .03],
@@ -1402,7 +1408,7 @@ const place = track(
   [3.691, 2.0742], [3.831, 2.1192], [3.972, 2.1689], [4.112, 2.2176], [4.253, 2.2611], [4.394, 2.3155], [4.534, 2.4378], [4.675, 2.553], [4.816, 2.633], [4.956, 2.6969], [5.097, 2.7558], [5.237, 2.8146], [5.378, 2.8649], [5.519, 2.913], [5.659, 2.9526],
   [REST[3] - HOLD, 2.985], [REST[3], 3], [COVER, 3]);
 const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1], [1.1, 1.1244], [1.2, 1.221], [1.3, 1.3747], [1.4, 1.494], [1.5, 1.6], [1.6, 1.7241], [1.7, 1.7935], [1.8, 1.8519], [1.9, 1.9137], [2, 2], [2.1, 2.1292], [2.2, 2.2032], [2.3, 2.2672], [2.4, 2.3799], [2.5, 2.5558], [2.6, 2.6658], [2.7, 2.7515], [2.8, 2.8342], [2.9, 2.9067], [3, 3]);
-const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar');
+const stage = document.querySelector('.stage'), canvas = document.querySelector('.picture'), bar = document.querySelector('.bar'), page = document.querySelector('.page');
 const scenes = NAMES.map((n) => document.querySelector('.scene.' + n));
 const glass = createGlass();
 
@@ -1432,43 +1438,37 @@ function watchParts() {
 
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => location.reload());
 
-function over(s, room) {
-  const words = s.querySelector('.words'), next = s.querySelector('.onward');
-  return words.offsetTop + words.offsetHeight - (next ? next.offsetTop : room);
-}
-
-function grow() {
-  for (const s of scenes) {
-    s.style.minHeight = '';
-    for (let i = 0; i < 8 && over(s, s.offsetHeight) > 0; i++) s.style.minHeight = s.offsetHeight + Math.ceil(over(s, s.offsetHeight)) + 24 + 'px';
-  }
-}
-
 function stills() {
-  const fits = new ResizeObserver(grow);
-  scenes.forEach((s) => fits.observe(s.querySelector('.words')));
   const eye = new IntersectionObserver((list) => {
     for (const e of list) if (e.isIntersecting) scene = scenes.indexOf(e.target);
     note();
   }, { rootMargin: '-45% 0px -54% 0px' });
   scenes.forEach((s) => eye.observe(s));
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[data-scene="hero"]');
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    scrollTo(0, 0);
-  });
+  return () => eye.disconnect();
 }
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-scene="hero"]');
+  if (!a || root.classList.contains('film') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  scrollTo(0, 0);
+});
 
 function play() {
   let film, loader, pose, top = 0, V = 1, W = 1, words = [];
-  let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, dead = false;
+  let shown = 0, stop = 0, drive = null, drawn = -1, frame = 0, last = 0, dead = false, gone = false, asked = false, resting = null;
   let wanted = false, eager = false, steady = false, armed = false, live = false, posed = { hero: 0, health: 1, knowledge: 2, opportunity: 3 }[root.dataset.scene] || 0;
   let loose = false, gripped = false, touching = false, guarded = false, way = 1, placed = -9, was = scrollY, moved = -1e4, stirred = -1e4, lit = -1e4;
   let lost = 0, quality = 1, slow = 0, sharp = true, painted = '';
+  const low = matchMedia('(max-height:500px) and (max-width:1000px)');
   const wheel = { at: -1e4, way: 0, gap: 0, rate: 0, peak: 0, low: 0, falls: 0, sum: 0, strong: true, spent: false, free: false };
   let finger = null;
 
+  function over(s, share) {
+    const words = s.querySelector('.words'), next = s.querySelector('.onward');
+    return words.offsetTop + words.offsetHeight - (next ? next.offsetTop : share * s.offsetHeight);
+  }
+  const tight = () => low.matches || scenes.some((s) => over(s, stage.offsetWidth < UPRIGHT * stage.offsetHeight ? ROOM : 1) > 0);
   const real = () => Math.max(0, (scrollY - top) / V);
   const nearest = (y) => STOPS.reduce((best, s, i) => (Math.abs(s - y) < Math.abs(STOPS[best] - y) ? i : best), 0);
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
@@ -1804,6 +1804,7 @@ function play() {
   }
 
   addEventListener('scroll', () => {
+    if (dead) return;
     const y = scrollY, now = performance.now();
     if (!drive && Math.abs(y - placed) > 1.5) {
       if (steady) approach();
@@ -1818,6 +1819,7 @@ function play() {
   }, { passive: true });
   addEventListener('wheel', hear, { passive: true });
   addEventListener('touchstart', (e) => {
+    if (dead) return;
     touching = true;
     finger = e.touches.length > 1 || zoomed() || scrolls(e) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
     if (!drive && !loose && stop < 4 && Math.abs(real() - STOPS[stop]) * V > 1) put(STOPS[stop]);
@@ -1839,7 +1841,7 @@ function play() {
     else if (!drive || drive.lit) move(by);
   });
   addEventListener('pointerdown', (e) => {
-    if (e.target !== root) return;
+    if (dead || e.target !== root) return;
     gripped = true;
     if (!drive) return;
     drive = null;
@@ -1875,7 +1877,8 @@ function play() {
     if (!dead && !(drive && drive.to === hash()) && Math.min(3, nearest(real())) !== hash()) travel(hash(), false);
   });
   addEventListener('resize', () => {
-    if (dead) return;
+    if (dead) return again();
+    if (tight()) return leave();
     const y = drive || stop < 4 ? shown : real(), w = W, v = V;
     measure();
     if (loader && !narrow()) loader.widen();
@@ -1884,26 +1887,60 @@ function play() {
   });
 
   const fits = new ResizeObserver(() => {
-    if (scenes.some((s) => over(s, stage.offsetHeight) > 0)) return giveUp();
+    if (dead) return again();
+    if (tight()) return leave();
     measure();
     wake();
   });
   [bar, ...scenes.map((s) => s.querySelector('.words'))].forEach((e) => fits.observe(e));
 
-  function giveUp() {
+  function leave() {
     if (dead) return;
+    const i = drive ? Math.min(drive.to, 3) : scene, y = page.getBoundingClientRect().top;
     dead = true;
-    if (loader) loader.close();
-    fits.disconnect();
+    drive = finger = null;
+    loose = gripped = touching = false;
+    if (loader) loader.rest(true);
     guard();
     cancelAnimationFrame(frame);
-    const i = scene;
+    frame = 0;
     root.classList.remove('film', 'playing');
     for (const k of ['scene', 'lost']) delete root.dataset[k];
+    canvas.classList.remove('shown');
     glass.release();
     all('.words,.onward').forEach((el) => (el.style.opacity = ''));
-    if (i && !part) scenes[i].scrollIntoView();
-    stills();
+    scenes.forEach((s) => s.classList.remove('on'));
+    words = [];
+    resting = stills();
+    if (part) scrollBy(0, page.getBoundingClientRect().top - y);
+    else if (i) scenes[i].scrollIntoView();
+  }
+
+  function again() {
+    if (gone) return;
+    const i = scene, y = page.getBoundingClientRect().top;
+    root.classList.add('film');
+    if (tight()) return root.classList.remove('film');
+    dead = false;
+    resting();
+    root.classList.add('playing');
+    glass.attach(wake);
+    measure();
+    if (part) scrollBy(0, page.getBoundingClientRect().top - y);
+    else put(REST[i]);
+    begun();
+    veil(Math.min(stop, 3));
+    if (loader) {
+      if (!narrow()) loader.widen();
+      loader.rest(false);
+    } else if (asked) open();
+    guard();
+    wake();
+  }
+
+  function giveUp() {
+    gone = true;
+    leave();
   }
 
   const narrow = () => W * 1080 / V <= NARROW;
@@ -1983,9 +2020,10 @@ function play() {
     live = armed = false;
     posed = scene;
     drawn = -1;
+    canvas.classList.remove('shown');
+    if (dead) return;
     root.dataset.scene = NAMES[scene];
     root.dataset.lost = '';
-    canvas.classList.remove('shown');
     lost = setTimeout(giveUp, 4000);
     wake();
   });
@@ -1999,23 +2037,27 @@ function play() {
     stop = y >= END ? 4 : nearest(y);
     shown = y >= END ? END : STOPS[stop];
   }
-  glass.attach(wake);
-  measure();
   const wish = hash(), kind = (performance.getEntriesByType('navigation')[0] || {}).type;
-  if (wish && !(kind === 'reload' && scrollY > top)) put(REST[wish]);
-  begun();
-  if (Math.min(stop, 3) !== posed) {
-    posed = Math.min(stop, 3);
-    root.dataset.scene = NAMES[posed];
-  }
-  root.classList.add('playing');
-  guard();
-  wake();
-  document.fonts.ready.then(() => {
+  if (root.classList.contains('film')) {
+    glass.attach(wake);
     measure();
+    if (wish && !(kind === 'reload' && scrollY > top)) put(REST[wish]);
+    begun();
+    if (Math.min(stop, 3) !== posed) {
+      posed = Math.min(stop, 3);
+      root.dataset.scene = NAMES[posed];
+    }
+    root.classList.add('playing');
+    guard();
+    wake();
+  } else {
+    dead = true;
+    resting = stills();
+  }
+  document.fonts.ready.then(() => {
+    if (!dead) measure();
     wake();
   });
-  let asked = false;
   const begin = () => {
     if (asked) return;
     asked = true;
@@ -2049,5 +2091,5 @@ function play() {
 
 watchParts();
 note();
-root.classList.contains('film') ? play() : stills();
+'film' in root.dataset ? play() : stills();
 })();

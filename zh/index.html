@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Project Altiora · 从清晨到夜晚</title>
-<meta name="description" content="Project Altiora 是一个由青年主导的全球组织，联合各国年轻人，共同应对健康、知识和机会方面的不平等。">
+<meta name="description" content="一个由青年主导的全球组织，开发教育项目、易用的数字工具和社区行动，以提升健康素养、扩大受教育机会，并为年轻人连接世界各地的机会。">
 <meta name="theme-color" content="#efe0d2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Project Altiora · 从清晨到夜晚">
-<meta property="og:description" content="一个由青年主导的全球组织，联合各国年轻人，共同应对健康、知识和机会方面的不平等。">
+<meta property="og:description" content="一个由青年主导的全球组织，开发教育项目、易用的数字工具和社区行动，以提升健康素养、扩大受教育机会，并为年轻人连接世界各地的机会。">
 <link rel="icon" type="image/png" sizes="48x48" href="../assets/icon-48.028c97168a.png">
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/still-hero-wide.65aab60573.webp" as="image" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
@@ -24,7 +24,7 @@
 :root{
  --ink:#371a26;--accent:#6f2a3a;--cream:#fff5e6;--wine:#421c2c;--paper:#faf1e6;
  --u:min(100vw/1920,100svh/1080);
- --edge:calc(146*var(--w));--gap:clamp(64px,104*var(--w),142px);
+ --edge:calc(146*var(--w));--gap:clamp(64px,104*var(--w),142px);--stage:max(430px,min(100svh,100vw/1.5));--start:max(12.4svh,var(--bar-y) + var(--bar-h) + 9px);
  --display:Display,Georgia,'Times New Roman',serif;--text:Text,Arial,sans-serif;
 }
 [data-sector="health"]{--dot:#2679db}
@@ -160,16 +160,16 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 
 .stage{position:relative}
 .picture{display:none}
-.scene{position:relative;display:block;height:min(100svh,100vw/1.5);min-height:430px;overflow:hidden;background:var(--sky,#f8d2b2)}
+.scene{position:relative;display:block;min-height:var(--stage);overflow:hidden;background:var(--sky,#f8d2b2)}
 .opportunity{--sky:#020207}
 .still{display:block;position:absolute;inset:0}
 .still img{display:block;width:100%;height:100%;object-fit:cover}
 .hero .still img{object-position:64.27% 50%}
 .health .still img,.opportunity .still img{object-position:100% 50%}
 .knowledge .still img{object-position:40% 50%}
-.words{position:absolute;z-index:3;left:calc(151*var(--w));top:16%;width:calc(880*var(--w))}
-.knowledge .words{left:calc(1098*var(--w));width:calc(740*var(--w));top:13.2%}
-.hero .words{left:0;right:0;width:auto;top:27.8%;text-align:center}
+.words{position:relative;z-index:3;width:calc(880*var(--w));margin:var(--start) auto 40px calc(151*var(--w))}
+.knowledge .words{width:calc(740*var(--w));margin-left:calc(1098*var(--w))}
+.hero .words{width:auto;margin:calc(.278*var(--stage)) 24px calc(.032*var(--stage) + max(52px,7.2svh) + 8px);text-align:center}
 .hero h1{font-size:clamp(44px,212*var(--u),300px);line-height:1;letter-spacing:-.0255em;word-spacing:.095em}
 h1 span,.ask span{display:block}
 em{font-style:italic;color:var(--accent)}
@@ -177,10 +177,16 @@ em{font-style:italic;color:var(--accent)}
 .knowledge .words h2{display:flex;justify-content:flex-end;white-space:nowrap}
 .knowledge .words h2::after{content:"";flex:1 1 0}
 .words p{font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em;text-wrap:pretty}
-.words .ask{margin-top:calc(40*var(--u));font:400 clamp(27px,61*var(--u),86px)/1.06 var(--display);letter-spacing:-.018em;word-spacing:.07em}
-.ways{display:flex;flex-wrap:wrap;align-items:center;gap:12px calc(39*var(--u));margin-top:calc(32*var(--u))}
-.words .more{margin-top:calc(24*var(--u));max-width:26em}
-.hero .words p{font-size:clamp(15.5px,24.7*var(--u),33px);margin-top:calc(42*var(--u));text-wrap:balance}
+.words .ask{margin-top:calc(22*var(--u));font:400 clamp(27px,61*var(--u),86px)/1.06 var(--display);letter-spacing:-.018em;word-spacing:.07em}
+.ways{display:flex;flex-wrap:wrap;align-items:center;gap:12px calc(39*var(--u));margin-top:calc(22*var(--u))}
+.words .more{margin-top:calc(17*var(--u));max-width:26em}
+.doing{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(30*var(--u));align-items:baseline;margin-top:calc(20*var(--u))}
+.words h3{font:600 clamp(15px,21.4*var(--u),28px)/1.5 var(--text);letter-spacing:-.006em}
+.doing li{position:relative;padding-inline-start:.95em;font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em}
+.doing li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:.42em;height:.42em;border-radius:50%;background:#2f6fd0}
+.knowledge .doing li::before{background:#b5475c}
+.opportunity .doing li::before{background:#f4c95d}
+.hero .words p{font-size:clamp(17px,31*var(--u),42px);line-height:1.42;margin:calc(38*var(--u)) auto 0;max-width:40em;text-wrap:balance}
 .hero .words .by{font-size:clamp(13.5px,19.2*var(--u),25px);font-weight:520;letter-spacing:.008em;margin-top:calc(32*var(--u));color:#5f3a42}
 .button,.link{font-size:clamp(15px,21.4*var(--u),28px);letter-spacing:-.014em}
 .button{display:inline-flex;align-items:center;min-height:max(46px,68*var(--u));padding:0 max(20px,34*var(--u));border-radius:99px;font-weight:600;color:#fff6f1;
@@ -200,14 +206,14 @@ em{font-style:italic;color:var(--accent)}
 .film .reel{position:relative;height:calc(825*1lvh)}
 .film .stage{position:sticky;top:0;height:100lvh;overflow:hidden;overflow:clip;background:#f6d9bd}
 .film[data-scene="opportunity"] .stage{background:#020207}
-.film .scene{position:static;height:auto;min-height:0;background:none;overflow:visible}
+.film .scene{position:static;height:100svh;min-height:0;margin-bottom:-100svh;background:none;overflow:visible}
 .film .still{display:none}
 .film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
 .film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 .film .picture.shown{display:block}
-.film .words{top:16svh}
-.film .hero .words{top:27.8svh}
-.film .knowledge .words{top:max(13.2svh,var(--bar-y) + var(--bar-h) + 24px)}
+.film .words{position:absolute;left:calc(151*var(--w));top:var(--start);margin:0}
+.film .knowledge .words{left:calc(1098*var(--w))}
+.film .hero .words{left:24px;right:24px;top:27.8svh}
 .film .onward{bottom:auto;top:calc(96.2svh - max(52px,7.2svh))}
 .film .words,.film .onward{opacity:0;pointer-events:none;will-change:opacity}
 .film[data-scene="hero"]:not(.playing) .hero :is(.words,.onward),.film[data-scene="health"]:not(.playing) .health .words,.film[data-scene="knowledge"]:not(.playing) .knowledge .words,.film[data-scene="opportunity"]:not(.playing) .opportunity .words{opacity:1;pointer-events:auto}
@@ -284,19 +290,21 @@ em{font-style:italic;color:var(--accent)}
 @media (min-resolution:2.01dppx){:root{--density:2.6}}
 @media (min-resolution:2.61dppx){:root{--density:3}}
 
-@media (min-aspect-ratio:3/2){.health .words .more{max-width:33em}}
-@media (max-height:500px){
- .words{width:52vw}
- .film .words,.film .knowledge .words{top:64px}
- .film .hero .words{top:70px;padding:0 24px}
- .words h2{font-size:calc(var(--long,1)*clamp(34px,13svh,56px))}
- .scene .words .ask{font-size:clamp(20px,6svh,28px);margin-top:5px}.scene .words .more{margin-top:7px;font-size:14.5px;line-height:1.45}.scene .ways{margin-top:11px;gap:0 16px}
- .button{min-height:44px;padding:0 18px}
- .hero .words p{margin-top:10px}.hero .words .by{margin-top:8px}
+@media (max-aspect-ratio:3/2){
+ .doing{display:block}
+ .opportunity .words{width:calc(790*var(--w))}
+}
+@media (min-aspect-ratio:3/2){
+ .health .words{width:calc(1010*var(--w))}
+ .health .more{max-width:min(36.5em,930*var(--w))}
+ .health .doing{max-width:calc(930*var(--w))}
+ .opportunity .doing{max-width:calc(100vw - 151*var(--w) - 79.5svh)}
+ .scene .ask span{display:inline-block}
 }
 @media (max-aspect-ratio:6/5){
- .words,.knowledge .words{left:max(22px,5.6vw);right:max(22px,5.6vw);width:auto;top:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
- .film .words,.film .knowledge .words{top:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
+ :root{--stage:max(790px,100svh);--start:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
+ .words,.knowledge .words,.opportunity .words{width:auto;margin:var(--start) max(22px,5.6vw) max(200px,36.5vw + 16px)}
+ .film .words,.film .knowledge .words{left:max(22px,5.6vw);right:max(22px,5.6vw);margin:0}
  .film .health .words{padding-bottom:1.2svh}
  .words h2{font-size:calc(var(--long,1)*clamp(46px,min(18vw,9.4svh),150px));overflow-wrap:break-word}
  .knowledge .words h2{display:block;white-space:normal}
@@ -304,22 +312,36 @@ em{font-style:italic;color:var(--accent)}
  .scene .words .ask{font-size:calc(var(--ask,1)*clamp(25px,min(7.6vw,4.1svh),62px));margin-top:max(14px,1.8svh)}
  .scene .words .more{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42;margin-top:max(10px,1.4svh);max-width:27em}
  .scene .ways{margin-top:max(16px,2.3svh);gap:6px 24px}
+ .doing{margin-top:max(12px,1.7svh)}
+ .words h3{font-size:clamp(15px,min(4vw,2.1svh),24px);line-height:1.4}
+ .doing li{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42}
  .button,.link{font-size:clamp(15px,min(4vw,2.1svh),24px)}
  .button{min-height:max(48px,5.6svh);padding:0 max(22px,2.8svh)}
- .hero .words{left:18px;right:18px;top:20svh}
- .film .hero .words{top:20svh}
+ .hero .words{margin:20svh 18px calc(.032*var(--stage) + max(52px,7.2svh) + 8px)}
+ .film .hero .words{left:18px;right:18px;top:20svh;margin:0}
  .hero h1{font-size:clamp(50px,min(17.2vw,10.6svh),150px);line-height:.98;text-wrap:balance}
- .hero .words p{font-size:clamp(16px,min(4.2vw,2.3svh),26px);margin:max(18px,2.6svh) auto 0;max-width:23em}
+ .hero .words p{font-size:clamp(17px,min(4.7vw,2.5svh),29px);margin:max(18px,2.6svh) auto 0;max-width:23em}
  .hero .words .by{font-size:clamp(13px,min(3.4vw,1.9svh),21px);letter-spacing:-.002em;max-width:none;margin-top:max(14px,2svh)}
-}
-@media (max-aspect-ratio:9/10){
- .scene{height:100svh;min-height:790px}
- .scene .still img{object-position:50% 100%}
- .hero .still img{object-position:64.27% 50%}
+ .scene:not(.hero) .still img{object-position:50% 100%}
  .film[data-scene]:not([data-lost]) .scene:not(.hero) .still{display:none}
  .film[data-scene]:not([data-scene="hero"]) .picture.shown{animation:arrive .3s linear}
 }
 @keyframes arrive{from{opacity:0}}
+@media (max-height:500px) and (max-width:1000px) and (min-aspect-ratio:6/5){
+ :root{--stage:100svh;--start:64px}
+ .scene:not(.hero) .words{width:auto;max-width:640px;margin:var(--start) auto calc(36.5vw + 16px);padding:0 24px}
+ .hero .words{max-width:none;margin:70px 0 calc(.032*var(--stage) + 60px)}
+ .words h2{font-size:calc(var(--long,1)*clamp(34px,13svh,56px))}
+ .knowledge .words h2{display:block}
+ .words .ask{font-size:clamp(20px,6svh,28px);margin-top:5px}
+ .words .more,.health .more{max-width:none;margin-top:7px;font-size:15px;line-height:1.45}
+ .doing,.health .doing{max-width:none;margin-top:9px;column-gap:22px}
+ .words h3,.doing li{font-size:15px;line-height:1.45}
+ .ways{margin-top:12px;gap:4px 20px}
+ .button{min-height:44px;padding:0 18px}
+ .hero .words p{font-size:17px;margin-top:12px}.hero .words .by{margin-top:10px}
+ .scene:not(.hero) .still img{object-position:50% 100%}
+}
 @media (max-width:760px){
  :root{--edge:20px}
  .page{padding:108px 20px var(--gap)}
@@ -362,7 +384,7 @@ em{font-style:italic;color:var(--accent)}
 :root:not(:lang(en)) .page h2{overflow-wrap:anywhere}
 :root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur),:lang(ru)) body *:not(:lang(en),.brand,.foot-brand,.hero h1,.hero h1 *){letter-spacing:0}
 :root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(em,.motto):not(.hero h1 em){font-style:normal}
-@media not all and (max-aspect-ratio:6/5){[dir="rtl"] .opportunity .words{width:calc(770*var(--w))}}
+@media (min-aspect-ratio:6/5){[dir="rtl"] .health .words{width:calc(880*var(--w))}[dir="rtl"] .opportunity .words{width:calc(770*var(--w))}}
 [dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
 [dir="rtl"] .langs svg{transform:none}
 [dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
@@ -371,8 +393,8 @@ em{font-style:italic;color:var(--accent)}
 [dir="rtl"] .reach{padding-right:0;padding-left:calc(148*var(--w))}
 [dir="rtl"] .roster a{padding-right:0;padding-left:clamp(12px,24*var(--w),32px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-@media (forced-colors:active){.card i{forced-color-adjust:none}}
-@media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
+@media (forced-colors:active){.card i,.doing li::before{forced-color-adjust:none}}
+@media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;margin:0;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -381,6 +403,8 @@ em{font-style:italic;color:var(--accent)}
   if (/^(health|knowledge|opportunity)\//.test(key)) return l.replace('programmes/' + l.search + l.hash);
   var still = w.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData;
   if (still || !w.WebGL2RenderingContext || !w.CSS || !CSS.supports('height', '1lvh')) return;
+  d.setAttribute('data-film', '');
+  if (w.matchMedia('(max-height:500px) and (max-width:1000px)').matches) return;
   d.classList.add('film');
   var first = /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero';
   d.setAttribute('data-scene', first);
@@ -416,35 +440,38 @@ em{font-style:italic;color:var(--accent)}
       <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="../assets/still-hero-wide.65aab60573.webp"><img src="../assets/still-hero-tall.72ccfb488b.webp" alt="" fetchpriority="high"></picture>
       <div class="words">
         <h1 id="hero-title"><span>Project <em>Altiora</em></span></h1>
-        <p>一个由青年主导的全球组织，联合各国年轻人，共同应对健康、知识和机会方面的不平等。</p>
+        <p>一个由青年主导的全球组织，开发教育项目、易用的数字工具和社区行动，以提升健康素养、扩大受教育机会，并为年轻人连接世界各地的机会。</p>
         <p class="by">Ad Altiora，向更高处</p>
       </div>
       <a class="onward" href="#health" data-scene="health" aria-label="健康"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
     </section>
     <section class="scene health" id="health" aria-labelledby="health-title">
-      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="../assets/still-health-wide.d56726304e.webp"><img src="../assets/still-health-tall.fc59c242a9.webp" alt="" loading="lazy" decoding="async"></picture>
+      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="../assets/still-health-tall.aa053cd26b.webp"><img src="../assets/still-health-wide.d56726304e.webp" alt="" loading="lazy" decoding="async"></picture>
       <div class="words">
         <h2 id="health-title">健康</h2>
         <p class="ask"><span>同样的疾病，</span> <span>就该有<em>不同的未来吗？</em></span></p>
-        <p class="more">我们通过癌症教育、生物医学创新和心理健康倡导来提升健康素养，同时应对那些影响人们患病经历和就医机会的不平等。</p>
+        <p class="more">我们开发以社区为基础的癌症教育项目，让医学信息更容易获取，帮助患者与癌症幸存者及有相似经历的人建立联系，并推动心理健康倡导。</p>
+        <div class="doing"><h3>我们的计划</h3><ul role="list"><li>癌症教育与社区工作坊</li><li>无障碍脑癌平台</li><li>心理健康活动与资源</li></ul></div>
         <div class="ways"><a class="button" href="programmes/#health">了解我们的项目</a><a class="link" href="help/">查找当地帮助</a></div>
       </div>
     </section>
     <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
-      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="../assets/still-knowledge-wide.cb53eb5331.webp"><img src="../assets/still-knowledge-tall.e7c054b430.webp" alt="" loading="lazy" decoding="async"></picture>
+      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="../assets/still-knowledge-tall.fe925a38bb.webp"><img src="../assets/still-knowledge-wide.9770aec371.webp" alt="" loading="lazy" decoding="async"></picture>
       <div class="words">
         <h2 id="knowledge-title">知识</h2>
         <p class="ask"><span>如果知识</span> <span><em>没有国界呢？</em></span></p>
-        <p class="more">我们让更多人获得金融、数字和人工智能教育，帮助每个人掌握应对日益复杂的世界所需的知识和技能。</p>
+        <p class="more">我们正在制作免费、人人可用的课程和互动学习资源，教大家如何管理财务、使用科技，并探讨人工智能在全球范围内的伦理、法律和社会影响。</p>
+        <div class="doing"><h3>我们的计划</h3><ul role="list"><li>金融教育与经济素养</li><li>数字与人工智能教育</li><li>全球人工智能政策、伦理与治理</li></ul></div>
         <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">了解这个项目</a></div>
       </div>
     </section>
     <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="../assets/still-opportunity-wide.55360df311.webp"><img src="../assets/still-opportunity-tall.d078cb721d.webp" alt="" loading="lazy" decoding="async"></picture>
+      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="../assets/still-opportunity-tall.7ec2c8a1d6.webp"><img src="../assets/still-opportunity-wide.55360df311.webp" alt="" loading="lazy" decoding="async"></picture>
       <div class="words">
         <h2 id="opportunity-title">机会</h2>
         <p class="ask"><span>你可以<em>成为什么样的人？</em></span></p>
-        <p class="more">我们为年轻人连接资源、人脉和机会，让他们的潜力不受处境限制。</p>
+        <p class="more">我们正在建设一个全球平台，为年轻人连接奖学金、竞赛、研究项目和教育机会，无论他们处境如何。</p>
+        <div class="doing"><h3>我们的计划</h3><ul role="list"><li>全球青年机会平台</li><li>“对话变革者”访谈系列</li><li>国际青年文学杂志</li></ul></div>
         <div class="ways"><a class="button" href="opportunities/">发现你的下一个机会</a><a class="link" href="programmes/youth-innovation-entrepreneurship/">我们的项目</a></div>
       </div>
     </section>
@@ -489,7 +516,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">Altiora 是一个教育项目，不是危机干预或医疗服务。如果你或他人正处于紧急危险中，请联系当地的紧急服务。</p>
   <nav class="foot-links" aria-label="网站信息"><a href="accessibility/">无障碍</a><a href="privacy/">隐私</a><a href="terms/">条款与条件</a><a href="cookies/">Cookie</a></nav><p class="ai-note">本译文由人工智能完成，尚无人核对，可能有错误。<a href="../" lang="zh">阅读本页的英文版</a></p>
 </footer>
-<script src="../assets/film.b2c1d2f2c8.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="../assets/film.f43377f1e3.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 

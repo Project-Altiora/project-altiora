@@ -46,7 +46,15 @@ class HomePage(unittest.TestCase):
             self.assertTrue(said.startswith('Project Altiora' if name == 'hero' else name.title()), said)
             self.assertIn(' '.join(copy['title' if name == 'hero' else 'question']).replace('*', ''), said)
             self.assertIn(copy['text'], said)
+            self.assertEqual([words(x) for x in re.findall(r'<li>(.*?)</li>', scene)], copy.get('list', []), name)
+            self.assertEqual(scene.count('<h3>%s</h3><ul role="list">' % self.copy['pillars']['list_title']), int('list' in copy), name)
         self.assertEqual(self.page.count('<h1'), 1)
+        self.assertEqual([len(self.copy[n]['list']) for n in SCENES[1:]], [3, 3, 3])
+
+    def test_search_results_and_shared_links_say_what_altiora_does(self):
+        said = html.escape(self.copy['hero']['text'])
+        self.assertIn('<meta name="description" content="%s">' % said, self.page)
+        self.assertIn('<meta property="og:description" content="%s">' % said, self.page)
 
     def test_the_founders_letter_follows_the_film_and_is_the_same_on_about(self):
         letter = self.copy['letter']
@@ -173,6 +181,9 @@ class Film(unittest.TestCase):
 
     def test_every_size(self):
         self.together('fits', 'people', 'spaced')
+
+    def test_a_phone_that_is_turned_and_words_over_the_picture(self):
+        self.together('turning', 'legible')
 
     def test_what_is_fetched_and_when(self):
         self.together('lighter', 'again', 'waiting')

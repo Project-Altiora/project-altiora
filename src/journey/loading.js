@@ -19,7 +19,7 @@ function uncut(source, { x, width, height, full }) {
 function createLoader(film, media, { narrow, needed, free, calm, poses, changed, failed }) {
   const asked = new Map(), decoded = new Map(), stale = new Set(), ready = new Set();
   const compiling = new Set(), linked = new Set(), prepared = new Set();
-  let flying = 0, busy = false, over = false;
+  let flying = 0, busy = false, over = false, broken = false;
   const address = (name) => media[narrow && CUTS[name] ? name + '-narrow' : name];
   const pause = (ms) => new Promise((go) => setTimeout(go, ms));
   const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
@@ -140,9 +140,14 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
   }
 
   function stop(e) {
-    if (over) return;
-    over = true;
+    if (broken) return;
+    broken = over = true;
     failed(e);
+  }
+
+  function rest(on) {
+    over = on || broken;
+    look();
   }
 
   function widen() {
@@ -155,5 +160,5 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
     narrow = false;
     look();
   }
-  return { ready, look, widen, close: () => (over = true) };
+  return { ready, look, widen, rest, close: () => (broken = over = true) };
 }

@@ -9,7 +9,7 @@ const read = (name) => fs.readFileSync(path.join(source, 'journey', name), 'utf8
 const SCENES = ['hero', 'health', 'knowledge', 'opportunity'];
 const SHAPES = [
   { name: 'wide', size: (scene) => (scene === 'knowledge' ? [1920, 1080] : [2560, 1080]), clear: { health: 560, knowledge: 540, opportunity: 520 } },
-  { name: 'tall', size: () => [900, 1500], clear: { health: 612, knowledge: 520, opportunity: 544 } },
+  { name: 'tall', size: () => [900, 1500], clear: { health: 850, knowledge: 830, opportunity: 800 } },
 ];
 
 async function studio() {

@@ -107,6 +107,19 @@ const look = async (page) => {
     return [...pen.getImageData(0, 0, 6, 6).data];
   }, shot);
 };
+const fingers = async (page) => {
+  const finger = await page.context().newCDPSession(page);
+  return async (from, to = from, pause = 0, x = 195) => {
+    const touch = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+    await touch('touchStart', from);
+    for (let i = 1; i <= 8 && to !== from; i++) {
+      await touch('touchMove', from + (to - from) * i / 8);
+      await page.waitForTimeout(14);
+    }
+    if (pause) await page.waitForTimeout(pause);
+    await touch('touchEnd');
+  };
+};
 const record = (page) => page.evaluate(() => {
   window.path = [];
   const tick = (now) => { path.push([scrollY, ...[...document.querySelectorAll('.scene .words')].map((w) => +w.style.opacity), now]); requestAnimationFrame(tick); };
@@ -274,17 +287,7 @@ const checks = {
 
   async swiping(browser) {
     const page = await quick(browser, '', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const finger = await page.context().newCDPSession(page);
-    const swipe = async (from, to, pause = 0) => {
-      const touch = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 195, y }] });
-      await touch('touchStart', from);
-      for (let i = 1; i <= 8; i++) {
-        await touch('touchMove', from + (to - from) * i / 8);
-        await page.waitForTimeout(14);
-      }
-      if (pause) await page.waitForTimeout(pause);
-      await touch('touchEnd');
-    };
+    const swipe = await fingers(page);
     await swipe(760, 120);
     await stays(page, 1, 'a long swipe');
     await swipe(500, 430, 2400);
@@ -406,12 +409,18 @@ const checks = {
     await phone.evaluate(() => dispatchEvent(new Event('pointermove')));
     await shown(phone);
     await phone.setViewportSize({ width: 844, height: 390 });
-    await phone.brought(['sea', 'sky'], 'a phone on its side gets the whole pictures');
+    await phone.brought([], 'a phone on its side brings pictures of a film it does not show');
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.brought([], 'a phone turned back brings its pictures again');
+    await phone.setViewportSize({ width: 844, height: 390 });
+    await phone.waitForTimeout(300);
+    await phone.setViewportSize({ width: 1100, height: 640 });
+    await phone.brought(['sea', 'sky'], 'a wider window gets the whole pictures');
     await phone.keyboard.press('PageDown');
     await at(phone, 1);
     await phone.brought(['mountain', 'ranges'], 'the whole pictures come again');
     await phone.setViewportSize({ width: 390, height: 844 });
-    await phone.brought([], 'a phone turned back gets the cut pictures again');
+    await phone.brought([], 'a window made narrow again gets the cut pictures again');
     assert.deepEqual(phone.errors, []);
     await phone.context().close();
   },
@@ -564,31 +573,151 @@ const checks = {
   },
 
   async fits(browser) {
-    const page = await quick(browser, '#health', { viewport: { width: 667, height: 331 }, hasTouch: true });
+    const page = await quick(browser, '#health', { viewport: { width: 1024, height: 768 }, hasTouch: true });
     const wrong = [];
     if (await page.evaluate(() => document.querySelector('.stage').scrollTop)) wrong.push('a link to a stage scrolls the picture under the header');
-    for (const [width, height] of [[667, 331], [844, 340], [320, 568], [390, 664], [820, 1180], [1024, 768], [1366, 650], [1440, 790], [1920, 950]]) {
+    for (const [width, height, still] of [[667, 331, 1], [390, 664], [844, 340, 1], [820, 1180], [320, 568, 1], [1024, 768], [844, 390, 1], [1100, 640], [1366, 650], [390, 844], [1280, 720], [1440, 790], [1440, 900], [1920, 950]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(250);
-      const { bar, found } = await page.evaluate(() => {
-        const top = document.querySelector('.stage').getBoundingClientRect().top;
-        return {
-          bar: document.querySelector('.bar').getBoundingClientRect().bottom,
-          found: [...document.querySelectorAll('.scene')].map((scene) => {
-            const parts = [...scene.querySelectorAll('.words > *')].map((e) => e.getBoundingClientRect());
-            return [parts[0].top - top, Math.max(...[...scene.querySelectorAll('.words > *,.ways > *')].map((e) => e.getBoundingClientRect().bottom)) - top];
-          }),
-        };
-      });
-      found.forEach(([start, end], i) => {
+      const { film, bar, found } = await page.evaluate(() => ({
+        film: document.documentElement.classList.contains('film'),
+        bar: document.querySelector('.bar').getBoundingClientRect().bottom,
+        found: [...document.querySelectorAll('.scene')].map((scene) => {
+          const top = scene.getBoundingClientRect().top, next = scene.querySelector('.onward');
+          const parts = [...scene.querySelectorAll('.words > *,.ways > *')].map((e) => e.getBoundingClientRect());
+          return [parts[0].top - top, Math.max(...parts.map((b) => b.bottom)) - top, scene.offsetHeight, next ? next.getBoundingClientRect().top - top : 0];
+        }),
+      }));
+      if (film !== !still) wrong.push(`${width} by ${height} shows the ${film ? 'film' : 'stills'}`);
+      found.forEach(([start, end, room, arrow], i) => {
         const where = `${NAMES[i]} at ${width} by ${height}`;
         if (start < bar + 8) wrong.push(`${where} starts ${Math.round(start - bar)} px below the header`);
-        if (end > height - 4) wrong.push(`${where} ends ${Math.round(end - height)} px below the screen`);
-        if (i === 1 && width / height > 1.5 && height > 500 && end > .71 * height) wrong.push(`${where} crosses the horizon`);
+        if (end > (arrow || room) - 4) wrong.push(`${where} ends ${Math.round(end - (arrow || room))} px below ${arrow ? 'the arrow' : 'the stage'}`);
+        if (!film && !arrow && room - end < .36 * width) wrong.push(`${where} leaves ${Math.round(room - end)} px for the picture`);
+        if (film && i && width / height < 1.2 && end > .92 * height) wrong.push(`${where} leaves ${Math.round(height - end)} px for the picture`);
+        if (i === 1 && width / height > 1.7 && film && end > .73 * height) wrong.push(`${where} crosses the horizon`);
       });
     }
     assert.deepEqual(wrong, []);
     assert.deepEqual(page.errors, []);
+  },
+
+  async turning(browser) {
+    const upright = { width: 390, height: 844 }, sideways = { width: 844, height: 390 }, hand = { hasTouch: true, isMobile: true };
+    const film = (page, on) => page.waitForFunction((on) => document.documentElement.classList.contains('film') === on, on, { timeout: 5000 });
+    const middle = (page) => page.evaluate(() => [...document.querySelectorAll('.scene')].findIndex((s) => { const b = s.getBoundingClientRect(); return b.top <= innerHeight / 2 && b.bottom > innerHeight / 2; }));
+    const page = await quick(browser, '', { viewport: upright, ...hand }), swipe = await fingers(page);
+    for (const i of [1, 2]) {
+      await swipe(700, 300);
+      await stays(page, i, 'a swipe');
+    }
+    await page.setViewportSize(sideways);
+    await film(page, false);
+    assert.equal(await middle(page), 2, 'a phone turned on its side shows another stage');
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.scene')].every((s) => +getComputedStyle(s.querySelector('.words')).opacity === 1 && s.querySelector('.still img').checkVisibility())), 'the still version is not complete');
+    await swipe(330, 130);
+    await page.waitForTimeout(900);
+    const y = await page.evaluate(() => scrollY);
+    await swipe(200, 200, 60, 836);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(() => [scrollY, location.pathname]), [y, new URL(url).pathname], 'a touch throws the still page back');
+    await page.evaluate(() => document.querySelector('.scene.opportunity').scrollIntoView());
+    await page.waitForTimeout(300);
+    await page.setViewportSize(upright);
+    await film(page, true);
+    await at(page, 3);
+    await shown(page);
+    await swipe(300, 700);
+    await stays(page, 2, 'a swipe after the film came back');
+
+    const below = async (what) => {
+      await page.waitForTimeout(300);
+      const y = await page.evaluate(() => document.querySelector('.reach h2').getBoundingClientRect().top / innerHeight);
+      assert.ok(y > -.2 && y < 1, `${what}, the place on the page is lost: ${y.toFixed(2)}`);
+    };
+    await page.evaluate(() => document.querySelector('.reach h2').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(500);
+    await below('at first');
+    await page.setViewportSize(sideways);
+    await film(page, false);
+    await below('on its side');
+    await page.setViewportSize(upright);
+    await film(page, true);
+    await below('upright again');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+
+    const side = await watched(browser, { viewport: sideways, ...hand });
+    await side.goto(url);
+    await (await fingers(side))(330, 130);
+    await side.brought([], 'a phone on its side brings pictures of a film it does not show');
+    assert.equal(await side.evaluate(() => document.documentElement.classList.contains('film')), false);
+    await side.evaluate(() => scrollTo(0, 0));
+    await side.waitForTimeout(300);
+    await side.setViewportSize(upright);
+    await film(side, true);
+    await shown(side);
+    await at(side, 0);
+    assert.deepEqual(side.errors, []);
+    await side.context().close();
+  },
+
+  async legible(browser) {
+    const low = [], jobs = [['', 1440, 900], ['', 390, 664], ['', 1024, 768], ['', 844, 390], ['ar/', 1440, 900], ['ar/', 390, 664], ['fr/', 1366, 650], ['fr/', 1100, 640]].flatMap((job) => NAMES.map((_, i) => [...job, i]));
+    const run = async () => {
+      for (let job; (job = jobs.shift());) {
+        const [lang, width, height, i] = job, page = await fresh(browser, { viewport: { width, height } });
+        await page.goto(url + lang + (i ? '#' + NAMES[i] : ''));
+        await page.mouse.move(20, 20);
+        await page.evaluate(() => dispatchEvent(new Event('pointerdown')));
+        const film = await page.evaluate(() => document.documentElement.classList.contains('film'));
+        if (film) await shown(page);
+        const lines = await page.evaluate((i) => {
+          const scene = document.querySelectorAll('.scene')[i];
+          if (!document.documentElement.classList.contains('film')) scene.scrollIntoView();
+          const style = document.createElement('style');
+          style.textContent = '.words,.bar,.skip,.onward{visibility:hidden!important}';
+          document.head.append(style);
+          return [...scene.querySelectorAll('h1 span,h2,.ask span,.words > p:not(.ask),h3,li,.link')].map((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            return { text: e.textContent.trim().slice(0, 40), color: getComputedStyle(e.querySelector('em') || e).color, boxes: [...range.getClientRects()].map((b) => [b.x, b.y, b.width, b.height]) };
+          });
+        }, i);
+        let was = '', now = '';
+        for (let n = 0; n < 25 && (now !== was || n < 2); n++) {
+          await page.waitForTimeout(film ? 350 : 120);
+          was = now;
+          now = (await page.screenshot()).toString('base64');
+        }
+        const found = await page.evaluate(async ([data, lines]) => {
+          const image = new Image(), sheet = document.createElement('canvas');
+          image.src = 'data:image/png;base64,' + data;
+          await image.decode();
+          [sheet.width, sheet.height] = [image.width, image.height];
+          const pen = sheet.getContext('2d', { willReadFrequently: true });
+          pen.drawImage(image, 0, 0);
+          const light = (r, g, b) => [r, g, b].map((v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, k) => sum + v * [.2126, .7152, .0722][k], 0);
+          return lines.map(({ text, color, boxes }) => {
+            const ink = light(...color.match(/[\d.]+/g).map(Number)), seen = [];
+            for (const [x, y, w, h] of boxes) {
+              if (w < 2 || y + h > image.height) continue;
+              const d = pen.getImageData(x, y, w, h).data;
+              for (let k = 0; k < d.length; k += 4) {
+                const back = light(d[k], d[k + 1], d[k + 2]);
+                seen.push((Math.max(back, ink) + .05) / (Math.min(back, ink) + .05));
+              }
+            }
+            return [text, seen.sort((a, b) => a - b)[Math.floor(seen.length / 100)]];
+          });
+        }, [now, lines]);
+        assert.ok(found.length > 2 && found[0][1], 'nothing was measured');
+        for (const [text, ratio] of found) if (ratio < 4.5) low.push(`${lang} ${NAMES[i]} at ${width} by ${height}: "${text}" has ${ratio.toFixed(2)}:1`);
+        await page.context().close();
+      }
+    };
+    await Promise.all([run(), run(), run(), run()]);
+    assert.deepEqual(low, []);
   },
 
   async people(browser) {
@@ -639,8 +768,8 @@ const checks = {
 
   async spaced(browser) {
     const css = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
-    for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
-      const page = await quick(browser, '', { viewport: { width, height } });
+    for (const [width, height, still] of [[1440, 900], [390, 844], [844, 390, true]]) {
+      const page = still ? await open(browser, { viewport: { width, height } }, '', false) : await quick(browser, '', { viewport: { width, height } });
       await page.addStyleTag({ content: css });
       await page.waitForTimeout(400);
       const wrong = await page.evaluate(() => {

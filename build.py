@@ -84,7 +84,7 @@ FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb'
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
-WIDE = '(min-aspect-ratio: 9/10)'
+WIDE, TALL = '(min-aspect-ratio: 9/10)', '(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)'
 
 
 def still(asset, media, name):
@@ -93,7 +93,7 @@ def still(asset, media, name):
     wide, tall = (asset(media('home', 'film', 'still-%s-%s.webp' % (name, shape))) for shape in ('wide', 'tall'))
     when = 'fetchpriority="high"' if name == 'hero' else 'loading="lazy" decoding="async"'
     return ('<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" %s></picture>'
-            % (WIDE, wide, tall, when))
+            % ((WIDE, wide, tall, when) if name == 'hero' else (TALL, tall, wide, when)))
 
 
 def build_home(asset, ctx):

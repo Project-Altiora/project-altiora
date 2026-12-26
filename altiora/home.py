@@ -83,6 +83,8 @@ def render(ctx, template, art, asset):
                     flat['%s.%s' % (part, k)] = rich(v)
                 elif k in ('title', 'question'):
                     flat['%s.%s' % (part, k)] = lines(v)
+                elif k == 'list':
+                    flat['%s.%s' % (part, k)] = ''.join('<li>%s</li>' % rich(x) for x in v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
     flat.update({'letter.text': ''.join('<p>%s</p>' % rich(p) for p in copy['letter']['text']), 'letter.picture': photo(ctx, copy['letter'], asset),
                  'letter.stamp': '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % art('orb5')})

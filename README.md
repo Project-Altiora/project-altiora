@@ -34,7 +34,8 @@ incomplete, and checks the output for broken links and for anything that must no
 ## Changing the words on the home page
 
 Edit `content/home.json`, then run `python3 build.py`. That file holds every heading, sentence, button and link label
-that only the home page shows, scene by scene. Put `*asterisks*` round the words set in italics. It also holds the
+that only the home page shows, scene by scene, with the initiatives of each pillar as a list. Put `*asterisks*` round the words
+set in italics. The words are the founder's own, so change them only when the project lead gives new ones. It also holds the
 founder's letter (shown on the About page too) and the question and text of each pillar (shown on What we do too).
 
 **The founder's picture:** put the file in `src/media/home/`, then in `content/home.json`, under `letter`, write its name in

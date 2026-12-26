@@ -77,9 +77,10 @@ function direct(width, clear) {
   const shore = neck[1] + 25 * bust;
   const heroSun = [1234 + .643 * dx, 839];
   const rock = tall ? clamp((1080 - clear.knowledge - 24) / 728, width / 1340, 1) : 1;
-  const peak = tall ? [width * .36, 1080 - 728 * rock] : [549 + .4 * Math.min(dx, 0), 352];
-  const hillsX = tall ? width - 560 : 1180 + .4 * Math.min(dx, 0);
-  const hills = tall ? 1 : Math.max(1, (width - 1180) / 740);
+  const lower = tall ? Math.max(0, clear.knowledge + 24 - 1080 + 728 * rock) : 0;
+  const peak = tall ? [width * .36, 1080 - 728 * rock + lower] : [309 + .4 * Math.min(dx, 0), 352];
+  const hillsX = tall ? width - 560 : 940 + .4 * Math.min(dx, 0);
+  const hills = tall ? 1 : Math.max(1, (width - hillsX) / 740);
   const morning = [peak[0] + 331 * rock, peak[1] + 163 * rock];
   const summit = tall ? [width * .5, 560] : [at(905, .3), 540];
   const world = tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
@@ -144,7 +145,7 @@ function direct(width, clear) {
       uSun: sun, uHalo: [1, spread(t), 1, 1], uSunTint: DAWN,
       uSky: [1234 - sun[0], 0, 1, 0],
       uSea: [sun[0] - 1234, water(t), 1 - ramp(t, .55, .85), 0],
-      uRanges: [hillsX, 800 + 150 * (1 - ramp(t, .4, .98)), hills, ramp(t, .45, .9)],
+      uRanges: [hillsX, 800 + lower + 150 * (1 - ramp(t, .4, .98)), hills, ramp(t, .45, .9)],
       uPeak: [...top, rock, 1 - ramp(t, .66, 1)],
       uLight: [dawnOn(t), eclipse(t), eclipse(t), 9999],
       uPerson: [foot - 400 * k, floor - 950 * k, k, clamp((size - .012) / .02)],
@@ -165,7 +166,7 @@ function direct(width, clear) {
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
       tone: p < NIGHTFALL ? 0 : 1,
     };
-    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
+    if (p < ABOVE) return { ...warm, scene: 'climb', uRanges: [hillsX, 800 + lower + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
     const zoom = mix(1, world, v);
     const middle = [limbX(size), limbTop(size) + R];

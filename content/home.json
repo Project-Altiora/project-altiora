@@ -1,29 +1,33 @@
 {
- "_about": "Every word that only the home page shows. Put *asterisks* round the words set in italics. Each entry of a title or a question is one line. The big word over each scene (Health, Knowledge, Opportunity) is the header's own name for it. The letter is on the About page too. To fill the empty frame beside it, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. The questions and texts of Health, Knowledge and Opportunity also head their sections on What we do. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
+ "_about": "Every word that only the home page shows. Put *asterisks* round the words set in italics. Each entry of a title or a question is one line. The hero's text is also what search results and shared links say (description and share under page). list holds the initiatives of Health, Knowledge and Opportunity, and pillars.list_title the line above each list. The big word over each scene (Health, Knowledge, Opportunity) is the header's own name for it. The letter is on the About page too. To fill the empty frame beside it, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. The questions and texts of Health, Knowledge and Opportunity also head their sections on What we do. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
  "page": {
   "title": "Project Altiora · From morning to night",
-  "description": "Project Altiora is a global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.",
-  "share": "A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity."
+  "description": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.",
+  "share": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide."
  },
  "hero": {
   "title": ["Project *Altiora*"],
-  "text": "A global youth-led organisation uniting young people across borders to address inequalities in health, knowledge and opportunity.",
+  "text": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.",
   "line": "Ad Altiora, Towards higher"
  },
+ "pillars": {"list_title": "Our initiatives"},
  "health": {
   "question": ["Should the same illness", "mean *different futures?*"],
-  "text": "Advancing health literacy through cancer education, biomedical innovation and mental health advocacy, while addressing the inequalities that shape how individuals experience illness and access care.",
+  "text": "We develop community-based cancer education programmes, making medical information more accessible, connecting patients with survivors and individuals with shared experiences, and advancing mental health advocacy.",
+  "list": ["Cancer education & community workshops", "Accessible brain cancer platform", "Mental health campaigns & resources"],
   "button": "Explore our programmes",
   "link": "Find local help"
  },
  "knowledge": {
   "question": ["What if knowledge", "*knew no borders?*"],
-  "text": "Expanding access to financial, digital, and AI education, equipping individuals with the knowledge and skills to navigate an increasingly complex world.",
+  "text": "We’re creating free, accessible courses and interactive learning resources that teach individuals how to manage their finances, navigate technology and explore the global ethical, legal and societal implications of artificial intelligence.",
+  "list": ["Financial Education & Economic Literacy", "Digital & Artificial Intelligence Education", "Global AI Policy, Ethics & Governance"],
   "button": "Explore the programme"
  },
  "opportunity": {
   "question": ["What could *you become?*"],
-  "text": "Connecting young people with resources, networks and opportunities to ensure that their potential is not limited by their circumstances.",
+  "text": "We’re building a global platform that connects young people with scholarships, competitions, research programmes and educational opportunities, regardless of their circumstances.",
+  "list": ["Global Youth Opportunity Platform", "Conversations with changemakers interview series", "International Youth Literary Magazine"],
   "button": "Discover your next opportunity",
   "link": "Our programme"
  },
