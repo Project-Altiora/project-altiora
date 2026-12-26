@@ -47,6 +47,7 @@ Things that hold it together:
 - Text does not belong to the film. It never moves or scales. It fades with distance from the resting place (`HOLD` and `FADE`).
 - Inside a hold the camera still creeps a little, so a trip comes to rest softly behind words that are already lit.
 - A tall screen has its own framing (`tall` in `direct`). `clear` is where each text block ends, measured from the page. The person and the Earth are kept below it, and the mountain and its hills go down as far as the words need.
+- The mountain has to reach the lower edge of the screen on every frame until the clouds have closed over it. Where its picture ends above that edge, its last row is drawn out into stripes. So on a tall screen it rises larger than it will stand (`tower`), shrinks to its size at rest while it settles (`stone`), and later sinks with its foot on the lower edge. The sun comes down its slope with it. Inside the clouds it rises again (`sunk`), so that its summit looks out above them when they open, however low the words made it stand.
 - On a wide screen the words stand beside the subject: in front of the empty sky at Health and Opportunity, and to the right of the mountain at Knowledge. `peak` and `hillsX` in `story.js` say how far left the mountain and its hills begin.
 
 ## Scrolling
