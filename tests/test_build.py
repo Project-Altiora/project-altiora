@@ -111,7 +111,7 @@ class Production(unittest.TestCase):
 
     def test_home_keeps_its_pictures_in_local_fingerprinted_files(self):
         html = self.files['index.html']
-        self.assertIn('<title>Project Altiora · From morning to night</title>', html)
+        self.assertIn('<title>Project Altiora · A global, youth-led organisation</title>', html)
         self.assertNotIn('base64', html)
         self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/|<!--[A-Z]+(:[a-z]+)?-->|\{\{', html))
         film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
