@@ -375,8 +375,9 @@ def static_assets(ctx, asset):
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
-    with open(os.path.join(HERE, 'src', 'letter.css'), encoding='utf-8') as f:
-        a['letter.css'] = asset.add_bytes('letter.css', bare(f.read()))
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
+        with open(path, encoding='utf-8') as f:
+            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
         a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))

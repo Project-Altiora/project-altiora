@@ -136,6 +136,8 @@ class Styles(unittest.TestCase):
         self.assertEqual(found['site'], set(pages))
         self.assertEqual(found['letter'], {x for x in pages if x.endswith('about/index.html')})
         self.assertEqual(len(found['letter']), 1 + len(LANGUAGES))
+        self.assertEqual(found['programmes'], {x for x in pages if 'programmes' in x.split('/')[:2]})
+        self.assertEqual(len(found['programmes']), 5 * (1 + len(LANGUAGES)))
 
 
 @unittest.skipIf(missing(), missing())

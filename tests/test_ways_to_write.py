@@ -7,7 +7,7 @@ from tools import check
 
 ADDRESS = 'hello@example.org'
 LINK = re.compile(r'href="[^"]*(?:\bcontact/|\bcorrections/)[^"]*"|mailto:')
-OFFER = re.compile(r'contact page|get in touch|tell us|suggest it|suggestions and corrections|report something out of date|report a problem|'
+OFFER = re.compile(r'contact page|get in touch|connect with us|tell us|suggest it|suggestions and corrections|report something out of date|report a problem|'
                    r'(?:mistake|barrier)[^.<]{0,30}, <a|contact address yet|ready to copy', re.I)
 SAID_PLAINLY = {'privacy/index.html': ['contact address yet', 'tell us', 'contact address yet']}
 
@@ -47,10 +47,13 @@ class WaysToWrite(unittest.TestCase):
         for rel, words in (('opportunities/index.html', 'suggestions and corrections'), ('opportunities/harvard-cs50x/index.html', 'Report something out of date'),
                            ('help/index.html', 'Report a problem'), ('help/index.html', 'Suggest it'), ('about/index.html', 'tell us'),
                            ('privacy/index.html', 'contact page'), ('accessibility/index.html', 'Tell us about a barrier'),
-                           ('team/index.html', 'contact page'), ('programmes/mental-health-wellbeing/index.html', 'get in touch'),
+                           ('team/index.html', 'contact page'), ('programmes/youth-innovation-entrepreneurship/index.html', 'get in touch'),
                            ('corrections/index.html', 'What to send')):
             self.assertIn(words, pages[rel], rel)
             self.assertRegex(pages[rel], LINK, rel)
+        for name in ('global-health-literacy', 'mental-health-wellbeing', 'financial-digital-literacy'):
+            self.assertEqual(re.findall(r'<a class="btn" href="([^"]*)">Connect with us', pages['programmes/%s/index.html' % name]), ['../../contact/#partner'], name)
+        self.assertEqual(re.findall(r' id="partner"><h2[^>]*>([^<]*)', pages['contact/index.html']), ['Partnerships'])
         for rel in ('start/index.html', 'opportunities/harvard-cs50x/index.html'):
             foot = re.search('<footer.*?</footer>', pages[rel], re.S).group(0)
             self.assertRegex(foot, 'contact/')

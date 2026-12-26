@@ -1,5 +1,5 @@
 {
- "_about": "The four programmes, one page each at /programmes/<slug>/. mission, description and impact, and the core initiatives of Youth Innovation & Entrepreneurship, are the project's own text of 22 December 2026. Every other sentence comes from the official pillar proposals (December 2026). Keep the wording; do not add facts, numbers, partners or claims. Personal names from the proposals are left out until each member has an approved profile. sector is the primary impact category; key (sector/slug) is what member profiles, apps and legacy-routes.json point to.",
+ "_about": "The four programmes, one page each at /programmes/<slug>/. The words of the three with a primary_focus are the founder's own (December 2026): keep them exactly, and add no facts, numbers, partners or names. Youth Innovation & Entrepreneurship still has its words of 22 December 2026 and of its official proposal. An empty or missing part shows nothing on the page. list_title is the line above the list of an initiative: it says that the list is a plan, so keep one. sector is the pillar; key (sector/slug) is what member profiles, apps and legacy-routes.json point to.",
  "programmes": [
   {
    "slug": "global-health-literacy",
@@ -7,110 +7,100 @@
    "title": "Global Health Literacy & Engagement",
    "short": "GHLE",
    "art": "portrait",
-   "secondary": [
-    "knowledge",
-    "opportunity"
-   ],
-   "flagship": "Digital Health & Accessibility Platform",
-   "extra": [
-    [
-     "Inaugural campaign",
-     "Cancer"
-    ]
-   ],
-   "mission": "To address inequalities in cancer literacy and healthcare accessibility through research, digital innovation and educational outreach, while expanding access to biomedical science and engineering education.",
+   "mission": "To make cancer education and patient resources more accessible through community-based learning, biomedical education and digital tools designed around the needs of individuals affected by cancer.",
+   "primary_focus": "Brain Cancer",
    "description": [
-    "The Global Health Literacy & Engagement programme explores cancer beyond its biological complexities, recognising the psychological, social and socioeconomic challenges that shape an individual’s experience of the disease.",
-    "Through research, accessible educational resources and community-led initiatives, we aim to bridge the gap between scientific understanding and public knowledge, addressing disparities in cancer literacy and healthcare accessibility.",
-    "Our work also encompasses the development of digital tools designed to support patients navigating everyday challenges, alongside hands-on biomedical education and engineering initiatives that encourage young people to explore and contribute to the future of cancer care."
+    "Cancer affects far more than an individual’s physical health. It can change how people communicate, learn, navigate everyday life and interact with the world around them.",
+    "Our programme explores both the science and the human experience of cancer, with a particular focus on brain cancer. Through accessible digital resources, community education and hands-on biomedical learning, we hope to make this knowledge more accessible to patients, families, students and communities worldwide."
    ],
    "audience": [
-    "Individuals living with invisible disabilities and chronic illnesses.",
-    "Cancer patients, survivors, and caregivers.",
-    "Communities with limited access to reliable healthcare information.",
-    "Students in under-resourced regions with limited access to biomedical education and research opportunities."
+    [
+     "Patients & survivors",
+     "Individuals affected by cancer, including those living with invisible disabilities."
+    ],
+    [
+     "Families & caregivers",
+     "Those seeking to better understand and support someone affected by cancer."
+    ],
+    [
+     "Students & young innovators",
+     "Young people interested in biomedical science, engineering and healthcare."
+    ],
+    [
+     "Local communities",
+     "Communities with limited access to reliable health information and education."
+    ]
    ],
    "initiatives": [
     {
-     "name": "Digital Health & Accessibility",
+     "name": "Digital Health & Accessibility Platform",
+     "intro": "A digital platform designed around the neurological, cognitive and everyday needs of individuals affected by brain cancer.",
+     "list_title": "What we’re developing",
      "items": [
-      "Development of a free, accessible application supporting individuals living with chronic illnesses and invisible disabilities.",
-      "Condition-specific educational resources.",
-      "Practical daily living and organizational tools.",
-      "Patient-centered resources informed by interviews and research.",
-      "Multilingual and accessible digital materials."
+      "Accessible medical information and condition-specific resources",
+      "Adjustable interfaces for different neurological and accessibility needs",
+      "Practical tools supporting everyday organisation",
+      "Resources connecting patients, caregivers and survivors"
      ]
+    },
+    {
+     "name": "Cancer Education & Community Outreach",
+     "intro": "A structured educational programme designed to be delivered by our international team within their local communities.",
+     "course": {
+      "figures": [
+       [
+        "4",
+        "Core lessons"
+       ],
+       [
+        "30 min",
+        "Per lesson"
+       ],
+       [
+        "2 hrs",
+        "Full programme"
+       ]
+      ],
+      "lessons": [
+       "Understanding Cancer & the Brain",
+       "Brain Cancer, Diagnosis & Treatment",
+       "Invisible Disabilities, Art & Music",
+       "Survivorship, Ethics & Public Health"
+      ]
+     }
     },
     {
      "name": "Bioengineering in a Box",
-     "intro": "Expansion of biomedical science and engineering education through practical, accessible learning experiences.",
+     "intro": "Making biomedical science and engineering more accessible to young people through practical learning experiences, particularly in under-resourced communities.",
+     "list_title": "What we’re developing",
      "items": [
-      "Hands-on biomedical education kits.",
-      "Scientific workshops and experimental activities.",
-      "Assistive technology and engineering challenges.",
-      "Opportunities for students to develop innovative solutions to healthcare challenges."
+      "Hands-on biomedical education kits",
+      "Scientific experiments and workshops",
+      "Assistive technology and engineering challenges"
      ]
     },
     {
-     "name": "Health Literacy, Research & Advocacy",
+     "name": "Research, Patient Perspectives & Advocacy",
+     "intro": "Exploring cancer through scientific research and the experiences of those affected by it, bringing greater attention to the challenges that extend beyond diagnosis and treatment.",
+     "list_title": "What we’re developing",
      "items": [
-      "Increasing public understanding of chronic illnesses, invisible disabilities, and healthcare accessibility.",
-      "Educational social media campaigns.",
-      "Podcasts, videos, and patient interviews.",
-      "E-books and digital educational materials.",
-      "Literature reviews and research publications.",
-      "Community awareness and engagement campaigns."
+      "Patient and survivor interviews",
+      "Literature reviews and scientific communication",
+      "Educational publications and digital media",
+      "Invisible disability and healthcare accessibility advocacy"
      ]
     }
    ],
-   "sections": [
-    {
-     "title": "Inaugural campaign: Cancer",
-     "intro": "The pillar will initially focus on cancer, establishing a foundation for its digital, educational, and research initiatives.",
-     "lead": "Potential areas of focus:",
-     "items": [
-      "Cancer biology and disease literacy.",
-      "Invisible symptoms and long-term effects of treatment.",
-      "Patient experiences and quality of life.",
-      "Global disparities in healthcare accessibility.",
-      "Biomedical technologies and cancer research.",
-      "Youth-led innovation addressing cancer-related challenges."
-     ],
-     "outro": "Future campaigns will expand into Parkinson’s disease, Type 1 diabetes, and other chronic illnesses and invisible disabilities."
-    }
-   ],
-   "needed": [
-    "Medical and scientific advisors.",
-    "Healthcare and educational partnerships.",
-    "Application development resources.",
-    "Funding and materials for educational kits.",
-    "Translation and accessibility support.",
-    "Research ethics, informed consent, and data privacy protocols."
-   ],
-   "implementation": [
-    [
-     "Research",
-     "Conduct literature reviews, identify patient needs, and establish the specific focus of the cancer campaign."
-    ],
-    [
-     "Development",
-     "Create the application prototype, educational kits, and health literacy materials."
-    ],
-    [
-     "Launch",
-     "Pilot the application, conduct workshops, and introduce the inaugural awareness campaign."
-    ],
-    [
-     "Expansion",
-     "Evaluate impact, improve existing resources, and expand into additional health conditions."
+   "collaboration": {
+    "text": "We welcome collaboration with individuals and organisations who share our commitment to accessible health education.",
+    "items": [
+     "Medical & scientific advisors",
+     "Schools & educational institutions",
+     "Developers & accessibility specialists",
+     "Patients, survivors & advocates"
     ]
-   ],
-   "impact": [
-    "To foster a deeper public understanding of cancer, empower individuals to navigate their health with greater confidence, and equip young people with the knowledge and resources to contribute to advances in healthcare.",
-    "We also aim to foster meaningful connections between patients, cancer survivors and individuals who have faced similar experiences, creating a supportive community grounded in shared understanding."
-   ],
-   "caveat": "",
-   "credit": "the Global Health Literacy & Engagement team"
+   },
+   "caveat": ""
   },
   {
    "slug": "mental-health-wellbeing",
@@ -118,90 +108,90 @@
    "title": "Mental Health & Psychological Wellbeing",
    "short": "MHPW",
    "art": "ocean",
-   "secondary": [
-    "knowledge"
-   ],
-   "flagship": "Youth Mental Health Awareness & Support",
-   "extra": [
-    [
-     "Primary focus",
-     "Youth and young men's mental health"
-    ]
-   ],
-   "mission": "To advance mental health literacy, challenge societal stigma and expand access to psychological wellbeing resources, particularly among young people and communities often overlooked in mental health conversations.",
+   "mission": "To make mental health education and support resources more accessible through community-based learning, digital resources and international advocacy, while addressing the social and cultural barriers that prevent individuals from seeking support.",
+   "primary_focus": "Youth Mental Health & Men’s Mental Health",
    "description": [
-    "The Mental Health & Psychological Wellbeing programme recognises that the way mental health is understood, discussed and addressed varies significantly across cultures and communities.",
-    "Through educational resources, international awareness campaigns and locally driven initiatives, we aim to encourage open conversations surrounding psychological wellbeing, with particular attention to youth and men’s mental health.",
-    "By bringing together perspectives from different communities, we seek to foster environments where individuals feel comfortable expressing their experiences, accessing appropriate support and participating in meaningful conversations about mental health."
+    "Mental health is shaped not only by our individual experiences, but also by the environments we grow up in, the expectations placed upon us and the support available to us.",
+    "Our programme explores psychological wellbeing across different cultures and communities, with particular attention to young people and men who may face barriers to expressing their emotions or seeking support. Through education, accessible resources and community engagement, we hope to encourage a better understanding of mental health and create environments where these conversations feel more natural."
    ],
    "audience": [
-    "Secondary school and early university students.",
-    "Young men who are often overlooked in mental health conversations.",
-    "Young people experiencing emotional, social, or family difficulties.",
-    "Individuals with limited access to mental health education and support resources."
+    [
+     "Young people",
+     "Students and young adults navigating academic, social and personal challenges."
+    ],
+    [
+     "Men & young boys",
+     "Individuals facing societal expectations and stigma surrounding emotional expression and mental health."
+    ],
+    [
+     "Families & educators",
+     "Those seeking to better understand and support the psychological wellbeing of young people."
+    ],
+    [
+     "Local communities",
+     "Communities with limited access to mental health education, reliable information and support resources."
+    ]
    ],
    "initiatives": [
     {
-     "name": "Mental Health Literacy & Education",
+     "name": "Digital Mental Health & Resource Platform",
+     "intro": "An accessible digital platform designed to help individuals better understand mental health, navigate everyday challenges and identify appropriate sources of support.",
+     "list_title": "What we’re developing",
      "items": [
-      "Accessible mental health guides and digital resources.",
-      "Introductory courses on psychological wellbeing.",
-      "Educational materials addressing emotional regulation, stress, and healthy coping strategies.",
-      "Resources for navigating difficult family and legal circumstances.",
-      "Directories of professional mental health and support services."
+      "Educational resources exploring mental health and psychological wellbeing",
+      "Practical guides on emotional wellbeing, stress and healthy coping strategies",
+      "An international directory of country-specific crisis helplines and professional support services",
+      "Resources addressing cultural and societal barriers to seeking support",
+      "Educational materials specifically addressing youth and men’s mental health"
      ]
     },
     {
-     "name": "Mental Health Awareness & Advocacy",
+     "name": "Mental Health Education & Community Outreach",
+     "intro": "A community-based educational programme designed to be delivered by our international team within their local communities, accounting for cultural differences in how mental health is understood and discussed.",
+     "list_title": "Potential areas of education",
      "items": [
-      "Educational social media campaigns.",
-      "Youth and men's mental health awareness campaigns.",
-      "Digital storytelling and educational videos.",
-      "Initiatives addressing mental health stigma and encouraging help-seeking."
+      "Understanding mental health and emotional wellbeing",
+      "Recognising stress, anxiety and psychological difficulties",
+      "Men’s mental health and societal expectations",
+      "Supporting others and recognising when professional help is needed",
+      "Challenging misconceptions and stigma surrounding mental health"
      ]
     },
     {
-     "name": "Youth Connection & Peer Support",
+     "name": "Global Mental Health Campaigns & Fundraising",
+     "intro": "Internationally coordinated campaigns bringing young people and communities together to raise awareness of mental health challenges and support organisations working to address them.",
+     "list_title": "What we’re developing",
      "items": [
-      "Handwritten letters and messages of encouragement.",
-      "Community-based mental wellbeing initiatives.",
-      "Potential moderated online peer-support spaces.",
-      "Opportunities for young people to share experiences and build supportive connections."
-     ],
-     "note": "Peer-support initiatives will require appropriate safeguarding, professional guidance, and moderation and will not replace professional mental health care."
+      "International fundraising events in support of mental health organisations",
+      "Coordinated social media campaigns and community challenges",
+      "Creative initiatives using art, storytelling and personal experiences to encourage conversations",
+      "Locally organised awareness events and activities",
+      "Collaboration with mental health organisations across different countries"
+     ]
+    },
+    {
+     "name": "Research, Global Perspectives & Advocacy",
+     "intro": "Exploring how cultural expectations, socioeconomic circumstances and societal attitudes influence mental health and access to support across different regions of the world.",
+     "list_title": "What we’re developing",
+     "items": [
+      "Research into cultural differences in mental health perceptions and stigma",
+      "Interviews with mental health professionals and individuals willing to share their experiences",
+      "Educational publications, videos and digital media",
+      "Advocacy surrounding men’s mental health and youth psychological wellbeing",
+      "Exploration of global disparities in mental health education and support services"
+     ]
     }
    ],
-   "sections": [],
-   "needed": [
-    "Qualified mental health professionals and advisors.",
-    "Educational content and website reviewers.",
-    "Partnerships with mental health organizations.",
-    "Professional connections and funding opportunities.",
-    "Safeguarding, moderation, and crisis-response protocols."
-   ],
-   "implementation": [
-    [
-     "Research",
-     "Identify youth mental health needs and consult qualified professionals."
-    ],
-    [
-     "Development",
-     "Create the initial mental health guide, educational resources, and social media materials."
-    ],
-    [
-     "Launch",
-     "Introduce the inaugural awareness campaign and publish educational resources."
-    ],
-    [
-     "Expansion",
-     "Develop educational courses, community initiatives, and professionally guided peer-support opportunities."
+   "collaboration": {
+    "text": "We welcome collaboration with individuals and organisations who share our commitment to accessible mental health education and psychological wellbeing.",
+    "items": [
+     "Mental health professionals & psychological researchers",
+     "Schools & educational institutions",
+     "Mental health organisations & community groups",
+     "Advocates & individuals with lived experience"
     ]
-   ],
-   "impact": [
-    "To cultivate a more informed and empathetic generation, reduce cultural and societal barriers to mental health awareness, and encourage individuals to seek support without fear of judgement or exclusion."
-   ],
-   "caveat": "",
-   "credit": "the Mental Health & Psychological Wellbeing team"
+   },
+   "caveat": ""
   },
   {
    "slug": "financial-digital-literacy",
@@ -209,90 +199,91 @@
    "title": "Financial & Digital Literacy",
    "short": "FDL",
    "art": "tower",
-   "secondary": [
-    "opportunity"
-   ],
-   "flagship": "Digital & Financial Education Platform",
-   "extra": [],
-   "mission": "To reduce inequalities in financial and digital literacy by making essential knowledge accessible to individuals across generations, geographical boundaries and socioeconomic backgrounds.",
+   "mission": "To expand access to financial, digital and artificial intelligence education through free, accessible learning resources, equipping individuals with practical skills and an understanding of the global implications of emerging technologies.",
+   "primary_focus": "Financial Education, Digital Literacy & Artificial Intelligence",
    "description": [
-    "As technology and financial systems continue to evolve, access to the knowledge necessary to navigate them remains unequal. The Financial & Digital Literacy programme seeks to bridge this gap through accessible online courses, interactive educational resources and community-based learning initiatives.",
-    "Our curriculum encompasses artificial intelligence, digital literacy and responsible finance, extending beyond foundational knowledge to explore the ethical, legal and societal implications of an increasingly interconnected world."
+    "As technology continues to evolve and financial systems become increasingly complex, access to education in these areas is becoming more important. Yet many individuals are expected to navigate these changes without the knowledge or resources to do so confidently.",
+    "Our programme combines practical financial and technological education with an exploration of the legal, ethical and societal implications of artificial intelligence. By incorporating perspectives from different countries and generations, we hope to make this knowledge more accessible and relevant to individuals worldwide."
    ],
    "audience": [
-    "Middle-aged and older adults with limited technological or financial literacy.",
-    "Students using AI without adequate guidance.",
-    "Underserved communities experiencing technological and financial barriers."
+    [
+     "Students & young adults",
+     "Young people seeking to develop financial independence, technological skills and a deeper understanding of artificial intelligence."
+    ],
+    [
+     "Older generations",
+     "Individuals seeking to navigate an increasingly digital world with greater confidence and independence."
+    ],
+    [
+     "Under-resourced communities",
+     "Communities with limited access to financial education, technology and digital learning resources."
+    ],
+    [
+     "Educators & lifelong learners",
+     "Individuals seeking to expand their knowledge of emerging technologies, financial systems and global developments."
+    ]
    ],
    "initiatives": [
     {
-     "name": "AI Literacy",
+     "name": "Financial Education & Economic Literacy",
+     "intro": "Accessible educational programmes designed to help individuals understand financial systems, make informed decisions and develop practical money management skills.",
+     "list_title": "What we’re developing",
      "items": [
-      "Foundational AI education.",
-      "Effective and responsible AI use.",
-      "AI ethics, global policy, and governance."
+      "Educational courses covering personal finance, budgeting and saving",
+      "Resources explaining credit, debt, taxation and investment fundamentals",
+      "Financial safety education, including fraud and scam prevention",
+      "Interactive activities exploring real-world financial decisions",
+      "Educational resources accounting for differences in financial systems across countries"
      ]
     },
     {
-     "name": "Digital Literacy",
+     "name": "Digital Literacy & Technological Accessibility",
+     "intro": "Interactive educational resources designed to help individuals of different ages and technological abilities navigate the digital world with greater confidence.",
+     "list_title": "What we’re developing",
      "items": [
-      "Interactive technology education courses.",
-      "Foundational digital skills.",
-      "Online safety, cybersecurity, and data privacy."
+      "Foundational technology and digital literacy courses",
+      "Interactive tutorials covering everyday digital tools",
+      "Online safety, cybersecurity and data privacy education",
+      "Accessible learning materials for older generations",
+      "Community-based digital education workshops"
      ]
     },
     {
-     "name": "Financial Literacy",
+     "name": "Artificial Intelligence Education",
+     "intro": "Educational programmes exploring the foundations, applications and limitations of artificial intelligence, encouraging individuals to engage critically with emerging technologies.",
+     "list_title": "What we’re developing",
      "items": [
-      "Budgeting, saving, and money management.",
-      "Credit, debt, and financial responsibility.",
-      "Taxation and financial regulations.",
-      "Financial fraud and scam prevention."
+      "Introduction to artificial intelligence and its underlying principles",
+      "Practical applications of AI in education, employment and everyday life",
+      "Interactive activities exploring different AI tools",
+      "Understanding misinformation, algorithmic bias and technological limitations",
+      "Exploration of the relationship between artificial intelligence and human creativity"
+     ]
+    },
+    {
+     "name": "Global AI Policy, Ethics & Governance",
+     "intro": "An educational and research initiative exploring how artificial intelligence is understood, regulated and integrated into societies around the world.",
+     "list_title": "What we’re developing",
+     "items": [
+      "Comparative research into international AI laws and regulatory frameworks",
+      "Accessible explanations of AI legislation and policy developments",
+      "Exploration of the ethical, legal and societal implications of artificial intelligence",
+      "Educational publications incorporating perspectives from different countries",
+      "Examination of global inequalities in access to and development of emerging technologies"
      ]
     }
    ],
-   "sections": [
-    {
-     "title": "Legal & ethical integration",
-     "lead": "Curriculum development, legal research, and internal content review will focus on:",
-     "items": [
-      "Global AI policy and governance.",
-      "Financial and technological regulations.",
-      "Responsible content development and distribution.",
-      "Disclaimers, privacy, and content safety."
-     ],
-     "outro": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate."
-    }
-   ],
-   "needed": [
-    "Qualified professional advisors.",
-    "Course and website reviewers.",
-    "Participants for pilot testing.",
-    "Partnerships, professional connections, and funding."
-   ],
-   "implementation": [
-    [
-     "Research",
-     "Identify educational gaps and establish curricula."
-    ],
-    [
-     "Development",
-     "Create courses and interactive resources."
-    ],
-    [
-     "Launch",
-     "Publish materials, conduct pilot testing, and collect feedback."
-    ],
-    [
-     "Expansion",
-     "Introduce advanced topics and global policy perspectives."
+   "collaboration": {
+    "text": "We welcome collaboration with individuals and organisations who share our commitment to accessible financial and technological education.",
+    "items": [
+     "Financial & economic education specialists",
+     "Technology & artificial intelligence professionals",
+     "Legal, ethics & public policy researchers",
+     "Schools & educational institutions",
+     "Developers & digital accessibility specialists"
     ]
-   ],
-   "impact": [
-    "To empower individuals to make informed financial decisions, engage confidently and responsibly with emerging technologies, and participate in an increasingly digital society regardless of their circumstances."
-   ],
-   "caveat": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate.",
-   "credit": "the Financial & Digital Literacy team"
+   },
+   "caveat": "Educational materials will not constitute personalized financial or legal advice and will require qualified professional review where appropriate."
   },
   {
    "slug": "youth-innovation-entrepreneurship",

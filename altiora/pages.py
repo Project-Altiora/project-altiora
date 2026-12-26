@@ -495,7 +495,7 @@ def search_index(ctx):
                       'url': 'help/', 'words': r.get('provider', ''), 'countries': [r['country']] if r['country'] != 'GLOBAL' else []})
     for key, a in ctx['areas'].items():
         items.append({'type': 'programme', 'kind': a['sector'], 'title': a['title'], 'summary': a['mission'], 'url': 'programmes/%s/' % a['slug'],
-                      'words': ' '.join([a['flagship']] + [x['name'] for x in a['initiatives']] + a.get('short', '').split()), 'countries': []})
+                      'words': ' '.join([a.get('primary_focus') or a['flagship']] + [x['name'] for x in a['initiatives']] + a.get('short', '').split()), 'countries': []})
     for m in ctx['modules']:
         if m['on'] and m.get('route') and not m['route'].startswith('account/'):   # signed-in pages describe themselves to editors
             items.append({'type': 'page', 'kind': m['type'], 'title': m['title'], 'url': m['route'],
@@ -896,9 +896,32 @@ def art(assets, name, prefix, alt='', eager=False):
         h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"'))
 
 
-def programme_row(a, prefix, label=None):
+LATE = '''<script>(function(){
+var near=function(e){e.classList.add('near')},late=[].slice.call(document.querySelectorAll('[data-late]'));
+if(!window.IntersectionObserver)return late.forEach(near);
+var seen=new IntersectionObserver(function(all){all.forEach(function(x){if(x.isIntersecting){near(x.target);seen.unobserve(x.target)}})},{rootMargin:'200px'});
+late.forEach(function(e){seen.observe(e)});
+})()</script>'''
+
+
+def known_for(a):
+    return ('Primary focus', a['primary_focus']) if a.get('primary_focus') else ('Flagship initiative', a['flagship'])
+
+
+def programme_row(a, prefix):
     return '<a class="row-link" href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
-        h(programme_url(a, prefix)), h(label or 'Flagship: ' + a['flagship']), h(a['title']), h(a['mission']), ARROW_SVG)
+        h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
+
+
+def programme_entry(assets, a, prefix):
+    return '''<article class="programme" data-late>%s<div>
+<h3><a href="%s"><span>%s</span>%s</a></h3>
+<p class="known"><small>%s</small><span>%s</span></p>
+<p>%s</p>
+<h4>Core initiatives</h4>
+<ol>%s</ol></div></article>''' % (
+        light_picture(assets, a.get('art', '') + '-small', prefix, '<img src="%s" alt="" width="440" height="550" loading="lazy" decoding="async" data-decoration>'),
+        h(programme_url(a, prefix)), h(a['title']), ARROW_SVG, *map(h, known_for(a)), h(a['mission']), ''.join('<li>%s</li>' % h(x['name']) for x in a['initiatives']))
 
 
 def legacy_script(ctx):
@@ -928,16 +951,16 @@ def programmes_index(ctx, assets):
     groups = ''
     for k, label in SECTOR_LABEL.items():
         words = home.words(ctx)[k]
-        rows = ''.join(programme_row(a, prefix) for a in sector_programmes(ctx, k))
+        entries = ''.join(programme_entry(assets, a, prefix) for a in sector_programmes(ctx, k))
         tools = ''.join('<a class="btn" href="%s%s">%s%s</a>' % (prefix, h(m['route']), h(m['title']), NE_SVG)
                         for m in ctx['modules'] if m['on'] and m.get('route') and 'sector:' + k in m.get('home_links', []))
         groups += '''<section class="section" data-sector="%(k)s" id="%(k)s" aria-labelledby="h-%(k)s"><div class="wrap split">
-<div><p class="eyebrow">%(n)d programme%(s)s</p><h2 class="h2" id="h-%(k)s" style="margin-top:12px">%(label)s</h2>
+<div class="pillar"><p class="eyebrow">%(n)d programme%(s)s</p><h2 class="h2" id="h-%(k)s" style="margin-top:12px">%(label)s</h2>
 <p class="h3" style="margin-top:clamp(10px,1.6vh,18px)">%(ask)s</p>
 <p class="lede" style="font-size:clamp(17px,1.2vw,21px);margin-top:12px">%(words)s</p>%(tools)s</div>
-<div class="rows">%(rows)s</div></div></section>''' % {
+<div class="programmes">%(entries)s</div></div></section>''' % {
             'k': k, 'label': h(label), 'n': len(sector_programmes(ctx, k)), 's': '' if len(sector_programmes(ctx, k)) == 1 else 's',
-            'ask': home.rich(' '.join(words['question'])), 'words': home.rich(words['text']), 'rows': rows,
+            'ask': home.rich(' '.join(words['question'])), 'words': home.rich(words['text']), 'entries': entries,
             'tools': '<div class="btns">%s</div>' % tools if tools else ''}
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <h1 class="page-title">What we <em>do</em></h1>
@@ -949,8 +972,8 @@ def programmes_index(ctx, assets):
                      h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
                      for a in ctx['areas'].values()),
                  'groups': groups}
-    return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + legacy_script(ctx),
-                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes')
+    return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + LATE + legacy_script(ctx),
+                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes', styles=['programmes.css'])
 
 
 def psection(title, inner, sid, cls=''):
@@ -958,26 +981,61 @@ def psection(title, inner, sid, cls=''):
         cls, sid, sid, title, inner)
 
 
-def bullet_list(items):
-    return '<ul>%s</ul>' % ''.join('<li>%s</li>' % h(i) for i in items)
+def bullet_list(items, cls=''):
+    return '<ul%s>%s</ul>' % (' class="%s"' % cls if cls else '', ''.join('<li>%s</li>' % h(i) for i in items))
+
+
+def planned(x):
+    if x.get('course'):
+        return '<div class="planned course"><ul class="figures">%s</ul><ol class="lessons">%s</ol></div>' % (
+            ''.join('<li><b>%s</b> %s</li>' % (h(n), h(of)) for n, of in x['course']['figures']),
+            ''.join('<li><b>%02d</b><span>%s</span></li>' % (i + 1, h(t)) for i, t in enumerate(x['course']['lessons'])))
+    if not x.get('items'):
+        return ''
+    return '<div class="planned">%s%s</div>' % ('<h4>%s</h4>' % h(x['list_title']) if x.get('list_title') else '', bullet_list(x['items']))
+
+
+def initiative(i, x):
+    return '''<article class="initiative%s"><h3><small>Initiative <b>%s</b></small><span>%s</span></h3>%s%s</article>''' % (
+        ' wide' if x.get('course') else '' if x.get('items') else ' short', ROMAN[i], h(x['name']),
+        '<p class="intro">%s</p>' % h(x['intro']) if x.get('intro') else '', planned(x))
+
+
+def audience(a):
+    if isinstance(a['audience'][0], str):
+        return psection('Who we’re here for', ''.join('<p class="lede">%s</p>' % h(x) for x in a['audience']), 'who')
+    return '''<section class="section" aria-labelledby="h-who"><div class="wrap"><h2 class="h2" id="h-who">Who we’re here for</h2>
+<dl class="audience">%s</dl></div></section>''' % ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (h(who), h(text)) for who, text in a['audience'])
+
+
+def joining(ctx, a, prefix):
+    partner = '%scontact/#partner' % prefix if on(ctx, 'contact') else ''
+    if a.get('collaboration'):
+        title, text, items = 'Collaboration', a['collaboration']['text'], a['collaboration']['items']
+        way = '<p class="way"><a class="btn" href="%s">Connect with us%s</a></p>' % (partner, ARROW_SVG) if partner else ''
+    elif a.get('needed'):
+        title, text, items = 'What would help', 'The programme’s proposal lists what it still needs:', a['needed']
+        way = '<p class="way">If you can help with any of these, <a href="%s">get in touch</a>.</p>' % partner if partner else ''
+    else:
+        return ''
+    return '''<section class="section join" aria-labelledby="h-join"><div class="wrap"><h2 class="h2" id="h-join">%s</h2>
+<p class="lede">%s</p>
+%s%s</div></section>''' % (title, h(text), bullet_list(items), way)
 
 
 def programme_page(ctx, assets, asset, a):
     route = programme_url(a, '')
     prefix = '../../'
     k = a['sector']
-    facts = [('Pillar', '<i></i>' + h(SECTOR_LABEL[k]))]
-    if a.get('secondary'):
-        facts.append(('Also serves', h(' and '.join(SECTOR_LABEL[s] for s in a['secondary']))))
-    facts.append(('Flagship initiative', h(a['flagship'])))
-    facts += [(t, h(v)) for t, v in a.get('extra', [])]
-    initiatives = ''.join('''<div class="initiative"><h3><small>Initiative %s</small>%s</h3><div>%s%s%s</div></div>''' % (
-        ROMAN[i], h(x['name']), '<p class="intro">%s</p>' % h(x['intro']) if x.get('intro') else '', bullet_list(x['items']) if x['items'] else '',
-        '<p class="notice">%s</p>' % h(x['note']) if x.get('note') else '') for i, x in enumerate(a['initiatives']))
-    extra = ''.join(psection(h(s['title']), ''.join([
-        '<p>%s</p>' % h(s['intro']) if s.get('intro') else '', '<p>%s</p>' % h(s['lead']) if s.get('lead') else '',
-        bullet_list(s.get('items', [])), '<p>%s</p>' % h(s['outro']) if s.get('outro') else '']), 'x%d' % i) for i, s in enumerate(a.get('sections', [])))
-    steps = '<ol class="steps">%s</ol>' % ''.join('<li><b><span>%d</span>%s</b>%s</li>' % (i + 1, h(t), h(d)) for i, (t, d) in enumerate(a['implementation']))
+    if a.get('primary_focus'):
+        facts = '<dl class="facts focus"><div><dt>Primary focus</dt><dd>%s</dd></div></dl>' % h(a['primary_focus'])
+    else:
+        said = [('Pillar', '<i></i>' + h(SECTOR_LABEL[k])), ('Also serves', h(' and '.join(SECTOR_LABEL[x] for x in a.get('secondary', [])))), ('Flagship initiative', h(a.get('flagship', '')))]
+        facts = '<dl class="facts">%s</dl>' % ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % x for x in said if x[1])
+    about = ''.join('<p%s>%s</p>' % ('' if i else ' class="lede"', h(p)) for i, p in enumerate(a['description']))
+    steps = '''<section class="section" aria-labelledby="h-steps"><div class="wrap"><h2 class="h2" id="h-steps">How it will happen</h2><ol class="steps">%s</ol></div></section>''' % ''.join(
+        '<li><b><span>%d</span>%s</b>%s</li>' % (i + 1, h(t), h(d)) for i, (t, d) in enumerate(a['implementation'])) if a.get('implementation') else ''
+    impact = psection('Intended impact', ''.join('<p class="mission">%s</p>' % h(p) if i == 0 else '<p>%s</p>' % h(p) for i, p in enumerate(a['impact'])), 'impact') if a.get('impact') else ''
     # scholars with an approved profile whose interests belong to this programme
     people = []
     for p in ctx['team']:
@@ -991,35 +1049,31 @@ def programme_page(ctx, assets, asset, a):
             apps = psection('Apps from this programme', ''.join('<div class="panel"><h3 class="h3">%s</h3><p>%s</p>%s%s</div>' % (
                 h(x['title']), h(x.get('summary', '')), '<p class="small">Cost: %s. What it collects: %s.</p>' % (h(x.get('cost') or 'not stated'), h(x.get('data_it_collects') or 'not stated')),
                 '<p><a class="textlink" href="%s">Open the app<span class="sr-only"> %s</span>%s</a></p>' % (h(x['url']), h(x['title']), NE_SVG) if x.get('url') else '') for x in mine), 'apps')
-    help_link = ' <a href="%shelp/">Find local help</a> lists checked services and official directories.' % prefix if on(ctx, 'help') and ctx['help'] and k == 'health' else ''
-    care = '<p class="notice"><b>Please note.</b> %s%s%s</p>' % (h(a['caveat']) + ' ' if a.get('caveat') else '', h(ctx['site'].get('disclaimer', '')), help_link)
-    needed = '<p>The programme&rsquo;s proposal lists what it still needs:</p>%s%s' % (
-        bullet_list(a['needed']), '<p>If you can help with any of these, <a href="%scontact/#partner">get in touch</a>.</p>' % prefix if on(ctx, 'contact') else '')
+    listed, way = '', ''
+    if on(ctx, 'help') and k == 'health':
+        listed = ' <a href="%shelp/">Find local help</a> lists checked services and official directories.' % prefix if ctx['help'] else ''
+        way = '' if listed else '<div class="btns"><a class="btn" href="%shelp/">Find local help%s</a></div>' % (prefix, NE_SVG)
+    care = '<p class="notice"><b>Please note.</b> %s%s%s</p>%s' % (h(a['caveat']) + ' ' if a.get('caveat') else '', h(ctx['site'].get('disclaimer', '')), listed, way)
+    credit = '<p class="credit">The audience, plan and needs on this page come from the official proposal by %s.</p>' % h(a['credit']) if a.get('credit') else ''
     others = [x for x in ctx['areas'].values() if x['key'] != a['key']]
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <p class="eyebrow">%(sector)s</p>
 <h1 class="page-title">%(title)s</h1>
-<h2 class="eyebrow">Mission statement</h2>
-<p class="lede">%(mission)s</p>
-<dl class="facts">%(facts)s</dl></div></div>
-%(about)s%(who)s
-<section class="section" aria-labelledby="h-ini"><div class="wrap"><h2 class="h2" id="h-ini" style="margin-bottom:clamp(20px,3vh,34px)">Core initiatives</h2><div class="initiatives">%(ini)s</div></div></section>
-%(extra)s
-<section class="section" aria-labelledby="h-steps"><div class="wrap"><h2 class="h2" id="h-steps" style="margin-bottom:clamp(20px,3vh,34px)">How it will happen</h2>%(steps)s</div></section>
-%(impact)s%(people)s%(apps)s%(needed)s
-<section class="section"><div class="wrap split"><div>%(care)s<p class="credit">The audience, plan and needs on this page come from the official proposal by %(credit)s.</p></div>
-<div><h2 class="h3">More programmes</h2><div class="rows" style="margin-top:12px">%(others)s</div></div></div></section>''' % {
+<h2 class="eyebrow">Our mission</h2>
+<p class="aim">%(mission)s</p>
+%(facts)s</div></div>
+%(about)s
+%(who)s
+<section class="section" aria-labelledby="h-ini"><div class="wrap"><h2 class="h2" id="h-ini">Core initiatives</h2><div class="initiatives">%(ini)s</div></div></section>
+%(steps)s%(impact)s%(join)s%(people)s%(apps)s
+<section class="section"><div class="wrap split"><div>%(care)s%(credit)s</div>
+<div><h2 class="h3 others">More programmes</h2><div class="rows">%(others)s</div></div></div></section>''' % {
         'art': art(assets, a.get('art', ''), prefix, eager=True), 'crumb': crumbs_html((('Home', prefix), ('What we do', prefix + 'programmes/'), (a['title'], ''))),
-        'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']),
-        'facts': ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (h(t), v) for t, v in facts),
-        'about': psection('About the programme', ''.join('<p>%s</p>' % h(p) for p in a['description']), 'about'),
-        'who': psection('Who it is for', bullet_list(a['audience']), 'who'),
-        'ini': initiatives, 'extra': extra, 'steps': steps,
-        'impact': psection('Intended impact', ''.join('<p class="mission">%s</p>' % h(p) if i == 0 else '<p>%s</p>' % h(p) for i, p in enumerate(a['impact'])), 'impact'),
-        'people': people_html, 'apps': apps, 'needed': psection('What would help', needed, 'needed'),
-        'care': care, 'credit': h(a['credit']),
-        'others': ''.join(programme_row(x, prefix, label=SECTOR_LABEL[x['sector']]) for x in others)}
-    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity')
+        'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts,
+        'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
+        'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
+        'others': ''.join(programme_row(x, prefix) for x in others)}
+    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', styles=['programmes.css'])
 
 
 def programme_pages(ctx, assets, asset):

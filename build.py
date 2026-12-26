@@ -9,7 +9,7 @@
 
 src/home.html       the home page (V7): the layout of the scroll-led film and the page under it. Its words
                     are in content/home.json, its styles and film code in src/journey/
-src/data/           the four programmes (programmes.json, from the official pillar proposals)
+src/data/           the four programmes (programmes.json)
 src/media/          fonts, the logo, the film's picture layers and settled frames (home/film/) and the
                     pictures the other pages use (pages/)
 altiora/, static/   every other page, in the same design: What we do and the programme pages

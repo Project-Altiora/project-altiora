@@ -130,7 +130,8 @@ def survey(content=None, codes=()):
             i18n.pages(dict(ctx, languages=[lang]), made, scripts)
         for w in said:
             lang.get(w.replace("\\'", "'").replace('\\u201c', '“').replace('\\u201d', '”'))
-        lang.missing -= {'London', 'Neyhandah Weekes', 'example.org', 'a@example.org', built[0][0]['site']['contact']['email'], 'I', 'II', 'III', 'English'}
+        lang.missing -= {'London', 'Neyhandah Weekes', 'example.org', 'a@example.org', built[0][0]['site']['contact']['email'], 'English'}
+        lang.missing = {x for x in lang.missing if not re.fullmatch('[IVX]+', i18n.MARK.sub('', x))}
     return langs, used
 
 

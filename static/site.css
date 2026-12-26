@@ -119,14 +119,14 @@ h1,h2,h3{font-family:var(--display);font-weight:400}
 .body-pad{padding-top:clamp(32px,5vh,64px);padding-bottom:clamp(48px,8vh,96px)}
 
 /* ---------------------------------------------------------------- buttons (V4 .cta and .textlink) and fields */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7em;min-height:44px;padding:0 1.15em;border-radius:8px;border:1px solid var(--field);
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.7em;min-height:44px;padding:.4em 1.15em;border-radius:8px;border:1px solid var(--field);
   background:#fffbefbd;color:var(--ink);font-weight:540;letter-spacing:-.01em;text-decoration:none;line-height:1.25;text-align:center}
 .btn:hover{color:var(--hover);border-color:var(--hover)}
 .btn.solid,.btn.dark{background:var(--wine);border-color:var(--wine);color:var(--on-wine)}
 .btn.solid:hover,.btn.dark:hover{background:#5a2639;border-color:#5a2639;color:var(--on-wine)}
 .btn svg{width:1.34em;height:1.34em;transition:transform .25s ease-out}
 .btn:hover svg{transform:translateX(3px)}
-.btn.small{min-height:44px;padding:0 .95em;font-size:15px}
+.btn.small{min-height:44px;padding:.4em .95em;font-size:15px}
 .btn[disabled],.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .btns{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:22px}
 .textlink,.link-btn{display:inline-flex;align-items:center;gap:.46em;min-height:44px;padding:0;border:0;background:none;font-weight:540;color:var(--ink);text-decoration:underline;text-underline-offset:.4em}
@@ -169,16 +169,6 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 #ask-now:not(:empty),#now:not(:empty){margin-top:14px}
 .now-list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
 .now-list .routes{margin-top:4px}
-
-/* ---------------------------------------------------------------- rows (V4 .directory, .tasks, .roster) */
-.rows{border-top:1px solid var(--line)}
-.row-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:clamp(16px,2.4vh,26px) 0;border-bottom:1px solid var(--line);text-decoration:none}
-.row-link small{display:block;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label)}
-.row-link strong{display:block;margin-top:4px;font:400 clamp(27px,2.3vw,42px)/1.06 var(--display);letter-spacing:-.016em;color:var(--ink)}
-.row-link span{display:block;margin-top:8px;color:var(--body);max-width:46em}
-.row-link svg{width:clamp(22px,1.6vw,30px);height:clamp(22px,1.6vw,30px);transition:transform .17s}
-.row-link:hover strong{color:var(--hover)}
-.row-link:hover svg{transform:translateX(3px)}
 
 /* ---------------------------------------------------------------- the start hub (V4 .start) */
 .start-hero{position:relative;overflow:hidden;background:#ffecde;min-height:calc(min(86vh,860px) + var(--under));display:flex;align-items:center;border-bottom:1px solid #e9cfc566}
@@ -289,8 +279,6 @@ dialog::backdrop{background:#16081882}
 .member .statement{margin-top:10px;font:italic 400 clamp(21px,1.7vw,28px)/1.2 var(--display);color:var(--hover)}
 .member p:not(.statement){margin-top:10px;color:var(--body);max-width:44em;white-space:pre-line}
 .member .badge{margin-top:10px;justify-self:start}
-.prog-hero h2.eyebrow{margin-top:clamp(18px,3vh,30px)}
-.prog-hero h2.eyebrow+.lede{margin-top:10px}
 .video-box{margin-top:12px;max-width:820px}
 .video-box video{width:100%;border-radius:16px;background:#000}
 
@@ -309,15 +297,8 @@ dialog::backdrop{background:#16081882}
 
 [data-light] .start-hero{min-height:0;padding-bottom:0}
 [data-light] .start-hero::after{content:none}
-[data-light] .prog-hero{grid-template-columns:minmax(0,1fr);min-height:0}
-[data-light] .prog-hero .art{display:none}
 [data-light] .stamp{display:none}
-/* ---------------------------------------------------------------- programme pages */
-.prog-hero{display:grid;grid-template-columns:43.6% minmax(0,1fr);background:var(--bg-warm);border-bottom:1px solid #e9cfc566;min-height:calc(min(78vh,820px) + var(--under))}  /* V4 .work */
-.prog-hero .art{position:relative;overflow:hidden;background:#f3d6cc}
-.prog-hero .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.prog-hero .text{align-self:center;padding:calc(var(--under) + clamp(26px,6vh,86px)) clamp(24px,5.85vw,96px) clamp(36px,7vh,96px)}
-.prog-hero .crumb{margin-bottom:12px}
+/* ---------------------------------------------------------------- facts, two columns and a large sentence */
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 28px;margin-top:clamp(22px,4vh,40px);border-top:1px solid var(--line)}
 .facts div{padding:12px 0;border-bottom:1px solid var(--line)}
 .facts dt{font:520 13.5px/1.3 var(--text);color:var(--label)}
@@ -326,30 +307,12 @@ dialog::backdrop{background:#16081882}
 .split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,88px);align-items:start}
 .split>h2{position:sticky;top:calc(var(--head-h) + 24px)}
 .split .prose>p:first-child,.split .prose>ul:first-child{margin-top:0}
-@media (max-width:900px){.prog-hero{grid-template-columns:1fr;min-height:0}.prog-hero .art{height:calc(clamp(220px,46vw,420px) + var(--under))}html:not([data-light]) .prog-hero .text{padding-top:clamp(24px,5vh,56px)}.split{grid-template-columns:1fr}.split>h2{position:static}}
+@media (max-width:900px){.split{grid-template-columns:1fr}.split>h2{position:static}}
 .mission{font:400 clamp(28px,2.7vw,48px)/1.14 var(--display);letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
 .mission::before{content:"\201C"}.mission::after{content:"\201D"}
 .mission.plain::before,.mission.plain::after{content:none}
-.initiatives{counter-reset:ini;border-top:1px solid var(--line)}
-.initiative{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px clamp(24px,5vw,88px);padding:clamp(22px,3.4vh,36px) 0;border-bottom:1px solid var(--line)}
-.initiative h3{font:400 clamp(27px,2.3vw,42px)/1.06 var(--display);letter-spacing:-.016em}
-.initiative h3 small{display:block;margin-bottom:6px;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label);letter-spacing:.01em}
-.initiative ul{margin:0;padding-inline-start:1.1em;color:var(--body)}
-.initiative li+li{margin-top:6px}
-.initiative li::marker{color:var(--label)}
-.initiative .intro{color:var(--body);margin-bottom:10px}
-.initiative .notice{margin-top:14px}
-@media (max-width:900px){.initiative{grid-template-columns:1fr}}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 28px;border-top:1px solid var(--line)}
-.steps li{padding:18px 0;border-bottom:1px solid var(--line);color:var(--body)}
-.steps b{display:block;font:400 clamp(25px,2vw,34px)/1.1 var(--display);letter-spacing:-.01em;color:var(--ink);font-weight:400;margin-bottom:6px}
-.steps b span{font:520 14px var(--text);color:var(--label);margin-inline-end:10px;vertical-align:.25em}
-.people{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:6px}
-.people a{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;font:400 26px/1.1 var(--display)}
-.people .avatar{flex:none;width:52px;height:52px;font-size:24px}
-.credit{margin-top:22px;font:italic 400 clamp(20px,1.5vw,26px)/1.3 var(--display);color:var(--muted)}
 
-/* ---------------------------------------------------------------- about: how it is built and the letter */
+/* ---------------------------------------------------------------- about: how it is built */
 .built{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(18px,3vw,44px);margin-top:18px;border-top:1px solid var(--line)}
 .built>div{padding:18px 0;border-bottom:1px solid var(--line)}
 .built h3{font:400 clamp(27px,2.2vw,38px)/1.06 var(--display);letter-spacing:-.016em;display:flex;align-items:center;gap:12px}
@@ -399,27 +362,11 @@ main a:not(.btn){overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* Each programme opens in the light of its foundation. Long reading
-   sections return to the common paper and ink palette. */
 @media screen{
   main{overflow-wrap:anywhere}
   main > :first-child{animation:arrive .19s ease-out}
   @keyframes arrive{from{transform:translateY(5px)}to{transform:translateY(0)}}
   @media (prefers-reduced-motion:reduce){main > :first-child{animation:none}}
-  .prog-hero .page-title{font-size:clamp(39px,5.45vw,99px);line-height:1.01;letter-spacing:-.035em}
-  .prog-hero .text{min-width:0}
-  [data-sector=health] .prog-hero{background:#ffdfd6}
-  [data-sector=knowledge] .prog-hero{background:#ffe1c5}
-  [data-sector=opportunity] .prog-hero{
-    --ink:#fff6e7;--body:#e3e5f0;--muted:#dcddeb;--label:#f5d6a4;--line:#ffdeab50;--hover:#ffda95;
-    background:#050a20;color:var(--ink)
-  }
-  [data-sector=opportunity] .prog-hero .art{background:#050a20}
-  .programme-link{grid-template-columns:21% 1fr auto;gap:14px;padding:clamp(14px,2vh,24px) 0}
-  .programme-link strong{margin:0;font-size:clamp(23px,2vw,36px)}
-  .programme-link svg{width:21px}
-  .programmes,.programme-link{min-width:0}
-  .prog-hero .art img{object-position:50% 41%}
   .site-foot{overflow-wrap:anywhere}
   .ask button:focus-visible{outline-color:var(--wine)}
   .results:focus-within{scroll-padding:10px}
@@ -454,31 +401,12 @@ main a:not(.btn){overflow-wrap:anywhere}
   [data-page=team] .page-head{background:#ffe2d8}
   .profile-text .avatar img{aspect-ratio:1}
   @media(max-width:650px){
-    .programme-link{grid-template-columns:1fr auto;gap:6px}
-    .programme-link strong{grid-column:1}
-    .programme-link svg{grid-column:2;grid-row:1/3}
-    .prog-hero .text{padding-inline:var(--gut);padding-bottom:42px}
-    html:not([data-light]) .prog-hero .text{padding-top:20px}
-    .prog-hero .page-title{font-size:clamp(35px,10vw,58px)}
-    .prog-hero .art{height:calc(clamp(175px,52vw,300px) + var(--under))}
-    .prog-hero .art img{object-position:50% 32%}
     .directory .member{column-gap:12px;padding-inline-end:30px}
     .directory .member h3{font-size:29px}
     .profile{padding-bottom:calc(35px + env(safe-area-inset-bottom))}
     .panel,.form-card,.filters{padding:16px}
     .btn{max-width:100%;height:auto}
     .site-foot .foot-top{flex-wrap:wrap}
-  }
-  /* In a landscape phone window, show the programme title above the fold. */
-  @media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){
-    .prog-hero{grid-template-columns:36% minmax(0,1fr)}
-    .prog-hero .art{height:auto}
-    html:root .prog-hero .text{padding:calc(var(--under) + 20px) 4vw 32px}
-    .prog-hero .page-title{font-size:clamp(34px,5vw,44px)}
-    .prog-hero .lede{font-size:16px}
-  }
-  @media (max-width:539px) and (orientation:landscape){
-    .prog-hero .art{height:calc(29svh + var(--under))}
   }
 }
 
