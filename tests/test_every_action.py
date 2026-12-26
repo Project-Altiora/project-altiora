@@ -97,6 +97,11 @@ class EveryAction(Desk, BrowserArea):
             print('\n'.join(['SENT'] + sorted(got['data']['sent']) + ['QUIET'] + sorted(got['data']['quiet'])))
         self.assertGreater(len(got['data']['sent']), 40)
 
+    def test_no_button_is_dead_while_the_lists_did_not_load(self):
+        self.card('pat', 'Synthetic Pat')
+        got = self.drive('lists_lost.js', session=self.admin, pages=['/account/admin/', '/account/editor/', '/account/listings/', '/account/'])
+        self.assertGreater(len(got['data']['pressed']), 10)
+
 
 if __name__ == '__main__':
     unittest.main()

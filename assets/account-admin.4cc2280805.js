@@ -203,7 +203,7 @@
   function drawTeam(){
     var shown = $('team-shown'), out = $('team-out'), none = team.shown.filter(function(p){ return p.no_programme; }).length, flag = $('team-no-programme');
     shown.innerHTML = out.innerHTML = '';
-    flag.hidden = !none; flag.textContent = none === 1 ? '1 person on the page has no programme yet. Choose one in the Roster, with Programmes. Visitors are not told that it is missing.'
+    $('team-form').hidden = false; flag.hidden = !none; flag.textContent = none === 1 ? '1 person on the page has no programme yet. Choose one in the Roster, with Programmes. Visitors are not told that it is missing.'
       : none + ' people on the page have no programme yet. Choose one for each in the Roster, with Programmes. Visitors are not told that it is missing.';
     drawFounder();
     team.shown.forEach(function(p, i){

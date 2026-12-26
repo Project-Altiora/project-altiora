@@ -541,7 +541,7 @@ def admin_page(ctx, assets):
   <p class="small muted">The Team page shows the founder first, then the Executives, the Heads, and everyone else under the programmes they work in. An Executive who is also a Head stands in both groups, and someone in two programmes stands under both. People without a programme stand under Team members. The numbers set the order inside each group, and the home page shows each person once.</p>
   <p class="small muted">Founder, Executive and Head only say where someone stands on the Team page. They give nobody any rights on this site.</p>
   <p class="small muted">Two profiles with the same name count as one person, so only one of them is shown. If they are two people, press Show on the other one.</p>
-  <form id="team-form" class="form-card">
+  <form id="team-form" class="form-card" hidden>
    <p id="team-no-programme" class="notice warn small" hidden></p>
    <div class="field"><label for="team-founder">Founder</label><select id="team-founder"></select></div>
    <ol id="team-shown" class="team-list"></ol>
