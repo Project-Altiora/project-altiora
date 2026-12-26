@@ -16,6 +16,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 
 import tests.test_admin_area as TA
 import tests.test_server as T
@@ -38,14 +39,18 @@ BAD = [
     ('dates', 'soon'), ('dates', {'rolling': 'yes'}), ('dates', {'opens': 20270101}), ('dates', {'deadline': '2027-01-01'}),
     ('dates', {'deadline': {'date': '2027-01-01', 'time': '25:99', 'tz': 'Europe/London'}}),
     ('dates', {'deadline': {'date': '2027-01-01', 'time': 23, 'tz': 'Europe/London'}}),
+    ('dates', {'deadline': {'date': '2027-01-01', 'time': '23:59\n', 'tz': 'Europe/London'}}),
     ('dates', {'deadline': {'date': '9999-12-31', 'time': '23:59', 'tz': 'America/New_York'}}),
     ('dates', {'deadline': {'date': '2027-01-01', 'time': '23:59', 'tz': 5}}), ('costs', []), ('costs', {'application': 'none'}),
     ('funding', 'full'), ('funding', {'type': 'full', 'covers': 'travel'}), ('funding', {'type': 'full', 'covers': [3]}),
     ('funding', {'type': 'full', 'paid_as': ['direct']}), ('fee_waiver', 'yes'), ('evidence', 'a quote'), ('evidence', ['a quote']),
     ('evidence', [{'fact': 4, 'quote': 'x', 'url': 'https://example.org/'}]), ('checks', 'done'), ('checks', {'research_checked_on': 5}),
     ('commitment', 9), ('accessibility', ['ramp']), ('volunteer', 'yes'), ('volunteer', {'tasks': ['a']}), ('editor_notes', 5),
+    ('apply_url', 'https://example.org:99999/'), ('source_url', 'https://exa[mple.org/x'), ('apply_url', 'https://exa\u2100mple.org/'),
+    ('provider', {'name': 'A', 'url': 'https://a.b.c]/'}), ('apply_url', 'https://example.org/\n'),
     ('summary', 'a\x00b'), ('summary', '\ud800'), ('format', ['online']), ('type', {'a': 1}), ('apply_url', ['https://example.org/']),
 ]
+UNREADABLE = ['https://example.org:99999/', 'https://example.org:abc/', 'https://[::1', 'https://exa[mple.org/x', 'https://a.b.c]/', 'https://exa\u2100mple.org/']
 
 WORDS = ['Read <!-- this --> now', 'One </script><script>alert(1)</script> two', '<7>', '</0> and <3/>', 'a \\1 \\g<0> \\u003c b', '{{name}} {} {0} {1}',
          '100% %s %(id)s', '&amp; &lt; &#x27;', 'ages <18 and > 12', '<!--LANGS:bar-->', '" dir="auto" onload="alert(1)', '<textarea name="x">', '*a* **b** [x](about/)']
@@ -87,6 +92,16 @@ def free_port():
         return s.getsockname()[1]
 
 
+def repacked(data, name, old, new):
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as a, zipfile.ZipFile(out, 'w') as b:
+        for item in a.namelist():
+            part = a.read(item)
+            assert item != name or old in part, (name, old)
+            b.writestr(item, part.replace(old, new) if item == name else part)
+    return out.getvalue()
+
+
 def spoiled(field, value, lid='spoiled'):
     return dict(_listing(lid), **{field: copy.deepcopy(value)})
 
@@ -98,6 +113,14 @@ class EveryFieldIsChecked(unittest.TestCase):
             with self.subTest(field=field, value=repr(value)[:60]):
                 problems = R.validate_opportunity(spoiled(field, value), COUNTRIES)
                 self.assertTrue(any(p.startswith(field) for p in problems), problems)
+
+    def test_an_address_nobody_can_open_is_refused_never_raised(self):
+        for url in UNREADABLE:
+            with self.subTest(url=url):
+                self.assertFalse(R.is_url(url))
+                self.assertEqual(S.link_kind(url), (None, 'That link cannot be used.'))
+                self.assertEqual(S.clean_profile({'contact': {'links': [{'url': url}]}})[1]['links'], 'That link cannot be used.')
+        self.assertTrue(R.is_url('https://example.org:8443/x?a=[b]#c'))
 
     def test_every_listing_file_still_passes(self):
         folder = os.path.join(REPO, 'content', 'opportunities')
@@ -298,6 +321,24 @@ class OnTheServer(Failing, TA.RoleLimits.__bases__[0]):
         for broken in ('a\ud800b', 'a\x00b'):
             st, r, _ = self.call('POST', '/api/manage/input/check', dict(j, rows=[[broken]]), session=admin)
             self.assertEqual((st, r['rows']), (200, [['ab']]), r)
+        whole = TA.xlsx_bytes([['Name'], ['Lamar']])
+        for part, old, new in (('xl/worksheets/sheet1.xml', b'r="A2"', b'r="2A"'), ('xl/worksheets/sheet1.xml', b'r="A2"', b'r="A"'),
+                               ('xl/worksheets/sheet1.xml', b'<row r="2">', b'<row r="two">'), ('xl/workbook.xml', b'<workbook', b'<?xml version="1.0" encoding="no-such"?><workbook')):
+            with self.subTest(part=part, new=new[:20]):
+                st, j, _ = TA.Input.preview(self, admin, repacked(whole, part, old, new), filename='list.xlsx', kind='members')
+                self.assertEqual((st, 'could not be read' in j.get('error', '')), (422, True), j)
+
+    def test_one_odd_cell_never_spoils_a_whole_sheet(self):
+        admin = self.make('simon', 'admin')
+        ages, urls = ('nan', 'inf', '-Infinity', '1e400', '9' * 400), UNREADABLE
+        rows = [TA.opp_row(**{'Youngest age': '14'})] + [TA.opp_row(**{'Youngest age': a}) for a in ages] + [TA.opp_row(**{'The page you checked': u, 'Youngest age': ''}) for u in urls]
+        headers = list(rows[0])
+        for data, name in ((TA.csv_bytes(rows, headers), 'a.csv'), (TA.xlsx_bytes([headers] + [[r[k] for k in headers] for r in rows]), 'a.xlsx')):
+            st, j, _ = TA.Input.preview(self, admin, data, filename=name)
+            self.assertEqual((st, [r['ok'] for r in j['preview']]), (200, [True] + [False] * (len(ages) + len(urls))), j)
+            told = [' '.join(r['problems']) for r in j['preview'][1:]]
+            self.assertTrue(all('Youngest age: write a whole number' in x for x in told[:len(ages)]), told)
+            self.assertTrue(all('The page you checked must be a full address' in x for x in told[len(ages):]), told)
 
     def test_a_password_nobody_can_type_does_not_tell_which_usernames_exist(self):
         self.make('victoria')

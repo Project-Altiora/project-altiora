@@ -144,7 +144,7 @@ def time_value(v, problems, label):
     try:
         f = float(v)
         if 0 <= f < 1:
-            mins = int(round(f * 1440))
+            mins = min(int(round(f * 86400)) // 60, 1439)
             return '%02d:%02d' % (mins // 60, mins % 60)
     except ValueError:
         pass
@@ -160,7 +160,7 @@ def whole(v, problems, label):
         f = float(v)
     except ValueError:
         f = None
-    if f is None or f != int(f):
+    if f is None or not f.is_integer():
         problems.append('%s: write a whole number, or leave it empty.' % label)
         return None
     return int(f)

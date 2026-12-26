@@ -3,6 +3,7 @@ import datetime, json, os, re, struct
 
 from . import arabic, home, records as R
 from . import team
+from .safety import link_kind
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
 from .util import h, human_date, js_json, parse_date, western
 
@@ -656,12 +657,12 @@ def member_extra(ctx, p, key):
     acts = [a for a in p.get('activities') or [] if isinstance(a, str) and a.strip()]
     if acts:
         out += '<ul class="member-acts">%s</ul>' % ''.join('<li><bdi dir="auto">%s</bdi></li>' % h(a) for a in acts[:8])
-    links = [ln for ln in p.get('links') or [] if isinstance(ln, dict) and str(ln.get('url', '')).startswith('https://')]
+    links = [(ln['url'], link_kind(ln['url'])[0]) for ln in p.get('links') or [] if isinstance(ln, dict) and link_kind(ln.get('url'))[0]]
     if links:
         out += '<p class="member-links">%s</p>' % ' '.join(
-            '<a href="%s" rel="nofollow noopener noreferrer"%s>%s</a>' % (h(ln['url']), named('web-%d-%s' % (n, key), 'name-' + key),
-                                                                            h(ln.get('kind') if ln.get('kind') != 'website' else 'Website'))
-            for n, ln in enumerate(links[:4], 1))
+            '<a href="%s" rel="nofollow noopener noreferrer"%s>%s</a>' % (h(url), named('web-%d-%s' % (n, key), 'name-' + key),
+                                                                            h('Website' if kind == 'website' else kind))
+            for n, (url, kind) in enumerate(links[:4], 1))
     if on(ctx, 'accounts'):
         btns = ''
         if p.get('email_shown'):

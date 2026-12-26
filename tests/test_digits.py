@@ -50,6 +50,8 @@ class ThreeForms(unittest.TestCase):
             self.assertEqual((rec['audience']['age_min'], rec['audience']['age_max']), (14, 18))
             self.assertEqual([p for p in problems if any(w in p for w in ('date', 'time', 'age'))], [])
         self.assertEqual(M.whole('١٦٫٠', [], 'Age'), 16)
+        times = {'0.999988425925926': '23:59', '0.999305555555556': '23:59', '0.523611111111111': '12:34', '0': '00:00', '23:59:59': '23:59'}
+        self.assertEqual({v: M.time_value(v, [], 'Time') for v in times}, times)
         self.same(lambda form: (lambda p: (M.whole(typed('16.5', form), p, 'Age'), len(p)))([]), (None, 1))
         self.same(lambda form: (lambda p: (M.date_value(typed('2027-13-31', form), 'csv', p, 'Date'), len(p)))([]), ('', 1))
 

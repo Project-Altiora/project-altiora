@@ -42,8 +42,10 @@ missing is shown in the roster under its id until its member writes a profile. T
 
 - **Contact** is off until the member switches each item on: an email address (they must tick that it is their
   own), and up to 4 links to LinkedIn, GitHub, Instagram or a personal https website. Phone numbers, street
-  addresses and short links are never allowed. The email is never written into any page: a visitor presses Show
-  email and the server returns it, 30 an hour per connection.
+  addresses and short links are never allowed. The name a link shows is worked out from its address as a browser reads
+  it (`web_host` in `altiora/util.py`), when it is saved and again at every build, so a link that says LinkedIn opens
+  LinkedIn. The email is never written into any page: a visitor presses Show email and the server returns it, 30 an hour
+  per connection.
 - **Text** goes live at once unless a check flags it; a flagged edit waits for an editor and the live profile
   stays as it was. Refused outright: phone numbers or email addresses typed into the text. Flagged: what looks like
   a street address, any personal website link, and what `altiora/wordscreen.py` finds: a social media name or an
@@ -160,14 +162,14 @@ Before the first deploy with this change, take a backup of the Railway database 
 
 ## Fixes from the 18 December audit
 
-1. An answer already decided can no longer be approved again (a second open tab could put an old profile back).
+1. An answer already decided can no longer be approved again (a second open tab could put an old profile back), nor marked as not published.
 2. Two new members with the same name approved at the same moment get two cards.
 3. A link's use limit is checked and counted in one statement.
 4. Approving a profile and marking its answer approved happen in one transaction.
 5. The rebuild reads profiles and pictures from one snapshot.
 6. Schema versions (above).
 
-Tests: `tests/test_integrity.py` (14 of its 17 fail on the code before the fixes), `tests/test_members.py`,
+Tests: `tests/test_integrity.py` (14 of the 17 it had then fail on the code before the fixes), `tests/test_members.py`,
 `tests/test_safety.py`. Run with a throwaway database: `ALTIORA_TEST_DATABASE_URL=... python3 -m unittest
 discover -s tests`.
 

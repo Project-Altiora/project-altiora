@@ -38,6 +38,13 @@ class Integrity(Server):
         st, j, _ = self.decide(sid, member_id='new')
         self.assertEqual(st, 409, j)
 
+    def test_an_approved_answer_cannot_be_marked_as_not_published(self):
+        sid = self.send('Integrity Three', 'A statement that goes on the site first.')
+        self.assertEqual(self.decide(sid, member_id='new')[0], 200)
+        st, j, _ = self.decide(sid, 'reject')
+        self.assertEqual((st, 'already decided' in j['message']), (409, True), j)
+        self.assertEqual(self.app.store.get(sid)['status'], 'approved')
+
     def test_two_new_members_with_the_same_name_get_two_cards(self):
         a = self.send('Same Name Twin', 'The first twin statement, long enough.')
         b = self.send('Same Name Twin', 'The second twin statement, long enough.')

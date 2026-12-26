@@ -467,7 +467,10 @@ class App:
                 return e.code, {'ok': False, 'message': e.message}
             return (200 if ok else 500), {'ok': ok, 'message': approved(self, dict(rec, member_id=rec.get('member_id')), (ok, msg))}
         if act == 'reject':
-            self.store.set_status(sid, 'rejected', by=by, reason=decide_reason(body))
+            try:
+                self.store.set_status(sid, 'rejected', by=by, reason=decide_reason(body), expect='waiting')
+            except Conflict:
+                return 409, {'ok': False, 'message': 'These answers were already decided. Refresh the review page to see the newest answers.'}
             stats.form_step(self, None, self.funnel_of(rec), 'not-approved', visitor=False)
             inbox.decided(self, rec, False)
             return 200, {'ok': True, 'message': 'Marked as not published. Nothing changed on the site.'}

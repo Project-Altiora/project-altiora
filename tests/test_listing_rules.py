@@ -90,6 +90,15 @@ class ListingRules(TA.RoleLimits.__bases__[0]):
             st, j = self.edit(full, lid, dict(self.row(lid)['record'], summary='Changed with two-step.'))
             self.assertEqual((st, self.row(lid)['record']['summary']), (200, 'Changed with two-step.'), j)
 
+    def test_editor_notes_reach_only_editors_and_the_author(self):
+        author, other, editor = self.make('victoria'), self.make('kole'), self.make('sophia', 'editor')
+        self.add(author, 'with-notes', live=False, editor_notes='Only for editors.')
+        for who, session, sees in (('other', other, False), ('author', author, True), ('editor', editor, True)):
+            got = {'read': self.call('GET', '/api/listings/with-notes', session=session)[1]['listing'],
+                   'page': self.call('GET', '/api/listings/with-notes/page', session=session)[1]['listing'], 'verified': self.verify(session, 'with-notes')[1]['listing']}
+            self.assertEqual({k: x['record'].get('editor_notes') == 'Only for editors.' for k, x in got.items()}, dict.fromkeys(got, sees), who)
+            self.assertEqual(got['verified']['status'], 'published')
+
     def test_two_editors_at_once_get_the_reload_message(self):
         author, editor = self.make('victoria'), self.make('sophia', 'editor')
         first = self.add(author, 'busy-one')
@@ -172,6 +181,8 @@ class ListingRules(TA.RoleLimits.__bases__[0]):
         self.assertEqual(got, ['synthetic-summer-lab', 'synthetic-summer-lab-2', 'synthetic-summer-lab-3'])
         st, j, _ = self.call('POST', '/api/listings', {'record': dict(nameless, title='Harvard CS50x')}, session=author)
         self.assertEqual((st, j['listing']['id']), (200, 'harvard-cs50x-2'), 'a listing file already has this id')
+        st, j, _ = self.call('POST', '/api/listings', {'record': dict(nameless, id='broken-line\n')}, session=author)
+        self.assertEqual((st, j['listing']['id']), (200, 'synthetic-summer-lab-4'), j)
         st, j, _ = self.call('POST', '/api/listings', {'record': dict(nameless, title='منحة صيفية')}, session=author)
         self.assertEqual(st, 200, j)
         self.assertRegex(j['listing']['id'], r'^[a-z0-9]+(-[a-z0-9]+)*$')

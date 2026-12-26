@@ -700,7 +700,7 @@ def listings_inner(app, h, acc, method, path, body):
     saved, message = publish_or_hold(app, lid, rec, acc, cur['origin'], action, accepted=accepted_flags(body), held=held, expect_version=version)
     if saved is None:
         return 409, {'error': CHANGED_MEANWHILE}
-    return 200, {'ok': True, 'listing': saved, 'message': message}
+    return 200, {'ok': True, 'listing': desk.for_reader(saved, acc), 'message': message}
 
 
 def sweep_listings(store, when=None, notify=False):

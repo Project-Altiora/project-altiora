@@ -129,7 +129,7 @@ def answer(app, body):
         if body.get(k) and not days[k]:
             return 422, {'error': 'Choose a full date.', 'fields': {k: 'Choose a full date.'}}
     before = body.get('before') if isinstance(body.get('before'), int) and not isinstance(body.get('before'), bool) else None
-    until = days['to'] + datetime.timedelta(days=1) if days['to'] else None
+    until = days['to'] + datetime.timedelta(days=1) if days['to'] and days['to'] < datetime.date.max else None
     starts, exact, without = (), (), ()
     if kind in WHOLE:
         exact = KINDS[kind]

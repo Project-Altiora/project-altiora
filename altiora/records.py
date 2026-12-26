@@ -5,7 +5,7 @@ plain-language problems; an empty list means the record can be built."""
 import datetime, os, re
 
 from .shapes import HELP, OPPORTUNITY, storable, typed
-from .util import deadline_instant, human_date, is_slug, load_json, parse_date, western
+from .util import deadline_instant, human_date, is_slug, load_json, parse_date, web_host, western
 
 OPP_TYPES = ['programme', 'scholarship', 'competition', 'internship', 'fellowship', 'volunteering', 'course']
 TYPE_LABEL = {'programme': 'Programme', 'scholarship': 'Scholarship', 'competition': 'Competition',
@@ -39,11 +39,11 @@ URL_RE = re.compile(r'^https://(?:[^\s/?#@:.\\]+\.)+[^\s/?#@:.\\]{2,}(?::\d{1,5}
 
 
 def is_url(v):
-    return isinstance(v, str) and bool(URL_RE.match(v))
+    return isinstance(v, str) and bool(URL_RE.fullmatch(v)) and bool(web_host(v))
 
 
 def _day(v):
-    return bool(DAY_RE.match(v or '')) and parse_date(v)
+    return bool(DAY_RE.fullmatch(v or '')) and parse_date(v)
 
 
 def evidence_problems(item):
@@ -131,7 +131,7 @@ def _opportunity_rules(r, countries):
     if dl:
         if not _day(dl.get('date')):
             p.append('dates.deadline.date must be YYYY-MM-DD')
-        if dl.get('time') and not TIME_RE.match(dl['time']):
+        if dl.get('time') and not TIME_RE.fullmatch(dl['time']):
             p.append('dates.deadline.time must be HH:MM, for example 23:59')
         if not dl.get('tz'):
             p.append('dates.deadline needs the time zone the provider states (tz), or set deadline to null and explain in dates.notes')

@@ -1,5 +1,5 @@
 """Small helpers shared by the generator, the forms server and the editor tools."""
-import datetime, html, json, os, re, unicodedata
+import datetime, html, json, os, re, unicodedata, urllib.parse
 
 try:
     from zoneinfo import ZoneInfo
@@ -51,7 +51,19 @@ def slug(s):
 
 
 def is_slug(s):
-    return isinstance(s, str) and bool(SLUG_RE.match(s)) and len(s) <= 80
+    return isinstance(s, str) and bool(SLUG_RE.fullmatch(s)) and len(s) <= 80
+
+
+NOT_IN_A_HOST = re.compile(r'[\x00-\x20#%/:<>?@\[\\\]^|\x7f]')
+
+
+def web_host(url):
+    try:
+        u = urllib.parse.urlsplit(url)
+        host = unicodedata.normalize('NFKC', u.hostname or '').lower()
+        return '' if u.port == 0 or NOT_IN_A_HOST.search(host) else host
+    except ValueError:
+        return ''
 
 
 def today(value=None):

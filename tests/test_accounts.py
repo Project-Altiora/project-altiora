@@ -265,6 +265,7 @@ class Accounts(People, TA.RoleLimits.__bases__[0]):
         self.db("update altiora_events set at = '2026-01-05 23:30+00' where id = (select max(id) from altiora_events where event = 'account-created')")
         self.assertEqual(len(self.log(kind='all', **{'from': '2026-01-05', 'to': '2026-01-05'})), 1)
         self.assertEqual(self.log(kind='all', to='2026-01-04'), [])
+        self.assertEqual(self.log(kind='all', to='9999-12-31'), self.log(kind='all'))
         for body in ({'kind': 'other'}, {'from': 'yesterday'}):
             self.assertEqual(self.post('/api/manage/log', body)[0], 422)
         for _ in range(60):

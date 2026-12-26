@@ -11,6 +11,7 @@ address for a file shared as "anyone with the link", with no redirect off Google
 import csv
 import io
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -331,7 +332,13 @@ def read(filename, data):
         raise TableError('The file is larger than %d MB. Split it into smaller files.' % (MAX_BYTES // 1_000_000))
     if not data:
         raise TableError('The file is empty.')
-    return READERS[kind](data).grid()
+    try:
+        return READERS[kind](data).grid()
+    except TableError:
+        raise
+    except Exception as e:
+        sys.stderr.write('input file not read: %s\n' % type(e).__name__)
+        raise TableError('The file could not be read. It may be damaged or protected with a password. Save it again and upload it once more.')
 
 
 GOOGLE_RE = re.compile(r'^https://docs\.google\.com/(spreadsheets|document)/d/([A-Za-z0-9_-]{20,100})(?:/[^?#]*)?(?:\?([^#]*))?(?:#(.*))?$')

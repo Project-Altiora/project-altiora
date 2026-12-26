@@ -10,7 +10,7 @@ import unicodedata
 import urllib.parse
 
 from .forms import NAME_MAX, _clean_text
-from .util import western
+from .util import web_host, western
 from .wordscreen import AGE, WORD, flag_words, reasons
 
 MAX_ACTIVITIES = 8
@@ -50,8 +50,8 @@ def link_kind(url):
     """('LinkedIn' | 'GitHub' | 'Instagram' | 'website', None) for an allowed link, or (None, reason)."""
     if not isinstance(url, str) or len(url) > 300 or not url.startswith('https://'):
         return None, 'Links must be full addresses starting with https://.'
-    u = urllib.parse.urlsplit(url)
-    host = (u.hostname or '').lower()
+    host = web_host(url)
+    u = urllib.parse.urlsplit(url) if host else None
     if not host or u.username or u.password or u.port or '.' not in host:
         return None, 'That link cannot be used.'
     try:
