@@ -182,7 +182,7 @@ em{font-style:italic;color:var(--accent)}
 .words .more{margin-top:calc(17*var(--u));max-width:26em}
 .doing{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(30*var(--u));align-items:baseline;margin-top:calc(20*var(--u))}
 .words h3{font:600 clamp(15px,21.4*var(--u),28px)/1.5 var(--text);letter-spacing:-.006em}
-.doing li{position:relative;padding-inline-start:.95em;font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em}
+.doing li{position:relative;padding-inline-start:.95em;font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em;text-wrap:pretty}
 .doing li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:.42em;height:.42em;border-radius:50%;background:#2f6fd0}
 .knowledge .doing li::before{background:#b5475c}
 .opportunity .doing li::before{background:#f4c95d}
@@ -342,6 +342,7 @@ em{font-style:italic;color:var(--accent)}
  .film .hero .words{left:18px;right:18px;top:20svh;margin:0}
  .hero h1{font-size:clamp(50px,min(17.2vw,10.6svh),150px);line-height:.98;text-wrap:balance}
  .hero .words p{font-size:clamp(17px,min(4.7vw,2.5svh),29px);margin:max(18px,2.6svh) auto 0;max-width:23em}
+ :is(:lang(en),:lang(fr),:lang(pt)) .hero .words p{text-wrap:pretty}
  .hero .words .by{font-size:clamp(13px,min(3.4vw,1.9svh),21px);letter-spacing:-.002em;max-width:none;margin-top:max(14px,2svh)}
  .scene:not(.hero) .still img{object-position:50% 100%}
  .film[data-scene]:not([data-lost]) .scene:not(.hero) .still{display:none}

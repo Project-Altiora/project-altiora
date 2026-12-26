@@ -600,6 +600,22 @@ const checks = {
         if (i === 1 && width / height > 1.7 && film && end > .73 * height) wrong.push(`${where} crosses the horizon`);
       });
     }
+    for (const lang of ['', 'ar/', 'bn/', 'es/', 'fr/', 'hi/', 'id/', 'pt/', 'ru/', 'ur/']) {
+      const phone = await fresh(browser, { viewport: { width: 390, height: 844 } });
+      await phone.goto(url + lang);
+      await phone.evaluate(() => document.fonts.ready);
+      for (const height of [664, 844]) {
+        await sized(phone, 390, height);
+        const alone = await phone.evaluate(() => {
+          const node = document.querySelector('.hero .words p:not(.by)').firstChild, text = node.data.trimEnd(), range = document.createRange();
+          const last = text.lastIndexOf(' '), before = text.lastIndexOf(' ', last - 1);
+          const top = (from, to) => { range.setStart(node, from); range.setEnd(node, to); return range.getBoundingClientRect().top; };
+          return top(last + 1, text.length) > top(before + 1, last) + 2 && text.slice(last + 1);
+        });
+        if (alone) wrong.push(`${lang || 'en/'} at 390 by ${height}: "${alone}" stands alone on the last line of the first sentence`);
+      }
+      await phone.context().close();
+    }
     assert.deepEqual(wrong, []);
     assert.deepEqual(page.errors, []);
   },
