@@ -32,9 +32,10 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 21 First light | done, `docs/DAY.md` ("First light"), `tests/test_dawn.py`: words from the first frame, day after 0.8 s, any input ends it |
 | 7 The planet is the stamp | done, `docs/JOURNEY.md` ("The planet is the stamp"), `tests/test_flight.py`: one push flies it, it turns from night to day on the way, it can be turned round at any moment and crosses no word |
 | 10 The door and 11 Heights | done, `docs/PASSAGE.md`, `tests/test_passage.py`. Polished at the end: old and new words no longer show at once, the cloud has no gaps, a page that arrives in pieces is shown whole, the letter lies at 0 m |
-| 16 Look up | works, `docs/FINDER.md`, `tests/test_sky.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds, so the page weighs what it did on main. Half done: the filter panel is new (`static/finder.css`: two columns, beside the list only while it fits the window, otherwise the button "Filters" stays in sight and leads back). The tests have not run on the new panel yet, and "Searching" in `docs/FINDER.md` still describes the old one |
-| 17 Sifted by the tide | half done: `src/tide/`, called by `sift()` in `static/finder.js`, fetched at the first pointer or focus in the finder. Looks right at 1440 by 900 in both directions. Still to do: phones, right to left, interrupted waves, the empty list, its page in the docs, its tests |
-| The other ideas | not started. Order: 18, 19, 20 |
+| 16 Look up | done, `docs/FINDER.md`, `tests/test_sky.py`, `tests/test_finder.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds. The filter panel is new (two columns, beside the list while it fits the window, otherwise the button "Filters" leads back to it), and the comparison is a real table |
+| 17 Sifted by the tide | done, `src/tide/`, `docs/FINDER.md` ("Sifted by the tide"), `tests/test_tide.py`: random and interrupted changes, looked at every 10 ms on five kinds of screens, never lay one line of words over another; every word stands within 0.6 s |
+| 18 It opens where it lies | next |
+| 19 The team in orbit, 20 The portrait steps out | not started |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -97,6 +98,11 @@ Found on the way:
 
 17. (Ours, never live.) Measuring the phone's bar again wiped the stops of the film from it, so they would have gone each time the browser's own bar slid away. Found by `tests/test_pocket.py`, which now also changes the height of the screen.
 18. (Ours, never live.) When the HTML of a page came in pieces, the page change began before the header or the card was there: an error, and a page that grew while it opened. A change inside the site now waits for the footer, at most 0.9 s. `tests/passage_browser.js`, `pieces`, sends pages in two halves.
+
+19. The comparison in the finder had no table style on the live site: no lines, words broken in the middle ("Deadli ne") even at 1440 px, and kinds and funding in English in every language. It is a table now with Close at the top; on phones each label stands above its values. `tests/test_finder.py`, `compare`, fails on main in all seven cases it tries.
+20. The focus ring of the comparison lay on the dimmed page and was hardly visible. It is drawn inside now.
+21. (Ours, never live.) The phone's menu kept its dark glass on a light page when the content of a page changed without a scroll. `tests/test_pocket.py`, `late`.
+22. (Ours, never live.) With the filters open on a phone, Compare and Save did not show their bar. `tests/test_finder.py`, `folded`.
 
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 

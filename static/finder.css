@@ -29,6 +29,7 @@
 .opp .checked{margin-top:8px;color:var(--muted)}
 .opp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .empty{padding:32px 0}
+.notes{display:flow-root}
 .empty h3{font:400 clamp(28px,2.4vw,40px)/1.1 var(--display);letter-spacing:-.016em}
 .empty p{margin-top:8px;color:var(--body)}
 #compare-box{width:min(960px,96vw);max-width:none;box-sizing:border-box;padding:0 clamp(16px,4vw,28px) 24px;border:0;border-radius:20px}

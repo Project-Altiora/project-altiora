@@ -1,11 +1,11 @@
 (() => {
-const cards = document.getElementById('cards'), none = document.getElementById('empty'), list = cards.parentNode, main = document.getElementById('main');
+const cards = document.getElementById('cards'), none = document.getElementById('empty'), list = cards.parentNode, notes = list.querySelector('.notes'), main = document.getElementById('main');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const SWEEP = 250, GLIDE = 230, SINK = 100, RISE = 180, AHEAD = 60, BEHIND = 24, NEAR = 70, FAR = .45, DROP = 16, ROOM = 80, MOST = 3;
 const SOFT = 'cubic-bezier(.33,1,.68,1)', HEAVY = 'cubic-bezier(.4,0,.8,.6)';
 const moving = new Map(), ghosts = new Map(), stages = [];
 let turns = 0;
-document.head.append(Object.assign(document.createElement('style'), { textContent: ".tide{position:absolute;z-index:1;overflow:clip;contain:strict;pointer-events:none}.tide>.opp,.tide>.empty{position:absolute;box-sizing:border-box;margin:0}.tide>svg{position:absolute;left:0;overflow:visible}@media (forced-colors:active){.tide>svg{display:none}}@media print{.tide{display:none}}" }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: ".tide{position:absolute;z-index:1;overflow:clip;contain:strict;pointer-events:none}.tide>:is(.opp,.empty,.notes){position:absolute;box-sizing:border-box;margin:0}.tide>svg{position:absolute;left:0;overflow:visible}@media (forced-colors:active){.tide>svg{display:none}}@media print{.tide{display:none}}" }));
 
 function read(row) {
 const lines = new Map();
@@ -13,10 +13,12 @@ const lines = new Map();
 const { top, bottom } = e.getBoundingClientRect(), style = getComputedStyle(e);
 if (style.visibility !== 'hidden' && bottom > top && bottom > 0 && top < innerHeight) lines.set(i, { e, top, bottom, light: +style.opacity, drift: parseFloat(String(style.translate).split(' ')[1]) || 0 });
 });
-return { row, lines, box: row.getBoundingClientRect(), rim: getComputedStyle(row).borderBottomColor };
+const box = row.getBoundingClientRect(), drift = lines.size ? [...lines.values()][0].drift : 0;
+return { row, lines, box, seen: { top: box.top + drift, bottom: box.bottom + drift }, rim: getComputedStyle(row).borderBottomColor };
 }
-const shown = () => [...cards.children, none].filter((row) => !row.hidden).map(read).filter((r) => r.lines.size);
+const shown = () => [...cards.children, none, notes].filter((row) => !row.hidden).map(read).filter((r) => r.lines.size);
 const left = (e) => e.getAnimations().reduce((t, m) => Math.max(t, m.effect.getComputedTiming().endTime - m.currentTime), 0);
+const above = (a, b) => a.bottom <= b.top + DROP;
 const alike = (a, b) => Math.abs(a.bottom - a.top - b.bottom + b.top) < 3;
 const when = (part) => GLIDE * (1 - Math.cbrt(1 - Math.min(.96, Math.max(0, part))));
 
@@ -76,14 +78,19 @@ const now = shown(), top = Math.max(0, cards.getBoundingClientRect().top), high 
 if (high < ROOM) return [...stages].forEach(drain);
 
 const reach = (y) => Math.max(0, y - top) / high * SWEEP, inside = (b) => b.top > top - 24 && b.bottom < top + high + 24;
-const stuck = was.filter((old) => !now.some((p) => p.row === old.row)).map((old) => old.box), sinking = [];
-for (const p of [...now].reverse()) {
+for (const p of now) {
 const old = p.old = was.find((o) => o.row === p.row) || [...under].reverse().find((o) => o.card === p.row);
-const by = p.by = old ? old.box.top - p.box.top : 0;
+p.by = old ? old.seen.top - p.box.top : 0;
+p.far = Math.abs(p.by);
 p.rests = p.row === none && !!old && !!old.copy && [...old.lines.values()].every((l) => l.light === 1);
-p.glides = !!old && (p.row !== none || !!old.copy) && (Math.abs(by) <= NEAR || (Math.abs(by) < FAR * high && inside(old.box) && inside(p.box) && !(by < 0 && stuck.some((b) => b.top < p.box.bottom && b.bottom > old.box.bottom))));
-p.kept = new Set([...p.lines.keys()].filter((i) => p.glides && old.lines.has(i) && alike(old.lines.get(i), p.lines.get(i))));
-if (old && !p.glides) stuck.push(old.box);
+}
+const near = now.filter((p) => p.old && (p.row !== none || p.old.copy) && (p.far <= NEAR || (p.far < FAR * high && inside(p.old.seen) && inside(p.box)))).sort((a, b) => a.far - b.far);
+const steady = near.reduce((kept, p) => kept.some((q) => !(p.box.top < q.box.top ? above(p.old.seen, q.old.seen) : above(q.old.seen, p.old.seen))) ? kept : [...kept, p], []);
+const stuck = was.filter((old) => !steady.some((p) => p.old === old)).map((old) => old.seen), sinking = [];
+for (const p of [...now].reverse()) {
+p.glides = steady.includes(p) && (p.far <= NEAR || p.by > 0 || !stuck.some((b) => b.top < p.box.bottom && b.bottom > p.old.seen.bottom));
+p.kept = new Set([...p.lines.keys()].filter((i) => p.glides && p.old.lines.has(i) && alike(p.old.lines.get(i), p.lines.get(i))));
+if (p.old && !p.glides) stuck.push(p.old.seen);
 }
 for (const old of under) {
 if (now.some((p) => p.old === old && p.glides)) {
@@ -93,7 +100,7 @@ ghosts.delete(old.row);
 }
 for (const old of was) {
 const p = now.find((q) => q.old === old);
-old.sinks = p && p.rests ? [] : [...old.lines].filter(([i]) => !p || !p.kept.has(i));
+old.sinks = p && p.rests ? [] : [...old.lines].filter(([i, line]) => line.top < top + high && !(p && p.kept.has(i)));
 for (const [, line] of old.sinks) {
 line.leaves = line.light < 1 ? 0 : Math.max(0, reach((line.top + line.bottom) / 2) - AHEAD);
 sinking.push({ ...line, gone: line.leaves + SINK });
@@ -101,7 +108,7 @@ sinking.push({ ...line, gone: line.leaves + SINK });
 }
 const clear = (from, to) => sinking.reduce((t, s) => s.top < to && s.bottom + DROP > from ? Math.max(t, s.gone) : t, 0);
 
-const going = [], coming = [];
+const going = [], coming = [], standing = [];
 for (const p of now) {
 if (p.rests) continue;
 for (const [i, line] of p.lines) {
@@ -111,9 +118,10 @@ coming.push({ ...line, due: p.kept.has(i) ? 0 : reach(line.top) + BEHIND });
 continue;
 }
 const by = from - line.top, high = line.bottom - line.top;
-if (Math.abs(by) >= 1 || light < 1) going.push({ e: line.e, by, light, high, from, low: Math.min(from, line.top), end: Math.max(from, line.top) + high, due: light < 1 ? 0 : reach(p.old.box.top) + (by > NEAR ? BEHIND : 0) });
+standing.push(line.top);
+if (Math.abs(by) >= 1 || light < 1) going.push({ e: line.e, by, light, high, from, low: Math.min(from, line.top), end: Math.max(from, line.top) + high, due: light < 1 ? 0 : reach(p.old.seen.top) + (by > NEAR ? BEHIND : 0) });
 }
-if (p.kept.size < p.lines.size || Math.abs(p.by) > 1) move(p.row, { borderBottomColor: 'transparent' }, {}, { duration: SINK, delay: reach(p.box.bottom) });
+if (p.kept.size < p.lines.size || p.far > 1) move(p.row, { borderBottomColor: 'transparent' }, {}, { duration: SINK, delay: reach(p.box.bottom) });
 }
 going.sort((a, b) => a.by < 0 !== b.by < 0 ? a.by - b.by : a.by < 0 ? b.from - a.from : a.from - b.from);
 for (const [n, g] of going.entries()) {
@@ -121,10 +129,14 @@ g.start = Math.max(g.due, clear(g.low, g.end));
 for (const q of going.slice(0, n)) if (q.by < 0 === g.by < 0 && q.from < g.end && q.from + q.high > g.low) g.start = Math.max(g.start, q.start);
 move(g.e, { translate: `0 ${g.by.toFixed(1)}px`, opacity: g.light }, { translate: '0 0', opacity: 1 }, { duration: GLIDE, delay: g.start });
 }
-for (const { e, top: from, bottom, due } of coming) {
-let wait = Math.max(due, clear(from, bottom + DROP));
-for (const g of going) if (Math.abs(g.by) >= 1 && g.low < bottom + DROP && g.end > from) wait = Math.max(wait, g.start + when((g.by < 0 ? bottom + DROP / 2 - g.from : g.from + g.high - from) / Math.abs(g.by)));
-move(e, { translate: `0 ${DROP}px`, opacity: 0 }, { translate: '0 0', opacity: 1 }, { duration: RISE, delay: wait });
+for (const c of coming) {
+c.start = Math.max(c.due, clear(c.top, c.bottom + DROP));
+for (const g of going) if (Math.abs(g.by) >= 1 && g.low < c.bottom + DROP && g.end > c.top) c.start = Math.max(c.start, g.start + when((g.by < 0 ? c.bottom + DROP / 2 - g.from : g.from + g.high - c.top) / Math.abs(g.by)));
+}
+for (const c of coming.sort((a, b) => a.start - b.start)) {
+const room = standing.reduce((least, y) => y < c.top ? least : Math.min(least, Math.max(0, y - c.bottom)), DROP);
+move(c.e, { translate: `0 ${room}px`, opacity: 0 }, { translate: '0 0', opacity: 1 }, { duration: RISE, delay: c.start });
+standing.push(c.top);
 }
 
 const it = stage(top, high), tall = Math.min(230, high * .4), water = wave(it.width, tall, turns++ * 1.7);
@@ -138,7 +150,7 @@ ghosts.set(copy, row);
 [...copy.children].forEach((e, i) => {
 if (!sinks.some(([k]) => k === i)) return e.style.setProperty('visibility', 'hidden');
 const { light, drift, leaves } = lines.get(i);
-e.animate([{ opacity: light, translate: `0 ${drift}px` }, { opacity: 0, translate: `0 ${drift + DROP}px` }], { duration: SINK, delay: leaves, easing: HEAVY, fill: 'both' });
+e.animate([{ opacity: light, translate: `0 ${drift}px` }, { opacity: 0, translate: `0 ${drift + DROP * light}px` }], { duration: SINK, delay: leaves, easing: HEAVY, fill: 'both' });
 end = Math.max(end, leaves + SINK);
 });
 copy.animate({ borderBottomColor: [rim, 'transparent'] }, { duration: SINK, delay: sinks.length < lines.size ? 0 : Math.max(0, reach(box.bottom) - AHEAD), fill: 'both' });

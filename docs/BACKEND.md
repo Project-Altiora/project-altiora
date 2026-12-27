@@ -267,7 +267,7 @@ and on a computer, fails above the limit, and writes each request with its size 
 folder `ALTIORA_SHOTS` names. On 26 December 2026 the heaviest were the admin area at 146 KB, before anybody signs in, and Global
 Health Literacy & Engagement at 143 KB (144 KB in Russian); Start here weighed 138 KB. A tool that few presses need can load when it is
 opened, as the picture editor does in the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`). Listings add to
-the public pages: with all 39 listing files shown, Start here in Russian weighs 146 KB and the finder 143 KB. Each further listing adds
+the public pages: with all 39 listing files shown, Start here in Russian weighs 146 KB and the finder 145 KB. Each further listing adds
 about 0.1 KB to the finder and 0.15 KB to Start here, so Start here reaches the limit first, at about 65 listings; the test says so then. The
 module `search-languages` would add 6 KB to both. The test's windows are 390 and 1440 pixels wide and 900 high. A higher window shows
 more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 151 KB, and the Team page 156 KB.

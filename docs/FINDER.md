@@ -28,8 +28,29 @@ The star data comes from the catalogue in `d3-celestial` 0.7.35 (Olaf Frohn, BSD
 
 - The field answers with every letter: stars, number and list change together, before the next frame.
 - The number of matches stands right under the field ("16 of 39 listings") and leads to the list. Enter and the round button do the same and put the focus on the number above the list, so that Tab goes on from there.
-- The filters stay beside the list while you scroll. When the panel is taller than the window it stays with its lower end in view, where Kind, Cost and the two links are: "Clear all filters" and "Search", which leads back up to the field.
 - Age and country never go into the address or the history (the privacy page says so).
+
+### The filters
+
+- **Beside the list, in two columns,** so that the panel fits a window of 900 pixels. While it fits, it stays beside the list and holds still (class `stays`, set by `stay()` in `static/finder.js`). A panel taller than the window may not stay: its lower end could never be scrolled into view. It then scrolls away with the page, and the button "Filters" with an arrow stays in sight and leads back to it.
+- **No scroll area of its own.** The panel once had one, which caught the wheel. `traps` in `tests/page_checks.js` looks for such areas on every page.
+- **Up to 960 pixels** the panel is folded away behind the button "Filters". While it is open, a dark button at the bottom of the window says how many listings are left and leads to them; on phones it takes the place beside the menu that the bar with saved listings has later. It is stuck only as long as the panel reaches below the window, so the two never meet. Escape closes the panel too.
+- When the panel stands beside the list and the list was scrolled down, a change of the filters brings the top of the list back beside the panel. Otherwise the result would lie above the window.
+
+### Sifted by the tide
+
+When a filter changes, a wave runs down the list. What no longer fits sinks before it, what fits comes up behind it or moves to its new place, and the number above is right from the first moment. After about half a second every word stands still.
+
+- **The list changes first.** `sift()` in `static/finder.js` hands the change to `src/tide/tide.js`, which looks at the list, lets the change happen at once, looks again and only then plays the way from one to the other. The page is never between two states: what can be pressed, read out or found with the keyboard is the new list from the first frame. Without the script the list simply changes.
+- **No word ever crosses another.** Everything moves line by line (badges, title, provider and so on), and the notes under the list follow the same rule. A line comes up only after everything that stood in its place has gone, and a card glides only a short way or where nothing is in between. Otherwise it sinks in the old place and comes up in the new one.
+- **It can be interrupted at any moment.** The next change starts from what is on the screen: a line that was half gone goes on from there. At most three waves run at the same time.
+- **What sinks is a picture.** The old cards are copies in a box of their own (`.tide`, hidden from screen readers, without ids, not to be pressed) which is cut off at the end of the page's content and removed when its wave is over.
+- **Only for filters.** Typing changes the list with every letter and sorting changes nothing but the order, so neither has a wave. On a phone the panel covers the list while the filters are chosen; the wave comes when the panel closes and shows the way from the list as it was to the list as it is.
+- **Loaded when needed.** The script (9 KB, 4 KB on the way) is fetched when the pointer, a finger or the keyboard first reaches the filters or the list, and never with reduced motion or data saving.
+
+### Comparing
+
+Two or three listings stand side by side in a table with the same facts as their cards, in the same words. Up to 640 pixels every label has a line of its own above the values, so that no word has to be broken. "Close" stays at the top while the table scrolls.
 
 ## Weight
 
@@ -37,8 +58,8 @@ The page may weigh 150 KB on its first load (docs/BACKEND.md, "How heavy a page 
 
 - **Nothing is said twice.** Title, provider, summary, who, age, place, cost and deadline stand on the cards, and `static/finder.js` reads them there. The data in the page (`finder_data` in `altiora/pages.py`) holds only what no card shows: the values the filters compare, and place and audience in English, so that English words find listings in every language. Country names come from the list "Where do you live?", only their other names are in the data.
 - The accessible names of Save and Compare ("Save", then the title of the listing) are put together by the script, because without it these buttons do not show.
-- With 39 listings the page weighs 137 KB in English and 143 KB in Russian, the heaviest language. A further listing adds about 0.1 KB.
+- With 39 listings the page weighs 139 KB in English and 145 KB in Russian, the heaviest language. A further listing adds about 0.1 KB.
 
 ## Checking a change
 
-`python3 -m unittest tests.test_sky` looks at 2, 39 and 60 listings in three languages and four widths, searches, and compares stars, lines and list; it also tries touch, keyboard, reduced motion, no JavaScript, forced colours, print and the page without a listing. `tests/test_day.py` measures every word on the night, and `tests/test_light_pages.py` weighs the page.
+`python3 -m unittest tests.test_sky` looks at 2, 39 and 60 listings in three languages and four widths, searches, and compares stars, lines and list; it also tries the panel, touch, keyboard, reduced motion, no JavaScript, forced colours, print and the page without a listing. `tests.test_tide` changes filters at random and in quick succession, holds the time, goes through every wave in steps of 10 milliseconds and fails if two lines of words ever cover each other. `tests/test_day.py` measures every word on the night, and `tests/test_light_pages.py` weighs the page.

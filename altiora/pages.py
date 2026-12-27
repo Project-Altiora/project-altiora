@@ -289,7 +289,8 @@ def finder_page(ctx, assets, mode):
   <div id="empty" class="empty" hidden></div>
   <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><button type="button" class="unfold" id="tray-open" aria-expanded="false" aria-controls="tray-more" aria-labelledby="tray-text"></button><span class="btns" id="tray-more"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h"><div class="compare-top"><h2 class="h3" id="compare-h">Compare</h2><button type="button" class="btn small" id="compare-close">Close</button></div><div class="table-wrap" id="compare-table"></div></dialog>
-%(kept)s%(tell)s</div>
+  <div class="notes">
+%(kept)s%(tell)s  </div></div>
 </div></div>''' % {'search': '' if high else SEARCH_FIELD, 'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
                    's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': tell, 'kept': kept, 'again': '<a class="link-btn" href="#q" id="again">%sSearch</a>' % sky.GLASS if high else '',
