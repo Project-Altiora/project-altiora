@@ -6,6 +6,8 @@ Every page of the site is a real page with its own address. Nothing is swapped i
 - **A climb.** Between pages at different heights you rise or sink through cloud, and an altimeter counts the metres.
 - **A plain change.** Between pages at the same height the new page fades in while the header stays where it is.
 
+The header is never part of the change. It is one live piece from page to page: the old page writes down where the sun is, the size of the bar and its tone (`leaving`), and the new one goes on from there (`bar.was`, docs/GLASS.md).
+
 It uses the browser's own page transitions (`@view-transition`, Chrome and Edge 126, Safari 18.2). A browser without them, or without the Navigation API, changes pages the usual way, and so does everybody who asks for reduced motion. The page is complete either way.
 
 ## The rules

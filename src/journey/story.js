@@ -119,7 +119,7 @@ function direct(width, clear) {
   const flare = track([.46, 0], [.74, 1]);
   const fit = track([.6, 0], [1, 1]);
 
-  const empty = { uPerson: [0, 0, 1, 0], uRanges: [0, 0, 1, 0], uPeak: [0, 0, 1, 0], uLight: [0, 0, 0, 9999], uBank: [0, 0, 0, 0], uDeck: [1, 1, 960, 0], uGlobe: [0, 0, 0, 0], uFlare: [0, 0], stars: 0, drift: [0, 0], globe: null, tone: 0 };
+  const empty = { uPerson: [0, 0, 1, 0], uRanges: [0, 0, 1, 0], uPeak: [0, 0, 1, 0], uLight: [0, 0, 0, 9999], uBank: [0, 0, 0, 0], uDeck: [1, 1, 960, 0], uGlobe: [0, 0, 0, 0], uFlare: [0, 0], stars: 0, drift: [0, 0], globe: null };
 
   function shoreShot(t, slip) {
     const k = bust * near(t), x = personX + enter(t) + slip * -9;
@@ -166,7 +166,6 @@ function direct(width, clear) {
       uLight: [1 + t, 0, 0, Math.min(foot(t), top + 690 * rocks)],
       uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
-      tone: p < NIGHTFALL ? 0 : 1,
     };
     if (p < ABOVE) return { ...warm, scene: 'climb', uPeak: [px(t), Math.max(top, 1080 - 728 * rocks), rocks, 0], uRanges: [hillsX, 800 + lower + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);

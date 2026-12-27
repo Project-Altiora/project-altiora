@@ -16,12 +16,11 @@
 ::view-transition-old(art),::view-transition-new(art){height:100%;object-fit:cover;animation-duration:.2s}
 ::view-transition-group(bank){z-index:5}
 ::view-transition-group(gauge){z-index:6;animation:none}
-::view-transition-group(glass){z-index:8;border-radius:calc(var(--bar-h)/2);animation-duration:.32s;animation-timing-function:var(--swift);-webkit-backdrop-filter:blur(5px) saturate(1.35)!important;backdrop-filter:blur(5px) saturate(1.35)!important}
-::view-transition-group(bar){z-index:9;animation-duration:.32s;animation-timing-function:var(--swift)}
+::view-transition-group(glass){z-index:8;animation:none;border-radius:calc(var(--bar-h)/2);-webkit-backdrop-filter:blur(5px) saturate(1.35)!important;backdrop-filter:blur(5px) saturate(1.35)!important}
+::view-transition-group(bar){z-index:9;animation:none}
 ::view-transition-group(bank-was),::view-transition-group(frame){opacity:0;animation:none}
-::view-transition-old(gauge){display:none}
-::view-transition-old(root),::view-transition-new(page),::view-transition-new(bank),::view-transition-new(gauge){animation:none;mix-blend-mode:normal}
-::view-transition-old(bar),::view-transition-new(bar),::view-transition-old(glass),::view-transition-new(glass){height:100%;animation-duration:.16s}
+::view-transition-old(gauge),::view-transition-old(bar),::view-transition-old(glass){display:none}
+::view-transition-old(root),::view-transition-new(page),::view-transition-new(bank),::view-transition-new(gauge),::view-transition-new(bar),::view-transition-new(glass){animation:none;mix-blend-mode:normal}
 [data-passage="fade"]::view-transition-new(page){animation:passage-appear .18s both}
 [data-passage="in"]::view-transition-group(page){animation:passage-open .4s var(--swift) both}
 [data-passage="in"]::view-transition-old(door){animation:passage-vanish .12s linear both}

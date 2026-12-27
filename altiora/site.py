@@ -215,16 +215,17 @@ NE_SVG = ICON('<path d="M5 19 19 5M6 5h13v13"/>')            # the home page's a
 MENU_SVG = ICON('<path d="M2 9h20M2 15h20"/>')
 
 
-def nav_items(ctx, prefix, active=None):
+def nav_items(ctx, prefix, active=None, sector=None):
     """The home page's six header links, in its order: the three foundations (each opens its view on the
-    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current)."""
-    home = prefix or './'
-    items = [(v, '%s#%s' % (home, k), k, False) for k, v in SECTOR_LABEL.items()]
-    items.append(('What we do', prefix + 'programmes/', None, active == 'programmes'))
+    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current).
+    A page without a link of its own is marked at the foundation it belongs to."""
+    home, own = prefix or './', active in ('programmes', 'team', 'start')
+    items = [(v, '%s#%s' % (home, k), k, 'true' if k == sector and not own else '') for k, v in SECTOR_LABEL.items()]
+    items.append(('What we do', prefix + 'programmes/', None, 'page' if active == 'programmes' else ''))
     for mid in ('team', 'start'):
         m = ctx['mods'].get(mid)
         if m and m['on'] and m.get('route'):
-            items.append((m['title'], prefix + m['route'], None, active == mid))
+            items.append((m['title'], prefix + m['route'], None, 'page' if active == mid else ''))
     return items
 
 
@@ -233,8 +234,8 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     if prefix is None:
         prefix = '../' * depth
     site = ctx['site']
-    items = nav_items(ctx, prefix, active)
-    cur = lambda c: ' aria-current="page"' if c else ''
+    items = nav_items(ctx, prefix, active, sector)
+    cur = lambda c: ' aria-current="%s"' % c if c else ''
     dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
     nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
     menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
@@ -283,7 +284,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
   <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
-  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
@@ -296,7 +297,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+      <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
       <p class="foot-motto">%(motto)s</p>
     </div>
     %(foot)s

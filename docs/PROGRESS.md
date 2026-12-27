@@ -22,12 +22,14 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | Known bugs 2 to 6 reproduced | done, list below |
 | Film scroll rebuild (`gestures.js`, `motion.js`, `journey.js`) | works, all browser checks of the film rewritten to the new rules and passing |
 | Bugs 2, 3, 4, 6 | fixed, each with a test that fails on main |
-| Bug 5 (nothing underlined for the pillars) | comes with idea 15, the header's one mark |
+| Bug 5 (nothing underlined for the pillars) | fixed with idea 15: one sun marks every link, tested on every kind of page (`tests/test_header.py`, `marks`) |
 | Header glass over the film | no more jump of its edge when the page slides under it (`BOW`), committed |
 | "After" numbers | measured on the current film code, table below; the groups small, one, during, steady, keys and below are to be measured again at the end |
 | The shared page system | works, described in `docs/PASSAGE.md`, tested in `tests/test_passage.py` (small browser, full browser with page cache, Arabic, both sizes, reduced motion, data saving) |
-| 9 The day | next: a still sky in the page itself, tried as an overlay, see Decisions |
-| The other ideas | not started |
+| 9 The day | done, `docs/DAY.md`, `tests/test_day.py`. The night heads of Opportunities and Team come with 16 and 19 |
+| 15 One sun, many doors | built for wide screens; two of the older glass checks (`tests/test_glass.py`: the tone on every page, the menus growing) still fail and are being looked at, `docs/GLASS.md` ("One sun", "The bar closes around the menu"), `tests/test_header.py`. The phone's sun comes with 22 and 23 |
+| 23 Pocket horizon and 22 Thumb on the film | next, together: they share the phone's bottom bar and its sun |
+| The other ideas | not started. Order: 21, 7, polish of 10 and 11, 16, 17, 18, 19, 20 |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -69,7 +71,7 @@ The other "before" findings:
 2. The logo of every inner page, in every language and on the 404 page, pointed to `/#health`. Fixed in `altiora/site.py`.
 3. With reduced motion a header link stopped short by the scroll margin of the header: 98 px at 1440 by 900, 126 at 1920 by 1080, 80 at 390 by 844. Fixed in `home.css` (`.scene{scroll-margin-top}`).
 4. `/#opportunity` landing at What we do: happens when reduced motion arrives after the film has started. The page then loaded itself again and the browser put back the film's scroll position, which is further down in the still version. The page now changes between film and stills in place, without loading again.
-5. With reduced motion the right link is marked in the code, but nothing shows it: the pillars never had an underline, only their dot glows a little. Comes with idea 15.
+5. With reduced motion the right link is marked in the code, but nothing shows it: the pillars never had an underline, only their dot glows a little. Fixed by the sun of idea 15.
 6. The team list on the home page and the filter panel of the finder caught the wheel. Both reproduced.
 
 Found on the way:
@@ -82,7 +84,10 @@ Found on the way:
 11. Back landed 5 px too low on every inner page when the browser had not kept the page: the fade-in moved the page 5 px and the browser restored the place against the moved page. The fade-in no longer moves anything.
 12. `tests/finder_address.js` meant to test the browser's page cache and never did: the small headless browser has none. It now uses the full one and checks that the page really came out of the cache.
 
-Still open in the film: the header changes its colour late when the film goes between night and day (190 to 550 ms), and the last 15 to 40 px of the sliding page leave a dark strip above it for about 0.2 s. Both go away or shrink with idea 9, where the page itself begins as night. Not tried yet: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
+13. On the Opportunities page, local help and volunteering nothing in the menu was marked at all. They now stand under the foundation they belong to.
+14. The header changed its colour late when the film went between night and day (190 to 550 ms). It now begins 0.1 s ahead and turns in 0.2 s.
+
+Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 
 ## The six scroll rules (wheel, trackpad, touch, keys)
 

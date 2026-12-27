@@ -33,8 +33,6 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 /*DOOR*/
 /*DAY*/
 .bar{position:fixed;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
-.nav i{opacity:.5}
-.nav a.here i{opacity:1;box-shadow:0 0 0 clamp(2px,3*var(--w),4px) color-mix(in srgb,var(--dot) 34%,transparent),0 0 clamp(9px,14*var(--w),18px) var(--dot)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .ai-note{margin-top:clamp(18px,26*var(--w),36px);font-size:14px;line-height:1.55;opacity:.86}
 .ai-note a{text-decoration:underline;text-underline-offset:.2em}

@@ -1,38 +1,22 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { follow, loaded } = require('./film_ready.js');
+const { HOLD } = require('./held_clock.js');
 
 const TRIPS = [['', 'ArrowDown'], ['health', 'ArrowDown'], ['knowledge', 'ArrowDown'], ['opportunity', 'ArrowUp'], ['knowledge', 'ArrowUp'], ['health', 'ArrowUp']];
 const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
 
-const HOLD = () => {
-  const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window), caf = cancelAnimationFrame.bind(window), queue = new Map();
-  let t = 0, held = false, id = 0;
-  performance.now = () => (held ? t : real());
-  window.requestAnimationFrame = (f) => (held ? (queue.set(++id, f), id) : raf((now) => f(held ? t : now)));
-  window.cancelAnimationFrame = (n) => (queue.delete(n) ? undefined : caf(n));
-  window.hold = () => { t = real(); held = true; return new Promise((ok) => raf(() => raf(() => ok()))); };
-  window.pass = (ms, step = 1000 / 60) => {
-    for (let left = ms; left > .01; left -= step) {
-      t += Math.min(left, step);
-      const due = [...queue.values()];
-      queue.clear();
-      due.forEach((f) => f(t));
-    }
-    return queue.size;
-  };
-};
 const RAMP = () => {
-  const P = WebGL2RenderingContext.prototype, { drawArrays, texImage2D } = P;
+  const P = WebGL2RenderingContext.prototype, { drawArrays, texImage2D } = P, PAD = 10, glass = () => document.querySelector('header>.glass').getBoundingClientRect();
   let size = null;
   P.texImage2D = function (...a) {
     if (a.length === 9 && a[8] === null) size = [a[3], a[4]];
     return texImage2D.apply(this, a);
   };
   P.drawArrays = function (mode, ...a) {
-    if (window.ramp && mode === this.TRIANGLE_STRIP) {
-      const [w, h] = size, data = new Uint8Array(w * h * 4), flip = this.getParameter(this.UNPACK_FLIP_Y_WEBGL);
+    if (window.level && mode === this.TRIANGLE_STRIP) {
+      const [w, h] = size, b = glass(), data = new Uint8Array(w * h * 4), flip = this.getParameter(this.UNPACK_FLIP_Y_WEBGL);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const v = window.ramp((i + .5) / w, 1 - (j + .5) / h);
+        const v = window.level(b.x - PAD + (i + .5) / w * (b.width + 2 * PAD), b.y - PAD + (1 - (j + .5) / h) * (b.height + 2 * PAD));
         data.set([v, v, v, 255], (j * w + i) * 4);
       }
       this.pixelStorei(this.UNPACK_FLIP_Y_WEBGL, false);
@@ -40,11 +24,11 @@ const RAMP = () => {
       this.pixelStorei(this.UNPACK_FLIP_Y_WEBGL, flip);
     }
     drawArrays.call(this, mode, ...a);
-    if (window.ramp && mode === this.TRIANGLES && !this.getParameter(this.FRAMEBUFFER_BINDING) && this.getParameter(this.VIEWPORT)[2] > 8) {
-      const k = this.canvas.height / innerHeight, b = document.querySelector('header').getBoundingClientRect();
+    if (window.level && mode === this.TRIANGLES && !this.getParameter(this.FRAMEBUFFER_BINDING) && this.getParameter(this.VIEWPORT)[2] > 8) {
+      const k = this.canvas.height / innerHeight, left = glass().x - PAD;
       this.enable(this.SCISSOR_TEST);
       for (let j = 0; j < Math.ceil(140 * k); j++) {
-        const v = window.ramp(0, ((j + .5) / k - b.y + 10) / (b.height + 20)) / 255;
+        const v = window.level(left, (j + .5) / k) / 255;
         this.scissor(0, this.canvas.height - 1 - j, this.canvas.width, 1);
         this.clearColor(v, v, v, 1);
         this.clear(this.COLOR_BUFFER_BIT);
@@ -133,9 +117,10 @@ const LAB = () => {
       each(b, [x + i * S, y + j * S, S, S], (c) => c.forEach((v, k) => { low[k] = Math.min(low[k], v); top[k] = Math.max(top[k], v); }));
       cells.push({ i, j, low, top });
     }
+    const differ = (some) => Math.max(...[0, 1, 2].map((k) => Math.max(...some.map((c) => c.top[k])) - Math.min(...some.map((c) => c.low[k]))));
     for (const { i, j } of cells) {
-      const near = cells.filter((c) => Math.abs(c.i - i) < 3 && Math.abs(c.j - j) < 3);
-      if ([0, 1, 2].some((k) => Math.max(...near.map((c) => c.top[k])) - Math.min(...near.map((c) => c.low[k])) > 4)) continue;
+      const rows = [-2, -1, 0, 1, 2].map((by) => cells.filter((c) => c.j === j + by && Math.abs(c.i - i) < 3)).filter((r) => r.length);
+      if (rows.some((r, n) => differ(r) > 4 || (n && differ([...rows[n - 1], ...r]) > 7))) continue;
       const at = [x + (i + .5) * S, y + (j + .5) * S], [from, to] = [a, b].map((im) => im.at(...at.map((v) => Math.floor(v * im.k)))), by = Math.max(...from.map((v, k) => Math.abs(v - to[k])));
       found.plain++;
       if (by > found.worst) Object.assign(found, { worst: by, at });
@@ -185,7 +170,7 @@ const style = (page, id, text) => page.evaluate(([i, t]) => {
   if (!e) { e = document.createElement('style'); e.id = i; document.head.append(e); }
   e.textContent = t;
 }, [id, text]);
-const HEADER = 'header.bar, header.top';
+const HEADER = 'header>.glass';
 const NO_INK = 'header>:not(.glass,.edge),.langs-bar ul{visibility:hidden!important}.langs-bar .glass{visibility:visible!important}';
 const NO_HEADER = 'header,header *{visibility:hidden!important}';
 const NO_TINT = '.edge,.glass::before,.glass i{display:none!important}.glass{background:none!important;box-shadow:none!important}';
@@ -233,8 +218,8 @@ const under = (page) => async (text, { low, high, way, LOW }) => {
 };
 const inside = (page) => async (text) => {
   await page.evaluate((f) => {
-    const b = document.querySelector('header').getBoundingClientRect(), pad = 10, level = new Function('x', 'y', 'return ' + f);
-    window.ramp = (s, t) => Math.max(0, Math.min(255, Math.round(level(b.x - pad + s * (b.width + 2 * pad), b.y - pad + t * (b.height + 2 * pad)))));
+    const at = new Function('x', 'y', 'return ' + f);
+    window.level = (x, y) => Math.max(0, Math.min(255, Math.round(at(x, y))));
     dispatchEvent(new Event('resize'));
   }, text);
 };
@@ -275,12 +260,14 @@ const CHECKS = {
       await page.mouse.move(700, 800);
       await style(page, 'ink', NO_INK + FLAT);
       await freeze(page);
-      const [x, y, w, h] = await rect(page), seen = {};
+      const [x, , w] = await rect(page), seen = {};
+      let y = 0, h = 0;
       const say = async (name) => {
         await page.evaluate(() => dispatchEvent(new Event('scroll')));
         await calm(page);
-        const picture = await kit.snap(), size = await page.evaluate(() => { const b = (document.querySelector('header .glass') || document.querySelector('header')).getBoundingClientRect(); return [b.width, b.height]; });
-        seen[name] = { peak: await tools.measure(picture, 'peak', [x + h / 2, y - 1, w - h, 4]), glow: await tools.measure(picture, 'lightness', [860, y + 10, 80, h - 20]), size, picture };
+        const picture = await kit.snap(), [left, top, wide, high] = await rect(page);
+        [y, h] = [top, high];
+        seen[name] = { peak: await tools.measure(picture, 'peak', [left + high / 2, top - 1, wide - high, 4]), glow: await tools.measure(picture, 'lightness', [860, top + 10, 80, high - 20]), size: [wide, high], picture };
       };
       await say('rest');
       await page.evaluate(() => scrollTo(0, 700));
@@ -305,10 +292,10 @@ const CHECKS = {
       else await kit.step('the light follows scroll, pointer and press', async () => {
         expect(gone('rest', 'scrolled') > 100, 'scrolling moves the light by ' + gone('rest', 'scrolled') + 'px');
         expect(Math.abs(seen.left.peak - 500) < 60 && Math.abs(seen.right.peak - 900) < 60, 'the light is at ' + seen.left.peak + ' and ' + seen.right.peak + ' with the pointer at 500 and 900');
-        expect(seen.right.glow - seen.rest.glow > 2, 'pointing at the bar lights it up by only ' + (seen.right.glow - seen.rest.glow).toFixed(2));
+        expect(seen.right.glow - seen.scrolled.glow > 2, 'pointing at the bar lights it up by only ' + (seen.right.glow - seen.scrolled.glow).toFixed(2));
         expect(seen.pressed.glow - seen.right.glow > 4, 'a press lights it up by only ' + (seen.pressed.glow - seen.right.glow).toFixed(2));
-        expect(seen.pressed.size[1] - seen.rest.size[1] > 1, 'a press does not flex the bar');
-        expect(gone('after', 'scrolled') < 2 && Math.abs(seen.after.size[1] - seen.rest.size[1]) < .01, 'the bar does not go back to rest');
+        expect(seen.pressed.size[1] - seen.scrolled.size[1] > 1, 'a press does not flex the bar');
+        expect(gone('after', 'scrolled') < 2 && Math.abs(seen.after.size[1] - seen.scrolled.size[1]) < .01, 'the bar does not go back to rest');
       });
       await kit.axe('light');
       await kit.close();
@@ -358,11 +345,11 @@ const CHECKS = {
       await kit.step('text softens on its way under the bar', async () => {
         await page.waitForTimeout(300);
         await freeze(page);
-        const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] };
         for (let s = 300; s < 900; s += 53) {
           await page.evaluate((v) => { scrollTo(0, v); dispatchEvent(new Event('scroll')); }, s);
           await page.waitForTimeout(30);
           await calm(page);
+          const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] };
           await style(page, 'ink', NO_INK);
           const now = await kit.snap(160);
           await style(page, 'ink', NO_HEADER);
@@ -464,7 +451,7 @@ const CHECKS = {
         const tone = await page.evaluate(() => document.documentElement.dataset.tone || 'light');
         await kit.shot('glass-menu-' + y);
         await style(page, 'ink', NO_HEADER);
-        const behind = await tools.measure(await kit.snap(), 'lightness', await rect(page));
+        const behind = await tools.measure(await kit.snap(), 'lightness', await rect(page, 'header'));
         await style(page, 'ink', '');
         expect(tone === (behind > 50 ? 'light' : 'dark'), 'opened at ' + y + ' the menu is ' + tone + ' over a part of the page with the lightness ' + behind.toFixed());
         await page.evaluate(() => (document.querySelector('.menu').open = false));
@@ -484,7 +471,7 @@ const CHECKS = {
         ...(links.length && { 'the room before the links, less the room after them': links[0].left - words.right - (globe.left - links[links.length - 1].right), 'the gap between two links': links[1].left - links[0].right }),
       };
     };
-    const design = { 1440: [162.5, 1362.75, 51.3, 34.8], 1024: [124.3, 969.1, 36.5, 24.7], 390: [94.4, 360], 344: [94.4, 314] };
+    const design = { 1440: [162.5, 1362.75, -153.3, 34.8], 1024: [124.3, 969.1, -152.3, 24.7], 390: [94.4, 360], 344: [94.4, 314] };
     for (const width in design) {
       const kit = await open(browser, '', { width: +width, height: 844, name: 'places-' });
       await kit.step('the words in the bar keep the places the home page gives them', async () => {
@@ -575,15 +562,19 @@ const CHECKS = {
     for (const size of SIZES) {
       const kit = await open(browser, 'about/', { ...size, scripts: [PLAIN] }), { page } = kit;
       await kit.step('a browser without bending still gets a blur', async () => {
-        await page.evaluate(() => scrollTo(0, 420));
-        await rest(kit);
-        const filter = await page.evaluate(() => getComputedStyle(document.querySelector('header .glass') || document.querySelector('header')).backdropFilter);
-        expect(/^blur\([1-9]/.test(filter), 'the bar has the filter ' + filter);
-        const [x, y, w, h] = await rect(page);
-        await style(page, 'ink', NO_INK);
-        const now = await tools.measure(await kit.snap(), 'detail', [x + 30, y + 8, w - 60, h - 16]);
-        await style(page, 'ink', NO_HEADER);
-        const bare = await tools.measure(await kit.snap(), 'detail', [x + 30, y + 8, w - 60, h - 16]);
+        let now = 0, bare = 0;
+        for (const s of [420, 480, 540, 600, 660]) {
+          await page.evaluate((v) => scrollTo(0, v), s);
+          await rest(kit);
+          const filter = await page.evaluate(() => getComputedStyle(document.querySelector('header .glass')).backdropFilter);
+          expect(/^blur\([1-9]/.test(filter), 'the bar has the filter ' + filter);
+          const [x, y, w, h] = await rect(page), middle = [x + 30, y + 8, w - 60, h - 16];
+          await style(page, 'ink', NO_INK);
+          now += await tools.measure(await kit.snap(), 'detail', middle);
+          await style(page, 'ink', NO_HEADER);
+          bare += await tools.measure(await kit.snap(), 'detail', middle);
+          await style(page, 'ink', '');
+        }
         expect(bare > .5 && now / bare < .2, 'the text keeps ' + (now / bare * 100).toFixed() + '% of its detail under the bar');
         await style(page, 'ink', '');
       });
@@ -645,7 +636,7 @@ const CHECKS = {
         let worst = 99;
         for (const p of list) {
           await page.evaluate((v) => { const s = document.querySelector('.stage'); scrollTo(0, Math.round(s.parentNode.offsetTop + v * s.offsetHeight)); dispatchEvent(new Event('scroll')); }, p);
-          for (let i = 0; i < 12; i++) { await page.waitForTimeout(i < 3 ? 40 : 20); await page.evaluate(() => pass(100, 50)); }
+          for (let i = 0, still = 0; i < 80 && still < 4; i++) { await page.waitForTimeout(i < 3 ? 40 : 20); still = await page.evaluate(() => pass(100, 50)) ? 0 : still + 1; }
           const text = await inks(page), bar = await rect(page);
           await style(page, 'ink', NO_INK);
           const got = await tools.measure(await kit.snap(), 'contrast', text);
@@ -670,14 +661,17 @@ const CHECKS = {
       const kit = await open(browser, '#opportunity', { ...size, name: 'handover-', scripts: [RAMP] }), { page } = kit;
       await kit.step('the bending ramps out of the film and into the page', async () => {
         await kit.film();
-        const LOW = 40, STEP = 2, [x, y, w, h] = await rect(page);
-        await style(page, 'ink', NO_INK + NO_TINT + '.page{background:linear-gradient(rgb(' + [LOW, LOW, LOW] + ') ' + y + 'px,#fff ' + (y + (255 - LOW) / STEP) + 'px) 0 var(--still)/100% 100vh no-repeat #fff!important}.page>*{opacity:0!important}');
+        const LOW = 40, STEP = 2, [x, y, w, tall] = await rect(page);
+        await style(page, 'ink', NO_INK + NO_TINT + '.page{background:linear-gradient(#000 ' + (y - LOW / STEP) + 'px,#fff ' + (y + (255 - LOW) / STEP) + 'px) 0 var(--still)/100% 100vh no-repeat #fff!important}.page>*{opacity:0!important}.page::before{display:none!important}');
         await inside(page)((LOW - y * STEP) + ' + ' + STEP + ' * y');
         await rest(kit);
         await freeze(page);
         await calm(page);
         const middle = size.width > 600 ? x + w * .25 : x + w * .66;
-        const read = async () => (await tools.measure(await kit.snap(), 'gray', { rect: [middle - 4, y, 8, h], down: true })).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
+        const read = async () => {
+          const [, top, , h] = await rect(page), line = await tools.measure(await kit.snap(), 'gray', { rect: [middle - 4, top, 8, h], down: true });
+          return (from, to) => Math.max(...line.filter(([at]) => at - top > from(h) && at - top < to(h)).map(([at, v]) => Math.abs((v - LOW) / STEP + y - at) * tall / h));
+        };
         for (const [key, way] of [['ArrowDown', 'down'], ['ArrowUp', 'back']]) {
           const seen = [];
           await page.keyboard.press(key);
@@ -689,11 +683,11 @@ const CHECKS = {
             });
             seen.push(await read());
           }
-          const rim = (from, to) => seen.map((line) => Math.max(...line.filter(([d]) => d > from && d < to).map(([, by]) => Math.abs(by))));
-          const upper = rim(1, 4), lower = rim(h - 4, h - 1), still = Math.max(...rim(h * .3, h * .7)), most = Math.max(...upper);
+          const rim = (from, to) => seen.map((moved) => moved(from, to));
+          const upper = rim(() => 1, () => 4), lower = rim((h) => h - 4, (h) => h - 1), still = Math.max(...rim((h) => h * .3, (h) => h * .7)), most = Math.max(...upper);
           out.data['handover-' + way + size.width] = upper.map((v) => +v.toFixed(1)).join(' ');
           expect(still < 1.5, way + ': the middle does not show what is behind it in its place: off by ' + still.toFixed(1) + 'px');
-          expect(most > h * .12 && upper[upper.length - 1] > most * .8, way + ': the rim does not bend before and after: ' + upper.map((v) => v.toFixed()).join(' '));
+          expect(most > tall * .12 && upper[upper.length - 1] > most * .8, way + ': the rim does not bend before and after: ' + upper.map((v) => v.toFixed()).join(' '));
           expect(Math.min(...upper) < 1.5, way + ': the film and the page swap the glass while it still bends');
           for (const line of [upper, lower]) for (let i = 1; i < line.length; i++) expect(Math.abs(line[i] - line[i - 1]) < most * .4, way + ': the bending jumps from ' + line[i - 1].toFixed(1) + ' to ' + line[i].toFixed(1) + 'px in one frame');
         }
@@ -702,18 +696,38 @@ const CHECKS = {
       await kit.close();
     }
     for (const size of SIZES) {
-      const kit = await open(browser, '#opportunity', { ...size, name: 'following-' }), { page } = kit;
-      await kit.step('the glass turns light or dark as the edge of the page passes, and the film beside it keeps its colour', async () => {
+      const kit = await open(browser, '#opportunity', { ...size, name: 'night-' }), { page } = kit, tone = () => page.evaluate(() => document.documentElement.dataset.tone || 'light');
+      await kit.step('the glass stays dark from the film into the night of the letter, and turns light with the dawn', async () => {
         await kit.film();
         await freeze(page);
         await calm(page);
-        const [, y, , h] = await rect(page), half = y + h / 2;
+        for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown']) {
+          await page.keyboard.press(key);
+          for (let i = 0, left = 1; i < 130 && left; i++) {
+            left = await page.evaluate(() => pass(1000 / 60));
+            expect(await tone() === 'dark', key + ': the glass turns light ' + i + ' frames into the move, over a dark picture and a dark page');
+          }
+        }
+        await page.evaluate(() => { const b = document.querySelector('.letter').getBoundingClientRect(); scrollTo(0, scrollY + b.bottom - 200); dispatchEvent(new Event('scroll')); });
+        await page.waitForTimeout(60);
+        await calm(page);
+        expect(await tone() === 'light', 'the glass is still dark when the letter has reached the morning');
+      });
+      await kit.close();
+    }
+    for (const size of SIZES) {
+      const kit = await open(browser, '#opportunity', { ...size, name: 'following-' }), { page } = kit;
+      await kit.step('the glass turns light or dark as the edge of a light page passes, and the film beside it keeps its colour', async () => {
+        await kit.film();
+        await style(page, 'ground', '.page,.letter{background:#fff8ee!important}.letter::before,.page::before{display:none!important}');
+        await freeze(page);
+        await calm(page);
         for (const [key, to] of [['ArrowDown', 'light'], ['ArrowUp', 'dark']]) {
           let crossed = -1, turned = -1, veil = 0;
           await page.keyboard.press(key);
           for (let i = 0; i < 130 && turned < 0; i++) {
             await page.evaluate(() => pass(1000 / 60));
-            const { top, tone } = await page.evaluate(() => ({ top: document.querySelector('.page').getBoundingClientRect().top, tone: document.documentElement.dataset.tone || 'light' }));
+            const { top, tone } = await page.evaluate(() => ({ top: document.querySelector('.page').getBoundingClientRect().top, tone: document.documentElement.dataset.tone || 'light' })), [, y, , h] = await rect(page), half = y + h / 2;
             if (crossed < 0 && (to === 'light' ? top < half : top > half)) crossed = i;
             if (crossed >= 0 && tone === to) turned = i;
             if (top < 20 || top > half) continue;

@@ -1,7 +1,7 @@
 const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
-const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = .92, SWIPE = .62, SLOP = 6, NOTCH = .5;
+const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = .92, SWIPE = .62, SLOP = 6, NOTCH = .5, AHEAD = .1;
 const CLEAR = [[.1, .36], [.08, .3], [.06, .22], [.1, .36]];
 const REEL = { stiff: 8.6, kick: 2.4, most: 4.6, near: .0012 }, SHEET = { stiff: 9, kick: 2.6, most: 12, near: .0006 };
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0, End: LETTER };
@@ -31,7 +31,7 @@ function watchParts() {
     part = last ? last.dataset.part || 'other' : '';
     note();
   }, { rootMargin: '-45% 0px -54% 0px' });
-  all('.page section').forEach((s) => eye.observe(s));
+  all('.page section,.dusk,.foot').forEach((s) => eye.observe(s));
 }
 
 const calmer = matchMedia('(prefers-reduced-motion: reduce)');
@@ -206,7 +206,7 @@ function play() {
     }
     if (lettering(dt)) busy = true;
     const left = edge(), shown = reach(p);
-    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark: pose(shown).tone, lens: live && !root.dataset.scene });
+    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark: +(reach(p + reel.speed * AHEAD) > NIGHTFALL), lens: live && !root.dataset.scene });
     if (!sharp && !busy && !(live && left > 0 && film.queue.length)) {
       sharp = true;
       painted = '';

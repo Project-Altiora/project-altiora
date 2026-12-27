@@ -356,7 +356,7 @@ When it leads somewhere else, or when the words are about a crisis, Enter only m
 
 **Forced colours** (Windows contrast themes): the browser replaces every colour, and drops shadows and gradients, so a state or a shape
 that is only a background colour disappears. Two blocks `@media (forced-colors:active)` draw those in system colours: the one in
-`src/header/header.css` the logo, the line under the current page and the edges of the header, the menu and the saved-listings bar, the
+`src/header/header.css` the logo, a line under the current page in place of the sun, and the edges of the header, the menu and the saved-listings bar, the
 one in `static/site.css` the edges of the dialogs, the focus on the search box and a solid panel behind the words on Start here.
 `tests/test_forced_colours.py` goes through every inner page and every signed-in one, dark at 390 and light at 1440 pixels. Do not use
 a full-page screenshot there: it switches the emulation off without saying so.

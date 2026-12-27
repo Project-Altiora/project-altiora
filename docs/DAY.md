@@ -2,6 +2,8 @@
 
 Below the film, scrolling takes you through a day. The home page goes on in the night the film ends in, dawn breaks beside the founder's letter, What we do stands in full daylight, Team in gold, and the sun sets over the footer. Every other page has its own hour at the top and ends in the same dusk.
 
+The little sun on the rim of the header keeps the time: half risen at the top of a page, highest in the middle, set with the dusk (docs/GLASS.md, "One sun"). It is the only sun beside the film's.
+
 It is only light. The colours are painted on the page itself, so the day goes by because the page goes by: no script, nothing runs while someone scrolls, and it is the same with reduced motion, without JavaScript and while saving data.
 
 ## Where it is

@@ -1,12 +1,14 @@
 function createGlass() {
   const root = document.documentElement, bar = document.querySelector('.bar'), edge = bar.querySelector('.edge');
   const menu = bar.querySelector('.menu'), tongue = bar.querySelector('.langs-bar'), tray = document.querySelector('.tray');
+  const nav = bar.querySelector('.nav'), brand = bar.querySelector('.brand'), reel = document.querySelector('.stage'), night = document.querySelector('.letter');
   const solid = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const bends = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === 'Chromium');
   const TINTS = [[255, 248, 240, .3, .42], [172, 160, 158, .62, .72], [88, 74, 82, .62, .72], [28, 18, 26, .36, .46]];
   const SLIM = { band: .135, deep: .4, clear: 1 }, THICK = { band: 13, deep: 34, clear: 1.4 }, SOFT = [2.6, 6, 11];
-  const FLIP = 260, FORM = 340, FADE = 90, BOW = 48, LOOK = 90, STEP = 45, SEAM = 40;
+  const FLIP = 200, FORM = 340, FADE = 90, BOW = 48, LOOK = 90, STEP = 45, SEAM = 40;
+  const LEAN = { from: 90, back: 40, less: .2, high: .46, logo: .8 }, SWIFT = [420, 41], DAWN = 140, WAIT = 8000;
   const mix = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ramp = (v, a, b) => {
@@ -22,7 +24,7 @@ function createGlass() {
     return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
   };
   const panes = [], pictures = new WeakMap();
-  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1;
+  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, long = 0, aimed = null, sent = null, patience = 0, time = -1;
 
   function wake() {
     if (film) return film.wake();
@@ -43,6 +45,7 @@ function createGlass() {
     turn = since < STEP ? 0 : since;
     if (turn) since = 0;
     rolled = film ? film.y : scrollY;
+    time = hour(top);
     for (const p of panes) if (look(p, now, turn && dt < STEP)) busy = true;
     for (const p of panes) if (step(p, dt)) busy = true;
     return busy;
@@ -101,7 +104,8 @@ function createGlass() {
       host, sheet, mark: host, list: null, room: () => 0, held: () => false, ...more, x: 0, y: 0, w: 0, h: 0, r: 0, seen: 0, stale: true,
       tone: dark, dark, shade: .4, busy: .4, soft: SOFT[0], text: 0, form: 1, light: -1, glow: 0, reach: 0, pressed: null, flex: 0, speed: 0,
       bend: 0, bow: 1, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
-      beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))),
+      beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))), shapes: new Map(),
+      slim: 0, hurry: 0, aim: 0, full: null, thin: null, links: new Map(), sun: null, at: 0, run: 0, lit: null, up: 0,
     };
     panes.push(p);
     host.addEventListener('pointerdown', (e) => {
@@ -134,7 +138,41 @@ function createGlass() {
       p[at] += p[speed] * d;
     }
   }
+  function plan(p) {
+    const box = (e) => e.getBoundingClientRect(), set = (k, v) => bar.style.setProperty(k, v), text = document.createRange();
+    set('--slim', 0);
+    const b = box(bar), way = getComputedStyle(bar).direction === 'rtl' ? -1 : 1, from = (r) => (way > 0 ? r.left - b.left : b.right - r.right), to = (r) => from(r) + r.width;
+    const links = nav && nav.checkVisibility() ? [...nav.children] : [], globe = tongue && tongue.checkVisibility() ? tongue.querySelector('svg') : null;
+    p.full = { x: b.left, y: b.top, w: b.width, h: b.height, r: parseFloat(getComputedStyle(p.sheet).borderTopLeftRadius) || 0, way };
+    p.thin = null;
+    p.links.clear();
+    for (const a of links) {
+      text.selectNodeContents(a.lastChild);
+      const r = text.getBoundingClientRect();
+      p.links.set(a, r.left + r.width / 2);
+    }
+    if (links.length > 1) {
+      const logo = box(brand.firstElementChild), gap = from(box(links[1])) - to(box(links[0])), first = from(box(links[0])), last = to(box(links[links.length - 1]));
+      const less = Math.round(b.height * LEAN.less), high = b.height - less, start = Math.round(first - gap - logo.width * LEAN.logo), rise = Math.round(b.top + b.height / 2 - b.top * LEAN.high - high / 2);
+      const goA = Math.max(0, start - Math.round(from(logo))), goB = globe ? Math.min(0, Math.round(last + gap - from(box(globe)))) : 0;
+      p.thin = { a: goA ? Math.max(0, Math.round(start - high * .36)) : 0, b: globe ? -goB : Math.max(0, Math.round(b.width - last - gap * .7)), less, rise };
+      for (const [k, v] of [['--in-a', p.thin.a], ['--in-b', p.thin.b], ['--go-a', goA], ['--go-b', goB], ['--less', less], ['--rise', rise]]) set(k, v + 'px');
+    }
+    if (p.sun) p.wide = p.sun.sheet.offsetWidth;
+    if (!p.thin) p.slim = p.aim = p.hurry = 0;
+    set('--slim', p.kept['--slim'] = p.slim.toFixed(4));
+    fit(p);
+  }
+  function fit(p) {
+    const { full, slim, thin } = p, { a, b, less, rise } = thin || { a: 0, b: 0, less: 0, rise: 0 };
+    p.x = full.x + slim * (full.way > 0 ? a : b);
+    p.w = full.w - slim * (a + b);
+    p.h = full.h - slim * less;
+    p.y = full.y - slim * (rise - less / 2);
+    p.r = full.r - slim * less / 2;
+  }
   function measure(p) {
+    if (p === top) return plan(p);
     const b = p.base ? p.base.getBoundingClientRect() : p.host.getBoundingClientRect();
     p.x = b.left;
     p.y = b.top;
@@ -299,7 +337,9 @@ function createGlass() {
   }
 
   function cut(p, thick) {
-    const make = thick ? THICK : SLIM, k = thick ? 1 : 2 * p.r, shapes = relief(p.w, p.r, make.band * k);
+    const make = thick ? THICK : SLIM, k = thick ? 1 : 2 * p.r, name = [Math.round(p.w), p.r, thick].join(), shapes = p.shapes.get(name) || relief(p.w, p.r, make.band * k);
+    if (p.shapes.size > 5) p.shapes.clear();
+    p.shapes.set(name, shapes);
     p.lens.slices.forEach((e, i) => e.setAttribute('href', shapes[i]));
     p.deep = make.deep * k;
     p.bent = p.laid = null;
@@ -307,11 +347,11 @@ function createGlass() {
   function curve(p, dt) {
     if (p.lent && !(film && film.lens)) p.lent = false, p.bend = 0;
     const plain = solid.matches, thick = p.open > 0 || p.tall > 0, wants = p === top && !!film && film.lens && near(p) > SEAM && !plain && !thick;
-    const want = p.lent || !p.lens || plain ? p.cut : [Math.round(p.w), p.r, thick].join();
+    const moving = !wants && p.slim !== p.aim, want = p.lent || !p.lens || plain || moving ? p.cut : [Math.round(p.w), p.r, thick].join();
     let busy = go(p, 'bow', swell(p), (v) => toward(v, swell(p), dt / BOW));
-    if (p.lent !== wants || want !== p.cut) {
+    if (p.lent !== wants || want !== p.cut || moving) {
       busy = go(p, 'bend', 0, (v) => (v * p.bow < .03 ? 0 : toward(v, 0, dt / FADE))) || busy;
-      if (!p.bend) {
+      if (!p.bend && !(moving && p.lent === wants)) {
         p.lent = wants;
         if (want !== p.cut && !wants) cut(p, thick), p.cut = want;
         busy = true;
@@ -319,7 +359,7 @@ function createGlass() {
     } else busy = go(p, 'bend', plain ? 0 : 1, (v) => toward(v, plain ? 0 : 1, dt / FORM)) || busy;
     if (p.lens && !p.lent && !plain) {
       const h = p.h + p.tall, bend = ramp(p.bend, 0, 1) * p.bow * p.form, laid = [p.w, h, p.r].join(), soft = even(p.soft, 5), [side, over, foot] = p.lens.slices;
-      if (laid !== p.laid) {
+      if (laid !== p.laid && p.bend) {
         p.laid = laid;
         const half = Math.max(p.r, 1) + .5;
         for (const [e, y, high] of [[side, half - 1, h - 2 * half + 2], [over, 0, half], [foot, h - half, half]]) for (const [k, v] of [['y', y], ['width', p.w], ['height', Math.max(0, high)]]) e.setAttribute(k, v);
@@ -378,6 +418,48 @@ function createGlass() {
     return moving;
   }
 
+  function lean(p, dt) {
+    if (!p.thin) return false;
+    const on = document.activeElement;
+    if (calm.matches || (bar.contains(on) && on.matches(':focus-visible'))) p.aim = 0;
+    else if (!tongue || !tongue.open) p.aim = +(film ? film.page < innerHeight / 2 : rolled > (p.aim ? LEAN.back : LEAN.from));
+    if (p.slim === p.aim) return false;
+    if (calm.matches || (Math.abs(p.aim - p.slim) < .002 && Math.abs(p.hurry) < .02)) p.slim = p.aim, p.hurry = 0;
+    else {
+      spring(p, 'slim', 'hurry', p.aim, ...SWIFT, dt);
+      p.slim = clamp(p.slim);
+    }
+    fit(p);
+    put(p, '--slim', p.slim.toFixed(4), bar);
+    bar.toggleAttribute('data-slim', p.slim > .5);
+    return true;
+  }
+  function hour(p) {
+    if (film ? onFilm(p) : reel && reel.getBoundingClientRect().bottom > p.y + p.h) return -1;
+    const dawn = night && night.getBoundingClientRect(), past = night ? p.y + p.h - dawn.bottom + dawn.height * .25 : rolled;
+    return night ? clamp(past / Math.max(1, past + long - rolled)) : long > 0 ? .16 + .84 * clamp(past / long) : .3;
+  }
+  function travel(p, dt) {
+    if (!p.sun) return false;
+    const link = sent || (!calm.matches && aimed) || nav.querySelector('.here,[aria-current]'), x = p.links.get(link), here = +(x !== undefined);
+    let busy = false;
+    const up = time < 0 ? -1.5 : Math.min(mix(-1.2, .5, Math.sin(Math.PI * time) ** .5), here && link.dataset.page === 'start' ? 0 : 1);
+    if (here && !p.lit) p.at = x, p.run = 0;
+    if (!p.lit) p.up = up;
+    if (p.lit === null) p.lit = here;
+    if (here && p.at !== x) {
+      if (calm.matches || (Math.abs(x - p.at) < .3 && Math.abs(p.run) < 8)) p.at = x, p.run = 0;
+      else spring(p, 'at', 'run', x, ...SWIFT, dt);
+      busy = true;
+    }
+    busy = go(p, 'lit', here, (v) => toward(v, here, dt / DAWN)) || busy;
+    busy = go(p, 'up', up, (v) => ease(v, up, dt, 90, .02)) || busy;
+    put(p.sun, 'transform', `translateX(${(p.at - p.x - p.wide / 2).toFixed(2)}px)`);
+    put(p.sun, 'opacity', p.lit.toFixed(3));
+    put(p.sun, '--up', even(p.up, 40));
+    return busy;
+  }
+
   function dissolve() {
     const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
     if (o !== mist) edge.style.opacity = mist = o;
@@ -396,8 +478,12 @@ function createGlass() {
       put(p, '--form', p.form.toFixed(3), p.host);
       put(p, 'visibility', p.form ? 'visible' : 'hidden', p.host);
     }
+    if (p === top && lean(p, dt)) busy = true;
     for (const part of [flip, grow, weigh, curve, shine, give]) if (part(p, dt)) busy = true;
-    if (p === top) dissolve();
+    if (p === top) {
+      dissolve();
+      if (travel(p, dt)) busy = true;
+    }
     return busy;
   }
 
@@ -429,6 +515,37 @@ function createGlass() {
     mark: root, list: box, held: () => menu.open, room: () => (menu.open && box.offsetParent ? box.offsetHeight : 0),
   });
   new ResizeObserver(wake).observe(box);
+  if (nav) {
+    const link = (e) => e.target.closest('a'), aim = (a) => (aimed = a, wake());
+    top.sun = { sheet: Object.assign(document.createElement('span'), { className: 'sun' }), kept: {} };
+    top.sheet.append(top.sun.sheet);
+    nav.addEventListener('pointermove', (e) => {
+      const a = link(e);
+      if (a && a !== aimed && e.pointerType !== 'touch') aim(a);
+    }, { passive: true });
+    nav.addEventListener('pointerleave', () => aim(null));
+    nav.addEventListener('focusin', (e) => e.target.matches(':focus-visible') && aim(link(e)));
+    nav.addEventListener('focusout', () => aim(null));
+    new MutationObserver(wake).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
+    const send = (a) => {
+      clearTimeout(patience);
+      sent = a;
+      if (a) patience = setTimeout(send, WAIT, null);
+      wake();
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (a && !e.defaultPrevented && !e.button && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target)) send([...top.links.keys()].find((o) => o.href === a.href && o.pathname !== location.pathname) || null);
+    });
+    addEventListener('keydown', (e) => e.key === 'Escape' && send(null));
+    addEventListener('pageshow', (e) => e.persisted && send(null));
+  }
+  bar.addEventListener('focusin', wake);
+  bar.addEventListener('focusout', wake);
+  new ResizeObserver(() => {
+    long = root.scrollHeight - innerHeight;
+    wake();
+  }).observe(document.body);
   if (tongue) {
     const sheet = tongue.querySelector('ul');
     pane(tongue, tongue.querySelector('.glass'), { base: sheet, list: sheet, room: () => (tongue.open ? sheet.offsetHeight : 0) });
@@ -442,13 +559,30 @@ function createGlass() {
     stale();
   });
   addEventListener('load', stale, true);
-  addEventListener('passing', () => {
-    for (const p of panes) {
-      Object.assign(p, { view: null, stale: true, seen: 0 });
-      look(p, performance.now(), 0);
-      flip(p, 1e4);
-    }
+  addEventListener('leaving', (e) => {
+    const { slim, hurry, at, run, lit, up, tone } = top;
+    Object.assign(e.detail, { slim, hurry, at, run, lit, up, tone: Math.round(tone) });
   });
+  function follow() {
+    const { was } = bar;
+    delete bar.was;
+    rolled = film ? film.y : scrollY;
+    time = hour(top);
+    for (const p of panes) Object.assign(p, { view: null, stale: true, seen: 0 });
+    if (was) {
+      Object.assign(top, was, { dark: was.tone, met: true });
+      if (was.tone) root.dataset.tone = 'dark';
+      else delete root.dataset.tone;
+    }
+    for (const p of panes) {
+      look(p, performance.now(), 0);
+      if (!was || p !== top) flip(p, 1e4);
+    }
+    step(top, 16);
+    wake();
+    last = performance.now();
+  }
+  addEventListener('passing', follow);
   addEventListener('passed', stale);
   addEventListener('pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
@@ -464,7 +598,9 @@ function createGlass() {
     wake();
   }, { passive: true });
   for (const m of [solid, calm]) m.addEventListener('change', stale);
+  long = root.scrollHeight - innerHeight;
   measure(top);
+  if (bar.was) follow();
   wake();
 
   return {

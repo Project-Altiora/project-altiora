@@ -187,9 +187,11 @@
       if (half && live.kind === 'in') mark('frame', half);
       else if (theirs.art) name(hero(), 'art');
     }
+    const bar = {};
+    dispatchEvent(new CustomEvent('leaving', { detail: bar }));
     if (door) half && live.kind === 'out' ? mark('door', half) : name(door, 'door');
     const pictured = !!door && !!art(door) && name(art(door), 'art');
-    nav.updateCurrentEntry({ state: back ? { ...mine, at: here, ground: ground() } : { at: here, hash: location.hash, door: door ? to : null, n: door ? doors(to).indexOf(door) : 0, art: pictured } });
+    nav.updateCurrentEntry({ state: back ? { ...mine, at: here, bar, ground: ground() } : { at: here, bar, hash: location.hash, door: door ? to : null, n: door ? doors(to).indexOf(door) : 0, art: pictured } });
     if (live && live.air && bank) {
       bank.style.transition = 'none';
       set({ 'bank-y': live.y0 + (live.y1 - live.y0) * drift(t / live.long) + 'px' });
@@ -231,6 +233,7 @@
     const a = air(height(was.at ? was.at + (was.hash || '') : location.href), height(location.href));
     const run = now = { kind: shuts ? 'out' : opens ? 'in' : level(a) ? 'fade' : a.up ? 'up' : 'down', began: performance.now(), vt };
     run.long = { in: OPEN, out: SHUT }[run.kind] || CROSS;
+    document.querySelector('.bar').was = was.bar;
     dispatchEvent(new Event('passing'));
     root.dataset.passage = run.kind;
     if (shuts) {
