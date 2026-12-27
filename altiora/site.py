@@ -409,8 +409,11 @@ def static_assets(ctx, asset):
     for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css'), os.path.join(STATIC, 'listing.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read().replace('/*INCLUDE:rows.css*/\n', rows)))
-    with open(os.path.join(HERE, 'src', 'sky', 'sky.css'), encoding='utf-8') as f:
-        a['sky.css'] = asset.add_bytes('sky.css', re.sub(r'\n\s*', '', f.read()).encode('utf-8'))
+    with open(os.path.join(HERE, 'src', 'day', 'night.css'), encoding='utf-8') as f:
+        night = f.read()
+    for path in (os.path.join(HERE, 'src', 'sky', 'sky.css'), os.path.join(STATIC, 'team.css')):
+        with open(path, encoding='utf-8') as f:
+            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), re.sub(r'\n\s*', '', f.read().replace('/*INCLUDE:night.css*/\n', night)).encode('utf-8'))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
         a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % lean_script(f.read())).encode('utf-8'))
     a['passage'] = passage(ctx, asset)

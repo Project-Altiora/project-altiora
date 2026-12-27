@@ -1,7 +1,7 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
 import datetime, json, os, re, struct
 
-from . import arabic, home, records as R, sky
+from . import arabic, home, orbit, records as R, sky
 from . import team
 from .safety import link_kind
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
@@ -682,6 +682,7 @@ def help_page(ctx, assets):
 
 # ---------------------------------------------------------------- team
 
+FACES = 32_000
 GROUPS = {'founder': 'Founder', 'executive': 'Executives', 'head': 'Heads', '': 'Team members'}
 
 
@@ -738,8 +739,8 @@ def team_groups(ctx, asset, shown):
             rows += member_card(ctx, asset, p, cards.get(p['id'], 0))
             cards[p['id']] = cards.get(p['id'], 0) + 1
         name = 'group.%s' % (k.split('/')[-1] or 'others')
-        out += '<section class="section group" aria-labelledby="%s"><div class="wrap split"><h2 class="h2" id="%s">%s</h2><div class="team">%s</div></div></section>' % (
-            name, name, h(GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']), rows)
+        out += '<section class="section group"%s aria-labelledby="%s"><div class="wrap split"><h2 class="h2" id="%s">%s</h2><div class="team">%s</div></div></section>' % (
+            '' if out else ' id="everyone"', name, name, h(GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']), rows)
     return out
 
 
@@ -748,6 +749,12 @@ def team_page(ctx, assets, asset):
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
     people = team_groups(ctx, asset, shown)
+    above = ('', '')
+    if shown:
+        weight = lambda p: os.path.getsize(os.path.join(os.path.dirname(ctx['src']), p.get('photo_small') or p['photo'])) if p.get('photo_small') or p.get('photo') else 0
+        title = lambda k: GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']
+        said = lambda k: [title(k)] + [x.strings.get(title(k), title(k)) for x in ctx['languages']]
+        above = orbit.orbits(team.groups(shown, ctx['areas']), ctx['areas'], said, lambda p: avatar(ctx, asset, p, '../', 'span'), weight, FACES)
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -764,12 +771,13 @@ def team_page(ctx, assets, asset):
     contact = home.rich(words['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
     waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
     lede = ' '.join(h(x) for x in words['intro'])
-    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
+    listed = '<a class="everyone" href="#everyone"><span>Show as a list</span> <span aria-hidden="true">&darr;</span></a>' if above[0] else ''
+    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are', extra=listed + ''.join(above), night=bool(above[0])) + people + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
     scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team', over=bool(above[0]), styles=['team.css'],
                                      scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 

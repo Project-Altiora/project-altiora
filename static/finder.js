@@ -448,7 +448,7 @@
   window.addEventListener('pageshow', function(e){
     var st = read();
     if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
-    if(!('onpagereveal' in window)) returned();
+    if(!e.persisted || !('onpagereveal' in window)) returned();
     setTimeout(function(){ history.scrollRestoration = 'auto'; });
   });
   restore();

@@ -1,6 +1,4 @@
-.night{--night-top:#050817;overflow-x:clip;padding-bottom:0}
-@media screen{.night{--ink:#fff5e6;--body:#f3dfe0;--muted:#e8cbd2;--label:#ffd9b0;--hover:#ffda95;--field:#ffe9d3b8;color:var(--ink);background:linear-gradient(#050817,#10163c 46%,#2a2058 78%,#472a66)}}
-.daybreak{height:clamp(76px,11vh,118px);background:linear-gradient(#472a66,#8a4870 20%,#d97b78 48%,#fbb98a 72%,#ffe3c2 90%,var(--morning))}
+/*INCLUDE:night.css*/
 .night .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(20px,3vw,48px);align-content:center}
 .night .wrap>*{grid-column:1;justify-self:start}
 .night .page-title{font-size:clamp(41px,4.9vw,88px)}
@@ -71,5 +69,5 @@
 @keyframes shine{from{opacity:0;scale:.2}}
 @keyframes draw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
 @media (prefers-reduced-motion:reduce){.sky *{transition:none!important}}
-@media print{.sky,.js .night .ask,.daybreak{display:none}.night .wrap{display:block}}
-@media (forced-colors:active){.sky,.daybreak{display:none}.night .wrap{display:block}.night .ask>span:focus-within{outline:2px solid Highlight;outline-offset:3px}}
+@media print{.sky,.js .night .ask{display:none}.night .wrap{display:block}}
+@media (forced-colors:active){.sky{display:none}.night .wrap{display:block}.night .ask>span:focus-within{outline:2px solid Highlight;outline-offset:3px}}

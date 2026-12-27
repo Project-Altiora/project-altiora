@@ -35,7 +35,8 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 16 Look up | done, `docs/FINDER.md`, `tests/test_sky.py`, `tests/test_finder.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds. The filter panel is new (two columns, beside the list while it fits the window, otherwise the button "Filters" leads back to it), and the comparison is a real table |
 | 17 Sifted by the tide | done, `src/tide/`, `docs/FINDER.md` ("Sifted by the tide"), `tests/test_tide.py`: random and interrupted changes, looked at every 10 ms on five kinds of screens, never lay one line of words over another; every word stands within 0.6 s |
 | 18 It opens where it lies | done, `docs/FINDER.md` ("Opening a listing"), `docs/PASSAGE.md` ("Steps"), `static/pager.js`, `static/listing.css`, `tests/test_pager.py`: a listing opens out of its card or star and folds back into the one shown last; `← 3 / 39 →` in the head and a row "Next" after the facts, in the visitor's own order; fast presses, Escape and Stop while a page loads, a list of one, no scripts, every language, 320 to 1440 px |
-| 19 The team in orbit, 20 The portrait steps out | not started |
+| 19 The team in orbit | done, `docs/TEAM.md`, `altiora/orbit.py`, `static/team.css`, `tests/test_orbit.py`: everybody seated while the site is built (1 to 40 people and more, every language, 320 to 2560 px, nothing touches), programmes are small planets of their own, turning by hand always ends with everybody in their place, the list one press away. The night head is shared with Opportunities (`src/day/night.css`) |
+| 20 The portrait steps out | next: a person opens into a room of night out of the portrait that was pressed (orbit, list, home page), Previous and Next go along an orbit, closing folds back into the person shown last |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -107,6 +108,8 @@ Found on the way:
 24. (Ours, never live.) After Back the list could be on the screen before it was filtered and in order: the wrong cards for a moment, and no fold. A returning page now waits for its scripts, and they are no longer deferred. `tests/pager_browser.js`, `late`.
 25. (Ours, never live.) On a listing in another language the words of the scripts were asked for before they were there, so parts of it turned English. They stand before the first script now.
 26. (Ours, never live.) Age and country were lost after leaving the finder, because its address was no longer written when it seemed unchanged. `tests/test_finder_address.py` found it.
+27. (Ours, never live.) With data saving the list's script could start after the page was already shown, and then the focus was lost after Back. `tests/pager_browser.js`, `without`, now holds the scripts back to force that order.
+28. (Ours, never live.) On a touch screen the browser hands a finger over from the portrait to the orbit, which looked like letting go, so the orbit flew off instead of following. `tests/orbit_browser.js`, `turns`.
 
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 

@@ -46,17 +46,17 @@ run(async (browser) => {
       await page.goto(cfg.base + cfg.pages[0]); await v.axe('weight-translated');
       return v.close();
     }
-    const faces = () => page.$$eval('.member .avatar', (as) => as.map((a) => { const i = a.querySelector('img'); return !!i && !!i.offsetParent && i.naturalWidth > 0; }));
+    const faces = (where) => page.$$eval(where + ' .avatar', (as) => as.map((a) => { const i = a.querySelector('img'); return !!i && !!i.offsetParent && i.naturalWidth > 0; }));
     await v.step('the Team page', async () => {
       await page.goto(cfg.base + '/team/'); await page.waitForLoadState('networkidle');
-      const now = (await faces()).filter(Boolean).length;
-      expect(saves ? now === 0 : now > 1 && now < cfg.people, 'at first it shows ' + now + ' pictures');
+      const now = (await faces('.system')).filter(Boolean).length, below = (await faces('.member')).filter(Boolean).length;
+      expect(saves ? now + below === 0 : now > 1 && now < cfg.people && below < cfg.people, 'at first it shows ' + now + ' pictures, and ' + below + ' in the list');
       await v.shot('team-pictures'); await v.axe('team-pictures');
       if (saves) expect((await page.innerText('.member .avatar')).trim() === 'S', 'no letter stands in for the picture');
       else {
         for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 500); await page.waitForTimeout(60); }
         await page.waitForLoadState('networkidle');
-        expect((await faces()).every(Boolean), 'pictures are still missing further down: ' + await faces());
+        for (const where of ['.system', '.member']) expect((await faces(where)).every(Boolean), 'pictures are still missing in ' + where + ': ' + await faces(where));
       }
       await page.locator('.profile-link').nth(2).click();
       await page.waitForFunction(() => { const i = document.querySelector('dialog.profile .avatar img'); return i && i.naturalWidth === 512; }, null, { timeout: 3000 });

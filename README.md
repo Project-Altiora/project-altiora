@@ -58,7 +58,7 @@ approved profiles in the database, and an admin sets who appears, in which order
 Head (`EDITING.md`, "The team page"). What the programme pages say is in `src/data/programmes.json`.
 
 How the film itself works is in `docs/JOURNEY.md`, the glass of the header in `docs/GLASS.md`, the hours of the day that
-colour every page in `docs/DAY.md`, what happens between two pages in `docs/PASSAGE.md`, and the Opportunities page in `docs/FINDER.md`. How high each page stands is in `content/heights.json`.
+colour every page in `docs/DAY.md`, what happens between two pages in `docs/PASSAGE.md`, the Opportunities page in `docs/FINDER.md` and the Team page in `docs/TEAM.md`. How high each page stands is in `content/heights.json`.
 
 ## Putting it online
 

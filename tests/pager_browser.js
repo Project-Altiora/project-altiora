@@ -228,10 +228,11 @@ async function without(browser) {
         expect(await now() === `${ids[i]} ${i + 1} / ${ids.length}`, `${press}: ${await now()}`);
       }
       if (name === 'no scripts') return;
+      if (name === 'data saving') await page.route('**/assets/*.js', (route) => setTimeout(() => route.continue().catch(() => {}), 150));
       expect(await page.evaluate(() => !document.getAnimations().some((a) => /view-transition-group/.test(a.effect.pseudoElement || ''))), 'something still moves');
       await page.keyboard.press('Escape', { noWaitAfter: true });
       await page.waitForURL('**' + LIST);
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(600);
       expect(await sight(page, '#o-' + ids[7]) && (await focus(page)) === `t-${ids[7]} ringed`, 'not back at the listing shown last, but at ' + (await focus(page)));
     });
     await v.close();

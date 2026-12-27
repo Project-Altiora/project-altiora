@@ -416,6 +416,8 @@ nobody in it does not show.
 - The founder, Executives and Heads do not repeat under their programmes. Their cards name the programmes instead.
 - People without a programme stand under Team members, and nothing on the site says that one is missing. The admin area
   does: this list and the Roster mark them with **No programme yet**. Set one with **Programmes** (below).
+- At the top of the page the same people stand in orbit around a dark planet, group by group, and each programme with people is
+  a small planet of its own. The page works out who sits where each time it is built (`docs/TEAM.md`); nobody has to arrange it.
 - Founder, Executive and Head only say where somebody stands on the Team page. They are not the roles of accounts
   (member, editor, admin) and give nobody any rights. Nothing but this list sets them. Until you choose the founder, the
   card with the name under the letter in `content/home.json` stands there.

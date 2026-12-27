@@ -274,7 +274,8 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
 
 - **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
   stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
-  page (`src/letter.css`), and everything special to What we do and the programme pages (`static/programmes.css`).
+  page (`src/letter.css`), everything special to What we do and the programme pages (`static/programmes.css`), and the Team page
+  (`static/team.css`).
 - **Scripts.** `lean_script()` in `altiora/site.py` serves every script without its comment blocks and indentation, which saves up to
   half a kilobyte per file. A script with a text that runs over several lines is served as it is written.
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
@@ -284,7 +285,8 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
   the page `data-light`, which switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A
   member's picture counts as decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody
   opens that profile. The home page chooses its still pictures by itself (docs/JOURNEY.md).
-- **Member pictures on the Team page** load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
+- **Member pictures on the Team page.** The orbit at the top carries as many as fit into 32 KB, the others come with the first movement,
+  touch or key (docs/TEAM.md, "Pictures"). In the list they load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
   the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can weigh 10 KB until somebody crops them again.
 - **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels. `start`, behind Start here, is 1280 by 720. They
   are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
