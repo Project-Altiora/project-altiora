@@ -39,7 +39,7 @@
   cards.forEach(function(card){
     var o = byId[card.getAttribute('data-id')], title = card.querySelector('h3 a');
     if(!o) return;
-    o.title = title.textContent; o.provider = card.querySelector('.by').textContent; o.summary = card.querySelector('.sum').textContent;
+    o.title = title.textContent; o.lang = (title.querySelector('[lang]') || {}).lang; o.provider = card.querySelector('.by').textContent; o.summary = card.querySelector('.sum').textContent;
     [].forEach.call(card.querySelectorAll('.facts-row>span'), function(s, i){ o[FACTS[i]] = s.textContent.slice(s.firstElementChild.textContent.length).trim(); });
     o.kind = card.querySelector('.badge:not([data-status-badge])').textContent;
     [['[data-save]', 's-'], ['[data-compare]', 'c-']].forEach(function(b){
@@ -98,8 +98,15 @@
     var s = p.toString();
     return location.pathname + (s ? '?' + s : '') + hash;
   }
-  function toUrl(st){
-    try { history.replaceState(history.state, '', address(st)); } catch(e) {}
+  var nav = window.navigation && navigation.currentEntry && navigation.updateCurrentEntry ? navigation : null;
+  function kept(){ return nav && nav.currentEntry.getState() || {}; }
+  function keep(more){ if(nav) try { nav.updateCurrentEntry({state: Object.assign(kept(), more)}); } catch(e) {} }
+  function toUrl(st, shown){
+    var to = address(st), mine = kept();
+    if(to !== location.pathname + location.search + location.hash) try { history.replaceState(history.state, '', to); } catch(e) {}
+    mine.home = location.pathname;
+    mine.list = shown.map(function(o){ return [o.id, o.title, o.provider, o.lang]; });
+    keep(mine);
     $('own-link').hidden = !(st.age || st.live); $('own-text').hidden = true; $('own-said').textContent = '';
     if(st.age || st.live) $('own-copy').textContent = st.age && st.live ? T('Copy a link with your age and country') : st.age ? T('Copy a link with your age') : T('Copy a link with your country');
   }
@@ -195,7 +202,7 @@
     if(D.languages) silent(st, inPage);
     place(words, st);
     empty(shown.length, failCounts, st, total, words.unread);
-    toUrl(st);
+    toUrl(st, shown);
     syncButtons();
     if(sky){
       sky.show(shown.length < total ? new Set(shown.map(function(o){ return o.id; })) : null);
@@ -418,10 +425,33 @@
     write(fromUrl());
     apply();
   }
+  /* ---- back from a listing: the one shown last is in sight and has the focus ---- */
+  var met = false, fresh = true;
+  function returned(){
+    if(met) return;
+    met = true;
+    var act = nav && nav.activation, was = act && act.from && act.navigationType === 'traverse' && act.from.getState(), o = was && byId[was.listing], mine = kept();
+    if(!o || box.open) return;
+    var card = $('o-' + o.id), star = mine.star && document.querySelector('[data-star="' + o.id + '"]'), door = star || card;
+    if(!card || card.hidden) return;
+    if(fresh && mine.y >= 0){ history.scrollRestoration = 'manual'; window.scrollTo({top:mine.y, behavior:'instant'}); }
+    var at = door.getBoundingClientRect();
+    if(at.bottom < 80 || at.top > innerHeight - 80) door.scrollIntoView({block:'center', behavior:'instant'});
+    if(!door.contains(document.activeElement)) (star || $('t-' + o.id)).focus({preventScroll:true, focusVisible:!!was.keys});
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]');
+    if(a) keep({star: a.hasAttribute('data-star')});
+  }, true);
+  window.addEventListener('pageswap', function(){ keep({y: window.scrollY}); });
+  ['arriving', 'pagereveal'].forEach(function(k){ window.addEventListener(k, returned); });
+  window.addEventListener('pagehide', function(){ met = fresh = false; });
   window.addEventListener('popstate', restore);
   window.addEventListener('pageshow', function(e){
     var st = read();
     if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
+    if(!('onpagereveal' in window)) returned();
+    setTimeout(function(){ history.scrollRestoration = 'auto'; });
   });
   restore();
 })();

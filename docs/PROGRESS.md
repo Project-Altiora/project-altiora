@@ -34,7 +34,7 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 10 The door and 11 Heights | done, `docs/PASSAGE.md`, `tests/test_passage.py`. Polished at the end: old and new words no longer show at once, the cloud has no gaps, a page that arrives in pieces is shown whole, the letter lies at 0 m |
 | 16 Look up | done, `docs/FINDER.md`, `tests/test_sky.py`, `tests/test_finder.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds. The filter panel is new (two columns, beside the list while it fits the window, otherwise the button "Filters" leads back to it), and the comparison is a real table |
 | 17 Sifted by the tide | done, `src/tide/`, `docs/FINDER.md` ("Sifted by the tide"), `tests/test_tide.py`: random and interrupted changes, looked at every 10 ms on five kinds of screens, never lay one line of words over another; every word stands within 0.6 s |
-| 18 It opens where it lies | next |
+| 18 It opens where it lies | first version works: a listing opens out of its card or star and folds back into the card of the listing shown last; `← 3 / 39 →` in the head and a "Next" row at the end, in the visitor's own order (`static/pager.js`, `static/listing.css`, `returned()` in `static/finder.js`, moves `side-next` and `side-prev` in `src/passage/`). Still to do: a list of one, Escape while a page loads, no JavaScript, Save-Data, reduced motion, 320 px, tests, docs, weights |
 | 19 The team in orbit, 20 The portrait steps out | not started |
 
 ## Before, in a real browser (untouched main, headless Chromium)

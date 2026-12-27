@@ -1,7 +1,7 @@
 (() => {
 const cards = document.getElementById('cards'), none = document.getElementById('empty'), list = cards.parentNode, notes = list.querySelector('.notes'), main = document.getElementById('main');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const SWEEP = 250, GLIDE = 230, SINK = 100, RISE = 180, AHEAD = 60, BEHIND = 24, NEAR = 70, FAR = .45, DROP = 16, ROOM = 80, MOST = 3;
+const SWEEP = 250, GLIDE = 230, SINK = 100, RISE = 180, AHEAD = 60, BEHIND = 24, NEXT = 40, NEAR = 70, FAR = .45, DROP = 16, ROOM = 80, MOST = 3;
 const SOFT = 'cubic-bezier(.33,1,.68,1)', HEAVY = 'cubic-bezier(.4,0,.8,.6)';
 const moving = new Map(), ghosts = new Map(), stages = [];
 let turns = 0;
@@ -101,8 +101,9 @@ ghosts.delete(old.row);
 for (const old of was) {
 const p = now.find((q) => q.old === old);
 old.sinks = p && p.rests ? [] : [...old.lines].filter(([i, line]) => line.top < top + high && !(p && p.kept.has(i)));
+let last = Infinity;
 for (const [, line] of old.sinks) {
-line.leaves = line.light < 1 ? 0 : Math.max(0, reach((line.top + line.bottom) / 2) - AHEAD);
+line.leaves = last = line.light < 1 ? 0 : Math.max(0, Math.min(last + NEXT, reach((line.top + line.bottom) / 2) - AHEAD));
 sinking.push({ ...line, gone: line.leaves + SINK });
 }
 }

@@ -1,12 +1,15 @@
-:root:is([data-passage="leaving"],[data-passage="in"],[data-passage="out"],[data-passage="up"],[data-passage="down"],[data-passage="fade"]){
+:root[data-passage]:not([data-passage="done"]){
  .bar{view-transition-name:bar}
  .hold>.glass{view-transition-name:glass}
  .bank{view-transition-name:bank}
  .gauge{view-transition-name:gauge}
 }
-:root[data-passage="leaving"]{view-transition-name:root;.bank{view-transition-name:bank-was}}
-:root:is([data-passage="in"],[data-passage="out"],[data-passage="up"],[data-passage="down"],[data-passage="fade"]){view-transition-name:page}
-@media (max-width:480px),(max-width:740px) and (min-height:501px){:root:is([data-passage="leaving"],[data-passage="in"],[data-passage="out"],[data-passage="up"],[data-passage="down"],[data-passage="fade"]){.bar{view-transition-name:none}.hold{view-transition-name:bar}}}
+:root[data-passage]:not([data-passage="done"]){view-transition-name:page}
+:root[data-passage]:is([data-passage="leaving"],[data-passage="stepping"]){view-transition-name:root;.bank{view-transition-name:bank-was}}
+@media (max-width:480px),(max-width:740px) and (min-height:501px){
+ :root[data-passage]:not([data-passage="done"]){.bar{view-transition-name:none}.hold{view-transition-name:bar}}
+ :root:is([data-passage="stepping"],[data-passage|="side"]) .brand{view-transition-name:brand}
+}
 [data-passage] main>:first-child{animation:none}
 :root{--swift:cubic-bezier(.2,.8,.2,1);--drift:cubic-bezier(.3,.55,.3,1)}
 ::view-transition{pointer-events:none}
@@ -22,7 +25,16 @@
 ::view-transition-group(bank-was),::view-transition-group(frame){opacity:0;animation:none}
 ::view-transition-old(gauge),::view-transition-old(bar),::view-transition-old(glass){display:none}
 ::view-transition-old(root),::view-transition-new(page),::view-transition-new(bank),::view-transition-new(gauge),::view-transition-new(bar),::view-transition-new(glass){animation:none;mix-blend-mode:normal}
-[data-passage="fade"]::view-transition-new(page){animation:passage-appear .18s both}
+::view-transition-group(brand){z-index:9;animation:none}
+::view-transition-old(brand){display:none}
+::view-transition-new(brand){animation:none;mix-blend-mode:normal}
+[data-passage="fade"]::view-transition-new(page){animation:passage-appear .09s linear both}
+[data-passage="fade"] main :is(.wrap,.text){animation:passage-appear .14s .07s linear both}
+[data-passage|="side"]::view-transition{background:var(--between)}
+[data-passage|="side"]::view-transition-group(root){--x:var(--x-old);-webkit-mask:linear-gradient(var(--aside),#0000,#000 var(--slope));mask:linear-gradient(var(--aside),#0000,#000 var(--slope))}
+[data-passage|="side"]::view-transition-group(page){--x:var(--x-new);-webkit-mask:linear-gradient(var(--side),#0000,#000 var(--slope));mask:linear-gradient(var(--side),#0000,#000 var(--slope))}
+[data-passage|="side"]::view-transition-group(root),[data-passage|="side"]::view-transition-group(page){width:calc(100% + var(--slope));overflow:clip;animation:passage-aside .28s var(--drift) both}
+[data-passage|="side"]::view-transition-old(root),[data-passage|="side"]::view-transition-new(page){width:calc(100% - var(--slope));animation:passage-still .28s var(--drift) both}
 [data-passage="in"]::view-transition-group(page){animation:passage-open .4s var(--swift) both}
 [data-passage="in"]::view-transition-old(door){animation:passage-vanish .08s linear both}
 [data-passage="in"] main :is(.wrap,.text){animation:passage-appear .14s .07s linear both}
@@ -41,6 +53,8 @@
 @keyframes passage-shut{from{clip-path:var(--frame);opacity:1}40%{opacity:1}80%,to{opacity:0}to{clip-path:var(--into)}}
 @keyframes passage-window{from{transform:translateY(var(--window-a))}to{transform:translateY(var(--window-b))}}
 @keyframes passage-hold{from{transform:translateY(calc(-1*var(--window-a)))}to{transform:translateY(calc(-1*var(--window-b)))}}
+@keyframes passage-aside{from{transform:translateX(var(--x))}to{transform:translateX(calc(var(--x) + var(--go)))}}
+@keyframes passage-still{from{transform:translateX(calc(-1*var(--x)))}to{transform:translateX(calc(-1*var(--x) - var(--go)))}}
 @keyframes passage-bank{from{transform:translateY(var(--bank-a))}to{transform:translateY(var(--bank-b))}}
 .bank{position:fixed;inset:0 0 auto;z-index:20;height:var(--thick);pointer-events:none;background:var(--cloud) var(--part,30%) 0/auto 100% repeat-x;transform:translateY(var(--bank-y));transition:transform .7s cubic-bezier(.1,.7,.2,1)}
 .gauge{position:fixed;z-index:21;top:50%;inset-inline-end:clamp(5px,.85vw,24px);display:grid;place-items:center;translate:0 -50%;pointer-events:none;color:#371a26;transition:opacity .35s}

@@ -159,7 +159,7 @@ def badges(r, ctx=None):
 
 def opp_card(ctx, r, prefix):
     url = '%sopportunities/%s/' % (prefix, r['id'])
-    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s">
+    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s" data-door="">
 <div class="opp-top">%(badges)s</div>
 <h3><a href="%(url)s" id="t-%(id)s">%(title)s</a></h3>
 <p class="by">%(prov)s</p>
@@ -211,13 +211,16 @@ def country_options(ctx, selected='', blank='Choose a country'):
 SEARCH_FIELD = '  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n'
 
 
+def in_order(ctx):
+    if on(ctx, 'deadlines'):
+        return sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
+    return sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+
+
 def finder_page(ctx, assets, mode):
     route = 'volunteer/' if mode == 'volunteer' else 'opportunities/'
     prefix = '../'
-    if on(ctx, 'deadlines'):
-        opps = sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
-    else:
-        opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+    opps = in_order(ctx)
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     spoken = language_choice(ctx, shown)
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
@@ -340,12 +343,12 @@ ROLE_ROWS = (('Organised by', 'organizer'), ('What you do', 'tasks'), ('Supervis
              ('Time', 'schedule'), ('Access needs', 'access_needs'))
 
 
-def listing_head(ctx, r, crumbs=(), show=plain):
+def listing_head(ctx, r, crumbs=(), show=plain, beside=''):
     return head(r['title'], show('summary', h(r['summary']), not r['summary']), crumbs=crumbs, eyebrow=R.TYPE_LABEL[r['type']],
-                title_html=show('title', h(r['title']), not r['title']))
+                title_html=show('title', h(r['title']), not r['title']), beside=beside)
 
 
-def listing_body(ctx, r, show=plain):
+def listing_body(ctx, r, show=plain, onward=''):
     """The listing as its public page lays it out. show(key, html, missing) sees every value on the page on its way out: the public
     page leaves each as it is, and the listing editor (listing_desk.py) marks it, so both come from this one template."""
     d = r['derived']
@@ -422,8 +425,9 @@ def listing_body(ctx, r, show=plain):
   <div class="panel"><h2>Run by</h2><p>%(provlink)s</p></div>
   <div class="panel"><h2>How we checked this</h2><p class="small">%(check)s</p>%(evidence)s
    <p class="small" style="margin-top:12px">Next check due by %(next)s.%(tell)s</p></div>
-</aside>
+</aside>%(onward)s
 </div></div>''' % {
+        'onward': onward,
         'badges': show('type', badges(r, ctx)), 'review': review, 'status_note': status_note, 'minor': minor_note,
         'apply': show('apply_url', ext(r['apply_url'], 'Go to the official application ' + ARROW, 'btn solid')), 'ics': ics, 'prov': h(r['provider']['name']),
         'who': show('residence', h(who_line(ctx, r)) + small(res.get('notes')), res.get('mode') not in ('any', 'list')),
@@ -446,15 +450,35 @@ def listing_body(ctx, r, show=plain):
         'tell': can_tell(ctx, ' <a href="../../corrections/?ref=%s">Report something out of date</a>' % h(r['id']))}
 
 
+def pager(opps, at):
+    def way(rel, word, i):
+        known = 0 <= i < len(opps)
+        return '<a rel="%s" aria-label="%s"%s>%s</a>' % (rel, word, ' href="../%s/"' % h(opps[i]['id']) if known else ' role="link" aria-disabled="true"', ARROW_SVG)
+    return '<nav class="pager" aria-label="Listings">%s<span><span aria-hidden="true">%d / %d</span><span class="sr-only">%d of %d listings</span></span>%s</nav>' % (
+        way('prev', 'Previous', at - 1), at + 1, len(opps), at + 1, len(opps), way('next', 'Next', at + 1))
+
+
+def onward(ctx, opps, at):
+    last = at + 1 == len(opps)
+    row = '<a class="row-link"%s><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>'
+    follows = opps[at if last else at + 1]
+    return '\n<div class="onward rows">%s%s</div>' % (
+        row % (' rel="next" data-door="" href="../%s/"%s' % (h(follows['id']), ' hidden' if last else ''), 'Next', h(follows['title']), h(follows['provider']['name']), ARROW_SVG),
+        row % (' href="../" data-all%s' % ('' if last else ' hidden'), 'Show all', h(ctx['mods']['opportunities']['title']), '%d listing%s' % (len(opps), '' if len(opps) == 1 else 's'), ARROW_SVG))
+
+
 def opp_detail(ctx, assets, r):
     route = 'opportunities/%s/' % r['id']
     d = r['derived']
     dates = r.get('dates') or {}
-    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], ''))) + listing_body(ctx, r)
+    opps = in_order(ctx)
+    at = opps.index(r)
+    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], '')), beside=pager(opps, at)) + listing_body(ctx, r, onward=onward(ctx, opps, at))
+    body += '\n<script src="../../%s"></script>' % assets['pager.js']
     data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
             'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
     return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,
-                                         sector='opportunity', active='opportunities')
+                                         sector='opportunity', active='opportunities', styles=['listing.css'])
 
 
 def ics(ctx, r):
