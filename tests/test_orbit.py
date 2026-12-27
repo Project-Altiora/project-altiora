@@ -2,7 +2,7 @@ import os
 import time
 import unittest
 
-from altiora import orbit
+from altiora import arabic, orbit
 from tests.browser_kit import drive, missing
 from tests.helpers import TempContent, load, save
 from tests.test_every_page import LANGUAGES, serve
@@ -11,6 +11,7 @@ from tests.test_light_pages import picture
 NAMES = 'Amina Bo Carla Daniel Elif Farid Grace Hana Ivan Jade Kofi Lucia Milan Noor Olga Pavel Quinn Rosa Sami Tara Umar Vera Wen Xenia Yusuf Zoe'.split()
 MADE_UP = 'Testing Sample Mockup Placeholder Example Specimen Trial Dummy Fixture Prototype'.split()
 LONG = 'Synthetic Person-With-A-Rather-Long Double-Barrelled Name'
+ARABIC = 'عضو تجريبي باسم عربي طويل جدا لفحص الصفحات'
 HEALTH, MIND, MONEY, YOUTH = ('health/global-health-literacy', 'health/mental-health-wellbeing', 'knowledge/financial-digital-literacy', 'opportunity/youth-innovation-entrepreneurship')
 AREAS = {k: {'key': k, 'title': t, 'sector': k.split('/')[0]} for k, t in (
     (HEALTH, 'Global Health Literacy & Engagement'), (MIND, 'Mental Health & Psychological Wellbeing'), (MONEY, 'Financial & Digital Literacy'), (YOUTH, 'Youth Innovation & Entrepreneurship'))}
@@ -19,6 +20,10 @@ TITLES = {'founder': 'Founder', 'executive': 'Executives', 'head': 'Heads', '': 
 
 def people(many, tag, short=False):
     return [{'id': '%s-%d' % (tag, i), 'name': NAMES[(i * 5 + len(tag)) % 26] + ('' if short else ' ' + MADE_UP[i % 10])} for i in range(many)]
+
+
+def long(tag, *names):
+    return [{'id': '%s-%d' % (tag, i), 'name': name} for i, name in enumerate(names)]
 
 
 def team(short=False, **groups):
@@ -30,11 +35,12 @@ SHAPES = {
     'one': team(founder=1), 'two': team(founder=1, head=1), 'three': team(founder=1, others=2), 'like today': team(True, founder=1, others=12), 'thirteen with two names': team(founder=1, others=12),
     'mixed': team(founder=1, executive=2, head=1, health=1, youth=1, others=7), 'only programmes': team(health=4, money=3), 'nobody but members': team(others=9),
     'forty in groups': team(founder=1, executive=4, head=6, health=7, mind=6, money=4, youth=5, others=7), 'forty in one group': team(founder=1, others=39),
-    'a programme of twelve': team(founder=1, health=12, others=4), 'fifteen heads': team(founder=1, executive=5, head=15, others=8)}
+    'a programme of twelve': team(founder=1, health=12, others=4), 'fifteen heads': team(founder=1, executive=5, head=15, others=8),
+    'long names in a programme': [(HEALTH, long('health', ARABIC, 'Synthetic Sam', LONG))], 'long names in orbit': [('founder', long('founder', ARABIC)), ('', long('others', LONG, 'Bo Sample', ARABIC, 'Zoe'))]}
 
 
 def drawn(groups, weight=lambda p: 0, most=1):
-    return orbit.orbits(groups, AREAS, lambda k: [TITLES.get(k) or AREAS[k]['title']], lambda p: '<span class="avatar"><span aria-hidden="true">%s</span></span>' % p['name'][0], weight, most)
+    return tuple(arabic.mark(x) for x in orbit.orbits(groups, AREAS, lambda k: [TITLES.get(k) or AREAS[k]['title']], lambda p: '<span class="avatar"><span aria-hidden="true">%s</span></span>' % p['name'][0], weight, most))
 
 
 class Seats(unittest.TestCase):

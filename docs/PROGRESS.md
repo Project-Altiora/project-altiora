@@ -110,6 +110,7 @@ Found on the way:
 26. (Ours, never live.) Age and country were lost after leaving the finder, because its address was no longer written when it seemed unchanged. `tests/test_finder_address.py` found it.
 27. (Ours, never live.) With data saving the list's script could start after the page was already shown, and then the focus was lost after Back. `tests/pager_browser.js`, `without`, now holds the scripts back to force that order.
 28. (Ours, never live.) On a touch screen the browser hands a finger over from the portrait to the orbit, which looked like letting go, so the orbit flew off instead of following. `tests/orbit_browser.js`, `turns`.
+29. (Ours, never live.) A very long Arabic name in the orbit hung out of the night into the strip of daybreak, because the seating counted Latin line heights. `tests/orbit_browser.js` now also demands that every word stays inside the picture, with two teams of long names.
 
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 

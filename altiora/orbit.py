@@ -37,6 +37,10 @@ def lines(text, size, room):
     return [row for text in out for row in [text] + [''] * int(measure(text, size) / room)]
 
 
+def tall(text):
+    return 1.35 if any('\u0600' <= c <= '\u06ff' for c in text) else 1.06
+
+
 def sign(said, view, room):
     rows = [lines(text, view['sans'], room) for text in said]
     return (min(room, max(measure(row, view['sans']) for some in rows for row in some)), view['row'] * max(map(len, rows))) if rows else (0, 0)
@@ -52,7 +56,7 @@ def cells_for(people, view):
             size *= .84
             rows = lines(p['name'], size, view['room'])
         i = p['id'] in small
-        boxes[i] = max(boxes[i][0], min(view['room'], max(measure(r, size) for r in rows)) + 8), max(boxes[i][1], len(rows) * size * 1.06)
+        boxes[i] = max(boxes[i][0], min(view['room'], max(measure(r, size) for r in rows)) + 8), max(boxes[i][1], len(rows) * size * tall(p['name']))
     return boxes if boxes[0][0] else [boxes[1]] * 2, small
 
 
@@ -223,8 +227,8 @@ def places(rings, view, disc, named, small):
             x, y = on_ring(t)
             if who:
                 size = view['type'] * (.84 if who['id'] in small else 1)
-                rows, (more, tall) = lines(who['name'], size, view['room']), sign(said, view, view['room'] + 6)
-                words = (max(more, min(view['room'] + 5, measure(who['name'], size) * 1.04)) + 6, len(rows) * size * 1.06 + tall)
+                rows, (more, under) = lines(who['name'], size, view['room']), sign(said, view, view['room'] + 6)
+                words = (max(more, min(view['room'] + 5, measure(who['name'], size) * 1.04)) + 6, len(rows) * size * tall(who['name']) + under)
                 real = [person(t, span * part, b, view, disc, words if named else None) for span in view['spans']]
             else:
                 real = [label(t, span * part, b, view, sign(said, view, view['sign'])) for span in view['spans']]

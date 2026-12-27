@@ -20,7 +20,7 @@ const look = () => {
   };
   let people = 0, named = 0, drawn = 0;
   for (const system of document.querySelectorAll('.system')) {
-    const things = [], ball = system.querySelector('.planet'), [px, py] = middle(ball.getBoundingClientRect());
+    const things = [], ball = system.querySelector('.planet'), [px, py] = middle(ball.getBoundingClientRect()), frame = system.getBoundingClientRect();
     const planet = { x: px, y: py, r: parseFloat(getComputedStyle(ball, '::after').width) / 2 };
     for (const w of system.querySelectorAll('.who')) {
       const name = w.querySelector('b').textContent, face = w.querySelector('.disc').getBoundingClientRect(), [x, y] = middle(face);
@@ -32,6 +32,8 @@ const look = () => {
     for (const [i, a] of things.entries()) {
       const [left, right] = a.r ? [a.x - a.r, a.x + a.r] : [a.left, a.right];
       if (left < (a.r ? 0 : 4) || right > innerWidth - (a.r ? 0 : 4)) found.push(a.what + ' leaves the window: ' + [left, right].map(Math.round));
+      const [top, bottom] = a.r ? [a.y - a.r, a.y + a.r] : [a.top, a.bottom];
+      if (top < frame.top - 2 || bottom > frame.bottom + 2) found.push(a.what + ' leaves the picture: ' + [top - frame.top, frame.bottom - bottom].map(Math.round));
       if (!a.r && touch(planet, a)) found.push(a.what + ' lies on the planet');
       for (const b of things.slice(i + 1)) if (a.of !== b.of && touch(a, b)) found.push(a.what + ' touches ' + b.what);
     }
