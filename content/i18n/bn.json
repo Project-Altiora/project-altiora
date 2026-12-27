@@ -393,6 +393,8 @@
   "More filters": "আরও ফিল্টার",
   "Motion is reduced when your device asks for less motion.": "আপনার ডিভাইস কম নড়াচড়া চাইলে অ্যানিমেশন কমে যায়।",
   "Next profile": "পরের প্রোফাইল",
+  "Previous profile": "আগের প্রোফাইল",
+  "Profile {} of {}": "{2}টি প্রোফাইলের মধ্যে {1} নম্বর",
   "Next": "পরেরটি",
   "Previous": "আগেরটি",
   "No costs at all": "কোনো খরচ নেই",
