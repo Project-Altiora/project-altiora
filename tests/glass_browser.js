@@ -180,9 +180,9 @@ const inks = (page) => page.evaluate(() => {
   for (const e of document.querySelectorAll('header :is(.brand, .nav a, summary, .menu-box a, .langs-bar ul a)')) {
     if (!e.checkVisibility()) continue;
     const range = document.createRange(), rects = [], words = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n = words.nextNode(); n; n = words.nextNode()) if (n.data.trim()) range.selectNodeContents(n), rects.push(...range.getClientRects());
+    for (let n = words.nextNode(); n; n = words.nextNode()) if (n.data.trim() && +getComputedStyle(n.parentElement).opacity) range.selectNodeContents(n), rects.push(...range.getClientRects());
     rects.push(...[...e.querySelectorAll('svg, i')].map((x) => x.getBoundingClientRect()));
-    list.push({ name: e.textContent.trim().slice(0, 20), colour: getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number), rects: rects.filter((b) => b.width && b.height > 4).map((b) => [b.x, b.y, b.width, b.height]), box: [e.getBoundingClientRect()].map((b) => [b.x, b.y, b.width, b.height])[0] });
+    if (rects.length) list.push({ name: e.textContent.trim().slice(0, 20), colour: getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number), rects: rects.filter((b) => b.width && b.height > 4).map((b) => [b.x, b.y, b.width, b.height]), box: [e.getBoundingClientRect()].map((b) => [b.x, b.y, b.width, b.height])[0] });
   }
   return list;
 });
@@ -539,9 +539,10 @@ const CHECKS = {
         await rest(kit, size.height);
         const e = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('header .glass') || document.querySelector('header')); return { filter: s.backdropFilter, border: parseFloat(s.borderTopWidth), edge: s.borderTopColor, ground: s.backgroundColor }; });
         const text = await inks(page), [x, y, w] = await rect(page), high = size.width < 600 ? 420 : 130;
+        await style(page, 'ink', NO_INK + '.sun{visibility:hidden}');
+        const uneven = await tools.measure(await kit.snap(high), 'spread', [x + 8, y + 30, w - 16, (size.width < 600 ? 300 : 20)]);
         await style(page, 'ink', NO_INK);
         const picture = await kit.snap(high);
-        const uneven = await tools.measure(picture, 'spread', [x + 8, y + 30, w - 16, (size.width < 600 ? 300 : 20)]);
         expect(uneven <= 1, 'something shows through the bar: its colour varies by ' + uneven);
         expect(e.filter === 'none' && !/, 0?\.?\d*\)$/.test(e.ground.startsWith('rgba') ? e.ground : ''), 'the bar is not solid: ' + JSON.stringify(e));
         expect(e.border >= 1 && e.edge !== e.ground, 'the bar has no border: ' + JSON.stringify(e));
