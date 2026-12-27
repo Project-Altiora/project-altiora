@@ -679,7 +679,7 @@ function createGlass() {
   reach();
   new ResizeObserver(() => {
     long = root.scrollHeight - innerHeight;
-    wake();
+    stale();
   }).observe(document.body);
   const anew = () => {
     for (const p of panes) p.seen = 0;

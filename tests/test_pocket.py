@@ -21,6 +21,9 @@ class Pocket(unittest.TestCase):
     def test_the_menu_answers_a_tap_a_pull_and_a_slide(self):
         self.check('pulls', 'keys', 'turning')
 
+    def test_the_menu_follows_a_page_that_changes_under_it(self):
+        self.check('late')
+
     def test_the_light_slides_between_the_stages_of_the_film(self):
         self.check('slides')
 

@@ -18,6 +18,7 @@
   var STATUS_LABEL = {open:'Open now', rolling:'Open all year', upcoming:'Opens soon', closed:'Closed', unconfirmed:'Dates not announced'};
   var STATUS_TONE = {open:'ok', rolling:'ok', upcoming:'warn', closed:'bad', unconfirmed:'warn'};
   var ORDER = {open:0, rolling:1, upcoming:2, unconfirmed:3, closed:4};
+  var FUNDING = {full:'Fully funded', partial:'Partly funded', none:'No funding', unknown:'Not stated'};
 
   /* ---- storage that never breaks the page ---- */
   var store = (function(){
@@ -40,6 +41,7 @@
     if(!o) return;
     o.title = title.textContent; o.provider = card.querySelector('.by').textContent; o.summary = card.querySelector('.sum').textContent;
     [].forEach.call(card.querySelectorAll('.facts-row>span'), function(s, i){ o[FACTS[i]] = s.textContent.slice(s.firstElementChild.textContent.length).trim(); });
+    o.kind = card.querySelector('.badge:not([data-status-badge])').textContent;
     [['[data-save]', 's-'], ['[data-compare]', 'c-']].forEach(function(b){
       var e = card.querySelector(b[0]);
       e.id = b[1] + o.id; e.setAttribute('aria-labelledby', e.id + ' ' + title.id);
@@ -323,16 +325,16 @@
   });
   var box = $('compare-box');
   $('show-compare').addEventListener('click', function(){
-    var rows = [[T('Kind'), function(o){ return T(o.type.charAt(0).toUpperCase() + o.type.slice(1)); }], [T('Status'), function(o){ return T(STATUS_LABEL[o.status]); }],
+    var rows = [[T('Kind'), function(o){ return o.kind; }], [T('Status'), function(o){ return T(STATUS_LABEL[o.status]); }],
       [T('Deadline'), function(o){ return o.deadline; }], [T('Who'), function(o){ return o.who; }], [T('Age'), function(o){ return o.age; }],
       [T('Where'), function(o){ return o.where; }], [T('Cost'), function(o){ return o.cost; }],
-      [T('Funding'), function(o){ return T(o.derived.fully_funded ? 'Fully funded' : (o.funding ? o.funding.charAt(0).toUpperCase() + o.funding.slice(1) : 'Not stated')); }]];
-    var list = compare.map(function(id){ return byId[id]; });
-    var t = document.createElement('table'), thead = t.createTHead().insertRow(), th0 = document.createElement('th');
-    th0.scope = 'col'; th0.textContent = ''; thead.appendChild(th0);
+      [T('Funding'), function(o){ return T(FUNDING[o.funding] || FUNDING.unknown); }]];
+    var list = compare.map(function(id){ return byId[id]; }), slim = matchMedia('(max-width:640px)').matches;
+    var t = document.createElement('table'), thead = t.createTHead().insertRow();
+    t.className = 'compare'; if(!slim) thead.insertCell();
     list.forEach(function(o){ var th = document.createElement('th'); th.scope = 'col'; var a = document.createElement('a'); a.href = D.prefix + 'opportunities/' + o.id + '/'; a.textContent = o.title; th.appendChild(a); thead.appendChild(th); });
-    var tb = t.createTBody();
-    rows.forEach(function(r){ var tr = tb.insertRow(), th = document.createElement('th'); th.scope = 'row'; th.textContent = r[0]; tr.appendChild(th);
+    rows.forEach(function(r){ var tb = t.createTBody(), tr = tb.insertRow(), th = document.createElement('th'); th.scope = slim ? 'rowgroup' : 'row'; th.textContent = r[0]; tr.appendChild(th);
+      if(slim){ th.colSpan = list.length; tr = tb.insertRow(); }
       list.forEach(function(o){ tr.insertCell().textContent = r[1](o); }); });
     var wrap = $('compare-table'); wrap.innerHTML = ''; wrap.appendChild(t);
     if(box.showModal) box.showModal(); else box.setAttribute('open', '');
@@ -343,7 +345,7 @@
   /* ---- the tide: how the list changes when a filter does ---- */
   var finder = form.closest('.finder'), root = document.documentElement;
   function fetchTide(){
-    if(root.hasAttribute('data-light')) return;
+    if(root.hasAttribute('data-light') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     var s = document.createElement('script');
     s.src = new URL(D.tide, document.querySelector('link[rel=icon]').href);
     document.head.appendChild(s);
@@ -352,7 +354,8 @@
   function sift(change, before){
     if(window.AltioraTide) window.AltioraTide(change, before); else change();
   }
-  function showing(){ return cards.filter(function(c){ return !c.hidden; }); }
+  function showing(){ return [].slice.call(cardsBox.children).filter(function(c){ return !c.hidden; }); }
+  function arrangement(){ return showing().map(function(c){ return {card: c, why: c.querySelector('[data-why]').textContent}; }); }
   function filter(){
     var was = showing();
     sift(function(){
@@ -360,6 +363,7 @@
       var over = $('found').getBoundingClientRect().top - parseFloat(getComputedStyle(form).top), now = showing();
       if(form.classList.contains('stays') && over < -4 && (was.length !== now.length || was.some(function(c){ return c.hidden; }))) window.scrollBy({top: over, behavior: 'instant'});
     });
+    if(cardsBox.getBoundingClientRect().top < innerHeight - 80) opened = arrangement();
   }
 
   /* ---- mobile: the search box stays, the other filters fold away behind a button ---- */
@@ -368,7 +372,7 @@
   function shut(e){
     if(e) e.preventDefault();
     function fold(){ panel(false); $('found').scrollIntoView({block:'start', behavior:'instant'}); }
-    var was = opened || [], now = showing(), same = was.length === now.length && was.every(function(o, i){ return o.card === now[i]; });
+    var was = opened, now = showing(), same = was.length === now.length && was.every(function(o, i){ return o.card === now[i]; });
     if(same) fold(); else sift(function(){ fold(); apply(); }, function(){
       fold(); emptyEl.hidden = !!was.length;
       cards.forEach(function(c){ c.hidden = true; });
@@ -379,7 +383,7 @@
   if(!matchMedia('(min-width:961px)').matches) panel(false);
   tog.addEventListener('click', function(){
     if(!form.classList.contains('closed')) return shut();
-    opened = showing().map(function(c){ return {card: c, why: c.querySelector('[data-why]').textContent}; });
+    opened = arrangement();
     panel(true);
     form.scrollIntoView({block:'start', behavior:'instant'}); form.live.focus({preventScroll:true});
   });

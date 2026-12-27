@@ -374,6 +374,24 @@ async function turning(browser) {
   await v.close();
 }
 
+async function late(browser) {
+  const v = await open(browser, '/contact/', { height: 844, name: 'late-' }), { page } = v;
+  await v.step('the menu looks again when the page under it changes without a scroll', async () => {
+    const tone = () => page.evaluate(() => document.documentElement.dataset.tone || 'light'), becomes = async (want, what) => {
+      for (let i = 0; i < 40 && await tone() !== want; i++) await page.waitForTimeout(50);
+      expect(await tone() === want, `${what}: the menu is still ${await tone()}`);
+    };
+    await v.rest('the pill', (s) => s.sun.shown === 1);
+    await becomes('light', 'over the page');
+    await page.evaluate(() => Object.assign(document.querySelector('main').style, { height: '300px', overflow: 'hidden' }));
+    await becomes('dark', 'a short page with the night of its end under the menu');
+    await page.evaluate(() => document.querySelector('main').removeAttribute('style'));
+    await becomes('light', 'the rest of the page has come');
+    expect(await page.evaluate(() => scrollY) === 0, 'the page has scrolled');
+  });
+  await v.close();
+}
+
 async function languages(browser) {
   const todo = cfg.languages.flatMap((code) => [320, 390].map((width) => [code, width]));
   await Promise.all([0, 1, 2, 3].map(async () => {
@@ -434,7 +452,7 @@ async function saved(browser) {
   }
 }
 
-const PARTS = { stands, tops, pulls, slides, keys, bare, turning, languages, saved };
+const PARTS = { stands, tops, pulls, slides, keys, bare, turning, late, languages, saved };
 run(async (browser) => {
   for (const part of cfg.parts) await PARTS[part](browser);
   if (!Object.keys(out.axe).length) {

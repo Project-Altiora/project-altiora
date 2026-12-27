@@ -31,6 +31,13 @@
 .empty{padding:32px 0}
 .empty h3{font:400 clamp(28px,2.4vw,40px)/1.1 var(--display);letter-spacing:-.016em}
 .empty p{margin-top:8px;color:var(--body)}
+#compare-box{width:min(960px,96vw);max-width:none;box-sizing:border-box;padding:0 clamp(16px,4vw,28px) 24px;border:0;border-radius:20px}
+.compare-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 10px;background:inherit}
+#compare-box:focus-visible{outline-offset:-4px}
+#compare-table .compare{margin:0;table-layout:fixed}
+#compare-table :is(th,td,a){width:auto;overflow-wrap:break-word}
+#compare-table td:empty{width:160px}
+#compare-table th[scope=rowgroup]{padding-bottom:0;border:0;color:var(--muted);font-size:14px}
 html:has(.tray:not([hidden])){scroll-padding-bottom:calc(var(--over,136px) + 14px)}
 #tally,#up{display:none}
 .filters .check:has([value=near]){grid-column:1/-1}
@@ -48,7 +55,6 @@ html:has(.tray:not([hidden])){scroll-padding-bottom:calc(var(--over,136px) + 14p
   .finder{grid-template-columns:minmax(0,1fr)}
   .js .filters.closed>:not(.field-search){display:none}
   .js .filters:not(.closed)+#tally{display:inline-flex;position:sticky;bottom:12px;z-index:15;min-height:50px;margin-top:12px;padding-inline:24px;border-radius:25px;line-height:1.2;box-shadow:0 6px 24px #37162533}
-  .finder:has(.filters:not(.closed)) .tray{display:none}
   #tally::after{content:"\2193";content:"\2193" / "";margin-inline-start:10px}
 }
 @media (max-width:640px){
