@@ -23,9 +23,11 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | Film scroll rebuild (`gestures.js`, `motion.js`, `journey.js`) | works, all browser checks of the film rewritten to the new rules and passing |
 | Bugs 2, 3, 4, 6 | fixed, each with a test that fails on main |
 | Bug 5 (nothing underlined for the pillars) | comes with idea 15, the header's one mark |
-| "After" numbers | measured once, to be measured again at the end |
-| The shared page system (10, 11, 18) | next |
-| The ideas | not started |
+| Header glass over the film | no more jump of its edge when the page slides under it (`BOW`), committed |
+| "After" numbers | measured on the current film code, table below; the groups small, one, during, steady, keys and below are to be measured again at the end |
+| The shared page system | works, described in `docs/PASSAGE.md`, tested in `tests/test_passage.py` (small browser, full browser with page cache, Arabic, both sizes, reduced motion, data saving) |
+| 9 The day | next: a still sky in the page itself, tried as an overlay, see Decisions |
+| The other ideas | not started |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -40,6 +42,21 @@ Milliseconds after the push: something changes / next words readable / picture s
 | Opportunity to Knowledge | 36 / 1116 / 1236 | 71 / 1149 / 1249 |
 | Knowledge to Health | 39 / 917 / 1037 | 56 / 949 / 1050 |
 | Health to hero | 36 / 700 / 837 | 55 / 732 / 833 |
+
+After, same tool, same machine (answered / words readable / picture still):
+
+| Move | 1440 by 900, one notch | 390 by 844, one swipe |
+| --- | --- | --- |
+| hero to Health | 22 / 358 / 468 | 38 / 432 / 582 |
+| Health to Knowledge | 23 / 392 / 650 | 42 / 465 / 749 |
+| Knowledge to Opportunity | 27 / 433 / 534 | 41 / 516 / 566 |
+| Opportunity to letter | 1 / 266 / - | 37 / 382 / - |
+| letter to Opportunity | 2 / 333 / 2 | 32 / 449 / 122 |
+| Opportunity to Knowledge | 22 / 433 / 684 | 38 / 515 / 849 |
+| Knowledge to Health | 22 / 383 / 684 | 39 / 465 / 682 |
+| Health to hero | 23 / 350 / 450 | 40 / 432 / 566 |
+
+The other "before" findings:
 
 - Smallest scroll: a swipe of 10, 16 or 24 px stayed on the hero, 40 px moved. One notch moved.
 - A push 250 or 500 ms after the first was ignored, forwards and backwards; three pushes 300 ms apart moved one stage.
@@ -62,6 +79,11 @@ Found on the way:
 9. The key End on the home page scrolled through the film's empty space. It now goes to the end of the page.
 10. A deep jump to Opportunity before its pictures were there could leave the still on the screen for good, if the picture arrived during the flight. Fixed (`reveal()` after the step), and the picture of the destination is now asked for first.
 
+11. Back landed 5 px too low on every inner page when the browser had not kept the page: the fade-in moved the page 5 px and the browser restored the place against the moved page. The fade-in no longer moves anything.
+12. `tests/finder_address.js` meant to test the browser's page cache and never did: the small headless browser has none. It now uses the full one and checks that the page really came out of the cache.
+
+Still open in the film: the header changes its colour late when the film goes between night and day (190 to 550 ms), and the last 15 to 40 px of the sliding page leave a dark strip above it for about 0.2 s. Both go away or shrink with idea 9, where the page itself begins as night. Not tried yet: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
+
 ## The six scroll rules (wheel, trackpad, touch, keys)
 
 1. The smallest real scroll completes a whole move. Nothing rests halfway or slides back.
@@ -78,6 +100,14 @@ Found on the way:
 - **Two springs drive the journey** (film and page), so a new gesture only changes the goal and the speed carries over. No queue, no locked trip.
 - **Gestures are recognised in one small file** with no page code in it, tested on its own with thousands of made-up traces.
 - **The shots were directed again instead of slowed down:** the mountain no longer rises behind the words of Knowledge, the pull-back and the climb got new time keys (`flow`).
+- **Real pages, no single-page app.** Pages change with the browser's own view transitions between documents. No page is ever built from a downloaded text, no script is run as text.
+- **Nothing is stored in the browser.** The cookies page promises that we ask before we store anything else, so where a page came from travels in the history entry itself, and the opening at night (21) knows from the history whether this is the first page of a visit.
+- **Doors and climbs.** A card opens into its page in 400 ms and folds back in 360; a main page is a climb through one bank of cloud in 460 ms while a small tape at the edge counts the height. Both can be turned round in the middle, and a press, a scroll or a key during the move counts at once.
+- **The two display fonts lost 12 KB** (the hinting programs that only old Windows screens use; every letter and feature is still there). This pays for the page system on every inner page.
+- **The day (9)** is a tall still sky in the page's own background: night with stars under the film, dawn beside the letter, full day at What we do, gold at Team, dusk in the footer. It is painted once, so nothing runs while scrolling. Every inner page has its own hour. The higher the page, the deeper its sky begins.
+- **One sun:** the mark in the header on wide screens, its colour following the hour; on phones the bar at the bottom is a small horizon whose sun slides between the film's stages (22), opens the menu (23) and marks the page elsewhere.
+- **Listings (18):** cards are doors, Previous and Next are links in the page and cover nothing, Escape goes back, focus returns to the title.
+- **Search (16):** a real constellation, listings are the only stars drawn as stars with names, the search field is large and says what it searches.
 - Effects of inner pages load after first paint or on the first press that needs them, so pages stay under 150 KB.
 - One sun for the whole site: the header's mark, the phone bar's handle, the film's slider and the day's light never show two at once.
 

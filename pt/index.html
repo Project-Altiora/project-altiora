@@ -13,12 +13,12 @@
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/still-hero-wide.65aab60573.webp" as="image" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
 <link rel="preload" href="../assets/still-hero-tall.72ccfb488b.webp" as="image" type="image/webp" fetchpriority="high" media="not all and (min-aspect-ratio: 9/10)">
-<link rel="preload" href="../assets/instrument-serif-regular.6aeacd9ea3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/instrument-serif-regular.274cc19a1d.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/instrument-sans-variable.90d9a4d0ec.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/instrument-serif-italic.257e5e1f42.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/instrument-serif-italic.bf7d38c6bc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Display;src:url(../assets/instrument-serif-regular.6aeacd9ea3.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Display;src:url(../assets/instrument-serif-italic.257e5e1f42.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:Display;src:url(../assets/instrument-serif-regular.274cc19a1d.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Display;src:url(../assets/instrument-serif-italic.bf7d38c6bc.woff2) format("woff2");font-style:italic;font-display:swap}
 @font-face{font-family:Text;src:url(../assets/instrument-sans-variable.90d9a4d0ec.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
 :root{
@@ -151,6 +151,11 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
  .nav a:is(.here,[aria-current="page"])::after{background:LinkText;opacity:1}
 }
 @media print{.glass,.edge{display:none}}
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+[data-door]{--ring:0px;--pane:#fffaf4;transition:box-shadow .32s cubic-bezier(.2,.8,.2,1),background-color .2s}
+[data-door]:is(a:active,:has(h3 a:active)){--ring:4px}
+[data-door].ajar{--ring:12px}
+[data-door]:is(a:active,:has(h3 a:active),.ajar){position:relative;z-index:2;background-color:var(--pane);box-shadow:0 0 0 var(--ring) var(--pane),0 calc(var(--ring)*1.6) calc(var(--ring)*4.6) rgb(66 28 44/.2)}
 .bar{position:fixed;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
 .nav i{opacity:.5}
 .nav a.here i{opacity:1;box-shadow:0 0 0 clamp(2px,3*var(--w),4px) color-mix(in srgb,var(--dot) 34%,transparent),0 0 clamp(9px,14*var(--w),18px) var(--dot)}
@@ -433,6 +438,7 @@ em{font-style:italic;color:var(--accent)}
   if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
   if ((history.state || {}).below) d.classList.add('below');
 })(document.documentElement, window, location);</script>
+<script>(function (d, w, n) { var s, inside = n && n.activation && n.activation.from; function load() { if (s) return; s = d.createElement('script'); s.src = new URL('passage.9971239668.js', d.querySelector('link[rel=icon]').href); if (inside) s.setAttribute('blocking', 'render'); d.head.appendChild(s); } if (inside) load(); else ['pointermove', 'pointerdown', 'focusin'].forEach(function (e) { w.addEventListener(e, load, { once: true, passive: true }); }); })(document, window, window.navigation);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
 <link rel="alternate" hreflang="hi" href="https://projectaltiora.org/hi/">
@@ -521,7 +527,7 @@ em{font-style:italic;color:var(--accent)}
 </section>
   <section class="work" data-part="programmes" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">O que fazemos</a></h2>
-    <ul class="cards"><li><a class="card" href="programmes/global-health-literacy/"><img src="../assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Conhecimento e engajamento global em saúde</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="../assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Saúde mental e bem-estar psicológico</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="../assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>Educação financeira e digital</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>Inovação e empreendedorismo jovem</h3></a></li></ul>
+    <ul class="cards"><li><a class="card" data-door="assets/portrait.b982fedb01.avif" href="programmes/global-health-literacy/"><img src="../assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Conhecimento e engajamento global em saúde</h3></a></li><li><a class="card" data-door="assets/ocean.86a3b2f2c2.avif" href="programmes/mental-health-wellbeing/"><img src="../assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Saúde mental e bem-estar psicológico</h3></a></li><li><a class="card" data-door="assets/tower.f41e76c746.avif" href="programmes/financial-digital-literacy/"><img src="../assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>Educação financeira e digital</h3></a></li><li><a class="card" data-door="assets/sphere.0785750679.avif" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>Inovação e empreendedorismo jovem</h3></a></li></ul>
     <div class="rows">
       <a class="row" href="opportunities/"><h3>Descubra sua próxima oportunidade</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Programas, bolsas, competições, estágios, cursos e voluntariado, com os custos explicados.</p></a>
       <a class="row" href="help/"><h3>Encontre ajuda perto de você</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Serviços verificados e diretórios oficiais por país. Nada do que você escolher é salvo ou enviado.</p></a>
@@ -543,7 +549,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">A Altiora é um projeto educativo, não um serviço médico ou de crise. Se você ou outra pessoa estiver em perigo imediato, procure os serviços de emergência da sua região.</p>
   <nav class="foot-links" aria-label="Informações do site"><a href="contact/">Contato</a><a href="accessibility/">Acessibilidade</a><a href="privacy/">Privacidade</a><a href="terms/">Termos e condições</a><a href="cookies/">Cookies</a></nav><p class="ai-note">Esta tradução foi feita com IA e ninguém a revisou ainda, por isso pode ter erros. <a href="../" lang="pt">Ler esta página em inglês</a></p>
 </footer>
-<script src="../assets/film.d784bb9b64.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="../assets/film.1b3fd615e7.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 

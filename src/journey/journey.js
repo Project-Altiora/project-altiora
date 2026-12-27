@@ -182,7 +182,7 @@ function play() {
   }
 
   function step(now) {
-    const gap = now - last, dt = Math.min(gap, 100) / 1000, from = reel.at + sheet.at;
+    const gap = Math.max(0, now - last), dt = Math.min(gap, 100) / 1000, from = reel.at + sheet.at;
     last = now;
     let busy = !!grip || !!(finger && finger.held);
     if (!grip) {

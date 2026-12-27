@@ -57,7 +57,8 @@ The Team page's headline and introduction are in `content/team.json`. The people
 approved profiles in the database, and an admin sets who appears, in which order, and who is the founder, an Executive or a
 Head (`EDITING.md`, "The team page"). What the programme pages say is in `src/data/programmes.json`.
 
-How the film itself works is in `docs/JOURNEY.md`, and the glass of the header in `docs/GLASS.md`.
+How the film itself works is in `docs/JOURNEY.md`, the glass of the header in `docs/GLASS.md`, and what happens between two
+pages in `docs/PASSAGE.md`. How high each page stands is in `content/heights.json`.
 
 ## Putting it online
 

@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
+PASSAGE = os.path.join(HERE, 'src', 'passage')
 HEADER = os.path.join(HERE, 'src', 'header')
 LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
 LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
@@ -170,13 +171,16 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     for part in (x for page in legal.values() if isinstance(page, dict) for s in page['sections'] for x in [s] + [y for b in s['body'] for y in (b if isinstance(b, list) else [b])]):
         if isinstance(part, dict) and part.get('only', 'contact').removeprefix('no-') not in ('cloudflare', 'contact'):
             problems.append('content/legal.json: "only" can be cloudflare, no-cloudflare, contact or no-contact, not "%s".' % part['only'])
+    heights = load_json(os.path.join(content_dir, 'heights.json'))['heights']
+    problems += ['heights.json: %s needs a height in whole metres, from 0 up' % (name or 'the home page') for name, v in heights.items() if type(v) is not int or v < 0]
+    problems += ['heights.json: %s is missing' % name for name in ('', '*') if name not in heights]
     spoken = mods.get('search-languages')
     words = search_words(content_dir, preview) if spoken and spoken['on'] else None
     if words and not words['languages']:
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'heights': heights, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -246,7 +250,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
-        'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
+        'home': prefix or './', 'passage': assets['passage'], 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
         'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
@@ -271,7 +275,8 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-%(styles)s<script>document.documentElement.classList.add('js');
+%(styles)s<script>%(passage)s</script>
+<script>document.documentElement.classList.add('js');
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
@@ -375,6 +380,7 @@ def static_assets(ctx, asset):
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
+    css = css.replace('/*INCLUDE:door.css*/\n', open(os.path.join(PASSAGE, 'door.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
@@ -389,6 +395,7 @@ def static_assets(ctx, asset):
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
         a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
+    a['passage'] = passage(ctx, asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
@@ -406,6 +413,14 @@ def static_assets(ctx, asset):
     if on(ctx, 'search-languages'):
         a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a
+
+
+def passage(ctx, asset):
+    part = lambda n: open(os.path.join(PASSAGE, n), encoding='utf-8').read()
+    lean = lambda text: re.sub(r'\n\s*', '', text)
+    code = part('passage.js').replace("/*STYLE*/''", js_json(lean(part('passage.css')))).replace('/*HEIGHTS*/{}', js_json(ctx['heights']))
+    code = code.replace('/*BANK*/', asset(os.path.join(HERE, 'src', 'media', 'passage', 'bank.avif')))
+    return re.sub(r'\n\s*', ' ', part('stub.js').strip()).replace('PASSAGE', asset.add_bytes('passage.js', code.encode('utf-8')).split('/')[-1])
 
 
 def write(out, rel, text, written):

@@ -101,10 +101,10 @@ def build_home(asset, ctx):
 
     The film's code and pictures load after the first picture and text are on screen. docs/JOURNEY.md
     explains how it is directed."""
-    from altiora import home
+    from altiora import home, site
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
-    page = page.replace('/*HEADER*/', read('header', 'header.css').strip()).replace('/*LETTER*/', read('letter.css').strip())
+    page = page.replace('/*HEADER*/', read('header', 'header.css').strip()).replace('/*LETTER*/', read('letter.css').strip()).replace('/*DOOR*/', read('passage', 'door.css').strip())
     art = lambda n: asset(media('home', 'film', n + '.webp'))
     lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
             if not os.path.exists(media('home', 'film', n + '.webp'))]
@@ -123,6 +123,7 @@ def build_home(asset, ctx):
         '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'motion.js', 'gestures.js', 'journey.js')]))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
+    page = page.replace('<!--PASSAGE-->', '' if asset.inline else '<script>%s</script>' % site.passage(ctx, asset))
     preload = []
     if not asset.inline:
         preload = ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high" media="%s">' % (art('still-hero-' + shape), when)

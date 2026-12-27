@@ -930,19 +930,23 @@ def known_for(a):
     return ('Primary focus', a['primary_focus']) if a.get('primary_focus') else ('Flagship initiative', a['flagship'])
 
 
-def programme_row(a, prefix):
-    return '<a class="row-link" href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
-        h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
+def door(assets, a):
+    return ' data-door="%s"' % h(assets.get('light:' + a.get('art', ''), ''))
+
+
+def programme_row(assets, a, prefix):
+    return '<a class="row-link"%s href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
+        door(assets, a), h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
 
 
 def programme_entry(assets, a, prefix):
-    return '''<article class="programme" data-late>%s<div>
+    return '''<article class="programme"%s data-late>%s<div>
 <h3><a href="%s"><span>%s</span>%s</a></h3>
 <p class="known"><small>%s</small><span>%s</span></p>
 <p>%s</p>
 <h4>Core initiatives</h4>
 <ol>%s</ol></div></article>''' % (
-        light_picture(assets, a.get('art', '') + '-small', prefix, '<img src="%s" alt="" width="440" height="550" loading="lazy" decoding="async" data-decoration>'),
+        door(assets, a), light_picture(assets, a.get('art', '') + '-small', prefix, '<img src="%s" alt="" width="440" height="550" loading="lazy" decoding="async" data-decoration>'),
         h(programme_url(a, prefix)), h(a['title']), ARROW_SVG, *map(h, known_for(a)), h(a['mission']), ''.join('<li>%s</li>' % h(x['name']) for x in a['initiatives']))
 
 
@@ -990,8 +994,8 @@ def programmes_index(ctx, assets):
 <div class="rows" style="margin-top:clamp(22px,4vh,40px)">%(all)s</div></div></div>
 <section class="section"><div class="wrap"><p class="mission plain">Our three pillars guide four interconnected programmes, each addressing a distinct barrier to equitable access through specialised initiatives and international collaboration.</p></div></section>
 %(groups)s''' % {'art': art(assets, 'aerial', prefix, eager=True), 'crumb': crumbs_html((('Home', '../'), ('What we do', ''))),
-                 'all': ''.join('<a class="row-link programme-link" href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
-                     h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
+                 'all': ''.join('<a class="row-link programme-link"%s href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
+                     door(assets, a), h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
                      for a in ctx['areas'].values()),
                  'groups': groups}
     return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + LATE + legacy_script(ctx),
@@ -1094,7 +1098,7 @@ def programme_page(ctx, assets, asset, a):
         'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts,
         'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
         'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
-        'others': ''.join(programme_row(x, prefix) for x in others)}
+        'others': ''.join(programme_row(assets, x, prefix) for x in others)}
     return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', styles=['programmes.css'])
 
 

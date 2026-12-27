@@ -1,0 +1,66 @@
+# Going from one page to another
+
+Every page of the site is a real page with its own address. Nothing is swapped inside a page, and no script from another page is ever run. What a visitor sees between two pages is one system with three moves:
+
+- **A door.** A card, a row or an entry you press opens into its page, and Back folds the page into the same card.
+- **A climb.** Between pages at different heights you rise or sink through cloud, and an altimeter counts the metres.
+- **A plain change.** Between pages at the same height the new page fades in while the header stays where it is.
+
+It uses the browser's own page transitions (`@view-transition`, Chrome and Edge 126, Safari 18.2). A browser without them, or without the Navigation API, changes pages the usual way, and so does everybody who asks for reduced motion. The page is complete either way.
+
+## The rules
+
+1. **The press is answered in the first frame.** A pressed card gets a ring at once; with a climb the cloud looks in and the altimeter appears. Then the new page takes over from exactly there.
+2. **Words never travel.** The words of the new page stand in their final place from the first frame and only fade in. What moves is the window they are seen through, the cloud, and a picture that both pages share.
+3. **Nobody waits.** The new page can be scrolled, pressed and read while it is still arriving. Back or Forward in the middle turns the move round from where it is.
+4. **Nothing is kept in the visitor's browser.** The Cookies page lists everything the site stores, and these moves are not on it. What a page must know about the page before travels in the browser's own history entry (`navigation.updateCurrentEntry`), which ends with the tab.
+5. **The numbers belong to the climb.** They show only while a page changes and for less than a second after it. No page at rest shows its height.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `src/passage/stub.js` | The few lines in the head of every page. They load the rest when somebody first moves the pointer, touches or tabs, and at once when the visitor came from another page of the site. |
+| `src/passage/door.css` | On every page: switches the browser's page transitions on, and the ring of a pressed card. |
+| `src/passage/passage.js` | Works out which move it is, sets it up on both pages, passes presses on, fetches ahead. |
+| `src/passage/passage.css` | The moves themselves. The build puts it inside the script. |
+| `src/media/passage/bank.avif` | The cloud, 720 by 400 pixels, 10 KB. It repeats sideways. |
+| `content/heights.json` | The height of every page, in one list. |
+| `tests/test_passage.py`, `tests/passage_browser.js` | The checks. |
+
+`passage()` in `altiora/site.py` puts them together. The script and the cloud load after the first paint, so a first visit pays about a quarter of a kilobyte for all this.
+
+The cloud is our own picture, computed, not photographed: a block of noise with a flat base, lit from above and in front, in the rose and cream of the site.
+
+## Doors
+
+A box becomes a door with `data-door`. Its value names the picture that waits behind it, which is fetched when the pointer comes near (it can be empty). The box needs one link to the page, or is that link itself. Doors today: the four cards on the home page, every row and entry on What we do, "More programmes" at the end of a programme page.
+
+On the way in, the new page is drawn at full size behind a window that starts as the card and opens to the whole screen (`clip-path`, 0.4 s). On the way back the old page fades into its own ground colour while the window closes on the card (0.36 s). An entry with a picture hands it over: the same picture grows into the head of the page and comes back.
+
+The page that is left writes down which door was used. Back folds into it only while that door is in the window; if it is not, the change becomes a climb.
+
+## Climbs
+
+`content/heights.json` gives every page a height in whole metres. The build refuses anything else, and a test refuses a page without a height or a height without a page. A difference under 15 metres is a plain change. The heights are a picture of the site, not facts: legal pages lie near the sea, Start here stands on a hill, the programmes in the mountains, the opportunities and the team above the clouds, and the three stages of the film have the heights they show, up to orbit.
+
+The cloud bank crosses the screen in 0.46 s, down when you rise and up when you sink, and is thicker the further you go. Its thick middle hides a soft edge between the old page and the new one. Only transforms move: the new page sits in a tall clipped box that slides, and slides back inside it by the same amount.
+
+## Fetching ahead
+
+With a mouse, a page is fetched when the pointer rests on its link for a moment (speculation rules, `moderate`); on a touch screen when the finger comes down (`conservative`). Account pages and the server's own addresses are left out. Only the page itself is fetched, never run, so the statistics count nobody who did not come. With `Save-Data` nothing is fetched ahead, no picture travels and pages change plainly.
+
+## In the middle of a move
+
+- During a page transition the browser gives every press to the page's root and not to the button under the finger. `passage.js` finds the button and presses it, if that part of the new page is already showing. Presses in the header always count.
+- `elementsFromPoint` sees nothing but the root either. The header's glass, which looks at what lies behind it, therefore chooses its tone just before the move (`passing`) and looks again after it (`passed`).
+- What is half done travels as a marked box in the old page (`frame`, `door`, `bank-was`), so that the next page can start from the same place.
+- A page that never arrives lets go again: Escape, or eight seconds, takes the ring or the cloud away.
+
+## Changing things
+
+- A new kind of card: give it `data-door`, nothing else.
+- A new page: give it a height. The test says so if you forget.
+- Never give two things on one page the same `view-transition-name`: the browser then skips the whole move.
+- Do not animate the position of `main` or of anything in it when a page loads. The browser remembers positions for Back while the animation runs, and Back then lands that far off. Until December 2026 every inner page came back 5 pixels too low for that reason.
+- Playwright's small headless browser has no page cache for Back and Forward. `chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] })` starts the full one, which has. Both must work.

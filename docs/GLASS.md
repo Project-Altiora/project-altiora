@@ -40,6 +40,7 @@ From back to front:
 | Tints from light to dark | `TINTS`, and `--tint`, `--base`, `--core` | four steps |
 | Turning light or dark | `FLIP` | 260 ms |
 | Forming | `FORM` | 340 ms |
+| Letting go of the bend while the edge of the sliding page rushes past | `BOW` | 48 ms |
 | How often a scrolling page is looked at | `LOOK` | at most every 90 ms |
 | How often the shadow and the blur change | `STEP` | every 45 ms |
 
@@ -52,6 +53,8 @@ Over the film the tone depends on the film's position alone (`NIGHTFALL`), so it
 On the other pages a script cannot read what the screen shows. `look()` asks the page which elements lie behind twelve points of the glass and works out their colour from their backgrounds, gradients and pictures: of a gradient it takes the colour at that very point, of a picture a copy of 24 by 24 pixels is enough. Below a lightness of 46 the glass turns dark, above 54 it turns light, and in between it stays as it is, so it never flickers. When a menu opens, the glass looks at all twelve points at once, so a menu opened in the middle of scrolling suits the place where it opens. From then on it keeps its tone, because large pieces of glass do not flip.
 
 `look()` also counts how much text is behind the glass. More text means more blur and a stronger shadow. Over plain paper the shadow fades.
+
+While one page changes to another the browser hides what lies behind any point from scripts. The glass therefore looks at all twelve points just before (`passing`), so the header already has the right tone in the first frame, and once more when the change is over (`passed`, docs/PASSAGE.md).
 
 A page that opens on a dark picture says so in its HTML, so that the header does not start light: `night=True` in `layout()`, and `first.js` for the home page opened at `/#opportunity`.
 

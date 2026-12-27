@@ -214,7 +214,7 @@ function createGlass() {
       p.seen = now;
       p.stale = false;
       if (first || p !== top) measure(p);
-      if (!p.w || p.base || filmed) return false;
+      if (!p.w || p.base || filmed || passing()) return false;
       p.view = { at: 0, most: first ? 12 : 3, seen: [], words: new Set(), art: 0 };
     }
     const v = p.view;
@@ -243,6 +243,7 @@ function createGlass() {
     p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
   }
 
+  const passing = () => (root.dataset.passage || 'done') !== 'done';
   const fixed = (p) => p.held() && p.open > 0;
   const near = (p) => film.page - p.y - p.h;
   const onFilm = (p) => p === top && !!film && near(p) > -p.h / 2;
@@ -443,6 +444,14 @@ function createGlass() {
     stale();
   });
   addEventListener('load', stale, true);
+  addEventListener('passing', () => {
+    for (const p of panes) {
+      Object.assign(p, { view: null, stale: true, seen: 0 });
+      look(p, performance.now(), 0);
+      flip(p, 1e4);
+    }
+  });
+  addEventListener('passed', stale);
   addEventListener('pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
     wake();
@@ -1721,7 +1730,7 @@ function play() {
   }
 
   function step(now) {
-    const gap = now - last, dt = Math.min(gap, 100) / 1000, from = reel.at + sheet.at;
+    const gap = Math.max(0, now - last), dt = Math.min(gap, 100) / 1000, from = reel.at + sheet.at;
     last = now;
     let busy = !!grip || !!(finger && finger.held);
     if (!grip) {

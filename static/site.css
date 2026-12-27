@@ -71,6 +71,7 @@ picture{display:contents}
 
 /* ---------------------------------------------------------------- header, menus and the glass: src/header/, shared with the home page */
 /*INCLUDE:header.css*/
+/*INCLUDE:door.css*/
 .top{position:sticky;top:var(--bar-y);margin:var(--bar-y) var(--bar-x) calc(-1*var(--under))}
 .logo{display:block;flex:none;background:#a34e5c;-webkit-mask:url(/*LOGO:mask*/) center/contain no-repeat;mask:url(/*LOGO:mask*/) center/contain no-repeat}  /* V4: the logo's day colour */
 .ai-note{margin-top:22px;font-size:14px;line-height:1.55;opacity:.86}
@@ -371,7 +372,7 @@ main a:not(.btn){overflow-wrap:anywhere}
 @media screen{
   main{overflow-wrap:anywhere}
   main > :first-child{animation:arrive .19s ease-out}
-  @keyframes arrive{from{transform:translateY(5px)}to{transform:translateY(0)}}
+  @keyframes arrive{from{opacity:.4}}
   @media (prefers-reduced-motion:reduce){main > :first-child{animation:none}}
   .site-foot{overflow-wrap:anywhere}
   .ask button:focus-visible{outline-color:var(--wine)}

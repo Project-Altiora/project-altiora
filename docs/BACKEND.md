@@ -290,7 +290,11 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
 - **The small pictures on What we do** are copies of the four programme pictures, 440 by 550 pixels, named `<picture>-small`: AVIF of 8
   to 10 KB and WebP of 11 to 19 KB. A picture is fetched when it stands in the window, and once somebody scrolls, 300 pixels before.
 - **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
-- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3).
+- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3), and
+  without hinting programs, which Instrument Sans never had and only old Windows screens used. Every letter and feature is still there.
+  Instrument Serif lost 6 KB per file that way in December 2026.
+- **What moves between pages** (docs/PASSAGE.md) loads when somebody first moves the pointer, touches or tabs: 7 KB of script, and 10 KB
+  for the cloud when they reach for a link. Coming from another page of the site both are already there.
 
 ### Arabic text, and pages that read right to left
 
