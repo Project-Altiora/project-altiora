@@ -292,6 +292,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <main id="main" tabindex="-1">
 %(body)s
 </main>
+<div class="dusk"></div>
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">
@@ -381,6 +382,7 @@ def static_assets(ctx, asset):
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:door.css*/\n', open(os.path.join(PASSAGE, 'door.css'), encoding='utf-8').read())
+    css = css.replace('/*INCLUDE:day.css*/\n', open(os.path.join(HERE, 'src', 'day', 'day.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))

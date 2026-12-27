@@ -10,6 +10,7 @@ The home page is one continuous film with four places where it stops: the hero, 
 | `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
 | `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page loads it as a stylesheet of its own. |
+| `src/day/day.css` | The day that goes by below the film, shared with every other page (`docs/DAY.md`). |
 | `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
 | `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the place where the header turns dark (`NIGHTFALL`). |
 | `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |
