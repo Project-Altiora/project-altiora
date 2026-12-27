@@ -22,10 +22,12 @@
   const place = (url) => new URL(url, location.href).pathname.replace(/index\.html$/, '');
   const route = (url) => place(url).slice(base.pathname.length).replace(/^[a-z]{2}\//, '');
   function height(url) {
-    const at = route(url), scene = new URL(url, location.href).hash;
-    for (const name of [at || scene, at, at.replace(/[^/]*\/$/, '*'), at.replace(/\/.*/, '/*')]) if (name in HEIGHTS) return HEIGHTS[name];
+    const at = route(url), hash = new URL(url, location.href).hash;
+    for (const name of [at || hash, at, at.replace(/[^/]*\/$/, '*'), at.replace(/\/.*/, '/*')]) if (name in HEIGHTS) return HEIGHTS[name];
     return HEIGHTS['*'];
   }
+  const scene = () => (history.state && history.state.below ? '' : location.hash);
+  const own = () => height(location.pathname + scene());
   const doors = (url) => [...document.querySelectorAll('[data-door]')].filter((d) => {
     const link = d.matches('a') ? d : d.querySelector('a[href]');
     return link && place(link.href) === place(url);
@@ -115,7 +117,7 @@
     going = { link, to: to.href, door: link.closest('[data-door]') };
     tidy.timer = setTimeout(tidy, WAIT);
     if (going.door) return going.door.classList.add('ajar');
-    const a = air(height(location.href), height(to));
+    const a = air(own(), height(to));
     if (!able || level(a)) return;
     if (gauge) gauge.remove();
     cloud(a, y === undefined ? start(a) : y);
@@ -191,7 +193,7 @@
     dispatchEvent(new CustomEvent('leaving', { detail: bar }));
     if (door) half && live.kind === 'out' ? mark('door', half) : name(door, 'door');
     const pictured = !!door && !!art(door) && name(art(door), 'art');
-    nav.updateCurrentEntry({ state: back ? { ...mine, at: here, bar, ground: ground() } : { at: here, bar, hash: location.hash, door: door ? to : null, n: door ? doors(to).indexOf(door) : 0, art: pictured } });
+    nav.updateCurrentEntry({ state: back ? { ...mine, at: here, bar, ground: ground() } : { at: here, bar, hash: scene(), door: door ? to : null, n: door ? doors(to).indexOf(door) : 0, art: pictured } });
     if (live && live.air && bank) {
       bank.style.transition = 'none';
       set({ 'bank-y': live.y0 + (live.y1 - live.y0) * drift(t / live.long) + 'px' });
@@ -226,11 +228,12 @@
     const vt = e.viewTransition, act = nav.activation;
     tidy();
     if (!vt) return;
-    if (calm.matches || !act || !act.from) return vt.skipTransition();
+    for (const done of [vt.updateCallbackDone, vt.ready, vt.finished]) done.catch(quiet);
+    if (calm.matches || !act || !act.from || !document.querySelector('.bar')) return vt.skipTransition();
     const here = place(location.href), was = kept(act.from), mine = kept(nav.currentEntry), back = act.navigationType === 'traverse' && act.entry.index < act.from.index;
     const door = back && was.at && mine.door === was.at ? doors(was.at)[mine.n] : null;
     const shuts = !!door && seen(door), opens = !back && !!was.at && was.door === here;
-    const a = air(height(was.at ? was.at + (was.hash || '') : location.href), height(location.href));
+    const a = air(was.at ? height(was.at + (was.hash || '')) : own(), own());
     const run = now = { kind: shuts ? 'out' : opens ? 'in' : level(a) ? 'fade' : a.up ? 'up' : 'down', began: performance.now(), vt };
     run.long = { in: OPEN, out: SHUT }[run.kind] || CROSS;
     document.querySelector('.bar').was = was.bar;
@@ -244,7 +247,6 @@
       if (was.art) name(hero(), 'art');
     } else if (run.kind !== 'fade') cloud(a, 0), altimeter(), show(a, 0);
     vt.ready.then(() => now === run && begin(run, door, a)).catch(quiet);
-    vt.updateCallbackDone.catch(quiet);
     vt.finished.catch(quiet).then(() => {
       if (now !== run) return;
       const mine = gauge;

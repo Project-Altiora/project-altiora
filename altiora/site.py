@@ -298,7 +298,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 %(body)s
 </main>
 <div class="dusk"></div>
-<footer class="site-foot">
+<footer class="site-foot" id="foot">
   <div class="wrap">
     <div class="foot-top">
       <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>

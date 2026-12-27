@@ -24,12 +24,12 @@
 ::view-transition-old(root),::view-transition-new(page),::view-transition-new(bank),::view-transition-new(gauge),::view-transition-new(bar),::view-transition-new(glass){animation:none;mix-blend-mode:normal}
 [data-passage="fade"]::view-transition-new(page){animation:passage-appear .18s both}
 [data-passage="in"]::view-transition-group(page){animation:passage-open .4s var(--swift) both}
-[data-passage="in"]::view-transition-old(door){animation:passage-vanish .12s linear both}
-[data-passage="in"] main :is(.wrap,.text){animation:passage-appear .16s .05s linear both}
+[data-passage="in"]::view-transition-old(door){animation:passage-vanish .08s linear both}
+[data-passage="in"] main :is(.wrap,.text){animation:passage-appear .14s .07s linear both}
 [data-passage="out"]::view-transition-group(root){z-index:3;background:var(--ground);animation:passage-shut .36s var(--swift) both}
-[data-passage="out"]::view-transition-old(root){animation:passage-vanish .12s linear both}
+[data-passage="out"]::view-transition-old(root){animation:passage-vanish .09s linear both}
 [data-passage="out"]::view-transition-group(art){animation-duration:.36s}
-[data-passage="out"]::view-transition-new(door){animation:passage-appear .14s .11s linear both}
+[data-passage="out"]::view-transition-new(door){animation:passage-appear .14s .09s linear both}
 :is([data-passage="up"],[data-passage="down"])::view-transition-group(page){width:100%;height:var(--tall);overflow:clip;animation:passage-window var(--time) var(--drift) both}
 :is([data-passage="up"],[data-passage="down"])::view-transition-new(page){animation:passage-hold var(--time) var(--drift) both}
 :is([data-passage="up"],[data-passage="down"])::view-transition-group(bank){animation:passage-bank var(--time) var(--drift) both}

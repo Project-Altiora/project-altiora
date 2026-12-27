@@ -31,7 +31,8 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 23 Pocket horizon and 22 Thumb on the film | done together: one bar at the bottom of a phone, one light on it. `docs/GLASS.md` ("The phone's bar"), `docs/JOURNEY.md` (framing on phones, "The light on the phone's bar"), `tests/test_pocket.py`. Real phones could not be tried |
 | 21 First light | done, `docs/DAY.md` ("First light"), `tests/test_dawn.py`: words from the first frame, day after 0.8 s, any input ends it |
 | 7 The planet is the stamp | done, `docs/JOURNEY.md` ("The planet is the stamp"), `tests/test_flight.py`: one push flies it, it turns from night to day on the way, it can be turned round at any moment and crosses no word |
-| The other ideas | not started. Order: polish of 10 and 11, 16, 17, 18, 19, 20 |
+| 10 The door and 11 Heights | done, `docs/PASSAGE.md`, `tests/test_passage.py`. Polished at the end: old and new words no longer show at once, the cloud has no gaps, a page that arrives in pieces is shown whole, the letter lies at 0 m |
+| The other ideas | not started. Order: 16, 17, 18, 19, 20 |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -93,6 +94,7 @@ Found on the way:
 16. On every phone page the header's glass lay over the first line of the page while scrolling. The menu is now at the bottom, and only as large as its word.
 
 17. (Ours, never live.) Measuring the phone's bar again wiped the stops of the film from it, so they would have gone each time the browser's own bar slid away. Found by `tests/test_pocket.py`, which now also changes the height of the screen.
+18. (Ours, never live.) When the HTML of a page came in pieces, the page change began before the header or the card was there: an error, and a page that grew while it opened. A change inside the site now waits for the footer, at most 0.9 s. `tests/passage_browser.js`, `pieces`, sends pages in two halves.
 
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 

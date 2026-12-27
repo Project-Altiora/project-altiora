@@ -43,5 +43,17 @@ class Heights(unittest.TestCase):
 @unittest.skipIf(missing(), missing())
 class Passages(unittest.TestCase):
 
+    def change(self, *parts):
+        drive(self, 'passage_browser.js', base=serve(self, REPO, os.path.join(REPO, 'content')), parts=parts)
+
     def test_going_from_page_to_page(self):
-        drive(self, 'passage_browser.js', base=serve(self, REPO, os.path.join(REPO, 'content')))
+        self.change('fresh-1440', 'fresh-390')
+
+    def test_going_back_to_a_page_the_browser_kept(self):
+        self.change('kept-1440', 'kept-390')
+
+    def test_a_page_that_arrives_in_pieces(self):
+        self.change('pieces')
+
+    def test_right_to_left_and_with_less(self):
+        self.change('others')

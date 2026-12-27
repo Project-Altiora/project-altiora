@@ -588,7 +588,7 @@ em{font-style:italic;color:var(--accent)}
   if (first === 'opportunity') ['tone', 'top'].forEach(function (k) { d.setAttribute('data-' + k, 'dark'); });
   if ((history.state || {}).below) d.classList.add('below');
 })(document.documentElement, window, location);</script>
-<script>(function (d, w, n) { var s, inside = n && n.activation && n.activation.from; function load() { if (s) return; s = d.createElement('script'); s.src = new URL('passage.98c7372018.js', d.querySelector('link[rel=icon]').href); if (inside) s.setAttribute('blocking', 'render'); d.head.appendChild(s); } if (inside) load(); else ['pointermove', 'pointerdown', 'focusin'].forEach(function (e) { w.addEventListener(e, load, { once: true, passive: true }); }); })(document, window, window.navigation);</script>
+<script>(function (d, w, n) { var s, end, inside = n && n.activation && n.activation.from; function add(e) { if (inside) e.setAttribute('blocking', 'render'); d.head.appendChild(e); } function load() { if (s) return; s = d.createElement('script'); s.src = new URL('passage.1a9c490f16.js', d.querySelector('link[rel=icon]').href); add(s); if (!inside || d.documentElement.hasAttribute('data-light')) return; end = Object.assign(d.createElement('link'), { rel: 'expect', href: '#foot' }); add(end); setTimeout(function () { end.remove(); }, 900); } if (inside) load(); else ['pointermove', 'pointerdown', 'focusin'].forEach(function (e) { w.addEventListener(e, load, { once: true, passive: true }); }); })(document, window, window.navigation);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
 <link rel="alternate" hreflang="hi" href="https://projectaltiora.org/hi/">
@@ -758,7 +758,7 @@ em{font-style:italic;color:var(--accent)}
   <div class="dusk"></div>
 </div>
 </main>
-<footer class="foot">
+<footer class="foot" id="foot">
   <div class="foot-top"><p class="foot-brand"><img src="../assets/full-mark.f2f7cba588.png" width="263" height="180" alt="" loading="lazy">Project Altiora</p><p class="motto">Ad Altiora, ऊँचाइयों की ओर</p></div>
   <p class="disc">Altiora एक शैक्षिक परियोजना है, संकट या चिकित्सा सेवा नहीं। अगर आप या कोई और तुरंत ख़तरे में है, तो अपने इलाके की आपातकालीन सेवाओं से संपर्क करें।</p>
   <nav class="foot-links" aria-label="साइट की जानकारी"><a href="contact/">संपर्क</a><a href="accessibility/">सुलभता</a><a href="privacy/">निजता</a><a href="terms/">नियम और शर्तें</a><a href="cookies/">कुकीज़</a></nav><p class="ai-note">यह अनुवाद एआई से किया गया है और अभी किसी व्यक्ति ने इसे जाँचा नहीं है, इसलिए इसमें गलतियाँ हो सकती हैं। <a href="../" lang="hi">यह पेज अंग्रेज़ी में पढ़ें</a></p>
