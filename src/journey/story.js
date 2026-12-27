@@ -82,8 +82,8 @@ function direct(width, clear) {
   const hillsX = tall ? width - 560 : 940 + .4 * Math.min(dx, 0);
   const hills = tall ? 1 : Math.max(1, (width - hillsX) / 740);
   const morning = [peak[0] + 331 * rock, peak[1] + 163 * rock];
-  const summit = tall ? [width * .5, 560] : [at(905, .3), 540];
-  const tower = Math.max(rock, (1088 - summit[1]) / 728), crest = Math.min(peak[1], 1088 - 728 * tower);
+  const reaching = (y) => Math.max(rock, (1088 - y) / 728), tower = reaching(tall ? 560 : 540), crest = Math.min(peak[1], 1088 - 728 * tower);
+  const summit = tall ? [width * .5, Math.max(560, peak[1] - 24)] : [at(740, .3), 540];
   const world = tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
   const worldAt = tall ? [width * .56, 1080 - 396 * world - 26] : [width - 40 - 395.661 * world, 670.8725];
 
@@ -94,7 +94,7 @@ function direct(width, clear) {
   const shrink = track([0, 0], [.08, .03], [.3, 1.05], [.62, 3.55], [.74, 4.9]);
   const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
   const ridge = track([0, baseX + 30 * bust], [.7, summit[0]], [1, peak[0]]);
-  const stone = track([.69, tower], [1, rock]);
+  const stone = track([.69, reaching(summit[1])], [1, rock]);
   const depth = track([0, 195], [.13, 290], [.3, 410], [.6, 430], [1, 285]);
   const follow = track([0, 0], [.34, 1]), leave = track([.66, 0], [1, 1]);
   const water = track([0, shore], [.4, shore + 24], [1, 1030]);
@@ -139,9 +139,8 @@ function direct(width, clear) {
     const top = [ridge(t), floor - c];
     const foot = top[0] - 30 * k;
     const head = [foot - 22 * k, floor - 610 * k];
-    const f = follow(t), l = leave(t);
-    const locked = [mix(neck[0], head[0], f), mix(neck[1], Math.min(head[1] + 10 * f, floor - 12), f)];
-    const size = Math.exp(-shrink(t)), rocks = stone(t);
+    const f = follow(t), l = leave(t), size = Math.exp(-shrink(t)), rocks = stone(t);
+    const locked = [mix(neck[0], head[0], f), mix(neck[1], Math.min(head[1] + 10 * f, floor - 12 * Math.min(1, rocks)), f)];
     const sun = [mix(locked[0], top[0] + 331 * rocks, l), mix(locked[1], top[1] + 163 * rocks, l)];
     return {
       ...empty, scene: 'restage',

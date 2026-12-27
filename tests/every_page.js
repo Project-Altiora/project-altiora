@@ -1,5 +1,5 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
-const { look, all, sizes, borders, names, reach, ring, tall, walk, SPACED } = require('./page_checks.js');
+const { look, all, sizes, borders, names, reach, ring, tall, traps, walk, SPACED } = require('./page_checks.js');
 
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const quiet = (list) => list.filter((x) => !/^(is spaced|has no language)/.test(x));
@@ -9,7 +9,7 @@ const FILM = () => { WebGL2RenderingContext.prototype.drawArrays = () => {}; };
 async function check(v, what, name) {
   const { page } = v;
   await v.axe(name); await v.fits(name);
-  say(what, (await page.evaluate(sizes)).found); say(what, await names(page)); say(what, await borders(page));
+  say(what, (await page.evaluate(sizes)).found); say(what, await page.evaluate(traps)); say(what, await names(page)); say(what, await borders(page));
   if (v.width < 600) say(what, await page.evaluate(tall));
 }
 

@@ -17,11 +17,50 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | Piece | State |
 | --- | --- |
 | Every idea tried in a real browser, both sizes | done, notes below |
-| Test run on untouched main | running |
-| "Before" numbers of the six scroll rules | next |
-| Known bugs 2 to 6 reproduced | next |
-| Film scroll rebuild | designed, not started |
-| Everything else | not started |
+| Test run, `tools/check.py` and page weights on untouched main | done: 766 tests pass, check clean, inner pages 97.7 to 145.8 KB |
+| "Before" numbers of the six scroll rules | done, table below |
+| Known bugs 2 to 6 reproduced | done, list below |
+| Film scroll rebuild (`gestures.js`, `motion.js`, `journey.js`) | works, all browser checks of the film rewritten to the new rules and passing |
+| Bugs 2, 3, 4, 6 | fixed, each with a test that fails on main |
+| Bug 5 (nothing underlined for the pillars) | comes with idea 15, the header's one mark |
+| "After" numbers | measured once, to be measured again at the end |
+| The shared page system (10, 11, 18) | next |
+| The ideas | not started |
+
+## Before, in a real browser (untouched main, headless Chromium)
+
+Milliseconds after the push: something changes / next words readable / picture still.
+
+| Move | 1440 by 900, one notch | 390 by 844, one swipe |
+| --- | --- | --- |
+| hero to Health | 33 / 1040 / 1317 | 71 / 1065 / 1833 |
+| Health to Knowledge | 41 / 1584 / 2805 | 56 / 1615 / 2865 |
+| Knowledge to Opportunity | 37 / 1967 / 2270 | 56 / 1999 / 2282 |
+| Opportunity to letter | 22 / 600 / - | 55 / 633 / - |
+| Opportunity to Knowledge | 36 / 1116 / 1236 | 71 / 1149 / 1249 |
+| Knowledge to Health | 39 / 917 / 1037 | 56 / 949 / 1050 |
+| Health to hero | 36 / 700 / 837 | 55 / 732 / 833 |
+
+- Smallest scroll: a swipe of 10, 16 or 24 px stayed on the hero, 40 px moved. One notch moved.
+- A push 250 or 500 ms after the first was ignored, forwards and backwards; three pushes 300 ms apart moved one stage.
+- A wheel turned for 8 s with a notch every 100, 125 or 150 ms moved one stage. A flick every second for 8 s reached Opportunity after 7 s and never the letter. A key held for 3.5 s moved one stage.
+- Below the film nothing was held, except by the two lists (bug 6).
+
+## Broken things: what was found
+
+1. Scrolls swallowed: see above. Fixed by the rebuild.
+2. The logo of every inner page, in every language and on the 404 page, pointed to `/#health`. Fixed in `altiora/site.py`.
+3. With reduced motion a header link stopped short by the scroll margin of the header: 98 px at 1440 by 900, 126 at 1920 by 1080, 80 at 390 by 844. Fixed in `home.css` (`.scene{scroll-margin-top}`).
+4. `/#opportunity` landing at What we do: happens when reduced motion arrives after the film has started. The page then loaded itself again and the browser put back the film's scroll position, which is further down in the still version. The page now changes between film and stills in place, without loading again.
+5. With reduced motion the right link is marked in the code, but nothing shows it: the pillars never had an underline, only their dot glows a little. Comes with idea 15.
+6. The team list on the home page and the filter panel of the finder caught the wheel. Both reproduced.
+
+Found on the way:
+
+7. The search results on Start here caught the wheel too. Fixed, and `tests/page_checks.js` (`traps`) now looks for such boxes on every page.
+8. Switching reduced motion on or off while the page is open lost the place. Fixed with 4.
+9. The key End on the home page scrolled through the film's empty space. It now goes to the end of the page.
+10. A deep jump to Opportunity before its pictures were there could leave the still on the screen for good, if the picture arrived during the flight. Fixed (`reveal()` after the step), and the picture of the destination is now asked for first.
 
 ## The six scroll rules (wheel, trackpad, touch, keys)
 
@@ -34,9 +73,11 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 
 ## Decisions
 
-- **The film leaves the scroll space.** The four stages live at scroll position 0 of the document; the letter page is the document. While the film is on, the page waits one screen lower (a transform). So the browser never scrolls into the film, nothing can rest between two stages, and below the film there is no code between the wheel and the page.
-- **One number drives the journey:** 0 hero, 1 Health, 2 Knowledge, 3 Opportunity, 4 the letter. It chases its goal like a critically damped spring, so a new gesture only changes the goal and the speed carries over. No queue, no locked trip.
-- **Gestures are recognised in one small file** with no page code in it, so it can be tested on its own with many wheel and trackpad traces: a new push, a leftover glide, and scrolling on and on (which takes one stage about every 0.9 s).
+- **The film leaves the scroll space.** The stage is fixed, the page with the letter waits below the screen (a transform) and slides over it. Nothing can rest between two stages, and below the film there is no code between the wheel and the page. All of it is described in `docs/JOURNEY.md`, "Scrolling".
+- **Half a screen of room.** While the film is on, the document still keeps half a screen of scroll room per stage, so that helpers, extensions and the scrollbar can move it both ways.
+- **Two springs drive the journey** (film and page), so a new gesture only changes the goal and the speed carries over. No queue, no locked trip.
+- **Gestures are recognised in one small file** with no page code in it, tested on its own with thousands of made-up traces.
+- **The shots were directed again instead of slowed down:** the mountain no longer rises behind the words of Knowledge, the pull-back and the climb got new time keys (`flow`).
 - Effects of inner pages load after first paint or on the first press that needs them, so pages stay under 150 KB.
 - One sun for the whole site: the header's mark, the phone bar's handle, the film's slider and the day's light never show two at once.
 

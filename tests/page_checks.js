@@ -170,6 +170,13 @@ function reach() {
   return found;
 }
 
+function traps() {
+  return [...document.querySelectorAll('body *')].filter((e) => {
+    const s = getComputedStyle(e);
+    return /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0 && s.position !== 'fixed' && !e.closest('dialog, header, textarea, select, [popover]');
+  }).map((e) => 'has a scroll area of its own, which catches the wheel: ' + e.outerHTML.slice(0, 100));
+}
+
 function tall() {
   return [...document.querySelectorAll('button, .btn, summary, header a, .menu-box a, input[type=submit]')]
     .filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('.sr-only, .skip') && e.getBoundingClientRect().height < 43.9)
@@ -215,4 +222,4 @@ async function walk(page) {
 
 const SPACED = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
 
-module.exports = { look, all, sizes, borders, names, reach, ring, tall, walk, USE, SPACED };
+module.exports = { look, all, sizes, borders, names, reach, ring, tall, traps, walk, USE, SPACED };

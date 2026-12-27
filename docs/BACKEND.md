@@ -243,7 +243,7 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and any member's
   card. A list that reloads keeps the rows somebody is working on (`sync` in `static/desk.js`). See "A member's card" below.
 - **Team page:** every published profile, in the order saved in the admin area; `arrange()` in `altiora/team.py` decides it for the
-  Team page, the team scroll on the home page and the admin area alike. `groups()` there puts the Team page into groups: Founder,
+  Team page, the team list on the home page and the admin area alike. `groups()` there puts the Team page into groups: Founder,
   Executives, Heads, each programme, Team members. Somebody in two groups has two cards. Only the first has their id; the second
   has `data-person`, and `static/team.js` opens the same profile from both. Activities and the links a member chose show on
   their card. With the module on, a card

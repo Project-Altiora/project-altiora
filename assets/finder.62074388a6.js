@@ -314,6 +314,10 @@
     if(open){ form.scrollIntoView({block:'start'}); form.live.focus({preventScroll:true}); }
   });
 
+  function fit(){ form.classList.toggle('stays', parseFloat(getComputedStyle(form).top) + form.offsetHeight + 16 <= innerHeight); }
+  new ResizeObserver(fit).observe(form);
+  addEventListener('resize', fit);
+
   /* ---- events ---- */
   var timer;
   form.addEventListener('input', function(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); });

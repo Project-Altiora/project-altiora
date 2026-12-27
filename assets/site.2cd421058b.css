@@ -251,7 +251,7 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .suggest{margin-top:12px;color:var(--body)}
 .results{margin-top:14px}
 .results:empty{display:none}
-.results:not(:empty){background:#fff9ecfa;border-block:1px solid var(--line);padding:.4rem 1.25em 1em;max-height:clamp(245px,45dvh,570px);overflow:auto}   .result{display:block;padding:.85em 0;border-bottom:1px solid #6e464a6e;text-decoration:none}
+.results:not(:empty){background:#fff9ecfa;border-block:1px solid var(--line);padding:.4rem 1.25em 1em}   .result{display:block;padding:.85em 0;border-bottom:1px solid #6e464a6e;text-decoration:none}
 .result small{display:block;color:var(--label);font-size:13.5px;font-weight:540}
 .result strong{display:block;margin-top:2px;font-weight:560;font-size:17px}
 .result span{display:block;color:var(--body);font-size:15px}
@@ -268,9 +268,10 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 }
 
 .finder{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(28px,3.5vw,56px);align-items:start}
-.filters{position:sticky;top:calc(var(--head-h) + 16px);display:flex;flex-direction:column;gap:18px;padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--line-soft);max-height:calc(100vh - var(--head-h) - 32px);overflow:auto}
+.filters{display:flex;flex-direction:column;gap:18px;padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--line-soft);top:calc(var(--head-h) + 16px)}
+.filters.stays{position:sticky}
 .filters .check{min-height:36px;padding:4px 0;font-size:15.5px}
-@media (max-width:960px){.finder{grid-template-columns:1fr}.filters{position:static;max-height:none}}
+@media (max-width:960px){.finder{grid-template-columns:1fr}.filters.stays{position:static}}
 .js .filters-toggle{display:inline-flex}
 .filters-toggle{display:none}
 @media (min-width:961px){.js .filters-toggle{display:none}}
@@ -444,7 +445,6 @@ main a:not(.btn){overflow-wrap:anywhere}
   @media (prefers-reduced-motion:reduce){main > :first-child{animation:none}}
   .site-foot{overflow-wrap:anywhere}
   .ask button:focus-visible{outline-color:var(--wine)}
-  .results:focus-within{scroll-padding:10px}
   .results .result:focus-visible{outline-offset:-1px}
   .result:focus-visible strong{color:var(--hover)}
   .directory .member{position:relative;align-items:center;min-height:105px;padding-inline-end:48px}

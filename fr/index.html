@@ -33,7 +33,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--bar-y) + var(--bar-h) + 16px)}
-.film .scene{scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
+.scene{scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
 .film{overscroll-behavior-y:none}
 body{margin:0;background:var(--paper);color:var(--ink);font:450 16px/1.5 var(--text)}
 h1,h2,h3,p,ul{margin:0;padding:0}
@@ -203,22 +203,26 @@ em{font-style:italic;color:var(--accent)}
 .onward{position:absolute;z-index:3;left:calc(50% - 24px);bottom:3.2%;width:48px;height:max(52px,7.2svh);display:grid;place-items:center;color:#7d2f36}
 .onward svg{height:max(34px,5svh);width:auto;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
-.film .reel{position:relative;height:calc(825*1lvh)}
-.film .stage{position:sticky;top:0;height:100lvh;overflow:hidden;overflow:clip;background:#f6d9bd}
+.film .stage{overflow:hidden;overflow:clip;background:#f6d9bd}
+.film.playing .stage,.film.below .stage{position:fixed;top:0;left:0;right:0;height:100lvh}
 .film[data-scene="opportunity"] .stage{background:#020207}
-.film .scene{position:static;height:100svh;min-height:0;margin-bottom:-100svh;background:none;overflow:visible}
+.film .scene{height:100lvh;min-height:0;overflow:visible}
+.film.playing .scene{position:static;height:100svh;margin-bottom:-100svh;background:none}
+.film:not(.playing)[data-scene="health"] .hero,.film:not(.playing)[data-scene="knowledge"] :is(.hero,.health),.film:not(.playing)[data-scene="opportunity"] .scene:not(.opportunity){display:none}
 .film .still{display:none}
 .film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
+.still img{transition:opacity .2s}
+.still .coming{opacity:0}
 .film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 .film .picture.shown{display:block}
 .film .words{position:absolute;left:calc(151*var(--w));top:var(--start);margin:0}
 .film .knowledge .words{left:calc(1098*var(--w))}
 .film .hero .words{left:24px;right:24px;top:27.8svh}
 .film .onward{bottom:auto;top:calc(96.2svh - max(52px,7.2svh))}
-.film .words,.film .onward{opacity:0;pointer-events:none;will-change:opacity}
-.film[data-scene="hero"]:not(.playing) .hero :is(.words,.onward),.film[data-scene="health"]:not(.playing) .health .words,.film[data-scene="knowledge"]:not(.playing) .knowledge .words,.film[data-scene="opportunity"]:not(.playing) .opportunity .words{opacity:1;pointer-events:auto}
-.film .scene.on :is(.words,.onward){pointer-events:auto}
-.film .page{margin-top:-100lvh}
+.film.playing :is(.words,.onward){opacity:0;pointer-events:none;will-change:opacity}
+.film.playing .scene.on :is(.words,.onward){pointer-events:auto}
+.film.below .stage{opacity:0}
+.film.playing:not(.below) :is(.page,.foot){translate:0 200lvh;will-change:translate}
 
 .page{position:relative;z-index:5;background:var(--paper);padding:max(172*var(--w),var(--bar-y) + var(--bar-h) + 44px) var(--edge) var(--gap)}
 .page h2{font-size:calc(var(--long,1)*clamp(46px,89.5*var(--w),124px));line-height:1.05;letter-spacing:-.022em}
@@ -282,13 +286,14 @@ em{font-style:italic;color:var(--accent)}
 .team{padding-top:var(--gap)}
 .team p{margin-top:calc(20*var(--w));font-size:clamp(15.5px,22.6*var(--w),31px);letter-spacing:-.006em;color:#62414a}
 .team:has(.roster){display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));align-items:start}
-.roster{--face:clamp(58px,100*var(--w),134px);--pad:clamp(11px,20*var(--w),27px);max-height:min(76svh,calc(5.5*(var(--face) + 2*var(--pad) + 1px)));overflow:auto;border-top:1.5px solid #97797f;scrollbar-width:thin;scrollbar-color:#c39688 transparent;
- background:linear-gradient(var(--paper) 45%,#faf1e600) 0 0/100% 34px no-repeat local,linear-gradient(#faf1e600,var(--paper) 55%) 0 100%/100% 34px no-repeat local,linear-gradient(rgb(66 28 44/.13),transparent) 0 0/100% 11px no-repeat,linear-gradient(transparent,rgb(66 28 44/.13)) 0 100%/100% 11px no-repeat}
-.roster a{display:flex;align-items:center;gap:clamp(16px,32*var(--w),43px);padding:var(--pad) clamp(12px,24*var(--w),32px) var(--pad) 0}
-.roster li+li a{border-top:1px solid #dccfc3}
+.roster{--face:clamp(48px,72*var(--w),96px);--pad:clamp(9px,15*var(--w),20px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:calc(44*var(--w));border-top:1.5px solid #97797f}
+.roster li{border-bottom:1px solid #dccfc3}
+.roster a{display:flex;align-items:center;gap:clamp(13px,22*var(--w),30px);height:100%;padding-block:var(--pad)}
+.roster:has(li:nth-child(17)){--face:clamp(40px,54*var(--w),72px);--pad:clamp(7px,10*var(--w),14px)}
+.roster:has(li:nth-child(17)) span{font-size:clamp(21px,31*var(--w),42px)}
 .roster img{flex:none;width:var(--face);height:var(--face);border-radius:50%;object-fit:cover;object-position:50% 40%}
-.roster span{flex:1;min-width:0;font:400 clamp(27px,54*var(--w),74px)/1.06 var(--display);letter-spacing:-.018em;overflow-wrap:anywhere}
-.roster svg{flex:none;width:clamp(21px,34*var(--w),46px);height:auto;stroke-width:1.4;transition:transform .17s}
+.roster span{flex:1;min-width:0;font:400 clamp(24px,38*var(--w),52px)/1.08 var(--display);letter-spacing:-.014em;overflow-wrap:anywhere}
+.roster svg{flex:none;width:clamp(18px,26*var(--w),36px);height:auto;stroke-width:1.4;transition:transform .17s}
 .roster a:hover span{color:#8c2841}
 .roster a:hover svg{transform:translateX(3px)}
 .roster a:focus-visible{outline-offset:-3px}
@@ -379,7 +384,11 @@ em{font-style:italic;color:var(--accent)}
  .globe{width:min(100%,360px);align-self:center;stroke-width:3.4}.globe .grid{stroke-width:2.2}
  .team p{margin-top:10px;font-size:16px}
  .team:has(.roster){grid-template-columns:1fr;gap:26px}
- .roster{max-height:min(66svh,calc(5.5*(var(--face) + 2*var(--pad) + 1px)))}
+ .roster{grid-template-columns:1fr}
+ .roster:has(li:nth-child(17)){--face:36px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+ .roster:has(li:nth-child(17)) a{gap:10px}
+ .roster:has(li:nth-child(17)) span{font-size:18px}
+ .roster:has(li:nth-child(17)) svg{display:none}
  .orbs{flex-wrap:wrap;justify-content:center;gap:16px 20px;margin-top:30px}
  .orbs img{width:min(64px,17vw)}
  .foot{padding:40px 20px calc(36px + env(safe-area-inset-bottom))}
@@ -405,10 +414,9 @@ em{font-style:italic;color:var(--accent)}
 [dir="rtl"] .langs svg{transform:none}
 [dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
 [dir="rtl"] .reach{padding-right:0;padding-left:calc(148*var(--w))}
-[dir="rtl"] .roster a{padding-right:0;padding-left:clamp(12px,24*var(--w),32px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.card i,.doing li::before{forced-color-adjust:none}}
-@media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;margin:0;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
+@media print{.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still{display:none}}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -423,6 +431,7 @@ em{font-style:italic;color:var(--accent)}
   var first = /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero';
   d.setAttribute('data-scene', first);
   if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
+  if ((history.state || {}).below) d.classList.add('below');
 })(document.documentElement, window, location);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
@@ -534,7 +543,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">Altiora est un projet éducatif, pas un service médical ou de crise. Si vous ou une autre personne êtes en danger immédiat, contactez les services d’urgence de votre région.</p>
   <nav class="foot-links" aria-label="Informations sur le site"><a href="contact/">Contact</a><a href="accessibility/">Accessibilité</a><a href="privacy/">Confidentialité</a><a href="terms/">Conditions d’utilisation</a><a href="cookies/">Cookies</a></nav><p class="ai-note">Cette traduction a été faite par une IA et personne ne l’a encore vérifiée : elle peut contenir des erreurs. <a href="../" lang="fr">Lire cette page en anglais</a></p>
 </footer>
-<script src="../assets/film.1a0e4f7351.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="../assets/film.5b8e54cc79.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 

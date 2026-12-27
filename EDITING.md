@@ -18,7 +18,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 |---|---|
 | `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter lies on two sheets of paper (`sheets`) and also appears on About. Each pillar's question and text also appear on What we do. |
 | `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order and the groups ("The team page", below). |
-| `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
+| `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
 | `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The words of three of them are the founder's (December 2026). Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones. A list of plans has a heading of its own (`list_title`: What we’re developing, or Potential areas of education), so that nobody takes a plan for something finished; take it away only once the thing exists. Change the words here, add no facts, numbers or partners, and bring `tests/new_copy.txt` along: the tests compare the pages with it. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: contact email, social accounts, the review switch. Empty means hidden. With no contact email and no public form on, the Contact and Corrections pages and every link to them stay off the site. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
@@ -401,7 +401,7 @@ what waits for an editor, their picture now and the one waiting, the last decisi
 one (**Do not publish** asks for it, and it is optional), which parts an editor hid, and what the team changed, by whom
 and when. "Your profile is updated on the site" is said only when it is true for everything they changed.
 
-**The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team scroll on the home
+**The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team list on the home
 page, in which order, and who leads. Give each person a number (1 comes first) or press **Leave out**, choose the
 **Founder**, tick **Executive** or **Head** beside a name (or both), then **Save the team page**. The site updates at once,
 and the Audit log names each change and who made it. If somebody else saved the list after you opened it, nothing is
