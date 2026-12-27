@@ -774,7 +774,7 @@ def team_page(ctx, assets, asset):
     listed = '<a class="everyone" href="#everyone"><span>Show as a list</span> <span aria-hidden="true">&darr;</span></a>' if above[0] else ''
     body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are', extra=listed + ''.join(above), night=bool(above[0])) + people + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
-    scripts = (['orbit.js'] if above[0] else []) + ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
+    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team', over=bool(above[0]), styles=['team.css'],

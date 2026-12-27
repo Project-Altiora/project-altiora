@@ -2,9 +2,182 @@
 // available without JavaScript and enhance those same rows on capable browsers.
 (function () {
   const root = document.documentElement,
-    cards = Array.from(document.querySelectorAll('.member')),
-    people = cards.filter((c) => c.id),
-    many = people.length;
+    signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+  let rest = '';
+  function wake(e) {
+    if (e && e.type === 'pointermove') {
+      const at = e.clientX + ' ' + e.clientY;
+      rest = rest || at;
+      if (at === rest) return;
+    }
+    root.classList.add('awake');
+    for (const k of signs) window.removeEventListener(k, wake, true);
+  }
+  if (window.navigation && navigation.activation && navigation.activation.from) wake();
+  else for (const k of signs) window.addEventListener(k, wake, { capture: true, passive: true });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'),
+    tall = matchMedia('(max-width:740px)');
+  const ROUND = Math.PI * 2,
+    SLIP = 6,
+    FLOAT = 1100,
+    LEAD = 150;
+  function orbit(system) {
+    const people = Array.from(system.querySelectorAll('.who'), (who) => ({ who, disc: who.firstElementChild, o: who.dataset.o.split(' ').map(Number) }));
+    let rings = [],
+      held = null,
+      loop = 0,
+      dragged = false;
+    const place = (p, turn) => {
+      const { a, b, cos, sin } = rings[p.ring],
+        x = -Math.cos(p.at + turn) * a,
+        near = Math.sin(p.at + turn),
+        y = near * b;
+      return { x: (x * cos - y * sin) * rings.way, y: x * sin + y * cos, size: 0.97 + 0.15 * near, layer: near < -0.5 ? -1 : 6 + Math.round(8 * near) };
+    };
+    function measure() {
+      const [tilt, ...axes] = system.dataset[tall.matches ? 'tall' : 'wide'].split(' ').map(Number),
+        lean = (tilt * Math.PI) / 180;
+      const unit = system.clientHeight / system.style.getPropertyValue(tall.matches ? '--g' : '--h');
+      rings = [];
+      for (let i = 0; i < axes.length; i += 2) rings.push({ a: axes[i] * system.clientWidth, b: axes[i + 1] * unit, cos: Math.cos(lean), sin: Math.sin(lean), at: 0 });
+      rings.way = document.dir === 'rtl' ? -1 : 1;
+      rings.middle = system.style.getPropertyValue(tall.matches ? '--n' : '--m') * unit;
+      for (const p of people) {
+        const [ring, at] = p.o.slice(tall.matches ? 2 : 0);
+        Object.assign(p, { ring, at: (at / 240) * ROUND });
+        p.home = place(p, 0);
+      }
+    }
+    function draw() {
+      for (const p of people) {
+        const now = place(p, rings[p.ring].at),
+          far = Math.hypot(now.x, now.y) || 1;
+        p.disc.style.transform = `translate(${now.x - p.home.x}px,${now.y - p.home.y}px) scale(${now.size / p.home.size})`;
+        p.who.style.zIndex = now.layer;
+        p.who.style.setProperty('--A', (-now.x / far) * rings.way);
+        p.who.style.setProperty('--B', -now.y / far);
+      }
+    }
+    function rest() {
+      cancelAnimationFrame(loop);
+      loop = 0;
+      held = null;
+      system.classList.remove('turning', 'landing');
+      for (const p of people) {
+        p.disc.style.transform = p.who.style.zIndex = '';
+        p.who.style.removeProperty('--A');
+        p.who.style.removeProperty('--B');
+      }
+      rings = [];
+    }
+    function spot(e, { a, b, cos, sin }) {
+      const r = system.getBoundingClientRect(),
+        x = (e.clientX - r.left - r.width / 2) * rings.way,
+        y = e.clientY - r.top - rings.middle;
+      return { x: (x * cos + y * sin) / a, y: (y * cos - x * sin) / b };
+    }
+    function near(e) {
+      const on = people.find((p) => p.who.contains(e.target)),
+        off = (ring) => Math.abs(Math.hypot(...Object.values(spot(e, ring))) - 1);
+      return on ? rings[on.ring] : rings.reduce((best, ring) => (off(ring) < off(best) ? ring : best));
+    }
+    function sweep(e) {
+      const was = held.spot,
+        { x, y } = (held.spot = spot(e, held.ring));
+      if (held.flat) return x - was.x;
+      const by = Math.atan2(y, -x) - Math.atan2(was.y, -was.x);
+      return Math.max(-0.7, Math.min(0.7, by - ROUND * Math.round(by / ROUND)));
+    }
+    function fly(began) {
+      const { speed } = held,
+        ahead = (Math.abs(speed) > 0.4 ? speed : held.way) > 0,
+        rounds = rings.map((ring) => ring.at / ROUND),
+        goal = (ahead ? Math.ceil(Math.max(...rounds) - 0.003) : Math.floor(Math.min(...rounds) + 0.003)) * ROUND;
+      held = null;
+      rings.forEach((ring, i) => {
+        const way = goal - ring.at,
+          swift = speed * way > 0 ? (2200 * way) / speed : FLOAT,
+          time = Math.max(300, Math.min(swift, (FLOAT - LEAD * (rings.length - 1 - i)) * Math.min(1, 0.35 + Math.abs(way) / 5)));
+        Object.assign(ring, { from: ring.at, way, time, kick: way ? Math.max(0, Math.min(2.4, (speed * time) / 1000 / way)) : 0 });
+      });
+      const step = (now) => {
+        let left = 0,
+          busy = false;
+        for (const ring of rings) {
+          const t = Math.max(0, Math.min(1, (now - began) / ring.time)),
+            k = ring.kick;
+          ring.at = ring.from + ring.way * (k * t + t * t * t * (10 - 6 * k + t * (8 * k - 15 + t * (6 - 3 * k))));
+          left = Math.max(left, Math.abs(goal - ring.at));
+          busy = busy || t < 1;
+        }
+        if (!busy) return rest();
+        system.classList.toggle('landing', left < 0.04);
+        draw();
+        loop = requestAnimationFrame(step);
+      };
+      loop = requestAnimationFrame(step);
+    }
+    system.addEventListener('pointerdown', (e) => {
+      dragged = false;
+      if (e.button || !e.isPrimary || calm.matches || root.hasAttribute('data-light')) return;
+      if (!rings.length) measure();
+      const ring = near(e);
+      held = { ring, id: e.pointerId, x: e.clientX, y: e.clientY, speed: 0, way: 0, time: e.timeStamp, turning: !!loop };
+      held.spot = spot(e, ring);
+      held.flat = Math.hypot(held.spot.x, held.spot.y) < 0.45;
+      cancelAnimationFrame(loop);
+      loop = 0;
+    });
+    system.addEventListener('pointermove', (e) => {
+      if (!held || e.pointerId !== held.id) return;
+      if (!dragged) {
+        const x = Math.abs(e.clientX - held.x),
+          y = Math.abs(e.clientY - held.y);
+        if (Math.max(x, y) < SLIP) return;
+        if (e.pointerType !== 'mouse' && y > x) return held.turning ? fly(performance.now()) : rest();
+        dragged = true;
+        system.setPointerCapture(e.pointerId);
+        system.classList.add('turning');
+      }
+      system.classList.remove('landing');
+      const by = sweep(e),
+        time = Math.max(1, e.timeStamp - held.time);
+      held.speed += ((by / time) * 1000 - held.speed) * Math.min(1, time / 40);
+      held.way = by || held.way;
+      held.time = e.timeStamp;
+      for (const ring of rings) ring.at += by;
+      if (!held.drawn) {
+        held.drawn = true;
+        requestAnimationFrame(() => {
+          if (held) held.drawn = false;
+          if (rings.length) draw();
+        });
+      }
+    });
+    for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      system.addEventListener(kind, (e) => {
+        if (!held || e.pointerId !== held.id || (kind === 'lostpointercapture' && e.target !== system)) return;
+        if (e.timeStamp - held.time > 90) held.speed = 0;
+        if (dragged || held.turning) fly(performance.now());
+        else rest();
+      });
+    system.addEventListener(
+      'click',
+      (e) => {
+        if (!dragged) return;
+        dragged = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      true,
+    );
+    system.addEventListener('dragstart', (e) => e.preventDefault());
+    addEventListener('resize', () => rings.length && rest());
+    calm.addEventListener('change', rest);
+  }
+  if (!root.hasAttribute('data-light')) document.querySelectorAll('.system').forEach(orbit);
+  const cards = Array.from(document.querySelectorAll('.member'));
+  const people = cards.filter((c) => c.id);
   if ('IntersectionObserver' in window) {
     const near = new IntersectionObserver(
       (seen) => {
@@ -18,441 +191,104 @@
     );
     cards.forEach((c) => near.observe(c));
   } else cards.forEach((c) => c.classList.add('near'));
-  if (!many || typeof HTMLDialogElement === 'undefined') return;
+  if (!people.length || typeof HTMLDialogElement === 'undefined') return;
 
-  const OPEN = 18,
-    SHUT = 21,
-    STEP = 16,
-    SLIP = 6,
-    RIM = 70;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'),
-    plain = matchMedia('(forced-colors: active)'),
-    slim = matchMedia('(max-width:740px),(max-width:1100px) and (max-aspect-ratio:1/1)'),
-    light = root.hasAttribute('data-light'),
-    side = document.dir === 'rtl' ? -1 : 1;
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)),
-    who = (k) => ((k % many) + many) % many,
-    still = () => calm.matches || plain.matches || light;
-  const ARROW =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg>';
-  const button = (name, word, inside) => '<button type="button" class="profile-' + name + '" aria-label="' + word + '">' + inside + '</button>';
+  const drawer = document.createElement('dialog');
+  drawer.className = 'profile';
+  drawer.setAttribute('aria-labelledby', 'profile-title');
+  drawer.innerHTML =
+    '<button type="button" class="profile-close" aria-label="' + T('Close profile') + '">' + T('Close') + ' ×</button>' +
+    '<div class="profile-text" aria-live="polite"></div>' +
+    '<button type="button" class="profile-next">' + T('Next profile') + ' <span class="arrow" aria-hidden="true">→</span></button>';
+  document.body.append(drawer);
+  const box = drawer.querySelector('.profile-text');
+  const next = drawer.querySelector('.profile-next');
+  const close = drawer.querySelector('.profile-close');
+  let current = 0,
+    origin = null;
 
-  const room = document.createElement('dialog');
-  room.className = 'profile';
-  room.setAttribute('aria-labelledby', 'profile-title');
-  room.innerHTML =
-    '<div class="profile-sky" aria-hidden="true"><i class="glow"></i><i class="arc"></i></div>' +
-    '<div class="profile-side"><div class="profile-ways">' +
-    button('previous', T('Previous profile'), ARROW) +
-    '<span><span aria-hidden="true"></span><span class="sr-only"></span></span>' +
-    button('next', T('Next profile'), ARROW) +
-    button('close', T('Close profile'), T('Close') + ' ×') +
-    '</div><div class="profile-text" aria-live="polite"></div></div><i class="rim"></i>';
-  document.body.append(room);
-  const [sky, box, previous, next, close] = ['sky', 'text', 'previous', 'next', 'close'].map((n) => room.querySelector('.profile-' + n)),
-    glow = sky.firstChild;
-  if (many < 2) for (const e of [previous, previous.nextSibling, next]) e.hidden = true;
-
-  const spring = (at) => ({ at, goal: at, speed: 0 });
-  function advance(s, stiff, dt) {
-    const gap = s.at - s.goal,
-      push = s.speed + stiff * gap,
-      fade = Math.exp(-stiff * dt);
-    s.at = s.goal + (gap + push * dt) * fade;
-    s.speed = (s.speed - stiff * push * dt) * fade;
-  }
-  const door = spring(0),
-    seat = spring(0),
-    faces = new Map(),
-    stars = new Map(Array.from(document.querySelectorAll('.system .who'), (w) => [w.getAttribute('href').slice(1), w.querySelector('.disc')]));
-  let size = null,
-    opener = null,
-    lander = null,
-    flyer = null,
-    clear = 0,
-    veil = 0,
-    loop = 0,
-    last = 0,
-    hand = null;
-
-  function survey() {
-    const w = room.clientWidth,
-      h = room.clientHeight,
-      from = sky.getBoundingClientRect().left;
-    if (slim.matches) {
-      const big = clamp(h * 0.13, 64, 128),
-        arc = w * 1.15;
-      size = { w, h, from, big, small: big * 0.42, arc, turn: Math.asin(w / 2 / arc), x: w / 2, y: big + clamp(h * 0.045, 24, 48), slim: true };
-    } else {
-      const big = Math.min(h * 0.25, w * 0.142, 270),
-        arc = h * 0.8,
-        small = Math.max(big * 0.22, 27);
-      size = { w, h, from, big, small, arc, turn: Math.asin((h / 2 - small - h * 0.022) / arc), x: side > 0 ? w * 0.265 : w * 0.735, y: h / 2 };
+  function open(i) {
+    const article = cards[i];
+    const parts = [];
+    const avatar = article.querySelector('.avatar').cloneNode(true);
+    if (avatar.dataset.full) {
+      const image = avatar.querySelector('img') || new Image();
+      image.alt = '';
+      image.loading = 'eager';
+      image.src = avatar.dataset.full;
+      avatar.append(image);
     }
-    for (const [k, v] of Object.entries({ big: size.big, x: size.x, y: size.y, arc: size.arc })) room.style.setProperty('--' + k, v + 'px');
-  }
-  function spot(d) {
-    const turn = d * size.turn,
-      r = size.small + ((size.big - size.small) * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(d))))) / 2;
-    const across = size.arc * Math.sin(turn),
-      away = size.arc * (1 - Math.cos(turn));
-    return size.slim ? { x: size.x + side * across, y: size.y - away, r } : { x: size.x - side * away, y: size.y + across, r };
-  }
-  function origin() {
-    const b = lander.getBoundingClientRect();
-    return { x: (b.left + b.right) / 2 - size.from, y: (b.top + b.bottom) / 2, r: b.width / 2 };
-  }
-  const mixed = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, r: a.r + (b.r - a.r) * t });
-  const night = (from, p) => {
-    const far = Math.hypot(Math.max(from.x, size.w - from.x), Math.max(from.y, size.h - from.y));
-    return from.r + (far - from.r) * (1 - (1 - p) ** 1.7);
-  };
-
-  function face(k) {
-    if (faces.has(k)) return faces.get(k);
-    const e = document.createElement('span'),
-      avatar = people[who(k)].querySelector('.avatar').cloneNode(true),
-      image = avatar.querySelector('img');
-    e.className = 'face';
-    if (image) Object.assign(image, { loading: 'eager', decoding: 'sync' });
-    e.append(avatar);
-    e.dataset.seat = k;
-    sky.append(e);
-    faces.set(k, e);
-    return e;
-  }
-  function enlarge(k) {
-    const e = face(k),
-      { full } = e.firstChild.dataset;
-    if (!full || e.full) return;
-    const image = (e.full = new Image());
-    image.alt = '';
-    image.src = full;
-    image.decode().then(
-      () => e.firstChild.append(image),
-      () => {},
-    );
-  }
-  function draw() {
-    const p = clamp(door.at, 0, 1),
-      from = p < 1 && origin();
-    for (let k = Math.ceil(seat.at - 1.9); k <= seat.at + 1.9; k++) if (many > 1 || k === seat.goal) face(k);
-    for (const [k, e] of faces) {
-      const d = k - seat.at,
-        first = e === flyer;
-      if (Math.abs(d) > 1.95 && !(first && p < 1)) {
-        e.remove();
-        faces.delete(k);
-        continue;
-      }
-      let at = spot(first ? d : d * (1.7 - 0.7 * p));
-      if (first && p < 1) at = mixed(from, at, p);
-      e.style.transform = `translate(${at.x - size.big}px,${at.y - size.big}px) scale(${at.r / size.big})`;
-      e.style.opacity = first ? '' : p * p;
-      e.classList.toggle('now', k === seat.goal);
-      if (first) e.style.setProperty('--dusk', 1 - p);
-      if (first && p < 1) glow.style.cssText = `translate:${at.x}px ${at.y}px;scale:${at.r / size.big};opacity:${0.75 * p}`;
-    }
-    if (p === 1) glow.style.cssText = '';
-    box.style.opacity = veil < 1 ? veil : '';
-    if (p < 1) {
-      const r = night(from, p);
-      room.style.clipPath = `circle(${r}px at ${from.x + size.from}px ${from.y}px)`;
-      for (const [k, v] of Object.entries({ r, 'from-x': from.x + size.from, 'from-y': from.y, thick: Math.min(RIM, r * 0.34) })) room.style.setProperty('--' + k, v + 'px');
-      room.style.setProperty('--lit', p);
-    }
-  }
-  function words() {
-    const at = Array.from(box.children, (e) => e.getBoundingClientRect()).filter((b) => b.width);
-    const b = { left: Math.min(...at.map((r) => r.left)) - size.from, right: Math.max(...at.map((r) => r.right)) - size.from, top: Math.min(...at.map((r) => r.top)), bottom: Math.min(size.h, Math.max(...at.map((r) => r.bottom))) };
-    const from = origin(),
-      to = spot(0),
-      corner = Math.hypot(Math.max(Math.abs(from.x - b.left), Math.abs(from.x - b.right)), Math.max(Math.abs(from.y - b.top), Math.abs(from.y - b.bottom)));
-    for (let p = 1; p > 0; p -= 0.02) {
-      const c = mixed(from, to, p);
-      if (Math.hypot(c.x - clamp(c.x, b.left, b.right), c.y - clamp(c.y, b.top, b.bottom)) < c.r || night(from, p) < corner) return p + 0.02;
-    }
-    return 0;
-  }
-  function tick(now) {
-    const dt = clamp((now - last) / 1000, 0.001, 0.05);
-    last = now;
-    advance(door, door.goal ? OPEN : SHUT, dt);
-    if (!hand) advance(seat, STEP, dt);
-    const shown = hand ? 1 - Math.abs(seat.at - seat.goal) * 2.6 : door.goal && door.at >= clear ? 1 : 0;
-    veil = clamp(shown, veil - dt / 0.06, veil + dt / 0.12);
-    const there = Math.abs(door.at - door.goal) < 0.002 && Math.abs(door.speed) < 0.05,
-      seated = !hand && Math.abs(seat.at - seat.goal) < 0.001 && Math.abs(seat.speed) < 0.02;
-    if (there) Object.assign(door, { at: door.goal, speed: 0 });
-    if (seated) Object.assign(seat, { at: seat.goal, speed: 0 });
-    if (there && !door.goal) return finish();
-    draw();
-    if (there && seated && veil === 1) return rest();
-    loop = requestAnimationFrame(tick);
-  }
-  function run() {
-    if (loop) return;
-    room.classList.add('moving');
-    last = performance.now() - 16;
-    tick(last + 16);
-  }
-  function rest() {
-    loop = 0;
-    flyer = null;
-    room.classList.remove('moving');
-    room.style.clipPath = '';
-    enlarge(seat.goal);
-  }
-  function finish() {
-    cancelAnimationFrame(loop);
-    loop = veil = 0;
-    Object.assign(door, spring(0));
-    room.classList.remove('moving', 'folding');
-    room.style.clipPath = '';
-    room.inert = false;
-    if (lander) lander.classList.remove('out');
-    lander = flyer = null;
-    for (const e of faces.values()) e.remove();
-    faces.clear();
-    if (!room.open) box.replaceChildren();
-  }
-
-  function say(k) {
-    const article = people[who(k)],
-      name = document.createElement('h2'),
-      group = article.closest('.group');
+    const name = document.createElement('h2');
     name.dir = 'auto';
     name.id = 'profile-title';
     name.textContent = article.querySelector('h3').textContent;
-    const parts = [name];
-    if (group) {
-      const over = document.createElement('p');
-      over.className = 'eyebrow';
-      over.textContent = group.querySelector('h2').textContent;
-      parts.unshift(over);
-    }
+    parts.push(avatar, name);
     for (const p of article.querySelectorAll('.works, p, .review')) {
       const copy = p.cloneNode(true);
       for (const x of copy.querySelectorAll('[id]')) {
         x.removeAttribute('id');
         x.removeAttribute('aria-labelledby');
       }
-      if (copy.matches('.statement')) copy.classList.toggle('long', copy.textContent.length > 180);
       parts.push(copy);
     }
     box.replaceChildren(...parts);
-    room.scrollTop = 0;
-    room.classList.toggle('more', room.scrollHeight > room.clientHeight + 2);
-    const [count, told] = previous.nextSibling.children;
-    count.textContent = who(k) + 1 + ' / ' + many;
-    told.textContent = T('Profile {} of {}', who(k) + 1, many);
-  }
-  const there = (e) => {
-    const b = e.getBoundingClientRect(),
-      y = (b.top + b.bottom) / 2;
-    return y > 40 && y < innerHeight - 20;
-  };
-  function place(i) {
-    const row = (opener && (opener.id || opener.dataset.person) === people[i].id ? opener : people[i]).querySelector('.avatar'),
-      star = stars.get(people[i].id),
-      ways = [row, star].filter((e) => e && e.getClientRects().length);
-    if (!opener) ways.reverse();
-    return ways.find(there) || ways[0];
-  }
-  function land(e) {
-    if (lander) lander.classList.remove('out');
-    lander = e;
-    lander.classList.add('out');
-    if (!there(e)) e.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }
-
-  function open(i, card, from) {
-    const again = room.classList.contains('folding') && who(seat.goal) === i;
-    if (room.classList.contains('folding') && !again) finish();
-    opener = card;
-    if (!again) {
-      Object.assign(seat, spring(i));
-      say(i);
-    }
-    room.classList.remove('folding');
-    room.inert = false;
-    room.showModal();
-    room.scrollTop = 0;
-    survey();
-    close.focus({ preventScroll: true });
-    door.goal = 1;
-    enlarge(i);
-    if (still() || !from) {
-      Object.assign(door, spring(1));
-      veil = 1;
-      draw();
-      rest();
+    current = i;
+    if (!drawer.open) {
+      origin = article.querySelector('.profile-link');
+      drawer.showModal();
+      close.focus({ preventScroll: true });
     } else {
-      if (!again) land(from);
-      flyer = flyer || face(i);
-      clear = words();
-      run();
+      close.focus({ preventScroll: true });
     }
-    note();
+    drawer.scrollTop = 0;
   }
-  function shut() {
-    if (!room.open) return;
-    const i = who(seat.goal),
-      home = place(i);
-    hand = null;
-    room.classList.add('folding');
-    room.inert = true;
-    room.close();
-    door.goal = 0;
-    const row = opener && (opener.id || opener.dataset.person) === people[i].id ? opener : people[i];
-    if (still()) finish();
-    else {
-      if (door.at > 0.97) {
-        land(home);
-        flyer = face(seat.goal);
-        sky.append(flyer);
-      }
-      run();
-    }
-    row.querySelector('.profile-link').focus({ preventScroll: true });
-    note();
+  function photoFallback(img) {
+    if (!(img instanceof HTMLImageElement) || !img.closest('.avatar')) return;
+    const avatar = img.closest('.avatar');
+    avatar.textContent = avatar.parentElement.querySelector('h2, h3').textContent.slice(0, 1);
   }
-  function step(by) {
-    seat.goal += by;
-    veil = 0;
-    say(seat.goal);
-    enlarge(seat.goal);
-    if (still()) {
-      seat.at = seat.goal;
-      veil = 1;
-      draw();
-      rest();
-    } else run();
-    note();
-  }
-
-  let waiting = 0;
-  const known = (hash) => people.findIndex((c) => '#' + c.id === hash);
-  function note() {
-    if (waiting) return;
-    const want = room.open ? '#' + people[who(seat.goal)].id : '',
-      state = history.state;
-    if (want === location.hash || (!want && known(location.hash) < 0)) return;
-    if (want && known(location.hash) < 0) {
-      history.scrollRestoration = 'manual';
-      history.pushState({ ...state, person: true }, '', want);
-    } else if (want) history.replaceState(state, '', want);
-    else if (state && state.person) {
-      waiting = setTimeout(arrived, 700);
-      history.back();
-    } else history.replaceState(state, '', location.pathname + location.search);
-  }
-  function arrived() {
-    clearTimeout(waiting);
-    waiting = 0;
-    if (!room.open) history.scrollRestoration = 'auto';
-    note();
-  }
-  window.addEventListener('hashchange', () => {
-    if (waiting) return arrived();
-    const i = known(location.hash);
-    if (i < 0) shut();
-    else if (!room.open || i !== who(seat.goal)) {
-      if (room.open) step(i - who(seat.goal));
-      else open(i, null, place(i));
-    }
-  });
-
-  room.addEventListener('scroll', () => room.classList.toggle('under', room.scrollTop > 4), { passive: true });
-  previous.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
-  close.addEventListener('click', shut);
-  sky.addEventListener('click', (e) => {
-    const f = e.target.closest('.face');
-    if (f && +f.dataset.seat !== seat.goal) step(Math.sign(f.dataset.seat - seat.goal));
-  });
-  let touch = null;
-  room.addEventListener('pointerdown', (e) => {
-    touch = e.isPrimary && e.pointerType !== 'mouse' && slim.matches && many > 1 && room.open ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: seat.at, time: e.timeStamp, last: e.clientX, speed: 0 } : null;
-  });
-  room.addEventListener('pointermove', (e) => {
-    if (!touch || e.pointerId !== touch.id) return;
-    const x = e.clientX - touch.x,
-      y = e.clientY - touch.y;
-    if (!hand) {
-      if (Math.max(Math.abs(x), Math.abs(y)) < SLIP) return;
-      if (Math.abs(y) > Math.abs(x)) return (touch = null);
-      hand = touch;
-      room.setPointerCapture(e.pointerId);
-    }
-    const time = Math.max(1, e.timeStamp - hand.time),
-      by = (-side * (e.clientX - hand.last)) / (size.w / 2);
-    hand.speed += ((by / time) * 1000 - hand.speed) * Math.min(1, time / 40);
-    Object.assign(hand, { time: e.timeStamp, last: e.clientX });
-    if (still()) return;
-    seat.at = clamp(hand.at - (side * x) / (size.w / 2), seat.goal - 1, seat.goal + 1);
-    seat.speed = 0;
-    run();
-  });
-  for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    room.addEventListener(kind, (e) => {
-      if (!hand || e.pointerId !== hand.id || (kind === 'lostpointercapture' && e.target !== room)) return;
-      const { speed, x, last } = hand,
-        gone = -side * (last - x),
-        way = Math.sign(e.timeStamp - hand.time < 90 && Math.abs(speed) > 0.25 ? speed : gone);
-      hand = touch = null;
-      if (kind !== 'pointercancel' && way === Math.sign(gone) && way) step(way);
-      if (!still()) seat.speed = clamp(speed, -6, 6);
-    });
-  room.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    shut();
-  });
-  room.addEventListener('close', () => {
-    if (room.open || room.classList.contains('folding') || !box.firstChild) return;
-    finish();
-    note();
-  });
-  room.addEventListener('keydown', (e) => {
-    const by = { ArrowRight: side, ArrowLeft: -side }[e.key];
-    if (!by || many < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault();
-    step(by);
-  });
-  window.addEventListener('resize', () => {
-    if (!room.open) return room.classList.contains('folding') && finish();
-    survey();
-    draw();
-  });
-
-  document.addEventListener(
-    'click',
-    (e) => {
-      const star = e.target.closest && e.target.closest('.system .who');
-      if (!star || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const i = known(star.getAttribute('href'));
-      if (i < 0) return;
-      e.preventDefault();
-      open(i, null, star.querySelector('.disc'));
-    },
-  );
-  const broken = (img) => img instanceof HTMLImageElement && img.closest('.avatar') && img.remove();
-  document.addEventListener('error', (e) => broken(e.target), true);
-  for (const article of cards) {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.setAttribute('aria-haspopup', 'dialog');
-    link.setAttribute('aria-labelledby', article.querySelector('h3').id);
-    link.className = 'profile-link';
-    link.addEventListener('click', () => open(known('#' + (article.id || article.dataset.person)), article, article.querySelector('.avatar')));
-    article.append(link);
+  document.addEventListener('error', (e) => photoFallback(e.target), true);
+  cards.forEach((article, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-labelledby', article.querySelector('h3').id);
+    button.className = 'profile-link';
+    button.addEventListener('click', () => open(i));
+    article.append(button);
     const image = article.querySelector('img');
-    if (image && image.complete && !image.naturalWidth) broken(image);
-  }
+    if (image && image.complete && !image.naturalWidth) photoFallback(image);
+  });
   for (const list of document.querySelectorAll('.team')) list.classList.add('directory');
+  next.hidden = people.length < 2;
+  next.addEventListener('click', () => {
+    let i = current;
+    do i = (i + 1) % cards.length;
+    while (!cards[i].id);
+    open(i);
+  });
+  close.addEventListener('click', () => drawer.close());
+  drawer.addEventListener('click', (e) => {
+    if (e.target !== drawer) return;
+    const r = drawer.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom)
+      drawer.close();
+  });
+  drawer.addEventListener('close', () => {
+    box.replaceChildren();
+    if (people.some((p) => '#' + p.id === location.hash))
+      history.replaceState(history.state, '', location.pathname + location.search);
+    if (origin) origin.focus({ preventScroll: true });
+  });
+  function deepLink() {
+    const i = cards.findIndex((c) => c.id && '#' + c.id === location.hash);
+    if (i >= 0) open(i);
+    else if (drawer.open) drawer.close();
+  }
+  window.addEventListener('hashchange', deepLink);
   // Revalidate after a back-forward cache restore, including withdrawals.
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload();
   });
-  if (known(location.hash) >= 0) open(known(location.hash), null, null);
+  deepLink();
 })();
