@@ -10,7 +10,7 @@
     s.src = new URL('PASSAGE', d.querySelector('link[rel=icon]').href);
     add(s);
     if (!inside || d.documentElement.hasAttribute('data-light')) return;
-    end = Object.assign(d.createElement('link'), { rel: 'expect', href: '#foot' });
+    end = Object.assign(d.createElement('link'), { rel: 'expect', href: n.activation.navigationType === 'traverse' ? '#end' : '#foot' });
     add(end);
     setTimeout(function () { end.remove(); }, 900);
   }

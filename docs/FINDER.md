@@ -52,6 +52,16 @@ When a filter changes, a wave runs down the list. What no longer fits sinks befo
 
 Two or three listings stand side by side in a table with the same facts as their cards, in the same words. Up to 640 pixels every label has a line of its own above the values, so that no word has to be broken. "Close" stays at the top while the table scrolls.
 
+### Opening a listing
+
+A listing is an ordinary page with its own address. It opens out of its card or its star and folds back into the card or star of the listing that was shown last (docs/PASSAGE.md). No page is opened inside another one, and no script that was fetched as text is run.
+
+- **The order is the visitor's own.** The list writes into its history entry which listings it shows and in which order, with their titles and providers, and where the page stood (`toUrl()` and `keep()` in `static/finder.js`). `static/pager.js` reads it there. Somebody who filtered for scholarships walks through the scholarships; somebody who came by a link walks through all listings in the order of the site. The entry ends with the tab.
+- **`← 9 / 28 →`** stands at the end of the path at the top; on phones beside the small label, so that the arrows are in the same place on every listing. A list of one has none.
+- **At the end of the facts** one row leads on: "Next", the title, the provider. After the last listing it says "Show all" and leads back to the list. Nothing floats, so nothing covers a fact. There are no arrow keys and no swipe: both belong to the browser and to screen readers.
+- **Going back** by Back, Escape, the path or "Show all" is one step, with filters, order and place kept. The card or the star of the listing shown last is in the window and has the focus, with a ring only for people who use the keyboard. After a step with the keyboard the focus stays on the same arrow.
+- Without scripts, with reduced motion or with data saving the same links lead through the same listings.
+
 ## Weight
 
 The page may weigh 150 KB on its first load (docs/BACKEND.md, "How heavy a page may be"), and it carries every listing.
@@ -62,4 +72,4 @@ The page may weigh 150 KB on its first load (docs/BACKEND.md, "How heavy a page 
 
 ## Checking a change
 
-`python3 -m unittest tests.test_sky` looks at 2, 39 and 60 listings in three languages and four widths, searches, and compares stars, lines and list; it also tries the panel, touch, keyboard, reduced motion, no JavaScript, forced colours, print and the page without a listing. `tests.test_tide` changes filters at random and in quick succession, holds the time, goes through every wave in steps of 10 milliseconds and fails if two lines of words ever cover each other. `tests/test_day.py` measures every word on the night, and `tests/test_light_pages.py` weighs the page.
+`python3 -m unittest tests.test_sky` looks at 2, 39 and 60 listings in three languages and four widths, searches, and compares stars, lines and list; it also tries touch, keyboard, reduced motion, no JavaScript, forced colours, print and the page without a listing. `tests.test_finder` tries the panel and the comparison. `tests.test_pager` walks from the list through the listings and back, with and without the browser's page cache, over a slow line, by keyboard, without scripts and in every language. `tests.test_tide` changes filters at random and in quick succession, holds the time, goes through every wave in steps of 10 milliseconds and fails if two lines of words ever cover each other. `tests/test_day.py` measures every word on the night, and `tests/test_light_pages.py` weighs the page.

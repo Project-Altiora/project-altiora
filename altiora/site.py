@@ -245,7 +245,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
+    script_tags = ''.join('<script src="%s%s"%s></script>' % (prefix, assets[s], ' defer' * (s == 'stats.js')) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
         'night': (' data-tone="dark"' if night else '') + (' data-top="dark"' if over else ''), 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
@@ -311,6 +311,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
   </div>
 </footer>
 %(data)s%(scripts)s
+<i id="end" hidden></i>
 </body>
 </html>
 '''

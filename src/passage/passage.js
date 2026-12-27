@@ -115,7 +115,7 @@
 
   function leave(link, to, y) {
     if (going) tidy();
-    going = { to: to.href, way: link.rel, door: link.closest('[data-door]') };
+    going = { to: to.href, way: link.dataset.way || link.rel, door: link.closest('[data-door]') };
     tidy.timer = setTimeout(tidy, WAIT);
     (going.door || link).classList.add('ajar');
     if (going.door) return;
@@ -145,6 +145,12 @@
   calm.addEventListener('change', tidy);
   const press = {};
   if (!able) return;
+  let bound = false;
+  nav.addEventListener('navigate', () => (bound = true));
+  nav.addEventListener('navigateerror', () => {
+    bound = false;
+    setTimeout(() => going && !bound && tidy());
+  });
 
   const asked = new Set();
   function fetchPicture(address) {
@@ -233,6 +239,14 @@
       count(a, s0, run.began);
     }
   }
+  function end(run) {
+    if (now !== run) return;
+    const mine = gauge;
+    gauge = null;
+    tidy();
+    gauge = mine;
+    dispatchEvent(new Event('passed'));
+  }
   addEventListener('pagereveal', (e) => {
     const vt = e.viewTransition, act = nav.activation;
     tidy();
@@ -241,11 +255,11 @@
     if (calm.matches || !act || !act.from || !document.querySelector('.bar')) return vt.skipTransition();
     dispatchEvent(new Event('arriving'));
     const here = place(location.href), was = kept(act.from), mine = kept(nav.currentEntry), back = act.navigationType === 'traverse' && act.entry.index < act.from.index;
-    const all = back && was.at && (mine.door === was.at || (mine.door && mine.list)) ? doors(was.at) : [], door = all.at(mine.n) || all.at(-1);
+    const all = back && was.at && (mine.door === was.at || mine.list) && !document.querySelector('dialog[open]') ? doors(was.at) : [], door = all.at(mine.n) || all.at(-1);
     const step = back ? mine.step && mine.step[1] === was.at && ASIDE[mine.step[0]] : was.step && was.step[1] === here && was.step[0];
     const shuts = !!door && seen(door), opens = !back && !!was.at && was.door === here;
     const a = air(was.at ? height(was.at + (was.hash || '')) : own(), own());
-    const run = now = { kind: shuts ? 'out' : opens ? 'in' : step ? 'side-' + step : level(a) ? 'fade' : a.up ? 'up' : 'down', began: performance.now(), vt };
+    const run = now = { kind: shuts ? 'out' : opens ? 'in' : step ? 'side-' + step : level(a) ? 'fade' : a.up ? 'up' : 'down', step: !!step, began: performance.now(), vt };
     run.long = step && !shuts && !opens ? SIDE : { in: OPEN, out: SHUT }[run.kind] || CROSS;
     document.querySelector('.bar').was = was.bar;
     dispatchEvent(new Event('passing'));
@@ -258,19 +272,12 @@
       if (was.art) name(hero(), 'art');
     } else if (/up|down/.test(run.kind)) cloud(a, 0), altimeter(), show(a, 0);
     vt.ready.then(() => now === run && begin(run, door, a)).catch(quiet);
-    vt.finished.catch(quiet).then(() => {
-      if (now !== run) return;
-      const mine = gauge;
-      gauge = null;
-      tidy();
-      gauge = mine;
-      dispatchEvent(new Event('passed'));
-    });
+    vt.finished.catch(quiet).then(() => end(run));
   });
 
   addEventListener('click', (e) => {
     const run = now, t = run ? performance.now() - run.began : 0;
-    if (!run || e.target !== root || e.detail > 1) return;
+    if (!run || e.target !== root || (e.detail > 1 && !run.step)) return;
     e.stopImmediatePropagation();
     const { clientX: x, clientY: y } = e, bar = document.querySelector('.hold>.glass').getBoundingClientRect(), half = run.a && t < run.long && between(run.a, run.b, swift(t / run.long));
     const at = run.air && t < run.long ? run.y0 + (run.y1 - run.y0) * drift(t / run.long) : null, edge = at + (run.air ? run.air.thick / 2 : 0);
@@ -279,6 +286,7 @@
       if (at !== null && (run.air.up ? y > edge : y < edge)) return;
     }
     run.vt.skipTransition();
+    end(run);
     const hit = document.elementFromPoint(x, y), button = hit && hit.closest('a,button,input,select,textarea,label,summary');
     if (!button) return;
     press.y = at === null ? undefined : at;

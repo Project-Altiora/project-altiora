@@ -454,8 +454,8 @@ def pager(opps, at):
     def way(rel, word, i):
         known = 0 <= i < len(opps)
         return '<a rel="%s" aria-label="%s"%s>%s</a>' % (rel, word, ' href="../%s/"' % h(opps[i]['id']) if known else ' role="link" aria-disabled="true"', ARROW_SVG)
-    return '<nav class="pager" aria-label="Listings">%s<span><span aria-hidden="true">%d / %d</span><span class="sr-only">%d of %d listings</span></span>%s</nav>' % (
-        way('prev', 'Previous', at - 1), at + 1, len(opps), at + 1, len(opps), way('next', 'Next', at + 1))
+    return '<nav class="pager" aria-label="Listings"%s>%s<span><span aria-hidden="true">%d / %d</span><span class="sr-only">Listing %d of %d</span></span>%s</nav>' % (
+        ' hidden' if len(opps) < 2 else '', way('prev', 'Previous', at - 1), at + 1, len(opps), at + 1, len(opps), way('next', 'Next', at + 1))
 
 
 def onward(ctx, opps, at):

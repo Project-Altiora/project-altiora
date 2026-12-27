@@ -94,11 +94,9 @@ var nav = window.navigation && navigation.currentEntry && navigation.updateCurre
 function kept(){ return nav && nav.currentEntry.getState() || {}; }
 function keep(more){ if(nav) try { nav.updateCurrentEntry({state: Object.assign(kept(), more)}); } catch(e) {} }
 function toUrl(st, shown){
-var to = address(st), mine = kept();
-if(to !== location.pathname + location.search + location.hash) try { history.replaceState(history.state, '', to); } catch(e) {}
-mine.home = location.pathname;
-mine.list = shown.map(function(o){ return [o.id, o.title, o.provider, o.lang]; });
-keep(mine);
+var mine = kept();
+try { history.replaceState(history.state, '', address(st)); } catch(e) {}
+keep(Object.assign(mine, {home: location.pathname, name: document.querySelector('h1').textContent, list: shown.map(function(o){ return [o.id, o.title, o.provider, o.lang]; })}));
 $('own-link').hidden = !(st.age || st.live); $('own-text').hidden = true; $('own-said').textContent = '';
 if(st.age || st.live) $('own-copy').textContent = st.age && st.live ? T('Copy a link with your age and country') : st.age ? T('Copy a link with your age') : T('Copy a link with your country');
 }

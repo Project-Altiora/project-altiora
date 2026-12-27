@@ -34,7 +34,7 @@
 [data-passage|="side"]::view-transition-group(root){--x:var(--x-old);-webkit-mask:linear-gradient(var(--aside),#0000,#000 var(--slope));mask:linear-gradient(var(--aside),#0000,#000 var(--slope))}
 [data-passage|="side"]::view-transition-group(page){--x:var(--x-new);-webkit-mask:linear-gradient(var(--side),#0000,#000 var(--slope));mask:linear-gradient(var(--side),#0000,#000 var(--slope))}
 [data-passage|="side"]::view-transition-group(root),[data-passage|="side"]::view-transition-group(page){width:calc(100% + var(--slope));overflow:clip;animation:passage-aside .28s var(--drift) both}
-[data-passage|="side"]::view-transition-old(root),[data-passage|="side"]::view-transition-new(page){width:calc(100% - var(--slope));animation:passage-still .28s var(--drift) both}
+[data-passage|="side"]::view-transition-old(root),[data-passage|="side"]::view-transition-new(page){left:0;right:auto;width:calc(100% - var(--slope));animation:passage-still .28s var(--drift) both}
 [data-passage="in"]::view-transition-group(page){animation:passage-open .4s var(--swift) both}
 [data-passage="in"]::view-transition-old(door){animation:passage-vanish .08s linear both}
 [data-passage="in"] main :is(.wrap,.text){animation:passage-appear .14s .07s linear both}

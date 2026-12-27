@@ -371,11 +371,9 @@ def translate(page, lang, rel, exists, scripts):
     if data:
         rest = re.sub(r'(<script type="application/json" id="page-data">).*?(</script>)',
                       lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang, named)) + m[2], rest, count=1, flags=re.S)
-        words = script_words(lang, scripts, rest)
-        rest = rest.replace('<script type="application/json" id="page-data">',
-                            '<script type="application/json" id="i18n">%s</script><script type="application/json" id="page-data">' % js_json(words), 1)
-    elif any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.', 'assets/finder.')):
-        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts, rest)), 1)
+    if data or any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.', 'assets/finder.')):
+        at = rest.index('<script')
+        rest = '%s<script type="application/json" id="i18n">%s</script>%s' % (rest[:at], js_json(script_words(lang, scripts, rest)), rest[at:])
     return head + '</head>' + rest
 
 

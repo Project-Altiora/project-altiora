@@ -1,10 +1,11 @@
 # Going from one page to another
 
-Every page of the site is a real page with its own address. Nothing is swapped inside a page, and no script from another page is ever run. What a visitor sees between two pages is one system with three moves:
+Every page of the site is a real page with its own address. Nothing is swapped inside a page, and no script from another page is ever run. What a visitor sees between two pages is one system with four moves:
 
 - **A door.** A card, a row or an entry you press opens into its page, and Back folds the page into the same card.
 - **A climb.** Between pages at different heights you rise or sink through cloud, and an altimeter counts the metres.
-- **A plain change.** Between pages at the same height the new page fades in while the header stays where it is.
+- **A step sideways.** From one listing to the next or back to the one before, a soft light passes from side to side.
+- **A plain change.** Between pages at the same height the old words go and the new ones come, never both at once, while the header stays where it is.
 
 The header is never part of the change. It is one live piece from page to page: the old page writes down where the sun is, the size of the bar and its tone (`leaving`), and the new one goes on from there (`bar.was`, docs/GLASS.md). On a phone that is true of the bar at the bottom (`.hold`). The logo at the top belongs to the page there and changes with it.
 
@@ -28,7 +29,8 @@ It uses the browser's own page transitions (`@view-transition`, Chrome and Edge 
 | `src/passage/passage.css` | The moves themselves. The build puts it inside the script. |
 | `src/media/passage/bank.avif` | The cloud, 720 by 400 pixels, 9 KB. It repeats sideways. |
 | `content/heights.json` | The height of every page, in one list. |
-| `tests/test_passage.py`, `tests/passage_browser.js` | The checks. |
+| `static/pager.js`, `static/listing.css` | The arrows and the row "Next" on a listing. |
+| `tests/test_passage.py`, `tests/passage_browser.js` | The checks. `tests/ways.js` holds what they share with `tests/pager_browser.js`. |
 
 `passage()` in `altiora/site.py` puts them together. The script and the cloud load after the first paint, so a first visit pays about a quarter of a kilobyte for all this.
 
@@ -36,11 +38,20 @@ The cloud is our own picture, computed, not photographed: a block of noise with 
 
 ## Doors
 
-A box becomes a door with `data-door`. Its value names the picture that waits behind it, which is fetched when the pointer comes near (it can be empty). The box needs one link to the page, or is that link itself. Doors today: the four cards on the home page, every row and entry on What we do, "More programmes" at the end of a programme page, every star on Opportunities (its own answer to a press is to grow).
+A box becomes a door with `data-door`. Its value names the picture that waits behind it, which is fetched when the pointer comes near (it can be empty). The box needs one link to the page, or is that link itself. Doors today: the four cards on the home page, every row and entry on What we do, "More programmes" at the end of a programme page, every listing on Opportunities and Volunteer (its title and "Details"), every star (its own answer to a press is to grow), the row "Next" at the end of a listing.
 
 On the way in, the new page is drawn at full size behind a window that starts as the card and opens to the whole screen (`clip-path`, 0.4 s). On the way back the old page fades into its own ground colour while the window closes on the card (0.36 s). An entry with a picture hands it over: the same picture grows into the head of the page and comes back.
 
-The page that is left writes down which door was used. Back folds into it only while that door is in the window; if it is not, the change becomes a climb.
+The page that is left writes down which door was used. Back folds into it only while that door is in the window; if it is not, the change becomes a climb. A page can put its door in place first: it hears `arriving` just before the way is chosen. The list of listings uses that to bring the card of the listing shown last into the window.
+
+## Steps
+
+`Next` and `Previous` on a listing (`rel="next"` and `rel="prev"` in `.pager`) lead sideways. The old words fade into a strip of light as wide as 280 pixels, which crosses the page in 0.28 seconds, and the new ones come out behind it; the two are never seen over each other. In Arabic and Urdu it runs the other way. The arrows stand at the same place on every listing, so you can press again without looking.
+
+- **A step takes the place of the page before it** (`location.replace`), as long as there is a list to go back to. So one Back, Escape, or the link in the path leads to the list, however many listings were looked at. Without a list behind it a step is an ordinary link.
+- **Every press counts.** The number beside the arrows answers in the first frame, also while a page is still loading. A press whose beginning fell on the old page and whose end fell on the new one still counts, and so do presses in the moment in which neither page can hear anything: the next one brings them along, because the browser goes on counting quick clicks from page to page. (Fingers are not counted that way; a tap in that moment, about a twentieth of a second, is lost.)
+- **It can be taken back.** Escape, the browser's own Stop, or a step back to where you are ends the loading and puts the number right.
+- After the first step the listing that follows in that direction is fetched ahead.
 
 ## Climbs
 
@@ -59,8 +70,10 @@ With a mouse, a page is fetched when the pointer rests on its link for a moment 
 - During a page transition the browser gives every press to the page's root and not to the button under the finger. `passage.js` finds the button and presses it, if that part of the new page is already showing. Presses in the header always count.
 - `elementsFromPoint` sees nothing but the root either. The header's glass, which looks at what lies behind it, therefore chooses its tone just before the move (`passing`) and looks again after it (`passed`).
 - A browser shows a page as soon as its first part has arrived. A move needs the whole of it, or the card to fold into is missing and the page grows while it opens. So on a change inside the site the new page waits for its own footer (`<link rel="expect" href="#foot">`, written by `stub.js`), but never longer than 0.9 seconds: then it shows what is there. A first visit and `Save-Data` never wait. The footer therefore needs `id="foot"` on every page.
+- On the way back it waits for its scripts too, up to `#end`, the last thing on the page: the list must be filtered and in its order before anybody sees it. They come from the browser's cache then. For this the scripts of a page are not deferred; they stand at its end, one after the other.
 - What is half done travels as a marked box in the old page (`frame`, `door`, `bank-was`), so that the next page can start from the same place.
-- A page that never arrives lets go again: Escape, or eight seconds, takes the ring or the cloud away.
+- A page that never arrives lets go again: Escape, the browser's Stop, or eight seconds take the ring or the cloud away.
+- A press that is passed on ends the move at once. What belongs to the old move is cleared before the press is passed on, never after it, or it would clear the new one.
 
 ## Changing things
 

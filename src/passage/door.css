@@ -1,5 +1,5 @@
 @media (prefers-reduced-motion:no-preference) and (scripting:enabled){@view-transition{navigation:auto}}
 [data-door]{--ring:0px;--pane:#fffaf4;transition:box-shadow .32s cubic-bezier(.2,.8,.2,1),background-color .2s}
-[data-door]:is(a:active,:has(h3 a:active)){--ring:4px}
+[data-door]:is(a:active,:has(:is(h3,.opp-actions) a:active)){--ring:4px}
 [data-door].ajar{--ring:12px}
-[data-door]:is(a:active,:has(h3 a:active),.ajar){position:relative;z-index:2;background-color:var(--pane);box-shadow:0 0 0 var(--ring) var(--pane),0 calc(var(--ring)*1.6) calc(var(--ring)*4.6) rgb(66 28 44/.2)}
+[data-door]:is(a:active,:has(:is(h3,.opp-actions) a:active),.ajar){position:relative;z-index:2;background-color:var(--pane);box-shadow:0 0 0 var(--ring) var(--pane),0 calc(var(--ring)*1.6) calc(var(--ring)*4.6) rgb(66 28 44/.2)}

@@ -34,7 +34,7 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 10 The door and 11 Heights | done, `docs/PASSAGE.md`, `tests/test_passage.py`. Polished at the end: old and new words no longer show at once, the cloud has no gaps, a page that arrives in pieces is shown whole, the letter lies at 0 m |
 | 16 Look up | done, `docs/FINDER.md`, `tests/test_sky.py`, `tests/test_finder.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds. The filter panel is new (two columns, beside the list while it fits the window, otherwise the button "Filters" leads back to it), and the comparison is a real table |
 | 17 Sifted by the tide | done, `src/tide/`, `docs/FINDER.md` ("Sifted by the tide"), `tests/test_tide.py`: random and interrupted changes, looked at every 10 ms on five kinds of screens, never lay one line of words over another; every word stands within 0.6 s |
-| 18 It opens where it lies | first version works: a listing opens out of its card or star and folds back into the card of the listing shown last; `← 3 / 39 →` in the head and a "Next" row at the end, in the visitor's own order (`static/pager.js`, `static/listing.css`, `returned()` in `static/finder.js`, moves `side-next` and `side-prev` in `src/passage/`). Still to do: a list of one, Escape while a page loads, no JavaScript, Save-Data, reduced motion, 320 px, tests, docs, weights |
+| 18 It opens where it lies | done, `docs/FINDER.md` ("Opening a listing"), `docs/PASSAGE.md` ("Steps"), `static/pager.js`, `static/listing.css`, `tests/test_pager.py`: a listing opens out of its card or star and folds back into the one shown last; `← 3 / 39 →` in the head and a row "Next" after the facts, in the visitor's own order; fast presses, Escape and Stop while a page loads, a list of one, no scripts, every language, 320 to 1440 px |
 | 19 The team in orbit, 20 The portrait steps out | not started |
 
 ## Before, in a real browser (untouched main, headless Chromium)
@@ -103,6 +103,10 @@ Found on the way:
 20. The focus ring of the comparison lay on the dimmed page and was hardly visible. It is drawn inside now.
 21. (Ours, never live.) The phone's menu kept its dark glass on a light page when the content of a page changed without a scroll. `tests/test_pocket.py`, `late`.
 22. (Ours, never live.) With the filters open on a phone, Compare and Save did not show their bar. `tests/test_finder.py`, `folded`.
+23. (Ours, never live.) A press in the middle of a page change was passed on, and the end of the old change then cleared the new one, so the next page came without its move. This also hit cards and the climb.
+24. (Ours, never live.) After Back the list could be on the screen before it was filtered and in order: the wrong cards for a moment, and no fold. A returning page now waits for its scripts, and they are no longer deferred. `tests/pager_browser.js`, `late`.
+25. (Ours, never live.) On a listing in another language the words of the scripts were asked for before they were there, so parts of it turned English. They stand before the first script now.
+26. (Ours, never live.) Age and country were lost after leaving the finder, because its address was no longer written when it seemed unchanged. `tests/test_finder_address.py` found it.
 
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 

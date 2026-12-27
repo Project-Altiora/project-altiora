@@ -13,7 +13,7 @@ from .util import human_date, western
 
 USERNAME = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$')
 RESERVED = {'new', 'main', 'page-data', 'h-intros', 'menu', 'nav', 'header', 'footer', 'top', 'search', 'team', 'person', 'dialog',
-            'member', 'editor', 'admin', 'everyone'}
+            'member', 'editor', 'admin', 'everyone', 'foot', 'end'}
 ARABIC = dict(zip('ابتجحدرزسصضطظعغفقكلمنهويىةپچژگکیأإآٱثخذشؤئ',
                   'a b t j h d r z s s d t z a gh f q k l m n h w y a a p ch zh g k y a i a a th kh dh sh w y'.split()))
 LAST_ADMIN = ('This would leave nobody who can use the admin area. First give someone else the Admin role and wait until they have a '
