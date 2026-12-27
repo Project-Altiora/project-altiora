@@ -194,7 +194,7 @@ async function keys(browser) {
   await v.step('the list of languages opens under the slim bar and holds its size', async () => {
     await page.locator('.langs-bar summary').click();
     await settled();
-    const read = () => page.evaluate(() => { const [g, l] = ['.bar>.glass', '.langs-bar .glass'].map((q) => document.querySelector(q).getBoundingClientRect()); return { gap: l.top - g.bottom, left: l.left, right: innerWidth - l.right, high: l.height, wide: g.width }; });
+    const read = () => page.evaluate(() => { const [g, l] = ['.hold>.glass', '.langs-bar .glass'].map((q) => document.querySelector(q).getBoundingClientRect()); return { gap: l.top - g.bottom, left: l.left, right: innerWidth - l.right, high: l.height, wide: g.width }; });
     const list = await read();
     expect(Math.abs(list.gap - 10) < 2 && list.high > 150, `the list hangs ${list.gap.toFixed(1)} px under the bar and is ${list.high.toFixed()} px high`);
     expect(list.left > 0 && list.right > 0, 'the list leaves the screen');

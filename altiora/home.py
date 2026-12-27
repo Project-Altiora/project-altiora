@@ -51,7 +51,7 @@ def lines(title):
 
 
 def nav(ctx, arrows=False):
-    out = ''
+    out = '<a class="home" href="./" data-scene="hero"><span>Home</span></a>' if arrows else ''
     for title, url, sector, _ in nav_items(ctx, ''):
         url = '#' + sector if sector else url
         dot = '<i data-sector="%s"></i>' % sector if sector else ''

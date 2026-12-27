@@ -279,8 +279,18 @@
       if(j > -1) compare.splice(j, 1); else { if(compare.length >= 3) compare.shift(); compare.push(id2); }
       syncButtons(); }
   });
-  $('show-saved').addEventListener('click', function(){ showOnly = showOnly === 'saved' ? null : 'saved'; apply(); });
-  $('clear-saved').addEventListener('click', function(){ saved = []; store.del(KEY); showOnly = null; apply(); });
+  var fold = $('tray-open');
+  function unfold(on){
+    var held = !on && $('tray-more').contains(document.activeElement) && fold.offsetWidth;
+    $('tray').classList.toggle('open', on); fold.setAttribute('aria-expanded', on);
+    if(held) fold.focus();
+  }
+  fold.addEventListener('click', function(){ unfold(!$('tray').classList.contains('open')); });
+  document.addEventListener('click', function(e){ if(!$('tray').contains(e.target)) unfold(false); });
+  $('tray').addEventListener('keydown', function(e){ if(e.key === 'Escape') unfold(false); });
+  $('tray').addEventListener('focusout', function(e){ if(e.relatedTarget && !this.contains(e.relatedTarget)) unfold(false); });
+  $('show-saved').addEventListener('click', function(){ showOnly = showOnly === 'saved' ? null : 'saved'; unfold(false); apply(); });
+  $('clear-saved').addEventListener('click', function(){ saved = []; store.del(KEY); showOnly = null; unfold(false); apply(); });
   $('forget').addEventListener('click', function(){
     saved = []; compare = []; store.del(KEY); showOnly = null; apply();
     this.textContent = T('Deleted. Nothing from this site is stored in this browser now.');

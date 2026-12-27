@@ -274,7 +274,7 @@ def finder_page(ctx, assets, mode):
   <h2 class="sr-only">Listings</h2>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><button type="button" class="unfold" id="tray-open" aria-expanded="false" aria-controls="tray-more" aria-labelledby="tray-text"></button><span class="btns" id="tray-more"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>
@@ -912,6 +912,9 @@ def light_picture(assets, name, prefix, img):
     return '<picture>%s%s</picture>' % ('<source srcset="%s%s" type="image/avif" data-decoration>' % (prefix, h(small)) if small else '', img % (prefix + h(url)))
 
 
+DARK_TOPS = ('aerial', 'portrait', 'sphere')
+
+
 def art(assets, name, prefix, alt='', eager=False):
     return light_picture(assets, name, prefix, '<img src="%%s" alt="%s" width="719" height="900" decoding="async"%s data-decoration>' % (
         h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"'))
@@ -999,7 +1002,7 @@ def programmes_index(ctx, assets):
                      for a in ctx['areas'].values()),
                  'groups': groups}
     return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + LATE + legacy_script(ctx),
-                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes', styles=['programmes.css'])
+                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes', styles=['programmes.css'], over='aerial' in DARK_TOPS)
 
 
 def psection(title, inner, sid, cls=''):
@@ -1099,7 +1102,7 @@ def programme_page(ctx, assets, asset, a):
         'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
         'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
         'others': ''.join(programme_row(assets, x, prefix) for x in others)}
-    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', styles=['programmes.css'])
+    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', over=a.get('art') in DARK_TOPS, styles=['programmes.css'])
 
 
 def programme_pages(ctx, assets, asset):

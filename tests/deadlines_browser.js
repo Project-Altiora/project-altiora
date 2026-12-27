@@ -120,6 +120,7 @@ async function contrast(page, name, selector) {
     await axe(page, 'saved-tray');
     if (after) {
       await contrast(page, 'tray-text', '#tray-text');
+      if (await page.locator('#tray-open').isVisible()) { await page.focus('#tray-open'); await page.keyboard.press('Enter'); await page.waitForTimeout(300); }
       await page.focus('#show-saved');
       await tabTo(page, () => document.activeElement && document.activeElement.id === 'saved-ics', 'the saved calendar button', 10);
       const [dl] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);

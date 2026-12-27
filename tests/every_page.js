@@ -32,6 +32,7 @@ const USED = {
     for (const which of ['first', 'last']) { const b = page.locator('.opp [data-compare]')[which](); await b.scrollIntoViewIfNeeded(); await b.click(); }
     await page.waitForSelector('#tray:not([hidden])');
     say(what + ' with the tray showing', await page.evaluate(reach)); await stops(page, what + ' with the tray showing'); await v.shot('tray', '.opp:nth-of-type(3)');
+    if (await page.locator('#tray-open').isVisible()) { await page.click('#tray-open'); await page.waitForTimeout(400); await check(v, what + ' with the tray open', 'folded'); await stops(page, what + ' with the tray open'); if (!await page.locator('#show-compare').isVisible()) await page.click('#tray-open'); }
     await page.click('#show-compare'); await page.waitForSelector('#compare-table td'); await check(v, what + ' comparing', 'compare'); await stops(page, what + ' comparing'); await page.keyboard.press('Escape');
   },
 };

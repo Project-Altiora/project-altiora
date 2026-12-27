@@ -229,7 +229,7 @@ def nav_items(ctx, prefix, active=None, sector=None):
     return items
 
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, styles=()):
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, over=False, styles=()):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
@@ -238,7 +238,8 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     cur = lambda c: ' aria-current="%s"' % c if c else ''
     dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
     nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
-    menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
+    menu = '<a class="home" href="%s"><span>Home</span></a>' % (prefix or './')
+    menu += ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
@@ -247,7 +248,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
+        'night': (' data-tone="dark"' if night else '') + (' data-top="dark"' if over else ''), 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
@@ -283,12 +284,15 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
-  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
+  <span class="edge" aria-hidden="true"></span>
   <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
+  <div class="hold">
+  <span class="glass" aria-hidden="true"><i></i></span>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
   </details>
+  </div>
 </header>
 <main id="main" tabindex="-1">
 %(body)s

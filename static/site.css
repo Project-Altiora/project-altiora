@@ -241,7 +241,7 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 .empty{padding:32px 0}
 .empty h2,.empty h3{font:400 clamp(28px,2.4vw,40px)/1.1 var(--display);letter-spacing:-.016em}
 .empty p{margin-top:8px;color:var(--body)}
-html:has(.tray:not([hidden])){scroll-padding-bottom:150px}
+html:has(.tray:not([hidden])){scroll-padding-bottom:calc(var(--over,136px) + 14px)}
 .compare{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
 .compare th,.compare td{padding:10px;border-bottom:1px solid var(--line-soft);text-align:start;vertical-align:top}
 .compare th{font-weight:600;width:180px}
@@ -355,7 +355,7 @@ dialog::backdrop{background:#16081882}
 }
 
 /* ---------------------------------------------------------------- footer (V4 .drawer colours) */
-.site-foot{color:var(--night-ink);padding:clamp(36px,6vh,72px) 0 clamp(28px,4vh,40px)}
+.site-foot{color:var(--night-ink);padding:clamp(36px,6vh,72px) 0 calc(clamp(28px,4vh,40px) + var(--over,0px))}
 .site-foot a{color:var(--night-ink)}
 .site-foot a:hover{color:var(--night-soft)}
 .foot-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 48px}

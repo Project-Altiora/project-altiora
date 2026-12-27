@@ -386,9 +386,9 @@ const checks = {
 
     await swipe.touch('touchStart', 600);
     for (let y = 590; y >= 400; y -= 10) { await swipe.touch('touchMove', y); await page.waitForTimeout(12); }
-    const held = await look(page);
+    const { tone, ...held } = await look(page);
     await page.waitForTimeout(400);
-    assert.deepEqual(await look(page), held, 'the film leaves a finger that rests on it');
+    assert.deepEqual({ ...await look(page), tone }, { ...held, tone }, 'the film leaves a finger that rests on it');
     assert.ok(held.words[1] < 1, 'the film does not follow the finger');
     for (let y = 400; y <= 480; y += 10) { await swipe.touch('touchMove', y); await page.waitForTimeout(12); }
     await swipe.touch('touchEnd');
@@ -730,11 +730,12 @@ const checks = {
     const page = await quick(browser, '#health', { viewport: { width: 1024, height: 768 }, hasTouch: true });
     const wrong = [];
     if (await page.evaluate(() => document.querySelector('.stage').scrollTop)) wrong.push('a link to a stage scrolls the picture under the header');
-    for (const [width, height, still] of [[667, 331, 1], [390, 664], [844, 340, 1], [820, 1180], [320, 568, 1], [1024, 768], [844, 390, 1], [1100, 640], [1366, 650], [390, 844], [1280, 720], [1440, 790], [1440, 900], [1920, 950]]) {
+    for (const [width, height, still] of [[667, 331, 1], [390, 664], [844, 340, 1], [820, 1180], [320, 568, 1], [1024, 768], [844, 390, 1], [1100, 640], [1366, 650], [390, 844], [412, 732], [430, 932], [600, 960], [740, 1000], [1280, 720], [1440, 790], [1440, 900], [1920, 950]]) {
       await sized(page, width, height);
-      const { film, bar, found } = await page.evaluate(() => ({
+      const { film, bar, floor, found } = await page.evaluate(() => ({
         film: document.documentElement.classList.contains('film'),
-        bar: document.querySelector('.bar').getBoundingClientRect().bottom,
+        bar: document.querySelector(document.querySelector('.hold').offsetWidth ? '.brand' : '.bar').getBoundingClientRect().bottom,
+        floor: document.querySelector('.hold').offsetWidth && document.querySelector('.hold').getBoundingClientRect().top,
         found: [...document.querySelectorAll('.scene')].map((scene) => {
           const top = scene.getBoundingClientRect().top, next = scene.querySelector('.onward');
           const parts = [...scene.querySelectorAll('.words > *,.ways > *')].map((e) => e.getBoundingClientRect());
@@ -744,10 +745,11 @@ const checks = {
       if (film !== !still) wrong.push(`${width} by ${height} shows the ${film ? 'film' : 'stills'}`);
       found.forEach(([start, end, room, arrow], i) => {
         const where = `${NAMES[i]} at ${width} by ${height}`;
-        if (start < bar + 8) wrong.push(`${where} starts ${Math.round(start - bar)} px below the header`);
+        if (start < bar + (floor ? 0 : 8)) wrong.push(`${where} starts ${Math.round(start - bar)} px below the header`);
         if (end > (arrow || room) - 4) wrong.push(`${where} ends ${Math.round(end - (arrow || room))} px below ${arrow ? 'the arrow' : 'the stage'}`);
         if (!film && !arrow && room - end < .36 * width) wrong.push(`${where} leaves ${Math.round(room - end)} px for the picture`);
-        if (film && i && width / height < 1.2 && end > .92 * height) wrong.push(`${where} leaves ${Math.round(height - end)} px for the picture`);
+        if (film && i && !floor && width / height < 1.2 && end > .92 * height) wrong.push(`${where} leaves ${Math.round(height - end)} px for the picture`);
+        if (film && floor && (arrow || end) > floor - 7.5) wrong.push(`${where} ends ${Math.round(floor - (arrow || end))} px above the bar`);
         if (i === 1 && width / height > 1.7 && film && end > .73 * height) wrong.push(`${where} crosses the horizon`);
       });
     }

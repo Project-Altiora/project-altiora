@@ -1,14 +1,15 @@
 function createGlass() {
-  const root = document.documentElement, bar = document.querySelector('.bar'), edge = bar.querySelector('.edge');
+  const root = document.documentElement, bar = document.querySelector('.bar'), hold = bar.querySelector('.hold'), edge = bar.querySelector('.edge');
   const menu = bar.querySelector('.menu'), tongue = bar.querySelector('.langs-bar'), tray = document.querySelector('.tray');
   const nav = bar.querySelector('.nav'), brand = bar.querySelector('.brand'), reel = document.querySelector('.stage'), night = document.querySelector('.letter');
   const solid = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), pocket = matchMedia('(max-width: 480px), (max-width: 740px) and (min-height: 501px)');
   const bends = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === 'Chromium');
   const TINTS = [[255, 248, 240, .3, .42], [172, 160, 158, .62, .72], [88, 74, 82, .62, .72], [28, 18, 26, .36, .46]];
   const SLIM = { band: .135, deep: .4, clear: 1 }, THICK = { band: 13, deep: 34, clear: 1.4 }, SOFT = [2.6, 6, 11];
   const FLIP = 200, FORM = 340, FADE = 90, BOW = 48, LOOK = 90, STEP = 45, SEAM = 40;
   const LEAN = { from: 90, back: 40, less: .2, high: .46, logo: .8 }, SWIFT = [420, 41], DAWN = 140, WAIT = 8000;
+  const STOPS = 4, START = 28, HOME = 25, SKY = 24.5, WIDE = 420, PULL = 8, HOLD = 320;
   const mix = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ramp = (v, a, b) => {
@@ -24,7 +25,7 @@ function createGlass() {
     return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
   };
   const panes = [], pictures = new WeakMap();
-  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1, long = 0, aimed = null, sent = null, patience = 0, time = -1;
+  let frame = 0, last = 0, pointer = null, film = null, hand = null, rolled = 0, since = 0, turn = 0, mist = -1, long = 0, aimed = null, sent = null, patience = 0, time = -1, seat = -1;
 
   function wake() {
     if (film) return film.wake();
@@ -46,6 +47,10 @@ function createGlass() {
     if (turn) since = 0;
     rolled = film ? film.y : scrollY;
     time = hour(top);
+    if (film && film.page !== seat) {
+      seat = film.page;
+      top.stale = true;
+    }
     for (const p of panes) if (look(p, now, turn && dt < STEP)) busy = true;
     for (const p of panes) if (step(p, dt)) busy = true;
     return busy;
@@ -105,10 +110,11 @@ function createGlass() {
       tone: dark, dark, shade: .4, busy: .4, soft: SOFT[0], text: 0, form: 1, light: -1, glow: 0, reach: 0, pressed: null, flex: 0, speed: 0,
       bend: 0, bow: 1, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
       beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))), shapes: new Map(),
-      slim: 0, hurry: 0, aim: 0, full: null, thin: null, links: new Map(), sun: null, at: 0, run: 0, lit: null, up: 0,
+      lift: false, tied: false, alt: 0, fly: 0, span: 1, rail: 0, slim: 0, hurry: 0, aim: 0, full: null, thin: null, links: new Map(), sun: null, at: 0, run: 0, lit: null, up: 0,
     };
     panes.push(p);
     host.addEventListener('pointerdown', (e) => {
+      if (host === bar && pocket.matches && !hold.contains(e.target)) return;
       p.pressed = { x: e.clientX, y: e.clientY };
       p.reach = .2;
       wake();
@@ -138,7 +144,29 @@ function createGlass() {
       p[at] += p[speed] * d;
     }
   }
+  function pack(p) {
+    const b = hold.getBoundingClientRect();
+    if (!b.width) return (p.w = 0);
+    const way = getComputedStyle(bar).direction === 'rtl' ? -1 : 1, edge = way > 0 ? b.right : b.left, w = root.clientWidth - 2 * (way > 0 ? root.clientWidth - b.right : b.left);
+    p.full = { x: way > 0 ? edge - w : edge, y: b.top, w, h: b.height, r: b.height / 2, way };
+    p.thin = { a: w - b.width, b: 0, less: 0, rise: 0 };
+    p.end = edge;
+    p.stops = [edge - way * (w - START), edge - way * (b.width - HOME)];
+    bar.style.setProperty('--full', w + 'px');
+    if (tray) tray.style.setProperty('--pill', Math.ceil(b.width) + 'px');
+    p.track.style.cssText = `inset-inline-end:${b.width - HOME}px;width:${Math.abs(p.stops[1] - p.stops[0]) + 7}px`;
+    put(p, '--slim', p.slim.toFixed(4), bar);
+    fit(p);
+  }
   function plan(p) {
+    if (p.lift !== pocket.matches) {
+      p.lift = pocket.matches;
+      p.slim = p.aim = +(p.lift && !film);
+      p.hurry = 0;
+      p.lit = null;
+      bar.removeAttribute('data-slim');
+    }
+    if (p.lift) return pack(p);
     const box = (e) => e.getBoundingClientRect(), set = (k, v) => bar.style.setProperty(k, v), text = document.createRange();
     set('--slim', 0);
     const b = box(bar), way = getComputedStyle(bar).direction === 'rtl' ? -1 : 1, from = (r) => (way > 0 ? r.left - b.left : b.right - r.right), to = (r) => from(r) + r.width;
@@ -178,7 +206,8 @@ function createGlass() {
     p.y = b.top;
     p.w = b.width;
     p.h = p.base ? 0 : b.height;
-    p.r = parseFloat(getComputedStyle(p.sheet).borderTopLeftRadius) || 0;
+    p.r = parseFloat(getComputedStyle(p.sheet)[p.rises ? 'borderBottomRightRadius' : 'borderTopLeftRadius']) || 0;
+    p.lift = !!p.rises && pocket.matches;
   }
 
   function picture(img) {
@@ -231,7 +260,7 @@ function createGlass() {
         continue;
       }
       if (style.backgroundImage.includes('gradient')) gradients(e, style.backgroundImage, x, y).forEach(lay);
-      colours(style.backgroundColor).forEach(lay);
+      colours(style.backgroundColor + style.getPropertyValue('--leaf')).forEach(lay);
     }
     if (left > .001) lay([250, 242, 231, 1]);
     return got;
@@ -281,14 +310,15 @@ function createGlass() {
 
   const passing = () => (root.dataset.passage || 'done') !== 'done';
   const fixed = (p) => p.held() && p.open > 0;
-  const near = (p) => film.page - p.y - p.h;
-  const onFilm = (p) => p === top && !!film && near(p) > -p.h / 2;
-  const swell = (p) => (p === top && film ? ramp(Math.abs(near(p) - SEAM), 0, 92) : 1);
+  const near = (p) => film.page - p.y - (p.lift ? p.h / 2 - SEAM : p.h);
+  const onFilm = (p) => p === top && !!film && near(p) > (p.lift ? SEAM : -p.h / 2);
+  const swell = (p) => (p === top && film ? ramp(Math.abs(near(p) - SEAM), 0, p.lift ? 30 : 92) : 1);
 
   function flip(p, dt) {
     if (p.base) return false;
-    if (onFilm(p) && !fixed(p)) p.dark = film.dark;
-    if (onFilm(p)) p.busy = film.dark ? .6 : .3, p.text = 0;
+    const night = !!film && (p.lift ? film.deep : film.dark), back = p === top && p.lift && !!film && film.wide && !film.held;
+    if ((onFilm(p) || back) && !fixed(p)) p.dark = +night;
+    if (onFilm(p)) p.busy = night ? .6 : .3, p.text = 0;
     if (!p.met) {
       p.met = true;
       p.tone = p.dark;
@@ -325,12 +355,12 @@ function createGlass() {
     if (key !== p.poured) {
       p.poured = key;
       const away = p.tall * p.lag, near = p.r, wide = near + Math.min(p.w * .6, away * 1.1), high = near + away * .9, s = p.sheet.style;
-      const round = (far) => (getComputedStyle(p.host).direction === 'rtl' ? `${far}px ${near}px` : `${near}px ${far}px`);
+      const rtl = getComputedStyle(p.host).direction === 'rtl', round = (far) => (rtl === p.lift ? `${near}px ${far}px` : `${far}px ${near}px`), over = Math.max(0, open - p.tall), aside = p.lift ? Math.max(0, list.offsetWidth - p.w) : 0;
       s.height = p.tall ? p.h + p.tall + 'px' : '';
       if (p.base) s.width = p.w + 'px';
       put(p, '--wide', away > .5 ? wide.toFixed(1) + 'px' : '');
       put(p, '--high', away > .5 ? high.toFixed(1) + 'px' : '');
-      list.style.clipPath = full ? '' : `inset(0 0 ${Math.max(0, open - p.tall)}px 0 round 0 0 ${round(wide)}/0 0 ${round(high)})`;
+      list.style.clipPath = full && !aside ? '' : p.lift ? `inset(${over}px ${rtl ? aside : 0}px 0 ${rtl ? 0 : aside}px round ${round(wide)} 0 0/${round(high)} 0 0)` : `inset(0 0 ${over}px 0 round 0 0 ${round(wide)}/0 0 ${round(high)})`;
       list.style.opacity = full ? '' : ramp(done, .3, .9);
     }
     return !full;
@@ -345,7 +375,7 @@ function createGlass() {
     p.bent = p.laid = null;
   }
   function curve(p, dt) {
-    if (p.lent && !(film && film.lens)) p.lent = false, p.bend = 0;
+    if (p.lent && !(film && film.lens && film.page > p.y)) p.lent = false, p.bend = 0;
     const plain = solid.matches, thick = p.open > 0 || p.tall > 0, wants = p === top && !!film && film.lens && near(p) > SEAM && !plain && !thick;
     const moving = !wants && p.slim !== p.aim, want = p.lent || !p.lens || plain || moving ? p.cut : [Math.round(p.w), p.r, thick].join();
     let busy = go(p, 'bow', swell(p), (v) => toward(v, swell(p), dt / BOW));
@@ -376,8 +406,8 @@ function createGlass() {
   }
 
   function shine(p, dt) {
-    const quick = calm.matches, h = p.h + p.tall, at = p.pressed || pointer, plain = solid.matches;
-    const inside = !!at && at.x > p.x && at.x < p.x + p.w && at.y > p.y && at.y < p.y + h, close = inside || (!!at && at.x > p.x - 60 && at.x < p.x + p.w + 60 && at.y > p.y - 60 && at.y < p.y + h + 60);
+    const quick = calm.matches, h = p.h + p.tall, y = p.y - p.lift * p.tall, at = p.pressed || pointer, plain = solid.matches;
+    const inside = !!at && at.x > p.x && at.x < p.x + p.w && at.y > y && at.y < y + h, close = inside || (!!at && at.x > p.x - 60 && at.x < p.x + p.w + 60 && at.y > y - 60 && at.y < y + h + 60);
     p.over = inside && !!at.fine;
     const light = Math.round(p.w * (quick ? .24 : .5 - .3 * Math.cos(rolled / 460)));
     const aim = !quick && at && close ? clamp(at.x - p.x, 0, p.w) : light;
@@ -392,7 +422,7 @@ function createGlass() {
       if (glow) busy = go(p, 'reach', wide, (v) => ease(v, wide, dt, 150)) || busy;
       put(p, '--glow', p.glow ? p.glow.toFixed(3) : '');
       put(p, '--reach', Math.round(mix(60, Math.min(p.w * .5, 440), p.reach)) + 'px');
-      if (at && glow) put(p, '--gx', Math.round(at.x - p.x) + 'px'), put(p, '--gy', Math.round(at.y - p.y) + 'px');
+      if (at && glow) put(p, '--gx', Math.round(at.x - p.x) + 'px'), put(p, '--gy', Math.round(at.y - y) + 'px');
     }
     return busy;
   }
@@ -421,7 +451,8 @@ function createGlass() {
   function lean(p, dt) {
     if (!p.thin) return false;
     const on = document.activeElement;
-    if (calm.matches || (bar.contains(on) && on.matches(':focus-visible'))) p.aim = 0;
+    if (p.lift) p.aim = menu.open ? clamp((p.full.w - WIDE) / (p.thin.a || 1)) : +!(film && film.wide);
+    else if (calm.matches || (bar.contains(on) && on.matches(':focus-visible'))) p.aim = 0;
     else if (!tongue || !tongue.open) p.aim = +(film ? film.page < innerHeight / 2 : rolled > (p.aim ? LEAN.back : LEAN.from));
     if (p.slim === p.aim) return false;
     if (calm.matches || (Math.abs(p.aim - p.slim) < .002 && Math.abs(p.hurry) < .02)) p.slim = p.aim, p.hurry = 0;
@@ -431,16 +462,52 @@ function createGlass() {
     }
     fit(p);
     put(p, '--slim', p.slim.toFixed(4), bar);
-    bar.toggleAttribute('data-slim', p.slim > .5);
+    bar.toggleAttribute('data-slim', !p.lift && p.slim > .5);
     return true;
   }
   function hour(p) {
+    if (p.lift) return 0;
     if (film ? onFilm(p) : reel && reel.getBoundingClientRect().bottom > p.y + p.h) return -1;
     const dawn = night && night.getBoundingClientRect(), past = night ? p.y + p.h - dawn.bottom + dawn.height * .25 : rolled;
     return night ? clamp(past / Math.max(1, past + long - rolled)) : long > 0 ? .16 + .84 * clamp(past / long) : .3;
   }
+  function roam(p, dt) {
+    const [first, home] = p.stops, { way } = p.full, wide = !!film && film.wide, tied = wide && !menu.open, slides = tied && !!hand && hand.kind === 'slide', shows = box.getBoundingClientRect();
+    const link = menu.open && [aimed, box.querySelector(':scope>.here,:scope>[aria-current]')].find((a) => a && a.parentNode === box && a.getBoundingClientRect().bottom > shows.top + 20);
+    let x = slides ? mix(first, home, stop(hand.now) / STOPS) : tied ? mix(first, home, film.place / STOPS) : home, y = 0, busy = false;
+    if (link) {
+      const r = link.getBoundingClientRect();
+      x = way > 0 ? r.left + 9.5 : r.right - 9.5;
+      y = p.full.y + p.h - SKY - r.top - r.height / 2;
+    }
+    if (p.beside !== link) {
+      for (const a of [p.beside, link]) if (a) a.toggleAttribute('data-sun', a === link);
+      p.beside = link;
+    }
+    const lit = +!(menu.open && !link), up = tied ? -1.6 : 1, span = tied ? Math.min(1, (Math.abs(home - x) + 17) / 46) : .36;
+    if (!p.lit) p.at = x, p.alt = y, p.run = p.fly = 0, p.up = up, p.span = span;
+    if (p.lit === null) p.lit = 1;
+    if (!tied || p.slides !== slides) p.tied = false;
+    p.slides = slides;
+    if (p.at !== x || p.alt !== y) {
+      if (calm.matches || p.tied || (Math.hypot(x - p.at, y - p.alt) < (tied ? 2 : .3) && (tied || Math.hypot(p.run, p.fly) < 8))) p.at = x, p.alt = y, p.run = p.fly = 0, p.tied = tied;
+      else spring(p, 'at', 'run', x, ...SWIFT, dt), spring(p, 'alt', 'fly', y, ...SWIFT, dt);
+      busy = true;
+    }
+    busy = go(p, 'lit', lit, (v) => toward(v, lit, dt / DAWN)) || busy;
+    busy = go(p, 'up', up, (v) => ease(v, up, dt, 90, .02)) || busy;
+    busy = go(p, 'span', span, (v) => ease(v, span, dt, 90, .02)) || busy;
+    busy = go(p, 'rail', +tied, (v) => toward(v, +tied, dt / DAWN)) || busy;
+    put(p.sun, 'transform', `translate(${(p.at - p.end).toFixed(2)}px,${(-p.alt).toFixed(2)}px)`);
+    put(p.sun, 'opacity', p.lit.toFixed(3));
+    put(p.sun, '--up', even(p.up, 40));
+    put(p.sun, '--span', even(p.span, 50));
+    put(p, 'opacity', (p.rail * .6).toFixed(3), p.track);
+    return busy;
+  }
   function travel(p, dt) {
     if (!p.sun) return false;
+    if (p.lift) return roam(p, dt);
     const link = sent || (!calm.matches && aimed) || nav.querySelector('.here,[aria-current]'), x = p.links.get(link), here = +(x !== undefined);
     let busy = false;
     const up = time < 0 ? -1.5 : Math.min(mix(-1.2, .5, Math.sin(Math.PI * time) ** .5), here && link.dataset.page === 'start' ? 0 : 1);
@@ -461,7 +528,7 @@ function createGlass() {
   }
 
   function dissolve() {
-    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
+    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : top.lift ? 1 : clamp(rolled / 48);
     if (o !== mist) edge.style.opacity = mist = o;
   }
 
@@ -473,7 +540,7 @@ function createGlass() {
       return busy;
     }
     if (p.rises) {
-      const want = panes.some((o) => o !== p && o.open && o.y + o.h + o.open > p.y && o.x < p.x + p.w && o.x + o.w > p.x) ? 0 : 1;
+      const want = panes.some((o) => o !== p && o.open && o.y + o.h + (o.lift ? 0 : o.open) > p.y && o.y - (o.lift ? o.open : 0) < p.y + p.h && o.x < p.x + p.w && o.x + o.w > p.x) ? 0 : 1;
       busy = go(p, 'form', want, (v) => toward(v, want, dt / (want ? FORM : FADE))) || busy;
       put(p, '--form', p.form.toFixed(3), p.host);
       put(p, 'visibility', p.form ? 'visible' : 'hidden', p.host);
@@ -485,6 +552,64 @@ function createGlass() {
       if (travel(p, dt)) busy = true;
     }
     return busy;
+  }
+
+  const stop = (x) => clamp((x - top.stops[0]) / (top.stops[1] - top.stops[0])) * STOPS;
+  function reach() {
+    const list = (e) => (box.contains(e) ? e.closest('a') : null), over = ({ x, y }) => list(document.elementFromPoint(x, y));
+    const aim = (a) => a !== aimed && (aimed = a, wake());
+    let muted = -1e4;
+    hold.addEventListener('pointerdown', (e) => {
+      if (!top.lift || !e.isPrimary || e.button) return;
+      hand = { id: e.pointerId, x: e.clientX, y: e.clientY, now: e.clientX, kind: '', on: menu.contains(e.target), opened: -1e4, trail: [[e.timeStamp, e.clientX, e.clientY]] };
+      if (e.pointerType !== 'mouse') aim(list(e.target));
+    });
+    hold.addEventListener('dragstart', (e) => top.lift && hand && e.preventDefault());
+    box.addEventListener('pointermove', (e) => top.lift && !hand && e.pointerType === 'mouse' && aim(list(e.target)));
+    box.addEventListener('pointerleave', () => top.lift && !hand && aim(null));
+    box.addEventListener('focusin', (e) => top.lift && aim(e.target.matches(':focus-visible') ? list(e.target) : null));
+    box.addEventListener('focusout', () => top.lift && !hand && aim(null));
+    box.addEventListener('scroll', wake, { passive: true });
+    addEventListener('pointermove', (e) => {
+      const g = hand;
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y, tall = Math.abs(dy) >= Math.abs(dx);
+      g.now = e.clientX;
+      g.trail = [...g.trail.filter(([t]) => t > e.timeStamp - 90), [e.timeStamp, e.clientX, e.clientY]];
+      if (!g.kind) {
+        if (g.axis === undefined && (dx || dy)) g.axis = tall;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < PULL) return;
+        g.kind = menu.open ? 'choose' : tall && (g.on ? dy > 0 : film && film.wide) ? 'away' : film && film.wide && !(g.on && tall) ? (g.on || !g.axis ? 'slide' : 'away') : 'raise';
+        if (g.kind === 'raise') {
+          menu.open = true;
+          g.opened = e.timeStamp;
+        }
+        if (e.pointerType === 'mouse' && g.kind !== 'away') hold.setPointerCapture(g.id);
+      }
+      if (g.kind === 'slide') film.slide(stop(e.clientX));
+      else if (g.kind !== 'away') aim(over(e));
+      wake();
+    }, { passive: true });
+    const done = (e) => {
+      const g = hand;
+      if (!g || (e.pointerId !== undefined && e.pointerId !== g.id)) return;
+      hand = null;
+      if (!g.kind || g.kind === 'away') return e.type === 'pointerup' || aim(null);
+      muted = e.timeStamp;
+      const [, x1, y1] = g.trail[g.trail.length - 1], [t, x, y] = g.trail.find(([from]) => from > e.timeStamp - 110) || [0, x1, y1], long = Math.max(16, e.timeStamp - t), link = aimed;
+      if (g.kind === 'slide') return film.slide(stop(g.now), Math.sign(x1 - x || g.now - g.x) * top.full.way);
+      aim(null);
+      if (e.type !== 'pointerup') return;
+      if (g.kind === 'choose' && y1 > g.y + 2 * PULL && ((y1 - y) / long > .5 || !link)) menu.open = false;
+      else if (link && e.timeStamp - g.opened > HOLD && Math.hypot(x1 - x, y1 - y) / long < .4) link.click();
+    };
+    for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, done);
+    hold.addEventListener('click', (e) => {
+      if (!top.lift) return;
+      if (e.isTrusted && e.timeStamp - muted < 350) return e.preventDefault(), e.stopPropagation();
+      if (e.target.closest('.glass') && film && film.wide && !menu.open) film.send(Math.round(stop(e.clientX)));
+      if (!e.target.closest('a')) aim(null);
+    }, true);
   }
 
   for (const d of [menu, tongue]) if (d) {
@@ -502,6 +627,7 @@ function createGlass() {
     });
     addEventListener('pageshow', shut);
     new MutationObserver(() => {
+      if (!d.open && d.contains(aimed)) aimed = null;
       for (const p of panes) {
         p.seen = 0;
         p.view = null;
@@ -514,11 +640,17 @@ function createGlass() {
   const top = pane(bar, bar.querySelector('.glass'), {
     mark: root, list: box, held: () => menu.open, room: () => (menu.open && box.offsetParent ? box.offsetHeight : 0),
   });
-  new ResizeObserver(wake).observe(box);
+  const tongues = box.querySelector('.langs-box');
+  if (tongues) tongues.addEventListener('toggle', () => tongues.open && box.scrollTo({ top: box.scrollHeight, behavior: calm.matches ? 'auto' : 'smooth' }));
+  new ResizeObserver(() => {
+    box.style.touchAction = pocket.matches && box.scrollHeight <= box.clientHeight + 1 ? 'none' : '';
+    wake();
+  }).observe(box);
   if (nav) {
     const link = (e) => e.target.closest('a'), aim = (a) => (aimed = a, wake());
     top.sun = { sheet: Object.assign(document.createElement('span'), { className: 'sun' }), kept: {} };
-    top.sheet.append(top.sun.sheet);
+    top.track = Object.assign(document.createElement('span'), { className: 'track' });
+    top.sheet.append(top.track, top.sun.sheet);
     nav.addEventListener('pointermove', (e) => {
       const a = link(e);
       if (a && a !== aimed && e.pointerType !== 'touch') aim(a);
@@ -542,29 +674,37 @@ function createGlass() {
   }
   bar.addEventListener('focusin', wake);
   bar.addEventListener('focusout', wake);
+  reach();
   new ResizeObserver(() => {
     long = root.scrollHeight - innerHeight;
     wake();
   }).observe(document.body);
+  const anew = () => {
+    for (const p of panes) p.seen = 0;
+    stale();
+  };
+  const sized = new ResizeObserver(anew);
+  for (const e of [brand, nav, menu]) if (e) sized.observe(e);
   if (tongue) {
     const sheet = tongue.querySelector('ul');
     pane(tongue, tongue.querySelector('.glass'), { base: sheet, list: sheet, room: () => (tongue.open ? sheet.offsetHeight : 0) });
   }
-  if (tray) pane(tray, tray.querySelector('.glass'), { rises: true });
+  if (tray) {
+    const more = tray.querySelector('.btns'), open = () => tray.classList.contains('open');
+    pane(tray, tray.querySelector('.glass'), { rises: true, list: more, held: open, room: () => (open() && pocket.matches ? more.offsetHeight : 0) });
+    new MutationObserver(stale).observe(tray, { attributes: true, attributeFilter: ['class'] });
+  }
   root.classList.add('poured');
 
   addEventListener('scroll', stale, { passive: true });
-  addEventListener('resize', () => {
-    for (const p of panes) p.seen = 0;
-    stale();
-  });
+  addEventListener('resize', anew);
   addEventListener('load', stale, true);
   addEventListener('leaving', (e) => {
-    const { slim, hurry, at, run, lit, up, tone } = top;
-    Object.assign(e.detail, { slim, hurry, at, run, lit, up, tone: Math.round(tone) });
+    const { slim, hurry, at, run, lit, up, tone, lift, alt, fly, span, rail } = top;
+    Object.assign(e.detail, { slim, hurry, at, run, lit, up, lift, alt, fly, span, rail, tone: Math.round(tone) });
   });
   function follow() {
-    const { was } = bar;
+    const was = bar.was && bar.was.lift === top.lift && bar.was;
     delete bar.was;
     rolled = film ? film.y : scrollY;
     time = hour(top);
@@ -604,12 +744,13 @@ function createGlass() {
   wake();
 
   return {
-    attach: (wake_) => (film = { wake: wake_, page: innerHeight, y: scrollY, dark: top.dark, lens: false }),
+    attach: (wake_, { slide, send }) => (film = { wake: wake_, slide, send, page: innerHeight, y: scrollY, dark: top.dark, deep: top.dark, lens: false, place: 0, wide: !root.classList.contains('below') }),
     release() {
       film = null;
       stale();
     },
     measure: () => measure(top),
+    over: () => (pocket.matches ? innerHeight - hold.getBoundingClientRect().top : 0),
     run: (now, dt, state) => run(now, dt, Object.assign(film, state)),
     lens(always) {
       if (!top.lent && !always) return null;

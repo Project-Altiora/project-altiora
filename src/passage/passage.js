@@ -259,9 +259,9 @@
     const run = now, t = run ? performance.now() - run.began : 0;
     if (!run || e.target !== root || e.detail > 1) return;
     e.stopImmediatePropagation();
-    const { clientX: x, clientY: y } = e, bar = document.querySelector('.bar').getBoundingClientRect(), half = run.a && t < run.long && between(run.a, run.b, swift(t / run.long));
+    const { clientX: x, clientY: y } = e, bar = document.querySelector('.hold>.glass').getBoundingClientRect(), half = run.a && t < run.long && between(run.a, run.b, swift(t / run.long));
     const at = run.air && t < run.long ? run.y0 + (run.y1 - run.y0) * drift(t / run.long) : null, edge = at + (run.air ? run.air.thick / 2 : 0);
-    if (y > bar.bottom || y < bar.top) {
+    if (y > bar.bottom || y < bar.top || x < bar.left || x > bar.right) {
       if (half && (x > half.left && x < half.right && y > half.top && y < half.bottom) !== (run.kind === 'in')) return;
       if (at !== null && (run.air.up ? y > edge : y < edge)) return;
     }

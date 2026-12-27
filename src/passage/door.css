@@ -1,4 +1,4 @@
-@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled){@view-transition{navigation:auto}}
 [data-door]{--ring:0px;--pane:#fffaf4;transition:box-shadow .32s cubic-bezier(.2,.8,.2,1),background-color .2s}
 [data-door]:is(a:active,:has(h3 a:active)){--ring:4px}
 [data-door].ajar{--ring:12px}

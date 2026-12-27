@@ -88,7 +88,7 @@ em{font-style:italic;color:var(--accent)}
 .film .scene{height:100lvh;min-height:0;overflow:visible}
 .film.playing .scene{position:static;height:100svh;margin-bottom:-100svh;background:none}
 .film:not(.playing)[data-scene="health"] .hero,.film:not(.playing)[data-scene="knowledge"] :is(.hero,.health),.film:not(.playing)[data-scene="opportunity"] .scene:not(.opportunity){display:none}
-.film .still{display:none}
+.film .still{display:none;bottom:auto;height:100svh}
 .film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
 .still img{transition:opacity .2s}
 .still .coming{opacity:0}
@@ -206,6 +206,21 @@ em{font-style:italic;color:var(--accent)}
  .film[data-scene]:not([data-scene="hero"]) .picture.shown{animation:arrive .3s linear}
 }
 @keyframes arrive{from{opacity:0}}
+@media (max-width:480px),(max-width:740px) and (min-height:501px){
+ :root{--start:calc(var(--under) + 1.3svh)}
+ html{scroll-padding-top:16px}
+ .scene{scroll-margin-top:-16px}
+ .film .health .words{padding-bottom:0}
+ .words h2{font-size:calc(var(--long,1)*clamp(46px,min(17.4vw,8.7svh),150px))}
+ .scene .words .ask{margin-top:clamp(8px,3.4svh - 14px,20px)}
+ .scene .words .more{margin-top:clamp(7px,2.4svh - 8px,14px);line-height:1.4}
+ .doing{margin-top:clamp(8px,2.8svh - 10px,16px)}
+ .doing li{line-height:1.4}
+ .scene .ways{margin-top:clamp(10px,3.4svh - 12px,20px);gap:0 24px}
+ .hero .words{margin-bottom:calc(var(--over) + max(52px,7.2svh) + 14px)}
+ .onward{bottom:calc(var(--over) + 6px)}
+ .film .onward{top:calc(100svh - var(--over) - max(52px,7.2svh) - 6px)}
+}
 @media (max-height:500px) and (max-width:1000px) and (min-aspect-ratio:6/5){
  :root{--stage:100svh;--start:64px}
  .scene:not(.hero) .words{width:auto;max-width:640px;margin:var(--start) auto calc(36.5vw + 16px);padding:0 24px}
@@ -244,7 +259,7 @@ em{font-style:italic;color:var(--accent)}
  .roster:has(li:nth-child(17)) svg{display:none}
  .orbs{flex-wrap:wrap;justify-content:center;gap:16px 20px;margin-top:30px}
  .orbs img{width:min(64px,17vw)}
- .foot{padding:40px 20px calc(36px + env(safe-area-inset-bottom))}
+ .foot{padding:40px 20px calc(36px + var(--over,env(safe-area-inset-bottom)))}
  .foot-top{flex-wrap:wrap;gap:14px}.foot-brand{gap:12px}.foot-brand,.motto{white-space:normal}
  .disc{margin-top:28px;padding-top:22px}
 }

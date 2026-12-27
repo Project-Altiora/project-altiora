@@ -1,7 +1,7 @@
 const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
-const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = .92, SWIPE = .62, SLOP = 6, NOTCH = .5, AHEAD = .1;
+const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = { upright: .92, bar: 8 }, SWIPE = .62, SLOP = 6, NOTCH = .5, AHEAD = .1, TRAIL = .055, RUN = 9, NUDGE = .18;
 const CLEAR = [[.1, .36], [.08, .3], [.06, .22], [.1, .36]];
 const REEL = { stiff: 8.6, kick: 2.4, most: 4.6, near: .0012 }, SHEET = { stiff: 9, kick: 2.6, most: 12, near: .0006 };
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0, End: LETTER };
@@ -12,7 +12,7 @@ const glass = createGlass();
 
 function here(name) {
   for (const a of all('.nav a,.menu-box a')) {
-    const on = a.dataset.scene === name || a.dataset.page === name;
+    const on = a.dataset.scene === name || a.dataset.page === name || (name === 'other' && a.matches('.home'));
     a.classList.toggle('here', on);
     if (a.dataset.scene) on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
   }
@@ -54,7 +54,7 @@ document.addEventListener('click', (e) => {
 
 function play() {
   const reel = createMover(REEL), sheet = createMover(SHEET), ears = createGestures({ pace: PACE });
-  let film, loader, pose, V = 1, W = 1, words = [];
+  let film, loader, pose, V = 1, W = 1, S = 1, words = [];
   let drawn = -1, frame = 0, last = 0, dead = false, gone = false, asked = false, resting = null;
   let wanted = false, eager = false, armed = false, live = false, posed = Math.max(0, NAMES.indexOf(root.dataset.scene));
   let below = false, kept = 0, parked = 0, guarded = false, free = false, verdict = '', stirred = -1e4, stepped = -1e4, was = scrollY, way = 1;
@@ -62,10 +62,10 @@ function play() {
   const low = matchMedia('(max-height:500px) and (max-width:1000px)');
 
   function over(s, share) {
-    const words = s.querySelector('.words'), next = s.querySelector('.onward');
-    return words.offsetTop + words.offsetHeight - (next ? next.offsetTop : share * s.offsetHeight);
+    const words = s.querySelector('.words'), next = s.querySelector('.onward'), bar = glass.over();
+    return words.offsetTop + words.offsetHeight - (next ? next.offsetTop : bar ? s.offsetHeight - bar - ROOM.bar : share * s.offsetHeight);
   }
-  const tight = () => calmer.matches || low.matches || scenes.some((s) => over(s, stage.offsetWidth < UPRIGHT * stage.offsetHeight ? ROOM : 1) > 0);
+  const tight = () => calmer.matches || low.matches || scenes.some((s) => over(s, stage.offsetWidth < UPRIGHT * stage.offsetHeight ? ROOM.upright : 1) > 0);
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const scrolls = (e) => {
     const box = e.target.closest && e.target.closest('.menu-box');
@@ -84,13 +84,15 @@ function play() {
   function measure() {
     V = stage.offsetHeight;
     W = stage.offsetWidth;
+    S = scenes[0].offsetHeight;
     glass.measure();
-    const clear = {};
+    const unit = 1080 / S, top = scenes[0].getBoundingClientRect().top, bar = glass.over(), clear = {}, blocks = {};
     NAMES.forEach((n, i) => {
       const box = scenes[i].querySelector('.words');
-      clear[n] = (box.offsetTop + box.offsetHeight) / V * 1080;
+      clear[n] = (box.offsetTop + box.offsetHeight) * unit;
+      blocks[n] = all('.words>:not(.ways),.ways>*', scenes[i]).map((e) => e.getBoundingClientRect()).map((b) => [b.left, b.top - top, b.right, b.bottom - top].map((v) => v * unit));
     });
-    pose = direct(W * 1080 / V, clear);
+    pose = direct(W * unit, clear, bar && { floor: 1080 - bar * unit, blocks });
     painted = '';
   }
 
@@ -152,7 +154,7 @@ function play() {
     const lens = glass.lens(), key = [p.toFixed(5), canvas.width, canvas.height, ...Object.values(lens || {}).map((v) => v.toFixed(2))].join();
     if (key !== painted || film.queue.length) {
       painted = key;
-      film.draw(pose(p), { width: W, height: V }, lens);
+      film.draw(pose(p), { width: W, height: V, seen: S }, lens);
       drawn = p;
     }
     return film.queue.length > 0;
@@ -184,7 +186,9 @@ function play() {
   function step(now) {
     const gap = Math.max(0, now - last), dt = Math.min(gap, 100) / 1000, from = reel.at + sheet.at;
     last = now;
-    let busy = !!grip || !!(finger && finger.held);
+    const held = !!grip || !!(finger && finger.held);
+    let busy = held;
+    if (finger && finger.rail) trail(finger, dt);
     if (!grip) {
       if (!reel.still && !(finger && finger.held === 'reel') && reel.step(dt)) busy = true;
       if (!sheet.still && !(finger && finger.held === 'sheet') && sheet.step(dt)) busy = true;
@@ -206,7 +210,9 @@ function play() {
     }
     if (lettering(dt)) busy = true;
     const left = edge(), shown = reach(p);
-    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark: +(reach(p + reel.speed * AHEAD) > NIGHTFALL), lens: live && !root.dataset.scene });
+    const ahead = reach(p + reel.speed * AHEAD), dark = +(ahead > NIGHTFALL), night = p > NIGHTFALL;
+    if (night !== (root.dataset.top === 'dark')) night ? (root.dataset.top = 'dark') : delete root.dataset.top;
+    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark, held, deep: +(ahead > DEEP || (held && p > ROCK[0] && p < ROCK[1])), lens: live && !root.dataset.scene, place: reel.at + sheet.at, wide: at() !== LETTER });
     if (!sharp && !busy && !(live && left > 0 && film.queue.length)) {
       sharp = true;
       painted = '';
@@ -329,9 +335,36 @@ function play() {
     f.y = y;
   }
 
+  function slide(y, dir) {
+    if (dead) return;
+    if (!finger || !finger.rail) {
+      finger = { rail: true, held: 'reel', base: at(), start: reel.at + sheet.at };
+      if (sheet.goal) lift();
+      sheet.goal = 0;
+      reel.speed = sheet.speed = 0;
+      approach();
+    }
+    const f = finger;
+    f.to = y;
+    if (dir !== undefined) {
+      const { base } = f, to = dir > 0 ? Math.ceil(y - NUDGE) : dir < 0 ? Math.floor(y + NUDGE) : Math.round(y);
+      finger = null;
+      go(clamp(to === base && Math.abs(y - base) > .02 ? base + Math.sign(dir) * (dir * (y - base) > 0) : to, 0, LETTER));
+    }
+    wake();
+  }
+
+  function trail(f, dt) {
+    const from = reel.at + sheet.at, by = (f.to - from) * (1 - Math.exp(-dt / TRAIL)), y = Math.abs(f.to - from) < .002 ? f.to : from + clamp(by, -RUN * dt, RUN * dt);
+    f.held = y > LAST ? 'sheet' : 'reel';
+    reel.at = Math.min(y, LAST);
+    sheet.at = Math.max(0, y - LAST);
+    reel.goal = Math.min(LAST, Math.round(f.to));
+  }
+
   function drag(e) {
     const f = finger;
-    if (!f) return;
+    if (!f || f.rail) return;
     if (e.touches.length > 1) return drop();
     const { clientX, clientY } = e.touches[0], by = f.y0 - clientY, side = Math.abs(f.x0 - clientX);
     if (f.ours === undefined) {
@@ -417,14 +450,15 @@ function play() {
   addEventListener('touchstart', (e) => {
     stirred = performance.now();
     if (dead) return;
+    if (finger && finger.rail) return;
     if (finger) drop();
-    if (e.touches.length > 1 || zoomed() || scrolls(e)) return;
+    if (e.touches.length > 1 || zoomed() || scrolls(e) || (e.target.closest && e.target.closest('.menu'))) return;
     finger = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, trail: [[e.timeStamp, 0]] };
   }, { passive: true });
   addEventListener('touchmove', () => (stirred = performance.now()), { passive: true });
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, (e) => {
     stirred = performance.now();
-    if (dead || !finger) return;
+    if (dead || !finger || finger.rail) return;
     finger.trail = finger.trail.filter(([t]) => t > e.timeStamp - 110);
     if (!finger.trail.length) finger.trail = [[e.timeStamp, finger.by]];
     drop();
@@ -487,10 +521,10 @@ function play() {
   addEventListener('resize', () => {
     if (dead) return again();
     if (tight()) return leave();
-    const w = W, v = V;
+    const w = W, v = V, s = S;
     measure();
     if (loader && !narrow()) loader.widen();
-    if (W !== w || V !== v) wake();
+    if (W !== w || V !== v || S !== s) wake();
   });
 
   const refit = () => {
@@ -534,7 +568,7 @@ function play() {
     if (tight()) return root.classList.remove('film', 'playing');
     dead = false;
     resting();
-    glass.attach(wake);
+    glass.attach(wake, { slide, send: go });
     measure();
     below = false;
     kept = 0;
@@ -559,7 +593,7 @@ function play() {
     leave();
   }
 
-  const narrow = () => W * 1080 / V <= NARROW;
+  const narrow = () => W * 1080 / S <= NARROW;
   const poses = ([name, a, b]) => (a === b ? [pose(a)] : [.2, .8].map((t) => pose(mix(a, b, t))).filter((s) => s.scene === name));
 
   function needed() {
@@ -589,7 +623,7 @@ function play() {
     const made = film, p = showable(spot());
     if (armed || p === undefined) return wake();
     size();
-    film.draw(pose(p), { width: W, height: V }, glass.lens(true));
+    film.draw(pose(p), { width: W, height: V, seen: S }, glass.lens(true));
     await film.finished();
     if (film !== made) return;
     armed = true;
@@ -669,7 +703,7 @@ function play() {
     }
   }
   if (root.classList.contains('film')) {
-    glass.attach(wake);
+    glass.attach(wake, { slide, send: go });
     begun();
     guard();
     wake();

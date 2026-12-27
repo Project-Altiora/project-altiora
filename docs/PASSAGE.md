@@ -6,9 +6,9 @@ Every page of the site is a real page with its own address. Nothing is swapped i
 - **A climb.** Between pages at different heights you rise or sink through cloud, and an altimeter counts the metres.
 - **A plain change.** Between pages at the same height the new page fades in while the header stays where it is.
 
-The header is never part of the change. It is one live piece from page to page: the old page writes down where the sun is, the size of the bar and its tone (`leaving`), and the new one goes on from there (`bar.was`, docs/GLASS.md).
+The header is never part of the change. It is one live piece from page to page: the old page writes down where the sun is, the size of the bar and its tone (`leaving`), and the new one goes on from there (`bar.was`, docs/GLASS.md). On a phone that is true of the bar at the bottom (`.hold`). The logo at the top belongs to the page there and changes with it.
 
-It uses the browser's own page transitions (`@view-transition`, Chrome and Edge 126, Safari 18.2). A browser without them, or without the Navigation API, changes pages the usual way, and so does everybody who asks for reduced motion. The page is complete either way.
+It uses the browser's own page transitions (`@view-transition`, Chrome and Edge 126, Safari 18.2). A browser without them, or without the Navigation API, changes pages the usual way, and so does everybody who asks for reduced motion or has switched scripts off: a page transition catches every press while it runs, and only a script can pass it on. The page is complete either way.
 
 ## The rules
 
@@ -47,6 +47,8 @@ The page that is left writes down which door was used. Back folds into it only w
 `content/heights.json` gives every page a height in whole metres. The build refuses anything else, and a test refuses a page without a height or a height without a page. A difference under 15 metres is a plain change. The heights are a picture of the site, not facts: legal pages lie near the sea, Start here stands on a hill, the programmes in the mountains, the opportunities and the team above the clouds, and the three stages of the film have the heights they show, up to orbit.
 
 The cloud bank crosses the screen in 0.46 s, down when you rise and up when you sink, and is thicker the further you go. Its thick middle hides a soft edge between the old page and the new one. Only transforms move: the new page sits in a tall clipped box that slides, and slides back inside it by the same amount.
+
+The altimeter stands in the free margin beside the page. On screens up to 740 pixels wide there is no margin, so only its number shows, in the top corner opposite the logo, where no page has words.
 
 ## Fetching ahead
 

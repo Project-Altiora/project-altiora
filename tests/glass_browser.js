@@ -3,10 +3,10 @@ const { follow, loaded } = require('./film_ready.js');
 const { HOLD } = require('./held_clock.js');
 
 const TRIPS = [['', 'ArrowDown'], ['health', 'ArrowDown'], ['knowledge', 'ArrowDown'], ['opportunity', 'ArrowUp'], ['knowledge', 'ArrowUp'], ['health', 'ArrowUp']];
-const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+const SIZES = [{ width: 1440, height: 900 }, { width: 390, height: 844 }], TABLET = { width: 820, height: 1100 };
 
 const RAMP = () => {
-  const P = WebGL2RenderingContext.prototype, { drawArrays, texImage2D } = P, PAD = 10, glass = () => document.querySelector('header>.glass').getBoundingClientRect();
+  const P = WebGL2RenderingContext.prototype, { drawArrays, texImage2D } = P, PAD = 10, glass = () => document.querySelector('.hold>.glass').getBoundingClientRect();
   let size = null;
   P.texImage2D = function (...a) {
     if (a.length === 9 && a[8] === null) size = [a[3], a[4]];
@@ -25,9 +25,9 @@ const RAMP = () => {
     }
     drawArrays.call(this, mode, ...a);
     if (window.level && mode === this.TRIANGLES && !this.getParameter(this.FRAMEBUFFER_BINDING) && this.getParameter(this.VIEWPORT)[2] > 8) {
-      const k = this.canvas.height / innerHeight, left = glass().x - PAD;
+      const k = this.canvas.height / innerHeight, { x, top, bottom } = glass(), left = x - PAD, from = Math.max(0, Math.floor((top - 45) * k)), to = Math.min(this.canvas.height, Math.ceil((bottom + 45) * k));
       this.enable(this.SCISSOR_TEST);
-      for (let j = 0; j < Math.ceil(140 * k); j++) {
+      for (let j = from; j < to; j++) {
         const v = window.level(left, (j + .5) / k) / 255;
         this.scissor(0, this.canvas.height - 1 - j, this.canvas.width, 1);
         this.clearColor(v, v, v, 1);
@@ -73,11 +73,11 @@ const LAB = () => {
       each(im, rect, (c) => { s += bright(c); n++; });
       return light(s / n);
     },
-    contrast: (im, inks) => inks.map(({ name, colour, rects }) => {
+    contrast: (im, inks) => inks.map(({ name, colour, rects, on }) => {
       const ink = bright(colour);
       let worst = 99;
       for (const r of rects) each(im, r, (c) => { const b = bright(c); worst = Math.min(worst, (Math.max(ink, b) + .05) / (Math.min(ink, b) + .05)); });
-      return { name, worst, ink: light(ink) };
+      return { name, worst, on, ink: light(ink) };
     }),
     gray(im, { rect, down }) {
       const sum = [], n = [];
@@ -148,8 +148,8 @@ const frames = (page, n) => page.evaluate((left) => new Promise((ok) => {
   const tick = () => (left-- > 0 ? requestAnimationFrame(tick) : ok());
   tick();
 }), n);
-const snap = async ({ page, width, height, k }, high) => ({ data: (await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.min(high, height) } })).toString('base64'), k });
-const drawn = (kit) => kit.snap(8);
+const snap = async ({ page, width, height, k }, high) => ({ data: (await page.screenshot({ clip: { x: 0, y: 0, width, height: width < 600 ? height : Math.min(high, height) } })).toString('base64'), k });
+const drawn = (kit) => kit.page.screenshot({ clip: { x: 0, y: 0, width: 8, height: 8 } });
 const rest = async (kit, high) => {
   for (let i = 0, same = 0, was = ''; i < 60; i++) {
     const { data } = await kit.snap(high);
@@ -170,10 +170,10 @@ const style = (page, id, text) => page.evaluate(([i, t]) => {
   if (!e) { e = document.createElement('style'); e.id = i; document.head.append(e); }
   e.textContent = t;
 }, [id, text]);
-const HEADER = 'header>.glass';
-const NO_INK = 'header>:not(.glass,.edge),.langs-bar ul{visibility:hidden!important}.langs-bar .glass{visibility:visible!important}';
+const HEADER = '.hold>.glass';
+const NO_INK = '.bar .brand>*,.hold>:not(.glass),.langs-bar ul{visibility:hidden!important}.langs-bar .glass{visibility:visible!important}';
 const NO_HEADER = 'header,header *{visibility:hidden!important}';
-const NO_TINT = '.edge,.glass::before,.glass i{display:none!important}.glass{background:none!important;box-shadow:none!important}';
+const NO_SUN = '.sun,.track{visibility:hidden!important}', NO_TINT = NO_SUN + '.edge,.glass::before,.glass i{display:none!important}.glass{background:none!important;box-shadow:none!important}';
 const rect = (page, q = HEADER) => page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }, q);
 const inks = (page) => page.evaluate(() => {
   const list = [];
@@ -181,12 +181,17 @@ const inks = (page) => page.evaluate(() => {
     if (!e.checkVisibility()) continue;
     const range = document.createRange(), rects = [], words = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = words.nextNode(); n; n = words.nextNode()) if (n.data.trim() && +getComputedStyle(n.parentElement).opacity) range.selectNodeContents(n), rects.push(...range.getClientRects());
-    rects.push(...[...e.querySelectorAll('svg, i')].map((x) => x.getBoundingClientRect()));
-    if (rects.length) list.push({ name: e.textContent.trim().slice(0, 20), colour: getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number), rects: rects.filter((b) => b.width && b.height > 4).map((b) => [b.x, b.y, b.width, b.height]), box: [e.getBoundingClientRect()].map((b) => [b.x, b.y, b.width, b.height])[0] });
+    rects.push(...[...e.querySelectorAll('svg, i')].filter((x) => +getComputedStyle(x).opacity).map((x) => x.getBoundingClientRect()));
+    if (rects.length) list.push({ name: e.textContent.trim().slice(0, 20), on: !!e.closest('.hold'), colour: getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number), rects: rects.filter((b) => b.width && b.height > 4).map((b) => [b.x, b.y, b.width, b.height]), box: [e.getBoundingClientRect()].map((b) => [b.x, b.y, b.width, b.height])[0] });
   }
   return list;
 });
-const around = async (kit, tools, [x, y, w, h]) => { const picture = await kit.snap(), [above, below] = await Promise.all([[x + 40, 0, w - 80, y - 2], [x + 40, y + h + 4, w - 80, 16]].map((r) => tools.measure(picture, 'lightness', r))); return (above + below) / 2; };
+const around = async (kit, tools, [x, y, w, h]) => {
+  const picture = await kit.snap();
+  if (kit.width < 600 && await kit.page.evaluate((v) => document.querySelector('.page').getBoundingClientRect().top < v, y)) return tools.measure(picture, 'lightness', [x, y, w, h]);
+  const [above, below] = await Promise.all([kit.width < 600 ? [x + 20, y - 18, w - 40, 16] : [x + 40, 0, w - 80, y - 2], kit.width < 600 ? [x + 20, y + h + 1, w - 40, 8] : [x + 40, y + h + 4, w - 80, 16]].map((r) => tools.measure(picture, 'lightness', r)));
+  return (above + below) / 2;
+};
 const calm = async (page, most = 60) => { for (let i = 0; i < most; i++) if (!await page.evaluate(() => pass(100))) return; };
 const freeze = (page) => page.evaluate(() => hold());
 
@@ -199,20 +204,20 @@ async function shift(kit, tools, ramp) {
     for (const [a, b] of [...taken, [r, r]]) { if (a - from > best[1] - best[0]) best = [from, a]; from = Math.max(from, b); }
     return best;
   }, [x + h / 2, x + w - h / 2]);
-  const middle = (free[0] + free[1]) / 2;
+  const middle = free[1] > free[0] ? (free[0] + free[1]) / 2 : x + w / 2;
   await ramp((LOW - y * STEP) + ' + ' + STEP + ' * y', { low: y, high: y + (255 - LOW) / STEP, way: 'to bottom', LOW });
   await rest(kit);
   const across = (await levels([middle - 6, y, 12, h], true)).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
   await ramp((LOW - x * STEP) + ' + ' + STEP + ' * x', { low: x, high: x + (255 - LOW) / STEP, way: 'to right', LOW });
   await rest(kit);
-  const along = (await levels([x, y + h / 2 - 3, 90, 6], false)).map(([at, v]) => [at - x, (v - LOW) / STEP + x - at]);
+  const along = (await levels([x, y + h / 2 - 3, Math.min(90, w / 2), 6], false)).map(([at, v]) => [at - x, (v - LOW) / STEP + x - at]);
   return { across, along, h };
 }
 const under = (page) => async (text, { low, high, way, LOW }) => {
   await page.evaluate(([a, b, w, l]) => {
     let e = document.querySelector('.ramp');
     if (!e) { e = document.createElement('div'); e.className = 'ramp'; document.querySelector('main').prepend(e); }
-    e.style.cssText = `animation:none;position:absolute;left:0;top:0;width:${innerWidth}px;height:400px;z-index:5;background:linear-gradient(${w},rgb(${l} ${l} ${l}) ${a}px,#fff ${b}px)`;
+    e.style.cssText = `animation:none;position:fixed;left:0;top:0;width:${innerWidth}px;height:${innerHeight}px;z-index:5;background:linear-gradient(${w},rgb(${l} ${l} ${l}) ${a}px,#fff ${b}px)`;
     dispatchEvent(new Event('scroll'));
   }, [low, high, way, LOW]);
 };
@@ -242,7 +247,7 @@ const CHECKS = {
         expect(still < 1, 'the middle does not show what is behind it in its place: off by ' + still.toFixed(1) + 'px');
         const clear = across.filter(([d, by]) => d < h / 2 && Math.abs(by) > 1).map(([d]) => d).concat(0).reduce((a, b) => Math.max(a, b));
         const side = along.filter(([, by]) => Math.abs(by) > 1).map(([d]) => d).concat(0).reduce((a, b) => Math.max(a, b));
-        for (const { name, rects } of boxes) for (const [l, t, ww, hh] of rects) {
+        for (const { name, rects } of boxes.filter((b) => b.on || size.width > 600)) for (const [l, t, ww, hh] of rects) {
           const room = Math.min(t - y, y + h - t - hh), ends = Math.min(l - x, x + w - l - ww);
           expect(room > clear - 1.5, name + ' reaches into the bending rim: ' + room.toFixed(1) + 'px from the edge, the rim is ' + clear.toFixed(1) + 'px');
           expect(ends > side - 1.5, name + ' reaches into the bending end: ' + ends.toFixed(1) + 'px from the end, the rim is ' + side.toFixed(1) + 'px');
@@ -297,6 +302,7 @@ const CHECKS = {
         expect(seen.pressed.size[1] - seen.scrolled.size[1] > 1, 'a press does not flex the bar');
         expect(gone('after', 'scrolled') < 2 && Math.abs(seen.after.size[1] - seen.scrolled.size[1]) < .01, 'the bar does not go back to rest');
       });
+      await style(page, 'ink', '');
       await kit.axe('light');
       await kit.close();
     }
@@ -325,7 +331,7 @@ const CHECKS = {
             expect(g.worst >= 4.5, 'at ' + y + ' "' + g.name + '" has a contrast of only ' + g.worst.toFixed(2));
             worst.text = Math.min(worst.text, g.worst);
           }
-          const lit = got[0].ink > 50;
+          const lit = got.find((g) => g.on).ink > 50;
           expect(lit ? behind < 60 : behind > 40, 'at ' + y + ' the text is ' + (lit ? 'light' : 'dark') + ' over a ' + (behind > 50 ? 'light' : 'dark') + ' part of the page (' + behind.toFixed() + ')');
         }
       });
@@ -349,7 +355,7 @@ const CHECKS = {
           await page.evaluate((v) => { scrollTo(0, v); dispatchEvent(new Event('scroll')); }, s);
           await page.waitForTimeout(30);
           await calm(page);
-          const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] };
+          const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], ...(size.width < 600 ? { near: [20, y + 14, x - 36, h - 14], far: [20, y - 34, size.width - 40, 24] } : { near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] }) };
           await style(page, 'ink', NO_INK);
           const now = await kit.snap(160);
           await style(page, 'ink', NO_HEADER);
@@ -359,14 +365,14 @@ const CHECKS = {
         const left = Object.fromEntries(Object.entries(sum).map(([n, [a, b]]) => [n, a / b]));
         out.data['edge' + size.width] = left;
         expect(left.bar < .2, 'the text keeps ' + (left.bar * 100).toFixed() + '% of its detail under the bar');
-        expect(left.near < .8, 'the text keeps ' + (left.near * 100).toFixed() + '% of its detail just below the bar');
-        expect(left.far > .97, 'the text loses detail far below the bar: ' + (left.far * 100).toFixed() + '% left');
+        expect(left.near < (size.width < 600 ? .5 : .8), 'the text keeps ' + (left.near * 100).toFixed() + '% of its detail next to the bar');
+        expect(left.far > .97, 'the text loses detail far from the bar: ' + (left.far * 100).toFixed() + '% left');
       });
       await style(page, 'ink', '');
       await kit.axe('edge');
       await kit.step('the soft edge leaves every plain part of a page in its colour', async () => {
         const seen = out.data['plain' + size.width] = {}, off = [];
-        for (const [path, places] of [['about/', [40, 90, 360, 900]], ['programmes/', [270, 360, 450]], ['#letter-title', [180, 540, 900]]]) {
+        for (const [path, places] of [['about/', [40, 90, 360, 900]], ['programmes/', [270, 360, 450]], ['#letter-title', size.width < 600 ? [180, 1100, 1920] : [180, 540, 900]]]) {
           await page.goto(cfg.base + path);
           await page.waitForTimeout(300);
           await freeze(page);
@@ -376,7 +382,7 @@ const CHECKS = {
             await page.waitForTimeout(30);
             await calm(page);
             const see = async (hidden) => { await style(page, 'ink', hidden + '{visibility:hidden!important}'); return kit.snap(); };
-            const { plain, worst, at } = await tools.stain(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), [0, 0, size.width, y + h + 32]);
+            const { plain, worst, at } = await tools.stain(await see('header>:not(.edge),header>:not(.edge) *'), await see('header,header *'), size.width < 600 ? [0, size.height - 96, size.width, 96] : [0, 0, size.width, y + h + 32]);
             seen[path + s] = [plain, worst];
             expect(plain > 40, 'only ' + plain + ' plain places on ' + path + ' at ' + s);
             if (worst > 5) off.push('by ' + worst + ' of 255 on ' + path + ' scrolled by ' + s + ' (at ' + at + ')');
@@ -391,15 +397,20 @@ const CHECKS = {
 
   async menu(browser) {
     const parts = () => {
-      const glass = document.querySelector('header .glass'), box = document.querySelector('.menu-box'), bar = document.querySelector('header'), of = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; };
-      const s = getComputedStyle(glass || bar), b = getComputedStyle(box);
+      const glass = document.querySelector('.hold>.glass'), box = document.querySelector('.menu-box'), hold = document.querySelector('.hold'), of = (e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; };
+      const s = getComputedStyle(glass), b = getComputedStyle(box), up = !!hold.offsetWidth;
       return {
-        shape: of(glass || bar), bar: of(bar), box: of(box), blur: +(s.backdropFilter.match(/blur\(([\d.]+)/) || [0, 0])[1], thick: +s.getPropertyValue('--thick'),
-        corners: [s.borderBottomLeftRadius, s.borderBottomRightRadius].map((v) => parseFloat(v)), words: b.clipPath, own: b.backgroundColor !== 'rgba(0, 0, 0, 0)' || b.backdropFilter !== 'none' || b.boxShadow !== 'none',
+        shape: of(glass), bar: of(up ? hold : document.querySelector('header')), box: of(box), up, thick: +s.getPropertyValue('--thick'),
+        corners: (up ? [s.borderTopLeftRadius, s.borderTopRightRadius] : [s.borderBottomLeftRadius, s.borderBottomRightRadius]).map((v) => parseFloat(v)), words: b.clipPath, own: b.backgroundColor !== 'rgba(0, 0, 0, 0)' || b.backdropFilter !== 'none' || b.boxShadow !== 'none',
       };
     };
-    for (const [path, name] of [['about/', 'page'], ['ar/about/', 'mirrored'], ['', 'film'], ['opportunities/', 'mild']]) {
-      const quick = name !== 'mild', kit = await open(browser, path, { ...SIZES[1], name, context: { reducedMotion: quick ? 'no-preference' : 'reduce' } }), { page } = kit;
+    const far = (s, b = s.shape) => (s.up ? -b[1] : b[1] + b[3]), root = (s, b = s.shape) => (s.up ? b[1] + b[3] : b[1]);
+    const shown = (s) => {
+      const [top = 0, right = top, bottom = top, left = right] = ((s.words.match(/inset\(([^)]*?)(?: round|\))/) || [0, ''])[1].match(/-?[\d.]+/g) || []).map(Number);
+      return { none: top + bottom >= s.box[3], far: far(s, [s.box[0], s.box[1] + top, s.box[2], s.box[3] - top - bottom]), left: s.box[0] + left, right: s.box[0] + s.box[2] - right };
+    };
+    for (const [path, name, size] of [['about/', 'page', SIZES[1]], ['ar/about/', 'mirrored', SIZES[1]], ['', 'film', SIZES[1]], ['opportunities/', 'mild', SIZES[1]], ['about/', 'tablet', TABLET], ['ar/about/', 'tablet-mirrored', TABLET], ['', 'tablet-film', TABLET], ['opportunities/', 'tablet-mild', TABLET]]) {
+      const quick = !name.endsWith('mild'), kit = await open(browser, path, { ...size, name, context: { reducedMotion: quick ? 'no-preference' : 'reduce' } }), { page } = kit;
       if (!path) await kit.film(); else await page.waitForTimeout(600);
       if (path) await page.evaluate(() => scrollTo(0, 300));
       await freeze(page);
@@ -409,17 +420,18 @@ const CHECKS = {
         await page.evaluate(() => (document.querySelector('.menu').open = true));
         await drawn(kit);
         for (let i = 0; i < (quick ? 90 : 3); i++) { await page.evaluate(() => pass(16)); seen.push(await page.evaluate(parts)); }
-        const last = seen[seen.length - 1], full = last.box[1] + last.box[3], end = (s) => s.shape[1] + s.shape[3];
+        const last = seen[seen.length - 1], full = far(last, last.box), wide = last.up ? last.box : last.bar;
+        expect(last.up === (size === SIZES[1]), 'the menu is on the wrong side of the screen');
         expect(!last.own, 'the menu is a second panel with its own background');
-        expect(Math.abs(end(last) - full) < 1.5 && Math.abs(last.shape[1] - last.bar[1]) < .5 && Math.abs(last.shape[2] - last.bar[2]) < .5, 'the open menu and the bar are not one shape: ' + JSON.stringify([last.shape, last.bar, last.box]));
+        expect(Math.abs(far(last) - full) < 1.5 && Math.abs(root(last) - root(last, last.bar)) < .5 && Math.abs(last.shape[2] - wide[2]) < .5 && Math.abs(last.shape[0] - wide[0]) < .5, 'the open menu and the bar are not one shape: ' + JSON.stringify([last.shape, last.bar, last.box]));
         expect(last.thick === 1 && slim.thick === 0, 'the menu is not thicker than the slim bar');
-        if (!quick) return expect(Math.abs(end(seen[0]) - full) < 1.5, 'the menu still grows with reduced motion');
-        const growing = seen.filter((s) => end(s) > end(slim) + 1 && end(s) < full - 1), away = path.startsWith('ar') ? 1 : 0;
+        if (!quick) return expect(Math.abs(far(seen[0]) - full) < 1.5 && Math.abs(seen[0].shape[2] - last.shape[2]) < .5, 'the menu still grows with reduced motion');
+        const most = full - far(slim), growing = seen.filter((s) => far(s) > far(slim) + 1 && far(s) < full - 1), away = path.startsWith('ar') ? 1 : 0;
         expect(growing.length > 6, 'the menu is there after only ' + growing.length + ' steps');
-        expect(growing.every((s, i) => !i || end(s) >= end(growing[i - 1]) - .5 || end(s) > full * .97), 'the menu does not grow steadily');
-        expect(Math.max(...seen.map(end)) < full * 1.04, 'the menu overshoots by ' + (Math.max(...seen.map(end)) - full).toFixed(1) + 'px');
+        expect(growing.every((s, i) => !i || far(s) >= far(growing[i - 1]) - .5 || far(s) > full - most * .03), 'the menu does not grow steadily');
+        expect(Math.max(...seen.map((s) => far(s))) < full + most * .04, 'the menu overshoots by ' + (Math.max(...seen.map((s) => far(s))) - full).toFixed(1) + 'px');
         expect(growing.filter((s) => s.corners[away] > s.corners[1 - away] + 20).length > 3, 'the menu does not grow from the side of its button');
-        const outside = seen.map((s) => s.box[1] + s.box[3] - +(s.words.match(/inset\(0px 0px ([\d.]+)px/) || [0, 0])[1] - end(s));
+        const outside = seen.map((s) => { const w = shown(s); return w.none ? 0 : Math.max(w.far - far(s), s.shape[0] - w.left, w.right - s.shape[0] - s.shape[2]); });
         expect(Math.max(...outside) < 1.5, `${outside.filter((v) => v >= 1.5).length} steps show up to ${Math.max(...outside).toFixed()}px of the menu without glass behind it`);
         await kit.shot('glass-menu');
         await kit.axe('menu');
@@ -427,38 +439,40 @@ const CHECKS = {
         await drawn(kit);
         await page.evaluate(() => pass(1500));
         const shut = await page.evaluate(parts);
-        expect(Math.abs(shut.shape[3] - slim.shape[3]) < .5 && shut.thick === 0, 'the closed menu does not go back into the bar');
+        expect(Math.abs(shut.shape[3] - slim.shape[3]) < .5 && Math.abs(shut.shape[2] - slim.shape[2]) < .5 && shut.thick === 0, 'the closed menu does not go back into the bar');
       });
       await kit.close();
     }
-    const tools = await lab(browser), kit = await open(browser, 'programmes/', { ...SIZES[1], name: 'scrolling' }), { page } = kit;
-    await kit.step('the open menu draws a line under the page you are on', async () => {
-      await page.evaluate(() => (document.querySelector('.menu').open = true));
-      await page.waitForTimeout(900);
-      const marked = await page.$$eval('.menu-box>a', (all) => all.filter((a) => getComputedStyle(a).textDecorationLine === 'underline').map((a) => a.textContent.trim()));
-      await kit.shot('glass-menu-here');
-      await page.evaluate(() => (document.querySelector('.menu').open = false));
-      expect(marked.join() === 'What we do', 'a line is under ' + (marked.join(', ') || 'nothing'));
-    });
-    await kit.step('opened in the middle of scrolling, the menu is light or dark like the page behind it', async () => {
-      await page.waitForTimeout(300);
-      await freeze(page);
-      for (const y of [700, 0]) {
-        await calm(page);
-        await page.evaluate((v) => { scrollTo(0, v); document.querySelector('.menu').open = true; }, y);
-        await drawn(kit);
-        await calm(page);
-        const tone = await page.evaluate(() => document.documentElement.dataset.tone || 'light');
-        await kit.shot('glass-menu-' + y);
-        await style(page, 'ink', NO_HEADER);
-        const behind = await tools.measure(await kit.snap(), 'lightness', await rect(page, 'header'));
-        await style(page, 'ink', '');
-        expect(tone === (behind > 50 ? 'light' : 'dark'), 'opened at ' + y + ' the menu is ' + tone + ' over a part of the page with the lightness ' + behind.toFixed());
+    for (const size of [TABLET, SIZES[1]]) {
+      const tools = await lab(browser), kit = await open(browser, 'programmes/', { ...size, name: 'scrolling' }), { page } = kit;
+      if (size === TABLET) await kit.step('the open menu draws a line under the page you are on', async () => {
+        await page.evaluate(() => (document.querySelector('.menu').open = true));
+        await page.waitForTimeout(900);
+        const marked = await page.$$eval('.menu-box>a', (all) => all.filter((a) => getComputedStyle(a).textDecorationLine === 'underline').map((a) => a.textContent.trim()));
+        await kit.shot('glass-menu-here');
         await page.evaluate(() => (document.querySelector('.menu').open = false));
-        await drawn(kit);
-      }
-    });
-    await kit.close();
+        expect(marked.join() === 'What we do', 'a line is under ' + (marked.join(', ') || 'nothing'));
+      });
+      await kit.step('opened in the middle of scrolling, the menu is light or dark like the page behind it', async () => {
+        await page.waitForTimeout(300);
+        await freeze(page);
+        for (const y of [700, 0]) {
+          await calm(page);
+          await page.evaluate((v) => { scrollTo(0, v); document.querySelector('.menu').open = true; }, y);
+          await drawn(kit);
+          await calm(page);
+          const tone = await page.evaluate(() => document.documentElement.dataset.tone || 'light');
+          await kit.shot('glass-menu-' + y);
+          await style(page, 'ink', NO_HEADER);
+          const behind = await tools.measure(await kit.snap(), 'lightness', await page.evaluate(() => { const e = document.querySelector('.hold'), b = (e.offsetWidth ? e : document.querySelector('header')).getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }));
+          await style(page, 'ink', '');
+          expect(tone === (behind > 50 ? 'light' : 'dark'), 'opened at ' + y + ' the menu is ' + tone + ' over a part of the page with the lightness ' + behind.toFixed());
+          await page.evaluate(() => (document.querySelector('.menu').open = false));
+          await drawn(kit);
+        }
+      });
+      await kit.close();
+    }
   },
 
   async places(browser) {
@@ -466,12 +480,13 @@ const CHECKS = {
       const bar = document.querySelector('header'), of = (e) => e.getBoundingClientRect(), shown = (q) => [...bar.querySelectorAll(q)].filter((e) => e.checkVisibility()), name = document.createRange();
       name.selectNodeContents(bar.querySelector('.brand').lastChild);
       const words = of(name), links = shown('.nav a').map(of), globe = shown('.langs-bar summary svg').map(of)[0], ends = shown('.menu>summary svg,.langs-bar summary svg,.langs-bar summary span:not(.sr-only)').map(of);
+      if (bar.querySelector('.hold').offsetWidth) { const last = document.createRange(); last.selectNodeContents(bar.querySelector('.menu>summary').firstChild); ends.push(of(last)); }
       return {
         lines: name.getClientRects().length, 'the start of the name': words.left, 'the end of the last word or sign': ends[ends.length - 1].right,
         ...(links.length && { 'the room before the links, less the room after them': links[0].left - words.right - (globe.left - links[links.length - 1].right), 'the gap between two links': links[1].left - links[0].right }),
       };
     };
-    const design = { 1440: [162.5, 1362.75, -153.3, 34.8], 1024: [124.3, 969.1, -152.3, 24.7], 390: [94.4, 360], 344: [94.4, 314] };
+    const design = { 1440: [162.5, 1362.75, -153.3, 34.8], 1024: [124.3, 969.1, -152.3, 24.7], 820: [94.4, 790], 390: [82.4, 359], 344: [82.4, 313] };
     for (const width in design) {
       const kit = await open(browser, '', { width: +width, height: 844, name: 'places-' });
       await kit.step('the words in the bar keep the places the home page gives them', async () => {
@@ -512,7 +527,7 @@ const CHECKS = {
           await rest(kit, size.height);
           const list = await page.evaluate(glasses), panes = list.filter((g) => g.name === 'glass'), where = (open || 'closed') + ': ';
           expect(list.every((g) => g.name === 'glass' || g.name === 'edge'), where + 'glass outside the shared one: ' + JSON.stringify(list.filter((g) => g.name !== 'glass' && g.name !== 'edge')));
-          expect(panes.length >= 1 && panes.every((g) => /\b(bar|langs-bar|tray)\b/.test(g.host) && !g.inner), where + 'glass on something else than the bar, its language list and the tray: ' + JSON.stringify(panes));
+          expect(panes.length >= 1 && panes.every((g) => /^(hold|langs langs-bar|tray.*)$/.test(g.host) && !g.inner), where + 'glass on something else than the bar, its language list and the tray: ' + JSON.stringify(panes));
           for (const a of panes) for (const b of panes) if (a !== b) expect(a.box[2] <= b.box[0] || b.box[2] <= a.box[0] || a.box[3] <= b.box[1] || b.box[3] <= a.box[1], where + 'glass on glass: ' + JSON.stringify([a, b]));
         }
       });
@@ -539,7 +554,7 @@ const CHECKS = {
         await rest(kit, size.height);
         const e = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('header .glass') || document.querySelector('header')); return { filter: s.backdropFilter, border: parseFloat(s.borderTopWidth), edge: s.borderTopColor, ground: s.backgroundColor }; });
         const text = await inks(page), [x, y, w] = await rect(page), high = size.width < 600 ? 420 : 130;
-        await style(page, 'ink', NO_INK + '.sun{visibility:hidden}');
+        await style(page, 'ink', NO_INK + NO_SUN);
         const uneven = await tools.measure(await kit.snap(high), 'spread', [x + 8, y + 30, w - 16, (size.width < 600 ? 300 : 20)]);
         await style(page, 'ink', NO_INK);
         const picture = await kit.snap(high);
@@ -570,7 +585,7 @@ const CHECKS = {
           const filter = await page.evaluate(() => getComputedStyle(document.querySelector('header .glass')).backdropFilter);
           expect(/^blur\([1-9]/.test(filter), 'the bar has the filter ' + filter);
           const [x, y, w, h] = await rect(page), middle = [x + 30, y + 8, w - 60, h - 16];
-          await style(page, 'ink', NO_INK);
+          await style(page, 'ink', NO_INK + NO_SUN);
           now += await tools.measure(await kit.snap(), 'detail', middle);
           await style(page, 'ink', NO_HEADER);
           bare += await tools.measure(await kit.snap(), 'detail', middle);
@@ -596,7 +611,7 @@ const CHECKS = {
         await freeze(page);
         await page.keyboard.press(key);
         const line = [];
-        let worst = { worst: 99 }, wrong = 0, longest = 0, steps = 0, left = 1;
+        let worst = { worst: 99 }, plain = 99, wrong = 0, longest = 0, steps = 0, left = 1;
         for (; left && steps * every < 6000; steps++) {
           left = await page.evaluate((ms) => pass(ms, ms), every);
           const text = await inks(page), bar = await rect(page);
@@ -605,14 +620,15 @@ const CHECKS = {
           await style(page, 'ink', NO_HEADER);
           const behind = await around(kit, tools, bar);
           await style(page, 'ink', '');
-          for (const g of got) if (g.worst < worst.worst) worst = { ...g, step: steps, behind: Math.round(behind) };
+          for (const g of got) if (g.on || size.width > 600) { if (g.worst < worst.worst) worst = { ...g, step: steps, behind: Math.round(behind) }; } else plain = Math.min(plain, g.worst);
           line.push(+Math.min(...got.map((g) => g.worst)).toFixed(2));
-          wrong = (got[0].ink > 50 ? behind > 60 : behind < 40) ? wrong + 1 : 0;
+          wrong = (got.find((g) => g.on).ink > 50 ? behind > 60 : behind < 40) ? wrong + 1 : 0;
           longest = Math.max(longest, wrong);
         }
-        out.data.trips[name + size.width] = { steps, worst: +worst.worst.toFixed(2), at: worst.step, behind: worst.behind, line };
+        out.data.trips[name + size.width] = { steps, worst: +worst.worst.toFixed(2), at: worst.step, behind: worst.behind, plain: +plain.toFixed(2), line };
         expect(steps > 8, 'the trip took only ' + steps + ' steps');
         expect(worst.worst >= 4.5, '"' + worst.name + '" drops to a contrast of ' + worst.worst.toFixed(2) + ' at step ' + worst.step);
+        expect(plain >= 3, 'the name over the bare picture drops to a contrast of ' + plain.toFixed(2));
         expect(longest * every <= 350, 'the bar keeps the wrong tone for ' + longest * every + ' ms');
       });
       await kit.close();
@@ -642,9 +658,9 @@ const CHECKS = {
           await style(page, 'ink', NO_INK);
           const got = await tools.measure(await kit.snap(), 'contrast', text);
           await style(page, 'ink', NO_HEADER);
-          const behind = await around(kit, tools, bar), lit = got[0].ink > 50;
+          const behind = await around(kit, tools, bar), lit = got.find((g) => g.on).ink > 50;
           await style(page, 'ink', '');
-          for (const g of got) { worst = Math.min(worst, g.worst); expect(g.worst >= 4.5, 'at ' + p.toFixed(2) + ' "' + g.name + '" has a contrast of only ' + g.worst.toFixed(2)); }
+          for (const g of got) { worst = Math.min(worst, g.worst); expect(g.worst >= (g.on || size.width > 600 ? 4.5 : 3), 'at ' + p.toFixed(2) + ' "' + g.name + '" has a contrast of only ' + g.worst.toFixed(2)); }
           const both = await page.evaluate(([, y, , h]) => { const top = document.querySelector('.page').getBoundingClientRect().top; return top > 0 && top < y + h + 20; }, bar);
           expect(both || (lit ? behind < 60 : behind > 40), 'at ' + p.toFixed(2) + ' the text is ' + (lit ? 'light' : 'dark') + ' over a ' + (behind > 50 ? 'light' : 'dark') + ' picture (' + behind.toFixed() + ')');
         }
@@ -668,7 +684,7 @@ const CHECKS = {
         await rest(kit);
         await freeze(page);
         await calm(page);
-        const middle = size.width > 600 ? x + w * .25 : x + w * .66;
+        const middle = size.width > 600 ? x + w * .25 : x + w - 54;
         const read = async () => {
           const [, top, , h] = await rect(page), line = await tools.measure(await kit.snap(), 'gray', { rect: [middle - 4, top, 8, h], down: true });
           return (from, to) => Math.max(...line.filter(([at]) => at - top > from(h) && at - top < to(h)).map(([at, v]) => Math.abs((v - LOW) / STEP + y - at) * tall / h));
@@ -706,7 +722,11 @@ const CHECKS = {
           await page.keyboard.press(key);
           for (let i = 0, left = 1; i < 130 && left; i++) {
             left = await page.evaluate(() => pass(1000 / 60));
-            expect(await tone() === 'dark', key + ': the glass turns light ' + i + ' frames into the move, over a dark picture and a dark page');
+            if (await tone() === 'dark') continue;
+            await style(page, 'ink', NO_HEADER);
+            const under = size.width < 600 ? await tools.measure(await kit.snap(), 'lightness', await rect(page)) : 0;
+            await style(page, 'ink', '');
+            expect(under > 40, key + ': the glass turns light ' + i + ' frames into the move, over a dark picture and a dark page (' + under.toFixed() + ')');
           }
         }
         await page.evaluate(() => { const b = document.querySelector('.letter').getBoundingClientRect(); scrollTo(0, scrollY + b.bottom - 200); dispatchEvent(new Event('scroll')); });
@@ -731,10 +751,11 @@ const CHECKS = {
             const { top, tone } = await page.evaluate(() => ({ top: document.querySelector('.page').getBoundingClientRect().top, tone: document.documentElement.dataset.tone || 'light' })), [, y, , h] = await rect(page), half = y + h / 2;
             if (crossed < 0 && (to === 'light' ? top < half : top > half)) crossed = i;
             if (crossed >= 0 && tone === to) turned = i;
-            if (top < 20 || top > half) continue;
-            const shown = await tools.measure(await kit.snap(), 'lightness', [0, 1, size.width, 6]);
+            const strip = size.width < 600 ? [0, y - 9, size.width, 6] : [0, 1, size.width, 6];
+            if (top < strip[1] + (size.width < 600 ? 7 : 19) || top > half) continue;
+            const shown = await tools.measure(await kit.snap(), 'lightness', strip);
             await style(page, 'ink', NO_HEADER);
-            veil = Math.max(veil, shown - await tools.measure(await kit.snap(), 'lightness', [0, 1, size.width, 6]));
+            veil = Math.max(veil, shown - await tools.measure(await kit.snap(), 'lightness', strip));
             await style(page, 'ink', '');
           }
           out.data['following-' + to + size.width] = [turned - crossed, +veil.toFixed(1)];
@@ -790,7 +811,7 @@ const CHECKS = {
         await rest(kit);
         for (let i = 0; i < 40; i++) {
           await page.evaluate(() => pass(1000 / 60));
-          const line = (await tools.measure(await kit.snap(), 'gray', { rect: [x + w * (size.width > 600 ? .25 : .66) - 4, y, 8, h], down: true })).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
+          const line = (await tools.measure(await kit.snap(), 'gray', { rect: [x + w * (size.width > 600 ? .25 : .5) - 4, y, 8, h], down: true })).map(([at, v]) => [at - y, (v - LOW) / STEP + y - at]);
           seen.push(Math.max(...line.filter(([d]) => d > 1 && d < 4).map(([, by]) => Math.abs(by))));
         }
         const most = seen[seen.length - 1];

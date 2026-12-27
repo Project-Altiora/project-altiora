@@ -4,12 +4,22 @@ The header is one piece of glass, modelled on Apple's Liquid Glass. It bends wha
 
 The same glass is used in four places and nowhere else:
 
-- the header, on the home page and on every other page;
-- the phone menu, which grows out of the header as part of the same shape;
+- the header, on the home page and on every other page: a bar at the top of a wide screen, a small bar at the bottom of a phone;
+- the menu, which grows out of that bar as part of the same shape;
 - the language list, which opens under its button on wide screens;
 - the bar with saved listings in the finder.
 
-Cards, sections, buttons in the text, the filters and the dialogs stay solid. Glass never lies on glass: while an open menu would lie over the bar with saved listings, that bar withdraws, and on a phone the language list opens inside the menu.
+Cards, sections, buttons in the text, the filters and the dialogs stay solid. Glass never lies on glass: while an open menu would lie over the bar with saved listings, that bar withdraws, on a phone the two share one row, and on a phone the language list opens inside the menu.
+
+## Three headers from one piece of HTML
+
+| Screen | What stands there |
+|---|---|
+| Wider than 1020 pixels | The full bar at the top, with the menu in it. It closes around the menu further down a page. |
+| 1020 pixels and less, and a phone on its side | The bar at the top with the word Menu. The menu grows downwards. |
+| A phone held upright: up to 480 pixels wide, or up to 740 wide and more than 500 high | Only the logo and the name at the top, without glass. The menu is a small bar at the bottom ("The phone's bar" below). |
+
+The last condition stands in `header.css`, `home.css`, `passage.css`, `static/site.css`, `static/programmes.css` and `glass.js`, word for word. `.hold` is the part that moves to the bottom: the glass, the links, the languages and the menu. On wide screens it is not a box of its own (`display:contents`).
 
 ## Where things are
 
@@ -18,7 +28,7 @@ Cards, sections, buttons in the text, the filters and the dialogs stay solid. Gl
 | `src/header/header.css` | Sizes, tints, the rim, the calm middle, the soft edge under the header, the sun, the closed bar, and the solid versions. The home page and the other pages share it. |
 | `src/header/glass.js` | Everything that moves: bending, light, tone, softness, the sun, how the bar closes, and how a menu grows. |
 | `src/journey/film.js` (`GLASS`) | The bending over the film, drawn by the film's own renderer. |
-| `src/journey/story.js` (`NIGHTFALL`) | The place in the film where the header turns dark. |
+| `src/journey/story.js` (`NIGHTFALL`, `DEEP`, `ROCK`) | The places in the film where the header, or the phone's bar, turns dark. |
 | `altiora/site.py` (`layout`), `altiora/pages.py`, `altiora/i18n.py`, `src/home.html` | The markup: `<span class="glass">` as the first part of each control, and `<span class="edge">` in the header. |
 
 ## What it is made of
@@ -45,7 +55,22 @@ The lower rim of the bar is a horizon, and one small sun stands on it under the 
 
 Going down a page, the glass closes around the menu and moves up a little: a fifth less tall, a third less wide. Near the top it opens again. Nothing goes away except the name beside the logo, and the menu never moves sideways, so a word is where you left it. The logo and the language button travel with the two ends of the glass, and the logo wipes the name away as it passes over it.
 
-`plan()` measures the full bar and works out the closed one; `lean()` moves between the two on a spring, so it can turn round at any moment. The styles do the rest from one number, `--slim`, 0 to 1. What lies beside the closed bar can be pressed. The bar opens to its full size while the keyboard is in it, holds its size while the language list is open, and on the home page it closes when the letter arrives. Phones and low windows keep their bar as it is.
+`plan()` measures the full bar and works out the closed one; `lean()` moves between the two on a spring, so it can turn round at any moment. The styles do the rest from one number, `--slim`, 0 to 1. What lies beside the closed bar can be pressed. The bar opens to its full size while the keyboard is in it, holds its size while the language list is open, and on the home page it closes when the letter arrives. Tablets and low windows keep their bar as it is.
+
+If the words of the menu do not fit beside each other, for a visitor who has set wider letters, the name beside the logo takes two lines: `min-width` on `.brand` is as wide as the name is with ordinary letters, so nobody else ever sees that.
+
+## The phone's bar
+
+A thumb reaches the bottom of a phone and not the top, so the menu lives there. It is one small piece of glass, 50 pixels high, with the sun and the word Menu. It stands in the corner where a line of text ends, always in the same place, 10 pixels above the edge that the phone keeps for itself (`env(safe-area-inset-bottom)`). It never rides on the browser's own bar and never moves with a scroll.
+
+- **It covers nothing.** It is as small as its word, and the page loses its sharpness before it reaches the bar (`.edge`), as it does under the header of a wide screen. Every page ends with enough room to scroll its last line free (`.site-foot`, `.foot`), a link that gets the focus or an anchor stops clear of it, and a dialog lies over it.
+- **Tap or pull.** A tap opens the menu. A pull upwards brings it out with the finger, and any real pull finishes by itself, however short; so does a pull back down (`PULL`). A finger that stays on the glass can slide over the names and let go on one: the sun stands beside the name under the finger, or beside the page you are on.
+- **The menu grows upwards** out of the bar, as one shape, never over the browser's bar. It holds everything the wide header holds, and a first link to the home page.
+- **On the film the bar is a horizon** (`.track`): it opens to the width of the screen and gets five stops, the hero, the three foundations and the letter. The light on it shows where the film is, and it is a handle: slide it and the film goes with it, let go and the film finishes the way (`slide` in `journey.js`). It has no disc there, because the film shows its own sun. When the letter arrives, the start of the bar closes in towards Menu and the disc rises beside the word.
+- **A swipe up or down on the horizon belongs to the film.** Only the end with the word Menu pulls the menu up.
+- **Saved listings share the row.** In the finder the bar with saved listings stands beside Menu in the same height, says how many are saved and compared, and unfolds its buttons upwards (`#tray-open`). The two never lie on each other.
+
+The logo and the name stand at the top of the page and leave with it. They stand on the page itself, so they have no glass and take their colour from the page: `data-top="dark"` on `<html>` says that the top of a page is dark (`DARK_TOPS` in `altiora/pages.py` for the pages, `NIGHTFALL` for the film). Over the film they stay at the top until the letter covers them. There they lie straight on the picture as large type, so they need 3 to 1, and they change colour in the same frame as the sky.
 
 ## Numbers
 
@@ -63,6 +88,9 @@ Going down a page, the glass closes around the menu and moves up a little: a fif
 | Letting go of the bend while the edge of the sliding page rushes past | `BOW` | 48 ms |
 | How often a scrolling page is looked at | `LOOK` | at most every 90 ms |
 | How often the shadow and the blur change | `STEP` | every 45 ms |
+| Height of the phone's bar, and its room to the edge | `--bar-h`, `--bar-x` | 50 and 10 pixels |
+| The smallest pull that counts on the phone's bar | `PULL` | 8 pixels |
+| A finger that rests on the glass can choose a name after | `HOLD` | 320 ms |
 
 The styles and the script need the same band and the same tints. `tests/test_glass.py` compares them, and works out the contrast of the header's words over black, grey and white at 200 steps from light to dark: it never falls below 4.5 to 1, whatever is behind the glass.
 
@@ -70,9 +98,13 @@ The styles and the script need the same band and the same tints. `tests/test_gla
 
 Over the film the tone depends on the film's place alone (`NIGHTFALL`). While the film moves, the place it will have a tenth of a second later counts, because turning takes time as well; at rest it is the place itself, so it is the same forwards and backwards. The film decides until the edge of the page has passed the middle of the header; at that moment the glass looks at the page, at all twelve points at once, and only at the page. The film's picture knows nothing of the glass: time only plays a part inside the header.
 
+The phone's bar lies over the lower edge of the picture, where night comes later (`DEEP`). Between Health and Knowledge dark rock passes under it. A move goes through that in a moment, so the bar keeps its tone; only when somebody holds the film there with a finger or the scrollbar does it turn dark (`ROCK`). The letter reaches the bottom of the screen first, so the bar looks at the page all the while it slides in, and on the way back it is dark from the first frame, because night is what it goes back to.
+
 On the other pages a script cannot read what the screen shows. `look()` asks the page which elements lie behind twelve points of the glass and works out their colour from their backgrounds, gradients and pictures: of a gradient it takes the colour at that very point, of a picture a copy of 24 by 24 pixels is enough. Below a lightness of 46 the glass turns dark, above 54 it turns light, and in between it stays as it is, so it never flickers. When a menu opens, the glass looks at all twelve points at once, so a menu opened in the middle of scrolling suits the place where it opens. From then on it keeps its tone, because large pieces of glass do not flip.
 
 `look()` also counts how much text is behind the glass. More text means more blur and a stronger shadow. Over plain paper the shadow fades.
+
+A surface that is painted on a pseudo-element cannot be found this way. It says its colour in `--leaf` (the paper of the letter, `src/letter.css`).
 
 While one page changes to another the browser hides what lies behind any point from scripts. The glass therefore looks at all twelve points just before (`passing`), so it turns from the tone of the old page to the tone of the new one while that arrives, and looks once more when the change is over (`passed`, docs/PASSAGE.md).
 
@@ -83,7 +115,7 @@ A page that opens on a dark picture says so in its HTML, so that the header does
 - The two lights on the rim follow the scroll position. When a pointer is within 60 pixels, they follow the pointer.
 - Under a pointer the glass brightens and swells a little. A press makes both stronger, where the finger is.
 - The glass forms by bending more and more. It never fades in. Where the film ends and the page begins, the film's glass stops bending before the edge of the page reaches it, the page's glass takes over at that moment, and bends again. If the film stops for good (the words no longer fit, or the graphics card is lost), the page's glass takes over at once.
-- The phone menu grows downwards from the end where its button is, as one shape with the header, and becomes thicker: more shadow, more blur, a wider band. The language list grows out of its button the same way. Its words show only where there is glass behind them. Over the film they wait until the page has taken the glass over. A line under a name marks the page the visitor is on.
+- The menu grows from the end where its button is, as one shape with the bar, downwards from the top of the screen and upwards from the bottom of a phone, and becomes thicker: more shadow, more blur, a wider band. The language list grows out of its button the same way. Its words show only where there is glass behind them. Over the film they wait until the page has taken the glass over. In the menu of a tablet a line under a name marks the page the visitor is on, on a phone the sun stands beside it, in the place of the coloured dot.
 
 ## Settings a visitor can have
 
@@ -91,8 +123,8 @@ A page that opens on a dark picture says so in its HTML, so that the header does
 |---|---|
 | Reduced motion | No moving light, no swelling, no growing: every state is there at once. The bar keeps its full size, and the sun stands still under its link; a link under the pointer gets a line instead. |
 | More contrast, less transparency | A solid header, menu and bar with a border. |
-| Forced colours (Windows contrast themes) | The same in the visitor's own colours, over the film too, with a line in place of the sun. |
-| No JavaScript | The glass with a blur, light on light pages, the sun under its link, and the menu as a solid sheet. |
+| Forced colours (Windows contrast themes) | The same in the visitor's own colours, over the film too, with a line in place of the sun. On the film's horizon the same line is the handle. |
+| No JavaScript | The bar of a wide screen as glass with a blur, light on light pages, with the sun under its link. On smaller screens a solid bar with two lines beside the word Menu, and the menu as a solid sheet. |
 | Print | No glass. |
 
 ## What it costs
@@ -108,11 +140,12 @@ The script weighs 11 KB and the styles 4 KB of the 150 KB a page may have (`docs
 - **A colour behind the words:** change the tint in both files, then run `tests.test_glass`. It fails if a word could become hard to read over any background.
 - **The header's height:** `--bar-h` in `header.css`. The band, the bending and the closed bar follow, and so does `--inset`, the room between the round buttons and the rim.
 - **The words in the header:** the menu stands in the middle of the bar, so that the closed bar lies in the middle of the screen, and nothing may move it sideways. On screens under 340 pixels the words move together, because Menu would otherwise stand on the band that bends. Give `.bar` itself no transform or filter: the soft edge inside it is fixed to the screen.
-- **A longer word or a new link in the menu:** `tests/header_browser.js` (`languages`) checks that the full and the closed bar have room for it in every language from 1021 pixels up.
+- **A longer word or a new link in the menu:** `tests/header_browser.js` (`languages`) checks that the full and the closed bar have room for it in every language from 1021 pixels up, and `tests/pocket_browser.js` (`languages`) does the same for the phone's bar and its menu.
+- **A page whose top is dark:** pass `over=True` to `layout()`, or add its picture to `DARK_TOPS`, so that the name on a phone is light there. `tests/pocket_browser.js` (`tops`) measures it.
 - **A new control on this layer:** put `<span class="glass" aria-hidden="true"><i></i></span>` first in it, give it `--r` and `--band`, and add a line with `pane()` in `glass.js`. Do not put it on top of other glass, and leave everything in the page itself solid.
 - **A new dark section at the top of a page:** pass `night=True` to `layout()`.
 
-Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_header` follows the sun and the closing bar frame by frame: one mark on every page and in every setting, one sun in one piece, words that keep their places, no two words over each other, no hole in the bar and nothing caught beside it. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge adds no colour to a plain page, that the words keep their places, and what a frame costs.
+Check a change at 1440 by 900 and 390 by 844: scroll slowly and quickly in both directions, hover, press, open the menu and the language list, and try every setting in the table above. `python3 -m unittest tests.test_header` follows the sun and the closing bar frame by frame: one mark on every page and in every setting, one sun in one piece, words that keep their places, no two words over each other, no hole in the bar and nothing caught beside it. `python3 -m unittest tests.test_pocket` does the same for the phone's bar: that it stands in one place and covers nothing, taps, short and long pulls, the finger that slides over the names, the film's handle, the keyboard, turning the phone, every language, the saved listings, and every setting above. `python3 -m unittest tests.test_glass` measures the pixels: what bends and what does not, how sharp text is under the header, the tone on every page and along the whole film, the contrast at every step of every trip, how the glass forms and hands over, that one glass never covers another, that the soft edge adds no colour to a plain page, that the words keep their places, and what a frame costs.
 
 ## Where the design comes from
 

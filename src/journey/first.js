@@ -10,6 +10,6 @@
   d.classList.add('film');
   var first = /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero';
   d.setAttribute('data-scene', first);
-  if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
+  if (first === 'opportunity') ['tone', 'top'].forEach(function (k) { d.setAttribute('data-' + k, 'dark'); });
   if ((history.state || {}).below) d.classList.add('below');
 })(document.documentElement, window, location);
