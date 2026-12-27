@@ -7,7 +7,7 @@ function createGlass() {
   const bends = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === 'Chromium');
   const TINTS = [[255, 248, 240, .3, .42], [172, 160, 158, .62, .72], [88, 74, 82, .62, .72], [28, 18, 26, .36, .46]];
   const SLIM = { band: .135, deep: .4, clear: 1 }, THICK = { band: 13, deep: 34, clear: 1.4 }, SOFT = [2.6, 6, 11];
-  const FLIP = 260, FORM = 340, FADE = 90, LOOK = 90, STEP = 45, SEAM = 40;
+  const FLIP = 260, FORM = 340, FADE = 90, BOW = 48, LOOK = 90, STEP = 45, SEAM = 40;
   const mix = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ramp = (v, a, b) => {
@@ -101,7 +101,7 @@ function createGlass() {
     const p = {
       host, sheet, mark: host, list: null, room: () => 0, held: () => false, ...more, x: 0, y: 0, w: 0, h: 0, r: 0, seen: 0, stale: true,
       tone: dark, dark, shade: .4, busy: .4, soft: SOFT[0], text: 0, form: 1, light: -1, glow: 0, reach: 0, pressed: null, flex: 0, speed: 0,
-      bend: 0, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
+      bend: 0, bow: 1, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
       beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))),
     };
     panes.push(p);
@@ -308,17 +308,17 @@ function createGlass() {
     if (p.lent && !(film && film.lens)) p.lent = false, p.bend = 0;
     const plain = solid.matches, thick = p.open > 0 || p.tall > 0, wants = p === top && !!film && film.lens && near(p) > SEAM && !plain && !thick;
     const want = p.lent || !p.lens || plain ? p.cut : [Math.round(p.w), p.r, thick].join();
-    let busy = false;
+    let busy = go(p, 'bow', swell(p), (v) => toward(v, swell(p), dt / BOW));
     if (p.lent !== wants || want !== p.cut) {
-      busy = go(p, 'bend', 0, (v) => (v * swell(p) < .03 ? 0 : toward(v, 0, dt / FADE)));
+      busy = go(p, 'bend', 0, (v) => (v * p.bow < .03 ? 0 : toward(v, 0, dt / FADE))) || busy;
       if (!p.bend) {
         p.lent = wants;
         if (want !== p.cut && !wants) cut(p, thick), p.cut = want;
         busy = true;
       }
-    } else busy = go(p, 'bend', plain ? 0 : 1, (v) => toward(v, plain ? 0 : 1, dt / FORM));
+    } else busy = go(p, 'bend', plain ? 0 : 1, (v) => toward(v, plain ? 0 : 1, dt / FORM)) || busy;
     if (p.lens && !p.lent && !plain) {
-      const h = p.h + p.tall, bend = ramp(p.bend, 0, 1) * swell(p) * p.form, laid = [p.w, h, p.r].join(), soft = even(p.soft, 5), [side, over, foot] = p.lens.slices;
+      const h = p.h + p.tall, bend = ramp(p.bend, 0, 1) * p.bow * p.form, laid = [p.w, h, p.r].join(), soft = even(p.soft, 5), [side, over, foot] = p.lens.slices;
       if (laid !== p.laid) {
         p.laid = laid;
         const half = Math.max(p.r, 1) + .5;
@@ -470,7 +470,7 @@ function createGlass() {
     lens(always) {
       if (!top.lent && !always) return null;
       const w = top.w + top.flex * 4, h = top.h + top.flex * 3.6, k = 2 * top.r;
-      return { x: top.x - (w - top.w) / 2, y: top.y - (h - top.h) / 2, width: w, height: h, round: top.r * h / top.h, band: SLIM.band * k, deep: SLIM.deep * k, soft: top.soft, clear: SLIM.clear, bend: ramp(top.bend, 0, 1) * swell(top) };
+      return { x: top.x - (w - top.w) / 2, y: top.y - (h - top.h) / 2, width: w, height: h, round: top.r * h / top.h, band: SLIM.band * k, deep: SLIM.deep * k, soft: top.soft, clear: SLIM.clear, bend: ramp(top.bend, 0, 1) * top.bow };
     },
   };
 }

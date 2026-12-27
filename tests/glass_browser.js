@@ -597,10 +597,10 @@ const CHECKS = {
     out.data.trips = {};
     for (const size of SIZES) for (const [from, key] of [...TRIPS, ['opportunity', 'ArrowDown'], ['page', 'ArrowUp']]) jobs.push([size, from, key]);
     const one = async ([size, from, key]) => {
-      const name = (from || 'hero') + '-' + key + '-', kit = await open(browser, from && from !== 'page' ? '#' + from : '', { ...size, name }), { page } = kit;
+      const name = (from || 'hero') + '-' + key + '-', kit = await open(browser, from === 'page' ? '#opportunity' : from && '#' + from, { ...size, name }), { page } = kit;
       await kit.step('header text stays readable at every step', async () => {
         await kit.film();
-        if (from === 'page') { await page.evaluate(() => scrollTo(0, document.querySelector('.stage').parentNode.offsetTop + 7.25 * document.querySelector('.stage').offsetHeight)); await page.waitForTimeout(700); }
+        if (from === 'page') { await page.keyboard.press('ArrowDown'); await page.waitForFunction(() => document.documentElement.classList.contains('below')); await page.waitForTimeout(700); }
         await freeze(page);
         await page.keyboard.press(key);
         const line = [];
@@ -633,7 +633,7 @@ const CHECKS = {
 
   async along(browser) {
     const tools = await lab(browser), jobs = [];
-    const places = [...Array(37)].map((_, i) => i * .2).concat([...Array(13)].map((_, i) => 2.08 + i * .02), [6.9, 7, 7.05, 7.1, 7.15, 7.2, 7.25]).sort((a, b) => a - b);
+    const places = [...Array(37)].map((_, i) => i * .07).concat([...Array(13)].map((_, i) => 1.04 + i * .01), [2.3, 2.35, 2.38, 2.4, 2.42, 2.44, 2.46, 2.48, 2.5]).sort((a, b) => a - b);
     for (const size of SIZES) for (const half of [0, 1]) jobs.push([size, places.filter((_, i) => i % 2 === half)]);
     out.data.along = {};
     const one = async ([size, list]) => {
@@ -671,7 +671,7 @@ const CHECKS = {
       await kit.step('the bending ramps out of the film and into the page', async () => {
         await kit.film();
         const LOW = 40, STEP = 2, [x, y, w, h] = await rect(page);
-        await style(page, 'ink', NO_INK + NO_TINT + '.page{background:linear-gradient(rgb(' + [LOW, LOW, LOW] + ') ' + y + 'px,#fff ' + (y + (255 - LOW) / STEP) + 'px) fixed!important}.page>*{opacity:0!important}');
+        await style(page, 'ink', NO_INK + NO_TINT + '.page{background:linear-gradient(rgb(' + [LOW, LOW, LOW] + ') ' + y + 'px,#fff ' + (y + (255 - LOW) / STEP) + 'px) 0 var(--still)/100% 100vh no-repeat #fff!important}.page>*{opacity:0!important}');
         await inside(page)((LOW - y * STEP) + ' + ' + STEP + ' * y');
         await rest(kit);
         await freeze(page);
@@ -681,7 +681,14 @@ const CHECKS = {
         for (const [key, way] of [['ArrowDown', 'down'], ['ArrowUp', 'back']]) {
           const seen = [];
           await page.keyboard.press(key);
-          for (let i = 0, left = 1; i < 110 && left; i++) { left = await page.evaluate(() => pass(1000 / 60)); seen.push(await read()); }
+          for (let i = 0, left = 1; i < 110 && left; i++) {
+            left = await page.evaluate(() => {
+              const more = pass(1000 / 60), paper = document.querySelector('.page');
+              paper.style.setProperty('--still', -paper.getBoundingClientRect().top + 'px');
+              return more;
+            });
+            seen.push(await read());
+          }
           const rim = (from, to) => seen.map((line) => Math.max(...line.filter(([d]) => d > from && d < to).map(([, by]) => Math.abs(by))));
           const upper = rim(1, 4), lower = rim(h - 4, h - 1), still = Math.max(...rim(h * .3, h * .7)), most = Math.max(...upper);
           out.data['handover-' + way + size.width] = upper.map((v) => +v.toFixed(1)).join(' ');
