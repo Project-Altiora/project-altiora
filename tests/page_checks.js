@@ -60,6 +60,7 @@ const USE = {
   '/start/': async (page) => { await page.fill('#ask-q', cfg.title); await page.waitForSelector('#ask-results .result'); },
   '/opportunities/': async (page) => {
     await page.locator('.opp', { hasText: cfg.title }).locator('[data-compare]').click(); await page.locator('.opp [data-compare]').last().click();
+    if (await page.locator('#tray-open').isVisible()) await page.click('#tray-open');
     await page.click('#show-compare'); await page.waitForSelector('#compare-table td');
   },
 };

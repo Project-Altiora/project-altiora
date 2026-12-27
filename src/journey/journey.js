@@ -210,9 +210,9 @@ function play() {
     }
     if (lettering(dt)) busy = true;
     const left = edge(), shown = reach(p);
-    const ahead = reach(p + reel.speed * AHEAD), dark = +(ahead > NIGHTFALL), night = p > NIGHTFALL;
+    const ahead = reach(p + reel.speed * AHEAD), { sky, sea } = self.dawn || {}, dark = +(sky || ahead > NIGHTFALL), night = sky || p > NIGHTFALL;
     if (night !== (root.dataset.top === 'dark')) night ? (root.dataset.top = 'dark') : delete root.dataset.top;
-    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark, held, deep: +(ahead > DEEP || (held && p > ROCK[0] && p < ROCK[1])), lens: live && !root.dataset.scene, place: reel.at + sheet.at, wide: at() !== LETTER });
+    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark, held, deep: +(sea || ahead > DEEP || (held && p > ROCK[0] && p < ROCK[1])), lens: live && !root.dataset.scene, place: reel.at + sheet.at, wide: at() !== LETTER });
     if (!sharp && !busy && !(live && left > 0 && film.queue.length)) {
       sharp = true;
       painted = '';
@@ -736,7 +736,11 @@ function play() {
       setTimeout(go, 100);
     }
   });
-  Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
+  const lit = new Promise((go) => (self.dawn && !dawn.over ? addEventListener('dawn', () => dawn.over && go()) : go()));
+  if (self.dawn) Promise.all([loaded, firstPaint]).then(() => {
+    if (!asked && !dead) for (const n of SHOTS[0][3]) foresee(file(MEDIA, n, narrow()));
+  });
+  Promise.all([loaded, firstPaint, document.fonts.ready, lit]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
 }
 
 watchParts();

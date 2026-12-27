@@ -108,7 +108,7 @@ A surface that is painted on a pseudo-element cannot be found this way. It says 
 
 While one page changes to another the browser hides what lies behind any point from scripts. The glass therefore looks at all twelve points just before (`passing`), so it turns from the tone of the old page to the tone of the new one while that arrives, and looks once more when the change is over (`passed`, docs/PASSAGE.md).
 
-A page that opens on a dark picture says so in its HTML, so that the header does not start light: `night=True` in `layout()`, and `first.js` for the home page opened at `/#opportunity`.
+A page that opens on a dark picture says so in its HTML, so that the header does not start light: `night=True` in `layout()`, and `first.js` for the home page opened at `/#opportunity`. It does the same for a visit that opens at night (docs/DAY.md, "First light"). There `self.dawn` says how far the light has come, and the header turns when the dawn reaches it: at the top of a wide screen and behind the name on a phone with `sky`, at the phone's bar with `sea`.
 
 ## Light, touch and shape
 

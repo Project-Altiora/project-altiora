@@ -310,7 +310,7 @@ function createGlass() {
     p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
   }
 
-  const passing = () => (root.dataset.passage || 'done') !== 'done';
+  const passing = () => (root.dataset.passage || 'done') !== 'done' || (!film && !!self.dawn && (self.dawn.sky || self.dawn.sea));
   const fixed = (p) => p.held() && p.open > 0;
   const near = (p) => film.page - p.y - (p.lift ? p.h / 2 - SEAM : p.h);
   const onFilm = (p) => p === top && !!film && near(p) > (p.lift ? SEAM : -p.h / 2);
@@ -726,6 +726,7 @@ function createGlass() {
   }
   addEventListener('passing', follow);
   addEventListener('passed', stale);
+  addEventListener('dawn', anew);
   addEventListener('pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
     wake();
@@ -1544,19 +1545,35 @@ function uncut(source, { x, width, height, full }) {
   return whole;
 }
 
+const file = (media, name, narrow) => media[narrow && CUTS[name] ? name + '-narrow' : name];
+const foreseen = new Map();
+
+function ask(url, priority) {
+  const answer = foreseen.get(url) || fetch(url, { priority }).then((a) => {
+    if (!a.ok) throw new Error(a.status + ' ' + url);
+    return a.blob();
+  });
+  foreseen.delete(url);
+  return answer;
+}
+
+function foresee(url) {
+  const answer = ask(url, 'low');
+  answer.catch(() => {});
+  foreseen.set(url, answer);
+}
+
 function createLoader(film, media, { narrow, needed, free, calm, poses, changed, failed }) {
   const asked = new Map(), decoded = new Map(), stale = new Set(), ready = new Set();
   const compiling = new Set(), linked = new Set(), prepared = new Set();
   let flying = 0, busy = false, over = false, broken = false;
-  const address = (name) => media[narrow && CUTS[name] ? name + '-narrow' : name];
+  const address = (name) => file(media, name, narrow);
   const pause = (ms) => new Promise((go) => setTimeout(go, ms));
   const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
   const next = () => (calm() ? idle() : new Promise((go) => requestAnimationFrame(() => setTimeout(go))));
 
   async function picture(url, priority) {
-    const answer = await fetch(url, { priority });
-    if (!answer.ok) throw new Error(answer.status + ' ' + url);
-    const blob = await answer.blob();
+    const blob = await ask(url, priority);
     try {
       return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
     } catch {
@@ -2046,9 +2063,9 @@ function play() {
     }
     if (lettering(dt)) busy = true;
     const left = edge(), shown = reach(p);
-    const ahead = reach(p + reel.speed * AHEAD), dark = +(ahead > NIGHTFALL), night = p > NIGHTFALL;
+    const ahead = reach(p + reel.speed * AHEAD), { sky, sea } = self.dawn || {}, dark = +(sky || ahead > NIGHTFALL), night = sky || p > NIGHTFALL;
     if (night !== (root.dataset.top === 'dark')) night ? (root.dataset.top = 'dark') : delete root.dataset.top;
-    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark, held, deep: +(ahead > DEEP || (held && p > ROCK[0] && p < ROCK[1])), lens: live && !root.dataset.scene, place: reel.at + sheet.at, wide: at() !== LETTER });
+    const shining = glass.run(now, dt * 1000, { page: left, y: below ? scrollY : 300 * from, dark, held, deep: +(sea || ahead > DEEP || (held && p > ROCK[0] && p < ROCK[1])), lens: live && !root.dataset.scene, place: reel.at + sheet.at, wide: at() !== LETTER });
     if (!sharp && !busy && !(live && left > 0 && film.queue.length)) {
       sharp = true;
       painted = '';
@@ -2572,7 +2589,11 @@ function play() {
       setTimeout(go, 100);
     }
   });
-  Promise.all([loaded, firstPaint, document.fonts.ready]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
+  const lit = new Promise((go) => (self.dawn && !dawn.over ? addEventListener('dawn', () => dawn.over && go()) : go()));
+  if (self.dawn) Promise.all([loaded, firstPaint]).then(() => {
+    if (!asked && !dead) for (const n of SHOTS[0][3]) foresee(file(MEDIA, n, narrow()));
+  });
+  Promise.all([loaded, firstPaint, document.fonts.ready, lit]).then(() => (self.requestIdleCallback ? requestIdleCallback(begin, { timeout: 1200 }) : setTimeout(begin, 200)));
 }
 
 watchParts();

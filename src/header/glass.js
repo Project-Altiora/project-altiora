@@ -308,7 +308,7 @@ function createGlass() {
     p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
   }
 
-  const passing = () => (root.dataset.passage || 'done') !== 'done';
+  const passing = () => (root.dataset.passage || 'done') !== 'done' || (!film && !!self.dawn && (self.dawn.sky || self.dawn.sea));
   const fixed = (p) => p.held() && p.open > 0;
   const near = (p) => film.page - p.y - (p.lift ? p.h / 2 - SEAM : p.h);
   const onFilm = (p) => p === top && !!film && near(p) > (p.lift ? SEAM : -p.h / 2);
@@ -724,6 +724,7 @@ function createGlass() {
   }
   addEventListener('passing', follow);
   addEventListener('passed', stale);
+  addEventListener('dawn', anew);
   addEventListener('pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
     wake();

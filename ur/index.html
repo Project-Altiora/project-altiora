@@ -521,6 +521,40 @@ em{font-style:italic;color:var(--accent)}
 [dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
 [dir="rtl"] .langs svg{transform:none}
 [dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
+.unlit .stage:not(:has(.dawn)){background:#0a0d28}
+.unlit .hero:not(:has(.dawn))>*{visibility:hidden}
+.dawn{position:absolute;inset:0;z-index:4;container-type:size;overflow:hidden;color:#fff5e6;pointer-events:none}
+.film .dawn{bottom:auto;height:100svh}
+.dawn *{animation:.8s cubic-bezier(.42,0,.55,1) forwards paused;pointer-events:none!important}
+.dawn.on *{animation-play-state:running}
+.dawn>*{--sun:64.27%;--full:max(100cqh,42.19cqw);--sea:calc(50cqh + .2769*var(--full));--band:46cqh;--way:calc(var(--sea) + var(--band));--fall:calc(100cqh - var(--sea) + 30cqh);position:absolute}
+.dawn :is(.sky,.sea) *{position:absolute;inset:0}
+.dawn .sky{inset:0 0 auto;height:var(--sea);overflow:hidden}
+.dawn .sea{inset:var(--sea) 0 0;overflow:hidden}
+.dawn .veil{overflow:hidden}
+.dawn .sky .veil{bottom:calc(-.2*var(--band));animation-name:rise}
+.dawn .sky .veil i{bottom:auto;height:var(--sea);background:radial-gradient(70% 34% at var(--sun) 100%,#ff9a6a8c,#d0567052 34%,#7a3a7a33 64%,#4a2a6a00),var(--stars) 50% 0/1180px,linear-gradient(#040613,#0a1030 44%,#1c1a4c 78%,#35255f);animation-name:sink}
+.dawn .sky b{inset:100% 0 auto;height:var(--band);background:radial-gradient(150% 100% at var(--sun) 100%,#fff3d000 45%,#ffe3b2a6 55%,#ffc283 63%,#f7937a 71%,#c65c7b 78%,#7c3f7c 85%,#40286a 91%,#1c1a4c00);animation-name:rise}
+.dawn .sea .veil{top:-6cqh;animation-name:fall}
+.dawn .sea .veil i{top:6cqh;background:radial-gradient(34% 46% at var(--sun) 0,#ff9a6a8c,#c9607a3d 40%,#7a3a7a00),linear-gradient(#241a4a,#120f30 40%,#080a1c);animation-name:lift}
+.dawn .sea b{inset:auto 0 100%;height:30cqh;background:radial-gradient(150% 100% at var(--sun) 0,#fff3d000 45%,#ffd9a3a6 56%,#f79a78 66%,#a34f74 78%,#3a2a66 91%,#120f3000);animation-name:fall}
+.dawn .glow{left:var(--sun);top:var(--sea);width:120cqh;height:120cqh;margin:-60cqh;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,#fff0c0 8%,#ffd48ad9 20%,#ff9f6b7a 42%,#ff7a5c26 68%,#ff7a5c00);animation-name:glow}
+.dawn .ink{--line:calc(var(--sea) + .25*var(--band));inset:0 0 auto;height:var(--line);overflow:hidden;animation-name:rise}
+.dawn .ink>div{position:absolute;inset:0;animation-name:sink}
+.dawn .day{top:var(--line);height:100cqh;color:var(--ink)}
+.dawn .day>div{top:calc(-1*var(--line))}
+.dawn .ink:not(.day) .words :is(h1,p){color:#fff5e6}
+.dawn .ink:not(.day) .words em{color:#ffd9b0}
+.dawn .onward{color:#fff5e6;animation-name:dim}
+.dawn.off{opacity:0;transition:opacity .12s}
+@keyframes rise{to{transform:translateY(calc(-1*var(--way)))}}
+@keyframes sink{to{transform:translateY(var(--way))}}
+@keyframes fall{to{transform:translateY(var(--fall))}}
+@keyframes lift{to{transform:translateY(calc(-1*var(--fall)))}}
+@keyframes glow{0%{transform:scale(.05,.02);opacity:1}45%{opacity:.9}to{transform:scale(1.5);opacity:0}}
+@keyframes dim{0%,38%{opacity:1}58%,to{opacity:0}}
+@media (max-aspect-ratio:89/100){.dawn>*{--full:max(100cqh,166.7cqw);--sea:calc(50cqh + .2773*var(--full))}}
+@media print{.dawn{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.letter::before{content:none}.card i,.doing li::before{forced-color-adjust:none}}
 @media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still{display:none}}
@@ -531,6 +565,11 @@ em{font-style:italic;color:var(--accent)}
   if (moved) return l.replace(moved + l.search + rest);
   if (/^(health|knowledge|opportunity)\//.test(key)) return l.replace('programmes/' + l.search + l.hash);
   var still = w.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData;
+  var past = w.navigation ? navigation.entries().length > 1 : history.length > 1 && !document.referrer, came = (performance.getEntriesByType('navigation')[0] || {}).type;
+  if (!still && !key && !past && came === 'navigate' && w.CSS && CSS.supports('height', '1cqh') && !w.matchMedia('(forced-colors: active), (prefers-contrast: more)').matches) {
+    d.classList.add('unlit');
+    ['tone', 'top'].forEach(function (k) { d.setAttribute('data-' + k, 'dark'); });
+  }
   if (still || !w.WebGL2RenderingContext || !w.CSS || !CSS.supports('height', '1lvh')) return;
   d.setAttribute('data-film', '');
   if (w.matchMedia('(max-height:500px) and (max-width:1000px)').matches) return;
@@ -578,6 +617,66 @@ em{font-style:italic;color:var(--accent)}
         <p class="by">Ad Altiora، بلندیوں کی طرف</p>
       </div>
       <a class="onward" href="#health" data-scene="health" aria-label="صحت"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
+      <script>(function (root, hero) {
+  if (!root.classList.contains('unlit')) return;
+  var box = document.createElement('div'), hour = self.dawn = { sky: true, sea: true }, bar = document.querySelector('.bar');
+  var ends = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'focusin', 'scroll'];
+  function low() {
+    var b = bar.querySelector('.hold').getBoundingClientRect();
+    return b.height && (b.top + b.bottom) / 2;
+  }
+  function light(part, last) {
+    if (!hour[part]) return;
+    hour[part] = false;
+    if (part === 'sky') delete root.dataset.top;
+    if (last && !root.classList.contains('poured')) delete root.dataset.tone;
+    dispatchEvent(new Event('dawn'));
+  }
+  function end(e) {
+    if (hour.over) return;
+    hour.over = true;
+    ends.forEach(function (n) { removeEventListener(n, end, true); });
+    root.classList.remove('unlit');
+    box.classList.add('off');
+    setTimeout(function () { box.remove(); }, e && e.type ? 140 : 0);
+    light('sky');
+    light('sea', true);
+    dispatchEvent(new Event('dawn'));
+  }
+  function watch() {
+    if (hour.over) return;
+    var name = bar.querySelector('.brand').getBoundingClientRect(), pill = low();
+    if (box.querySelector('.ink').getBoundingClientRect().bottom < (name.top + name.bottom) / 2 + (pill ? 0 : .15 * innerHeight)) light('sky', !pill);
+    if (box.querySelector('.sea .veil').getBoundingClientRect().top > (pill || innerHeight) - .08 * innerHeight) light('sea', pill);
+    requestAnimationFrame(watch);
+  }
+  function start() {
+    if (hour.over || box.classList.contains('on')) return;
+    box.classList.add('on');
+    setTimeout(end, 1500);
+    watch();
+  }
+  function soon() {
+    requestAnimationFrame(function () { requestAnimationFrame(start); });
+  }
+  try {
+    box.className = 'dawn';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<div class="sky"><div class="veil"><i></i></div><b></b></div><div class="sea"><div class="veil"><i></i></div><b></b></div><div class="glow"></div><div class="ink"><div></div></div><div class="ink day"><div></div></div><div class="onward"></div>';
+    box.querySelectorAll('.ink>div').forEach(function (e) {
+      e.append(hero.querySelector('.words').cloneNode(true));
+      e.querySelector('h1').removeAttribute('id');
+    });
+    box.lastChild.append(hero.querySelector('.onward svg').cloneNode(true));
+    hero.append(box);
+    box.querySelector('.ink').addEventListener('animationend', function (e) { if (e.target === e.currentTarget) end(); });
+    ends.forEach(function (n) { addEventListener(n, end, { capture: true, passive: true }); });
+    hero.querySelector('.still img').decode().then(soon, soon);
+    setTimeout(soon, 1200);
+  } catch (e) {
+    end();
+  }
+})(document.documentElement, document.currentScript.parentNode);</script>
     </section>
     <section class="scene health" id="health" aria-labelledby="health-title">
       <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="../assets/still-health-tall.aa053cd26b.webp"><img src="../assets/still-health-wide.d56726304e.webp" alt="" loading="lazy" decoding="async"></picture>
@@ -655,7 +754,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">Altiora ایک تعلیمی منصوبہ ہے، بحرانی یا طبی خدمت نہیں۔ اگر آپ یا کوئی اور فوری خطرے میں ہے تو اپنے علاقے کی ہنگامی خدمات سے رابطہ کریں۔</p>
   <nav class="foot-links" aria-label="سائٹ کی معلومات"><a href="contact/">رابطہ</a><a href="accessibility/">رسائی</a><a href="privacy/">رازداری</a><a href="terms/">شرائط و ضوابط</a><a href="cookies/">کوکیز</a></nav><p class="ai-note">یہ ترجمہ مصنوعی ذہانت سے کیا گیا ہے اور ابھی کسی نے اسے جانچا نہیں، اس لیے اس میں غلطیاں ہو سکتی ہیں۔ <a href="../" lang="ur">یہ صفحہ انگریزی میں پڑھیں</a></p>
 </footer>
-<script src="../assets/film.41af78ed01.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="../assets/film.8334dcdded.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 

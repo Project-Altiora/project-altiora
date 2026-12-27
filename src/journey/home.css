@@ -281,6 +281,7 @@ em{font-style:italic;color:var(--accent)}
 [dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
 [dir="rtl"] .langs svg{transform:none}
 [dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
+/*DAWN*/
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.letter::before{content:none}.card i,.doing li::before{forced-color-adjust:none}}
 @media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still{display:none}}

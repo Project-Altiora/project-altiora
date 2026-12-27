@@ -11,7 +11,8 @@ The home page is one continuous film with four places where it stops: the hero, 
 | `src/journey/home.css` | Layout and type, for wide and tall screens. |
 | `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page loads it as a stylesheet of its own. |
 | `src/day/day.css` | The day that goes by below the film, shared with every other page (`docs/DAY.md`). |
-| `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
+| `src/journey/first.js` | Runs in the head. Sends old addresses on, decides between the film and the still version, and whether the visit opens at night. |
+| `src/journey/dawn.js`, `dawn.css` | The night a visit opens in and the dawn that ends it (`docs/DAY.md`, "First light"). |
 | `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the places where the header and the phone's bar turn dark (`NIGHTFALL`, `DEEP`, `ROCK`). |
 | `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |
 | `src/journey/loading.js` | What is fetched, and when, and the narrow pictures for phones. |
@@ -83,7 +84,7 @@ These are the rules of the project lead (December 2026), for the wheel, a trackp
 
 ## Loading
 
-The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film gets ready out of sight with the pictures of the shot it opens with and nothing else: sky, sea and person at the hero, 183 KB, or 137 KB on a phone. The film replaces the still when the visitor first moves, scrolls, touches or tabs.
+The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film gets ready out of sight with the pictures of the shot it opens with and nothing else: sky, sea and person at the hero, 183 KB, or 137 KB on a phone. The film replaces the still when the visitor first moves, scrolls, touches or tabs. While the dawn runs at the start of a visit, these pictures are only fetched, and the film is prepared right after it, so that the dawn is never disturbed.
 
 The other pictures wait for the first scroll, tap or key press. A pointer that only moves does not count. From then on `needed()` in `journey.js` asks for the shots on both sides of the stage the visitor is at or going to, the nearest first. The way to Knowledge arrives while the visitor goes to Health and reads it, and the way to Opportunity while they go to Knowledge and read that. A visitor who stops for three seconds at each stage waits nowhere at 1.6 Mbit/s, and one who stops for one second waits nowhere at 4 Mbit/s (measured on 24 December 2026).
 

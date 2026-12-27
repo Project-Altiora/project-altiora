@@ -841,6 +841,7 @@ const checks = {
         await page.goto(url + lang + (i ? '#' + NAMES[i] : ''));
         await page.mouse.move(20, 20);
         await page.evaluate(() => dispatchEvent(new Event('pointerdown')));
+        await page.waitForFunction(() => !document.querySelector('.dawn'));
         const film = await page.evaluate(() => document.documentElement.classList.contains('film'));
         if (film) await shown(page);
         const lines = await page.evaluate((i) => {
