@@ -92,6 +92,12 @@ em{font-style:italic;color:var(--accent)}
 .film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
 .still img{transition:opacity .2s}
 .still .coming{opacity:0}
+.planet{position:fixed;z-index:6;left:0;top:0;opacity:0;pointer-events:none;will-change:transform}
+.planet>*{position:absolute;inset:0;border-radius:50%}
+.planet b{overflow:hidden}
+.planet img{position:absolute;inset:0;width:100%;height:100%}
+.planet i{box-shadow:0 0 12px rgb(74 140 255/.5),0 0 70px rgb(46 96 220/.22)}
+.stamp.empty img{opacity:0}
 .film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 .film .picture.shown{display:block}
 .film .words{position:absolute;left:calc(151*var(--w));top:var(--start);margin:0}
@@ -284,4 +290,4 @@ em{font-style:italic;color:var(--accent)}
 /*DAWN*/
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.letter::before{content:none}.card i,.doing li::before{forced-color-adjust:none}}
-@media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still{display:none}}
+@media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still,.planet{display:none}.stamp img{transform:none!important;opacity:1!important}}

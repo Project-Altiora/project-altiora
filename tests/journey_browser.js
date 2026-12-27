@@ -27,7 +27,7 @@ async function open(browser, options = {}, path = '', film = true) {
   page.on('response', (r) => { if (r.status() >= 400) page.errors.push(r.status() + ' ' + r.url()); });
   await page.goto(url + path);
   if (film) await page.evaluate(() => dispatchEvent(new Event('pointermove')));
-  if (film) await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene, null, { timeout: 45000 });
+  if (film) await page.waitForFunction(() => document.querySelector('.picture').classList.contains('shown') && !document.documentElement.dataset.scene && !document.querySelector('.dawn'), null, { timeout: 45000 });
   return page;
 }
 const quick = async (browser, path = '', options = {}) => {

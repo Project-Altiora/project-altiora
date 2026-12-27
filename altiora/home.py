@@ -31,8 +31,8 @@ def photo(ctx, letter, picture):
 
 def letter(ctx, picture, spare=''):
     copy = words(ctx)['letter']
-    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"%s></div>\n' % (
-        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare)
+    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="320" height="320" alt="" loading="lazy" decoding="async"%s></div>\n' % (
+        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'stamp.webp')), spare)
     end = '\n<p class="farewell">%s</p>\n<p class="sign"><b>%s%s</b> <span>%s</span></p>' % (rich(copy['close']), rich(copy['name']), STROKE, rich(copy['role']))
     sheets, last = '', len(copy['sheets']) - 1
     for i, sheet in enumerate(copy['sheets']):

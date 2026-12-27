@@ -347,7 +347,7 @@ const CHECKS = {
   async edge(browser) {
     const tools = await lab(browser);
     for (const size of SIZES) {
-      const kit = await open(browser, 'privacy/', size), { page } = kit, sum = { bar: [0, 0], near: [0, 0], far: [0, 0] };
+      const kit = await open(browser, 'privacy/', size), { page } = kit, sum = { bar: [0, 0], near: [0, 0], far: [0, 0], beside: [0, 0] };
       await kit.step('text softens on its way under the bar', async () => {
         await page.waitForTimeout(300);
         await freeze(page);
@@ -355,18 +355,19 @@ const CHECKS = {
           await page.evaluate((v) => { scrollTo(0, v); dispatchEvent(new Event('scroll')); }, s);
           await page.waitForTimeout(30);
           await calm(page);
-          const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], ...(size.width < 600 ? { near: [20, y + 14, x - 36, h - 14], far: [20, y - 34, size.width - 40, 24] } : { near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] }) };
+          const [x, y, w, h] = await rect(page), areas = { bar: [x + 30, y + 8, w - 60, h - 16], ...(size.width < 600 ? { near: [x - 24, y + 8, 22, h - 16], far: [20, y - 38, size.width - 40, 24], beside: [20, y, x - 100, h] } : { near: [x + 30, y + h + 1, w - 60, 9], far: [x + 30, y + h + 34, w - 60, 24] }) };
           await style(page, 'ink', NO_INK);
           const now = await kit.snap(160);
           await style(page, 'ink', NO_HEADER);
           const bare = await kit.snap(160);
           for (const n in areas) { sum[n][0] += await tools.measure(now, 'detail', areas[n]); sum[n][1] += await tools.measure(bare, 'detail', areas[n]); }
         }
-        const left = Object.fromEntries(Object.entries(sum).map(([n, [a, b]]) => [n, a / b]));
+        const left = Object.fromEntries(Object.entries(sum).filter(([, [, b]]) => b).map(([n, [a, b]]) => [n, a / b]));
         out.data['edge' + size.width] = left;
         expect(left.bar < .2, 'the text keeps ' + (left.bar * 100).toFixed() + '% of its detail under the bar');
         expect(left.near < (size.width < 600 ? .5 : .8), 'the text keeps ' + (left.near * 100).toFixed() + '% of its detail next to the bar');
         expect(left.far > .97, 'the text loses detail far from the bar: ' + (left.far * 100).toFixed() + '% left');
+        expect(size.width > 600 || left.beside > .97, 'the phone\'s bar takes detail from the line beside it: ' + (left.beside * 100).toFixed() + '% left');
       });
       await style(page, 'ink', '');
       await kit.axe('edge');

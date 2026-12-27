@@ -120,7 +120,7 @@ def build_home(asset, ctx):
     tidy = lambda x: json.dumps(x, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
         tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
-        '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'motion.js', 'gestures.js', 'journey.js')]))
+        '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'motion.js', 'gestures.js', 'flight.js', 'journey.js')]))
     page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
                         % asset.add_bytes('film.js', code.encode('utf-8')))
     page = page.replace('<!--PASSAGE-->', '' if asset.inline else '<script>%s</script>' % site.passage(ctx, asset))

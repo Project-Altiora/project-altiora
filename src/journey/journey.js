@@ -1,8 +1,8 @@
 const root = document.documentElement;
 const all = (q, from = document) => [...from.querySelectorAll(q)];
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
-const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = { upright: .92, bar: 8 }, SWIPE = .62, SLOP = 6, NOTCH = .5, AHEAD = .1, TRAIL = .055, RUN = 9, NUDGE = .18;
-const CLEAR = [[.1, .36], [.08, .3], [.06, .22], [.1, .36]];
+const LAST = 3, LETTER = 4, PACE = 1000, UPRIGHT = 1.2, ROOM = { upright: .92, bar: 8 }, SWIPE = .62, SLOP = 6, NOTCH = .5, ALOFT = 2.9, AHEAD = .1, TRAIL = .055, RUN = 9, NUDGE = .18;
+const CLEAR = [[.1, .36], [.08, .3], [.06, .22], [.03, .18]], GONE = [[.2, .07], [.16, .05]];
 const REEL = { stiff: 8.6, kick: 2.4, most: 4.6, near: .0012 }, SHEET = { stiff: 9, kick: 2.6, most: 12, near: .0006 };
 const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1, Home: 0, End: LETTER };
 const flow = track([0, 0], [0.25, 0.3762], [0.5, 0.5905], [0.75, 0.7857], [1, 1], [1.1, 1.08], [1.2, 1.155], [1.3, 1.24], [1.4, 1.33], [1.5, 1.425], [1.6, 1.525], [1.7, 1.635], [1.8, 1.76], [1.9, 1.89], [2, 2], [2.1, 2.1292], [2.2, 2.2032], [2.3, 2.27], [2.4, 2.39], [2.5, 2.545], [2.6, 2.665], [2.7, 2.79], [2.8, 2.91], [2.9, 2.97], [3, 3]);
@@ -53,12 +53,13 @@ document.addEventListener('click', (e) => {
 });
 
 function play() {
-  const reel = createMover(REEL), sheet = createMover(SHEET), ears = createGestures({ pace: PACE });
+  const reel = createMover(REEL), sheet = createMover(SHEET), ears = createGestures({ pace: PACE }), flight = createFlight();
   let film, loader, pose, V = 1, W = 1, S = 1, words = [];
   let drawn = -1, frame = 0, last = 0, dead = false, gone = false, asked = false, resting = null;
   let wanted = false, eager = false, armed = false, live = false, posed = Math.max(0, NAMES.indexOf(root.dataset.scene));
   let below = false, kept = 0, parked = 0, guarded = false, free = false, verdict = '', stirred = -1e4, stepped = -1e4, was = scrollY, way = 1;
   let finger = null, grip = null, lost = 0, quality = 1, slow = 0, sharp = true, painted = '';
+  let trip = null, came = 0, unit = 1;
   const low = matchMedia('(max-height:500px) and (max-width:1000px)');
 
   function over(s, share) {
@@ -86,13 +87,17 @@ function play() {
     W = stage.offsetWidth;
     S = scenes[0].offsetHeight;
     glass.measure();
-    const unit = 1080 / S, top = scenes[0].getBoundingClientRect().top, bar = glass.over(), clear = {}, blocks = {};
+    unit = 1080 / S;
+    const top = scenes[0].getBoundingClientRect().top, deck = glass.over(), clear = {}, blocks = {};
     NAMES.forEach((n, i) => {
       const box = scenes[i].querySelector('.words');
       clear[n] = (box.offsetTop + box.offsetHeight) * unit;
       blocks[n] = all('.words>:not(.ways),.ways>*', scenes[i]).map((e) => e.getBoundingClientRect()).map((b) => [b.left, b.top - top, b.right, b.bottom - top].map((v) => v * unit));
     });
-    pose = direct(W * unit, clear, bar && { floor: 1080 - bar * unit, blocks });
+    pose = direct(W * unit, clear, deck && { floor: 1080 - deck * unit, blocks });
+    if (trip && trip.land) flight.end();
+    trip = null;
+    flight.measure(page.getBoundingClientRect().top, W, S, deck ? 0 : bar.getBoundingClientRect().bottom, deck, pose(LAST).uGlobe[2] / unit);
     painted = '';
   }
 
@@ -120,10 +125,10 @@ function play() {
   function lettering(dt) {
     let busy = false;
     NAMES.forEach((n, i) => {
-      const away = Math.abs(reel.at - i) + sheet.at, coming = finger && finger.held || (i === reel.goal && !sheet.goal), leg = sheet.at > 0 ? LAST : Math.min(LAST - 1, Math.floor(reel.at));
-      const from = words[i], clear = 1 - (coming ? ramp(away, ...CLEAR[leg]) : ramp(away, 0, .2));
+      const away = Math.abs(reel.at - i) + sheet.at, coming = finger && finger.held || (i === reel.goal && !sheet.goal), leg = sheet.at > 0 ? LAST : Math.min(LAST - 1, Math.floor(reel.at)), [far, long] = GONE[+(sheet.at > 0)];
+      const from = words[i], clear = 1 - (coming ? ramp(away, ...CLEAR[leg]) : ramp(away, 0, far));
       const to = Math.round((coming || from === undefined ? clear : Math.min(from, clear)) * 250) / 250;
-      const o = from === undefined ? to : clamp(to, from - dt / .07, from + dt / .09);
+      const o = from === undefined ? to : clamp(to, from - dt / long, from + dt / .09);
       if (o !== to) busy = true;
       if (o === from) return;
       words[i] = o;
@@ -151,13 +156,30 @@ function play() {
   function paint(p, left = edge()) {
     if (!live || left <= 0) return false;
     size();
-    const lens = glass.lens(), key = [p.toFixed(5), canvas.width, canvas.height, ...Object.values(lens || {}).map((v) => v.toFixed(2))].join();
+    const away = trip && trip.land ? sheet.at : 0, lens = glass.lens(), key = [p.toFixed(5), away.toFixed(5), canvas.width, canvas.height, ...Object.values(lens || {}).map((v) => v.toFixed(2))].join();
     if (key !== painted || film.queue.length) {
+      const now = pose(p, away, away && trip.land);
       painted = key;
-      film.draw(pose(p), { width: W, height: V, seen: S }, lens);
+      film.draw(now, { width: W, height: V, seen: S }, lens);
       drawn = p;
+      if (away) flight.fly({ x: now.uGlobe[0] / unit, y: now.uGlobe[1] / unit, r: now.uGlobe[2] / unit, share: now.share || 0, light: now.light || 0 });
     }
     return film.queue.length > 0;
+  }
+
+  function voyage() {
+    const on = sheet.at > 0 && sheet.at < 1;
+    if (trip && trip.land && !(on && live)) {
+      flight.end(!on && sheet.at);
+      trip.land = null;
+    }
+    if (!on) {
+      trip = null;
+      came = sheet.at;
+    } else if (!trip) {
+      const land = flight.begin(live && reel.at > ALOFT && !late(LAST), !came, kept);
+      trip = { land: land && land.map((v) => v * unit) };
+    }
   }
 
   function keep(on) {
@@ -196,6 +218,9 @@ function play() {
     if (sheet.at === 1 && sheet.goal === 1 && !below && !grip) land();
     if (!sheet.at && !sheet.goal) kept = 0;
     lay();
+    if (film && reel.goal === LAST && film.has('earth0')) flight.prepare();
+    voyage();
+    if (below) flight.look(scrollY, live);
     if (!live) reveal();
     const p = spot(), moving = Math.abs(reel.at + sheet.at - from) > 4e-4;
     if ((!live || late(p)) && root.dataset.scene !== NAMES[reel.goal] && Math.abs(reel.at - reel.goal) < .5) veil(reel.goal);
@@ -507,6 +532,7 @@ function play() {
     if (!below) land();
     lay();
     scrollTo(0, y);
+    flight.look(y, live, true);
     guard();
     wake();
   }
@@ -551,6 +577,8 @@ function play() {
     for (const k of ['scene', 'lost']) delete root.dataset[k];
     canvas.classList.remove('shown');
     glass.release();
+    flight.stop();
+    trip = null;
     for (const e of [page, foot]) e.style.translate = e.style.clipPath = '';
     all('.words,.onward').forEach((el) => (el.style.opacity = ''));
     scenes.forEach((s) => s.classList.remove('on'));

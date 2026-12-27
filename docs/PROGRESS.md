@@ -30,7 +30,8 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 15 One sun, many doors | done for wide screens, `docs/GLASS.md` ("One sun", "The bar closes around the menu"), `tests/test_header.py` |
 | 23 Pocket horizon and 22 Thumb on the film | done together: one bar at the bottom of a phone, one light on it. `docs/GLASS.md` ("The phone's bar"), `docs/JOURNEY.md` (framing on phones, "The light on the phone's bar"), `tests/test_pocket.py`. Real phones could not be tried |
 | 21 First light | done, `docs/DAY.md` ("First light"), `tests/test_dawn.py`: words from the first frame, day after 0.8 s, any input ends it |
-| The other ideas | not started. Order: 7, polish of 10 and 11, 16, 17, 18, 19, 20 |
+| 7 The planet is the stamp | done, `docs/JOURNEY.md` ("The planet is the stamp"), `tests/test_flight.py`: one push flies it, it turns from night to day on the way, it can be turned round at any moment and crosses no word |
+| The other ideas | not started. Order: polish of 10 and 11, 16, 17, 18, 19, 20 |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 
@@ -91,6 +92,8 @@ Found on the way:
 15. The film on a phone was composed for the height without the browser's own bars, so on a real phone about 80 px of the picture lay behind the browser's toolbar. The framing now counts the part that shows (`frame.seen`).
 16. On every phone page the header's glass lay over the first line of the page while scrolling. The menu is now at the bottom, and only as large as its word.
 
+17. (Ours, never live.) Measuring the phone's bar again wiped the stops of the film from it, so they would have gone each time the browser's own bar slid away. Found by `tests/test_pocket.py`, which now also changes the height of the screen.
+
 Not tried yet in the film: wheel events a page may not cancel, the browser's own find, a lost graphics context, printing, a page zoomed with two fingers.
 
 ## The six scroll rules (wheel, trackpad, touch, keys)
@@ -121,6 +124,8 @@ Not tried yet in the film: wheel events a page may not cancel, the browser's own
 - **The phone's bar (22, 23):** a pill with the sun and the word Menu in the corner at the end of a line, always in the same place, never the whole width, so that it covers as little as possible. Only over the film, where no text can lie under it, it opens to the full width and becomes the horizon with five stops. The film shows its own sun, so there the bar has only the light, no disc. The name stays at the top of the page and leaves with it. The bar with saved listings shares the row.
 - **Two gestures, two places:** on the horizon a swipe up or down is the film's, on the word Menu it is the menu's.
 - **First light (21):** 0.8 s, with the whole page light after about 0.55 s. It plays on the first page of a tab only, read from the browser's own history, because nothing may be stored. A pointer that only moves does not end it, or nobody with a mouse would ever see it; a scroll, a press, a key or a touch does. The film's pictures come during the dawn, the film itself is prepared after it.
+- **The planet (7):** a function of the page's own slide, so it needs no trigger, no clock and no second gesture. Where the letter stands in one column the stamp is below the screen, so there the planet waits in the night sky above the letter and comes down as soon as the stamp is in sight. The stamp shows the Earth by day, painted once from the film's own picture, because the night side was a dark ball.
+- **The soft strip on phones** is only an oval around the menu now, so that the line beside it stays readable to its last letter.
 - One sun for the whole site: the header's mark, the phone bar's handle, the film's slider and the day's light never show two at once.
 
 ## What the test versions looked like and what was wrong with them

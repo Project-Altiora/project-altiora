@@ -11,9 +11,11 @@
 .leaf::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:var(--leaf);box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
 .leaf+.leaf{z-index:0;margin-top:calc(-40*var(--w));margin-inline:calc(-54*var(--w)) calc(54*var(--w));padding-top:calc(126*var(--w))}
 .leaf+.leaf::before{transform:rotate(calc(-.9deg*var(--turn)))}
-.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w));transform:rotate(4deg);filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
-.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;-webkit-mask:none}
-.stamp img{position:relative;display:block;width:100%;height:auto;background:#f8dfcf}
+.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w))}
+.stamp::before,.stamp::after,.stamp img{transform:rotate(4deg)}
+.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
+.stamp::after{content:"";position:absolute;inset:calc(15*var(--w));background:radial-gradient(circle at 17% 22%,#fff 0 .6px,transparent 1.2px),radial-gradient(circle at 84% 12%,rgb(255 255 255/.8) 0 .5px,transparent 1.1px),radial-gradient(circle at 90% 71%,rgb(255 255 255/.7) 0 .5px,transparent 1.1px),radial-gradient(circle at 9% 86%,rgb(255 255 255/.75) 0 .5px,transparent 1.1px),linear-gradient(#070b28,#17205a 62%,#3b3a86)}
+.stamp img{position:relative;z-index:1;display:block;width:82%;height:auto;margin:9%}
 .opening{font:400 var(--large)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
 .ruled{margin-top:var(--l);font:400 var(--hand)/var(--l) var(--display);letter-spacing:.002em;text-wrap:pretty;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
 .ruled p+p{margin-top:var(--l)}

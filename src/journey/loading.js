@@ -17,7 +17,7 @@ function uncut(source, { x, width, height, full }) {
 }
 
 const file = (media, name, narrow) => media[narrow && CUTS[name] ? name + '-narrow' : name];
-const foreseen = new Map();
+const foreseen = new Map(), lent = new Map();
 
 function ask(url, priority) {
   const answer = foreseen.get(url) || fetch(url, { priority }).then((a) => {
@@ -45,6 +45,7 @@ function createLoader(film, media, { narrow, needed, free, calm, poses, changed,
 
   async function picture(url, priority) {
     const blob = await ask(url, priority);
+    if (lent.get(url) === '') lent.set(url, URL.createObjectURL(blob));
     try {
       return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
     } catch {

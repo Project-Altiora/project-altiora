@@ -219,6 +219,13 @@ async function slides(browser) {
     await page.keyboard.press('Home');
     await settled('hero');
   });
+  await v.step('the horizon stays when the browser makes room or takes it back', async () => {
+    for (const height of [720, 600, 664]) {
+      await page.setViewportSize({ width: 390, height });
+      const s = await v.rest('the bar at ' + height, (s) => s.high === height && s.stage === 'hero' && s.glass.width > 360 && s.high - s.glass.bottom < 60);
+      expect(s.rail > .5 && s.suns === 1, 'the stops are gone at a height of ' + height);
+    }
+  });
   await v.step('a tap on a stop goes there', async () => {
     await hand.tap(xs[3], y);
     await settled('opportunity');

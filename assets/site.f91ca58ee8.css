@@ -164,7 +164,8 @@ picture{display:contents}
  .film.below .bar .brand{visibility:hidden}
  .film:not(.below) .bar{--slim:0}
  .hold{display:block;position:fixed;z-index:30;inset-block-end:var(--low);inset-inline-end:var(--bar-x);height:var(--bar-h)}
- .edge{inset:auto 0 0;z-index:14;height:calc(var(--over) + 8px);transform:none;-webkit-mask:linear-gradient(#0000,#000 26px);mask:linear-gradient(#0000,#000 26px)}
+ .edge{inset:auto 0 0;z-index:14;height:calc(var(--over) + 12px);transform:none;-webkit-mask:var(--soft);mask:var(--soft);--soft:radial-gradient(closest-side,#000 74%,#0000) calc(100% + 51px) 0/230px 74px no-repeat}
+ [dir="rtl"] .edge{--soft:radial-gradient(closest-side,#000 74%,#0000) -51px 0/230px 74px no-repeat}
  .hold>.glass{inset:auto;bottom:0;inset-inline-end:0;width:calc(100% + (1 - var(--slim))*(var(--full,100vw - 2*var(--bar-x)) - 100%));height:100%;border-radius:var(--r);border-start-start-radius:var(--wide,var(--r)) var(--high,var(--r));touch-action:none}
  .hold>.glass::before{border-radius:calc(var(--r) - var(--band));border-start-start-radius:calc(var(--wide,var(--r)) - var(--band)) calc(var(--high,var(--r)) - var(--band))}
  .menu,.menu>summary{height:100%}

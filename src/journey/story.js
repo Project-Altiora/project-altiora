@@ -65,7 +65,7 @@ const SHOTS = [
   ['orbit', 3, 3, ['earth0']],
 ];
 const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
-const NIGHTFALL = 2.205, DEEP = 2.72, ROCK = [1.28, 1.83];
+const NIGHTFALL = 2.205, DEEP = 2.72, ROCK = [1.28, 1.83], STAY = .1;
 
 function berth(width, blocks, floor, wish, most, clear = 18) {
   let best = [0, wish, floor, 0];
@@ -133,9 +133,9 @@ function direct(width, clear, low) {
 
   const empty = { uPerson: [0, 0, 1, 0], uRanges: [0, 0, 1, 0], uPeak: [0, 0, 1, 0], uLight: [0, 0, 0, 9999], uBank: [0, 0, 0, 0], uDeck: [1, 1, 960, 0], uGlobe: [0, 0, 0, 0], uFlare: [0, 0], stars: 0, drift: [0, 0], globe: null };
 
-  function shoreShot(t, slip) {
-    const k = bust * near(t), x = personX + enter(t) + slip * -9;
-    const sun = [heroX(t) + slip * -2, heroY(t)];
+  function shoreShot(t) {
+    const k = bust * near(t), x = personX + enter(t);
+    const sun = [heroX(t), heroY(t)];
     return {
       ...empty, scene: 'shore',
       uSun: sun, uHalo: [1, 320, 1, 1], uSunTint: DAWN,
@@ -211,5 +211,21 @@ function direct(width, clear, low) {
       stars: ramp(t, .72, .92), drift: [60 * (1 - v), -40 * (1 - v)],
     };
   }
-  return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
+  const shot = (p) => (p < RESTAGE ? shoreShot(clamp(p)) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
+
+  function parting(p, away, [landX, landY, landR]) {
+    const s = shot(p), [x, y, r, haze] = s.uGlobe;
+    if (s.scene !== 'orbit') return s;
+    const on = clamp((away - STAY) / (1 - STAY)), share = on * on * (1 + STAY) / (on + STAY), less = landR / r, size = r * less ** share, left = Math.abs(1 - less) < .001 ? 1 - share : (less ** share - less) / (1 - less), gone = ramp(away, 0, .3);
+    const at = [mix(landX, x, left), mix(landY, y, left)], angle = Math.atan2(s.uSun[1] - y, s.uSun[0] - x);
+    return {
+      ...s,
+      uGlobe: [...at, size, haze],
+      uSun: [at[0] + size * Math.cos(angle), at[1] + size * Math.sin(angle)],
+      uHalo: [size / r, s.uHalo[1], s.uHalo[2] * (1 - gone), 1 - gone],
+      uFlare: [s.uFlare[0] * (1 - gone), s.uFlare[1]],
+      share, light: ramp(away, 0, .12) * (1 - ramp(r / (395.661 * world), 1.1, 1.6)),
+    };
+  }
+  return (p, away = 0, land) => (away && land ? parting(p, away, land) : shot(p));
 }

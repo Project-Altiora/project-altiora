@@ -167,7 +167,8 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
  .film.below .bar .brand{visibility:hidden}
  .film:not(.below) .bar{--slim:0}
  .hold{display:block;position:fixed;z-index:30;inset-block-end:var(--low);inset-inline-end:var(--bar-x);height:var(--bar-h)}
- .edge{inset:auto 0 0;z-index:14;height:calc(var(--over) + 8px);transform:none;-webkit-mask:linear-gradient(#0000,#000 26px);mask:linear-gradient(#0000,#000 26px)}
+ .edge{inset:auto 0 0;z-index:14;height:calc(var(--over) + 12px);transform:none;-webkit-mask:var(--soft);mask:var(--soft);--soft:radial-gradient(closest-side,#000 74%,#0000) calc(100% + 51px) 0/230px 74px no-repeat}
+ [dir="rtl"] .edge{--soft:radial-gradient(closest-side,#000 74%,#0000) -51px 0/230px 74px no-repeat}
  .hold>.glass{inset:auto;bottom:0;inset-inline-end:0;width:calc(100% + (1 - var(--slim))*(var(--full,100vw - 2*var(--bar-x)) - 100%));height:100%;border-radius:var(--r);border-start-start-radius:var(--wide,var(--r)) var(--high,var(--r));touch-action:none}
  .hold>.glass::before{border-radius:calc(var(--r) - var(--band));border-start-start-radius:calc(var(--wide,var(--r)) - var(--band)) calc(var(--high,var(--r)) - var(--band))}
  .menu,.menu>summary{height:100%}
@@ -295,6 +296,12 @@ em{font-style:italic;color:var(--accent)}
 .film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
 .still img{transition:opacity .2s}
 .still .coming{opacity:0}
+.planet{position:fixed;z-index:6;left:0;top:0;opacity:0;pointer-events:none;will-change:transform}
+.planet>*{position:absolute;inset:0;border-radius:50%}
+.planet b{overflow:hidden}
+.planet img{position:absolute;inset:0;width:100%;height:100%}
+.planet i{box-shadow:0 0 12px rgb(74 140 255/.5),0 0 70px rgb(46 96 220/.22)}
+.stamp.empty img{opacity:0}
 .film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
 .film .picture.shown{display:block}
 .film .words{position:absolute;left:calc(151*var(--w));top:var(--start);margin:0}
@@ -324,9 +331,11 @@ em{font-style:italic;color:var(--accent)}
 .leaf::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:var(--leaf);box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
 .leaf+.leaf{z-index:0;margin-top:calc(-40*var(--w));margin-inline:calc(-54*var(--w)) calc(54*var(--w));padding-top:calc(126*var(--w))}
 .leaf+.leaf::before{transform:rotate(calc(-.9deg*var(--turn)))}
-.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w));transform:rotate(4deg);filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
-.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;-webkit-mask:none}
-.stamp img{position:relative;display:block;width:100%;height:auto;background:#f8dfcf}
+.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w))}
+.stamp::before,.stamp::after,.stamp img{transform:rotate(4deg)}
+.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
+.stamp::after{content:"";position:absolute;inset:calc(15*var(--w));background:radial-gradient(circle at 17% 22%,#fff 0 .6px,transparent 1.2px),radial-gradient(circle at 84% 12%,rgb(255 255 255/.8) 0 .5px,transparent 1.1px),radial-gradient(circle at 90% 71%,rgb(255 255 255/.7) 0 .5px,transparent 1.1px),radial-gradient(circle at 9% 86%,rgb(255 255 255/.75) 0 .5px,transparent 1.1px),linear-gradient(#070b28,#17205a 62%,#3b3a86)}
+.stamp img{position:relative;z-index:1;display:block;width:82%;height:auto;margin:9%}
 .opening{font:400 var(--large)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
 .ruled{margin-top:var(--l);font:400 var(--hand)/var(--l) var(--display);letter-spacing:.002em;text-wrap:pretty;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
 .ruled p+p{margin-top:var(--l)}
@@ -557,7 +566,7 @@ em{font-style:italic;color:var(--accent)}
 @media print{.dawn{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (forced-colors:active){.letter::before{content:none}.card i,.doing li::before{forced-color-adjust:none}}
-@media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still{display:none}}
+@media print{.page .letter :is(h2,h2 em){color:var(--ink)}.bar{position:static}.film .stage{position:static!important;height:auto!important;opacity:1!important}.film .scene{display:block!important;height:auto!important;margin:0!important;padding:20px}.film .words{position:static;opacity:1!important}.film :is(.page,.foot){translate:none!important;clip-path:none!important}.film .picture,.film .still,.planet{display:none}.stamp img{transform:none!important;opacity:1!important}}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -717,7 +726,7 @@ em{font-style:italic;color:var(--accent)}
 <div class="photo"><span class="blank" aria-hidden="true"></span></div></div>
 <div class="sheets">
 <div class="leaf">
-<div class="stamp" aria-hidden="true"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
+<div class="stamp" aria-hidden="true"><img src="../assets/stamp.291a431522.webp" width="320" height="320" alt="" loading="lazy" decoding="async"></div>
 <p class="opening">Project Altiora उस सवाल से शुरू हुआ जिस पर मैं बार-बार लौटती रही: किसी इंसान की क्षमता का कितना हिस्सा उसकी काबिलियत से नहीं, बल्कि इस बात से तय होता है कि उसकी पहुँच किन चीज़ों तक है?</p>
 <div class="ruled"><p>इस सफ़र में मुझे दुनिया भर के असाधारण युवाओं के एक समूह से मिलने का सौभाग्य मिला। बहुत अलग पृष्ठभूमि से आने के बावजूद हममें दुनिया को जानने की सहज जिज्ञासा और उसके लिए कुछ सार्थक करने की इच्छा एक जैसी थी। हमारी बातचीत से मुझे और भी गहराई से एहसास होता गया कि हमारे हालात हमें मिलने वाले अवसरों पर कितना गहरा असर डालते हैं।</p><p>जो एक विचार से शुरू हुआ था, वह धीरे-धीरे Project Altiora बन गया: युवाओं के नेतृत्व वाला एक वैश्विक संगठन, जो शिक्षा, नवाचार और सामुदायिक भागीदारी के ज़रिए इन असमानताओं को दूर करने के लिए काम करता है।</p><p>Altiora की जो बातें मुझे सबसे सार्थक लगती हैं, उनमें से एक यह है कि हममें से हर कोई अपने समुदाय की समझ साथ लाता है। मुझे उम्मीद है कि एक-दूसरे से सीखकर, हम जो मिलकर बना रहे हैं उसे आगे ले जाएँगे और दुनिया के अपने-अपने कोने में बदलाव ला पाएँगे।</p></div>
 </div>
@@ -754,7 +763,7 @@ em{font-style:italic;color:var(--accent)}
   <p class="disc">Altiora एक शैक्षिक परियोजना है, संकट या चिकित्सा सेवा नहीं। अगर आप या कोई और तुरंत ख़तरे में है, तो अपने इलाके की आपातकालीन सेवाओं से संपर्क करें।</p>
   <nav class="foot-links" aria-label="साइट की जानकारी"><a href="contact/">संपर्क</a><a href="accessibility/">सुलभता</a><a href="privacy/">निजता</a><a href="terms/">नियम और शर्तें</a><a href="cookies/">कुकीज़</a></nav><p class="ai-note">यह अनुवाद एआई से किया गया है और अभी किसी व्यक्ति ने इसे जाँचा नहीं है, इसलिए इसमें गलतियाँ हो सकती हैं। <a href="../" lang="hi">यह पेज अंग्रेज़ी में पढ़ें</a></p>
 </footer>
-<script src="../assets/film.8334dcdded.js" defer onerror="document.documentElement.classList.remove('film')"></script>
+<script src="../assets/film.0667c3fd74.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 
