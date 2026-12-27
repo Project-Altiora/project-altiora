@@ -346,6 +346,7 @@ def translate(page, lang, rel, exists, scripts):
     head = re.sub(r'url\((["\']?)assets/', r'url(\1../assets/', head)
 
     data = re.search(r'<script type="application/json" id="page-data">(.*?)</script>', rest, re.S)
+    named = [(code, html.unescape(name)) for code, name in re.findall(r'<option value="([A-Z]{2})"[^>]*>([^<]*)</option>', rest)]
     main = None
     if rel.startswith(LEGAL):      # the words between the page's top and its end stay English
         at = rest.index('<div class="wrap', rest.index('</h1>'))
@@ -369,12 +370,10 @@ def translate(page, lang, rel, exists, scripts):
     rest = re.sub(r'(<script\b[^>]*\bsrc=")([^"]+)(")', lambda m: m[1] + address(m[2]) + m[3], rest)
     if data:
         rest = re.sub(r'(<script type="application/json" id="page-data">).*?(</script>)',
-                      lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang)) + m[2], rest, count=1, flags=re.S)
-        words = script_words(lang, scripts, rest)
-        rest = rest.replace('<script type="application/json" id="page-data">',
-                            '<script type="application/json" id="i18n">%s</script><script type="application/json" id="page-data">' % js_json(words), 1)
-    elif any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.')):
-        rest = rest.replace('</main>', '</main>\n<script type="application/json" id="i18n">%s</script>' % js_json(script_words(lang, scripts, rest)), 1)
+                      lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang, named)) + m[2], rest, count=1, flags=re.S)
+    if data or any(s in rest for s in ('assets/help.', 'assets/copy.', 'assets/corrections.', 'assets/finder.')):
+        at = rest.index('<script')
+        rest = '%s<script type="application/json" id="i18n">%s</script>%s' % (rest[:at], js_json(script_words(lang, scripts, rest)), rest[at:])
     return head + '</head>' + rest
 
 
@@ -392,8 +391,11 @@ def script_words(lang, scripts, page):
     return {k: v for k, v in lang.strings.items() if any(k in lang.said[n] for n in used)}
 
 
-def page_data(d, lang):
-    say = lambda t: lang.part(t) if isinstance(t, str) else t
+def page_data(d, lang, named):
+    if 'aliases' in d:
+        for code, name in named:
+            if lang.countries.get(name, name) != name:
+                d['aliases'].setdefault(code, []).append(name)
     for c in d.get('countries') or []:
         c['aliases'] = c.get('aliases', []) + [c['name']]     # the English name still finds the country
         c['name'] = lang.countries.get(c['name'], c['name'])
@@ -401,10 +403,6 @@ def page_data(d, lang):
         if it['type'] in ('programme', 'page'):
             it['words'] = ' '.join([it.get('words') or '', it['title']])
             it['title'], it['summary'] = lang.get(it['title']) or it['title'], lang.get(it['summary']) or it['summary']
-    for o in d.get('opps') or []:
-        o['search'] = ' '.join(str(o.get(k) or '') for k in ('where', 'who'))
-        for k in ('who', 'age', 'where', 'cost', 'deadline'):
-            o[k] = say(o.get(k))
     if 'api' in d:
         d['api'] = '../' + d['api']
     return d

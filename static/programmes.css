@@ -1,13 +1,5 @@
 main{text-wrap:pretty}
-.rows{border-top:1px solid var(--line)}
-.h3+.rows{margin-top:12px}
-.row-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:clamp(16px,2.4vh,26px) 0;border-bottom:1px solid var(--line);text-decoration:none}
-.row-link small{display:block;font:520 clamp(13px,.98vw,17px)/1.3 var(--text);color:var(--label)}
-.row-link strong{display:block;margin-top:4px;text-wrap:balance;font:400 clamp(27px,2.3vw,42px)/1.06 var(--display);letter-spacing:-.016em;color:var(--ink)}
-.row-link span{display:block;margin-top:8px;color:var(--body);max-width:46em}
-.row-link svg{width:clamp(22px,1.6vw,30px);height:clamp(22px,1.6vw,30px);transition:transform .17s}
-.row-link:hover strong{color:var(--hover)}
-.row-link:hover svg{transform:translateX(3px)}
+/*INCLUDE:rows.css*/
 
 .prog-hero h2.eyebrow{margin-top:clamp(18px,3vh,30px)}
 .prog-hero h2.eyebrow+.lede{margin-top:10px}
@@ -164,6 +156,10 @@ main{text-wrap:pretty}
     .prog-hero .page-title{font-size:clamp(35px,10vw,58px)}
     .prog-hero .art{height:calc(clamp(175px,52vw,300px) + var(--under))}
     .prog-hero .art img{object-position:50% 32%}
+  }
+  @media (max-width:480px),(max-width:740px) and (min-height:501px){
+    .prog-hero .art::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--under) + 64px);--veil:255 226 196;background:linear-gradient(rgb(var(--veil)/.78),rgb(var(--veil)/.6) 40%,rgb(var(--veil)/0))}
+    [data-top="dark"] .prog-hero .art::after{--veil:18 9 20}
   }
   /* In a landscape phone window, show the programme title above the fold. */
   @media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){

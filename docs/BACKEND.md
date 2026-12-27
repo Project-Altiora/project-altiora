@@ -243,7 +243,7 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   Earlier versions, `GET /api/editor/listings/<id>/history`, any of which can be brought back to waiting), and any member's
   card. A list that reloads keeps the rows somebody is working on (`sync` in `static/desk.js`). See "A member's card" below.
 - **Team page:** every published profile, in the order saved in the admin area; `arrange()` in `altiora/team.py` decides it for the
-  Team page, the team scroll on the home page and the admin area alike. `groups()` there puts the Team page into groups: Founder,
+  Team page, the team list on the home page and the admin area alike. `groups()` there puts the Team page into groups: Founder,
   Executives, Heads, each programme, Team members. Somebody in two groups has two cards. Only the first has their id; the second
   has `data-person`, and `static/team.js` opens the same profile from both. Activities and the links a member chose show on
   their card. With the module on, a card
@@ -267,14 +267,17 @@ and on a computer, fails above the limit, and writes each request with its size 
 folder `ALTIORA_SHOTS` names. On 26 December 2026 the heaviest were the admin area at 146 KB, before anybody signs in, and Global
 Health Literacy & Engagement at 143 KB (144 KB in Russian); Start here weighed 138 KB. A tool that few presses need can load when it is
 opened, as the picture editor does in the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`). Listings add to
-the public pages: with all 39 listing files shown, Start here in Russian weighs 147 KB and the finder 143 KB. Each further listing adds
-about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the limit between 55 and 60 listings; the test says so then. The
+the public pages: with all 39 listing files shown, Start here in Russian weighs 146 KB and the finder 145 KB. Each further listing adds
+about 0.1 KB to the finder and 0.15 KB to Start here, so Start here reaches the limit first, at about 65 listings; the test says so then. The
 module `search-languages` would add 6 KB to both. The test's windows are 390 and 1440 pixels wide and 900 high. A higher window shows
 more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 151 KB, and the Team page 156 KB.
 
 - **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
   stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
-  page (`src/letter.css`), and everything special to What we do and the programme pages (`static/programmes.css`).
+  page (`src/letter.css`), everything special to What we do and the programme pages (`static/programmes.css`), and the Team page
+  (`static/team.css`).
+- **Scripts.** `lean_script()` in `altiora/site.py` serves every script without its comment blocks and indentation, which saves up to
+  half a kilobyte per file. A script with a text that runs over several lines is served as it is written.
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
 - **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver
@@ -282,7 +285,8 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
   the page `data-light`, which switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A
   member's picture counts as decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody
   opens that profile. The home page chooses its still pictures by itself (docs/JOURNEY.md).
-- **Member pictures on the Team page** load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
+- **Member pictures on the Team page.** The orbit at the top carries as many as fit into 32 KB, the others come with the first movement,
+  touch or key (docs/TEAM.md, "Pictures"). In the list they load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
   the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can weigh 10 KB until somebody crops them again.
 - **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels. `start`, behind Start here, is 1280 by 720. They
   are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
@@ -290,7 +294,11 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
 - **The small pictures on What we do** are copies of the four programme pictures, 440 by 550 pixels, named `<picture>-small`: AVIF of 8
   to 10 KB and WebP of 11 to 19 KB. A picture is fetched when it stands in the window, and once somebody scrolls, 300 pixels before.
 - **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
-- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3).
+- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3), and
+  without hinting programs, which Instrument Sans never had and only old Windows screens used. Every letter and feature is still there.
+  Instrument Serif lost 6 KB per file that way in December 2026.
+- **What moves between pages** (docs/PASSAGE.md) loads when somebody first moves the pointer, touches or tabs: 7 KB of script, and 10 KB
+  for the cloud when they reach for a link. Coming from another page of the site both are already there.
 
 ### Arabic text, and pages that read right to left
 
@@ -352,7 +360,7 @@ When it leads somewhere else, or when the words are about a crisis, Enter only m
 
 **Forced colours** (Windows contrast themes): the browser replaces every colour, and drops shadows and gradients, so a state or a shape
 that is only a background colour disappears. Two blocks `@media (forced-colors:active)` draw those in system colours: the one in
-`src/header/header.css` the logo, the line under the current page and the edges of the header, the menu and the saved-listings bar, the
+`src/header/header.css` the logo, a line under the current page in place of the sun, and the edges of the header, the menu and the saved-listings bar, the
 one in `static/site.css` the edges of the dialogs, the focus on the search box and a solid panel behind the words on Start here.
 `tests/test_forced_colours.py` goes through every inner page and every signed-in one, dark at 390 and light at 1440 pixels. Do not use
 a full-page screenshot there: it switches the emulation off without saying so.

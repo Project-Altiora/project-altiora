@@ -1,0 +1,26 @@
+/*INCLUDE:rows.css*/
+.page-head>.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:start}
+.page-head>.wrap>*{grid-column:1/-1}
+.page-head .crumb{grid-area:1/1;flex-wrap:nowrap;white-space:nowrap}
+.page-head .crumb>*{flex:none}
+.page-head .crumb>:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.page-head .eyebrow{margin:4px 0 3px}
+.page-head .pager{grid-area:1/2;margin-inline-end:-11px}
+.pager{display:flex;align-items:center;font-size:15px;font-weight:560;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pager a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);transition:background-color .17s}
+.pager a[href]:hover{background:#371a2614}
+.pager a[href]:is(:active,.ajar){background:#371a2624}
+.pager [aria-disabled]{opacity:.32}
+.pager svg{width:22px;height:22px}
+.pager [rel=prev] svg{scale:-1 1}
+html[dir=rtl] .pager [rel=prev] svg{scale:1 1}
+.pager>span{min-width:3.4em;text-align:center}
+.onward{grid-column:1;margin-top:clamp(8px,2vh,20px)}
+.detail>.onward{min-width:0}
+@media (max-width:960px){.page-head .crumb>:nth-last-child(-n+2){display:none}}
+@media (max-width:740px){
+  .page-head .crumb{grid-column:1/-1;flex-wrap:wrap;white-space:normal}
+  .page-head .eyebrow{grid-area:2/1;align-self:center;margin:0}
+  .page-head .pager{grid-area:2/2}
+}
+@media print{.pager,.onward{display:none}}

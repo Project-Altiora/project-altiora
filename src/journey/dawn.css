@@ -1,0 +1,34 @@
+.unlit .stage:not(:has(.dawn)){background:#0a0d28}
+.unlit .hero:not(:has(.dawn))>*{visibility:hidden}
+.dawn{position:absolute;inset:0;z-index:4;container-type:size;overflow:hidden;color:#fff5e6;pointer-events:none}
+.film .dawn{bottom:auto;height:100svh}
+.dawn *{animation:.8s cubic-bezier(.42,0,.55,1) forwards paused;pointer-events:none!important}
+.dawn.on *{animation-play-state:running}
+.dawn>*{--sun:64.27%;--full:max(100cqh,42.19cqw);--sea:calc(50cqh + .2769*var(--full));--band:46cqh;--way:calc(var(--sea) + var(--band));--fall:calc(100cqh - var(--sea) + 30cqh);position:absolute}
+.dawn :is(.sky,.sea) *{position:absolute;inset:0}
+.dawn .sky{inset:0 0 auto;height:var(--sea);overflow:hidden}
+.dawn .sea{inset:var(--sea) 0 0;overflow:hidden}
+.dawn .veil{overflow:hidden}
+.dawn .sky .veil{bottom:calc(-.2*var(--band));animation-name:rise}
+.dawn .sky .veil i{bottom:auto;height:var(--sea);background:radial-gradient(70% 34% at var(--sun) 100%,#ff9a6a8c,#d0567052 34%,#7a3a7a33 64%,#4a2a6a00),var(--stars) 50% 0/1180px,linear-gradient(#040613,#0a1030 44%,#1c1a4c 78%,#35255f);animation-name:sink}
+.dawn .sky b{inset:100% 0 auto;height:var(--band);background:radial-gradient(150% 100% at var(--sun) 100%,#fff3d000 45%,#ffe3b2a6 55%,#ffc283 63%,#f7937a 71%,#c65c7b 78%,#7c3f7c 85%,#40286a 91%,#1c1a4c00);animation-name:rise}
+.dawn .sea .veil{top:-6cqh;animation-name:fall}
+.dawn .sea .veil i{top:6cqh;background:radial-gradient(34% 46% at var(--sun) 0,#ff9a6a8c,#c9607a3d 40%,#7a3a7a00),linear-gradient(#241a4a,#120f30 40%,#080a1c);animation-name:lift}
+.dawn .sea b{inset:auto 0 100%;height:30cqh;background:radial-gradient(150% 100% at var(--sun) 0,#fff3d000 45%,#ffd9a3a6 56%,#f79a78 66%,#a34f74 78%,#3a2a66 91%,#120f3000);animation-name:fall}
+.dawn .glow{left:var(--sun);top:var(--sea);width:120cqh;height:120cqh;margin:-60cqh;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,#fff0c0 8%,#ffd48ad9 20%,#ff9f6b7a 42%,#ff7a5c26 68%,#ff7a5c00);animation-name:glow}
+.dawn .ink{--line:calc(var(--sea) + .25*var(--band));inset:0 0 auto;height:var(--line);overflow:hidden;animation-name:rise}
+.dawn .ink>div{position:absolute;inset:0;animation-name:sink}
+.dawn .day{top:var(--line);height:100cqh;color:var(--ink)}
+.dawn .day>div{top:calc(-1*var(--line))}
+.dawn .ink:not(.day) .words :is(h1,p){color:#fff5e6}
+.dawn .ink:not(.day) .words em{color:#ffd9b0}
+.dawn .onward{color:#fff5e6;animation-name:dim}
+.dawn.off{opacity:0;transition:opacity .12s}
+@keyframes rise{to{transform:translateY(calc(-1*var(--way)))}}
+@keyframes sink{to{transform:translateY(var(--way))}}
+@keyframes fall{to{transform:translateY(var(--fall))}}
+@keyframes lift{to{transform:translateY(calc(-1*var(--fall)))}}
+@keyframes glow{0%{transform:scale(.05,.02);opacity:1}45%{opacity:.9}to{transform:scale(1.5);opacity:0}}
+@keyframes dim{0%,38%{opacity:1}58%,to{opacity:0}}
+@media (max-aspect-ratio:89/100){.dawn>*{--full:max(100cqh,166.7cqw);--sea:calc(50cqh + .2773*var(--full))}}
+@media print{.dawn{display:none}}

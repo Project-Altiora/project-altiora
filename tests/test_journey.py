@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import threading
 import unittest
+from urllib.parse import urljoin
 
 from altiora.server import WebServer
 from tests.helpers import REPO, TempContent, save, sign_as
@@ -98,6 +99,22 @@ class HomePage(unittest.TestCase):
             for alt in re.findall(r'<img[^>]*\balt="([^"]*)"', scene):
                 self.assertEqual(alt, '', name)
 
+    def test_the_logo_of_every_page_leads_to_the_top_of_the_home_page(self):
+        found = 0
+        for folder, _, files in os.walk(self.site.out):
+            for name in files:
+                if not name.endswith('.html'):
+                    continue
+                at = os.path.relpath(os.path.join(folder, name), self.site.out)
+                with open(os.path.join(folder, name), encoding='utf-8') as f:
+                    links = re.findall(r'<a class="brand" href="([^"]*)"', f.read())
+                code = at.split('/')[0]
+                top = '/%s/' % code if os.path.exists(os.path.join(self.site.out, code, 'about')) else '/'
+                for href in links:
+                    found += 1
+                    self.assertEqual(urljoin('/' + at, href), top, at)
+        self.assertGreater(found, 200)
+
     def test_the_film_waits_for_the_first_picture(self):
         head = self.page.split('</head>')[0]
         self.assertEqual(len(re.findall(r'<link rel="preload"[^>]*as="image"', head)), 2)
@@ -167,10 +184,10 @@ class Film(unittest.TestCase):
         self.together('scrolling', 'travelling')
 
     def test_the_keyboard_and_the_still_versions(self):
-        self.together('keyboard', 'quiet', 'tabbing')
+        self.together('keyboard', 'quiet', 'tabbing', 'stills')
 
     def test_one_push_moves_one_stage(self):
-        self.together('locked', 'pace')
+        self.together('gestures', 'pace')
 
     def test_a_spin_into_the_page_and_back(self):
         self.together('through')

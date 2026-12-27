@@ -8,8 +8,16 @@ const FENCES = () => {
   }
 };
 const follow = async (page) => {
+  let leaving = false;
   page.asked = new Set();
-  page.on('request', (r) => page.asked.add(r));
+  page.on('request', (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) leaving = true;
+    page.asked.add(r);
+  });
+  page.on('framenavigated', (f) => {
+    if (leaving && f === page.mainFrame()) page.asked.clear();
+    if (f === page.mainFrame()) leaving = false;
+  });
   for (const n of ['requestfinished', 'requestfailed']) page.on(n, (r) => page.asked.delete(r));
   await page.addInitScript(FENCES);
 };

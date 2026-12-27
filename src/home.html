@@ -16,16 +16,20 @@
 <!--include:home.css-->
 </style>
 <script><!--include:first.js--></script>
+<!--PASSAGE-->
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
-  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="">{{site.name}}</a>
+  <span class="edge" aria-hidden="true"></span>
+  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full-mark*/" width="263" height="180" alt=""><span class="name">{{site.name}}</span></a>
+  <div class="hold">
+  <span class="glass" aria-hidden="true"><i></i></span>
   <nav class="nav" aria-label="Main">{{nav}}</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu{{icon.menu}}</summary>
     <nav class="menu-box" aria-label="Menu">{{menu}}<!--LANGS:box--></nav>
   </details>
+  </div>
 </header>
 <main id="main" tabindex="-1">
 <div class="reel">
@@ -38,6 +42,7 @@
         <p class="by">{{hero.line}}</p>
       </div>
       <a class="onward" href="#health" data-scene="health" aria-label="{{name.health}}"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
+      <script><!--include:dawn.js--></script>
     </section>
     <section class="scene health" id="health" aria-labelledby="health-title">
       <!--STILL:health-->
@@ -91,9 +96,10 @@
     <p>{{team.text}}</p></div>
     {{team.people}}
   </section>{{end}}
+  <div class="dusk"></div>
 </div>
 </main>
-<footer class="foot">
+<footer class="foot" id="foot">
   <div class="foot-top"><p class="foot-brand"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="" loading="lazy">{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
   <p class="disc">{{site.disclaimer}}</p>
   <nav class="foot-links" aria-label="Site information">{{foot.links}}</nav><!--AI-NOTE-->

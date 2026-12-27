@@ -1,7 +1,7 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
 import datetime, json, os, re, struct
 
-from . import arabic, home, records as R
+from . import arabic, home, orbit, records as R, sky
 from . import team
 from .safety import link_kind
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
@@ -159,38 +159,37 @@ def badges(r, ctx=None):
 
 def opp_card(ctx, r, prefix):
     url = '%sopportunities/%s/' % (prefix, r['id'])
-    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s">
+    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s" data-door="">
 <div class="opp-top">%(badges)s</div>
 <h3><a href="%(url)s" id="t-%(id)s">%(title)s</a></h3>
 <p class="by">%(prov)s</p>
 <p class="sum">%(sum)s</p>
 <div class="facts-row"><span><b>Who:</b> %(who)s</span><span><b>Age:</b> %(age)s</span><span><b>Where:</b> %(where)s</span><span><b>Cost:</b> %(cost)s</span><span><b>Deadline:</b> <span data-deadline>%(dl)s</span></span></div>
 <p class="why" data-why></p>%(checked)s
-<div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false" id="s-%(id)s" aria-labelledby="s-%(id)s t-%(id)s">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false" id="c-%(id)s" aria-labelledby="c-%(id)s t-%(id)s">Compare</button></div>
+<div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save aria-pressed="false">Save</button><button type="button" class="btn small no-js-hide" data-compare aria-pressed="false">Compare</button></div>
 </article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
                   'sum': h(r['summary']), 'who': h(who_line(ctx, r)), 'age': h(age_line(r)), 'where': h(where_line(ctx, r)),
                   'cost': h(cost_line(r)), 'dl': h(deadline_text(r)),
                   'checked': '\n<p class="checked small">%s</p>' % h(checked_line(r)) if on(ctx, 'deadlines') else ''}
 
 
-def finder_data(ctx, opps):
+def finder_data(ctx, opps, listed=()):
     """What the finder script needs, and nothing more."""
-    rows = []
+    rows, here = [], {r['id'] for r in listed}
     for r in opps:
-        rows.append({
-            'id': r['id'], 'title': r['title'], 'provider': r['provider']['name'], 'type': r['type'], 'summary': r['summary'],
-            'interests': r.get('interests') or [], 'age_min': (r.get('audience') or {}).get('age_min'),
-            'age_max': (r.get('audience') or {}).get('age_max'), 'residence': r.get('residence'),
-            'nationality_mode': (r.get('nationality') or {}).get('mode'), 'format': r.get('format'),
-            'location': (r.get('location') or {}).get('countries') or [], 'opens': (r.get('dates') or {}).get('opens'),
-            'rolling': bool((r.get('dates') or {}).get('rolling')), 'derived': r['derived'], 'cost': cost_line(r),
-            'deadline': deadline_text(r), 'where': where_line(ctx, r), 'who': who_line(ctx, r), 'age': age_line(r),
-            'funding': (r.get('funding') or {}).get('type'), 'review': r.get('in_review', False),
-        })
+        d, who, when, home = r['derived'], r.get('audience') or {}, r.get('dates') or {}, r.get('residence') or {}
+        row = {
+            'id': r['id'], 'title': '' if r['id'] in here else r['title'], 'type': r['type'], 'interests': ' '.join(r.get('interests') or []),
+            'age_min': who.get('age_min'), 'age_max': who.get('age_max'), 'residence': home.get('mode'), 'countries': home.get('countries') if home.get('mode') == 'list' else None,
+            'format': r.get('format'), 'location': (r.get('location') or {}).get('countries'), 'opens': when.get('opens'), 'rolling': bool(when.get('rolling')),
+            'search': '%s %s' % (where_line(ctx, r), who_line(ctx, r)), 'funding': (r.get('funding') or {}).get('type'),
+            'derived': {k: d[k] for k in ('no_application_fee', 'no_required_spending', 'fee_waiver', 'fully_funded', 'deadline_utc', 'opens_utc', 'status') if d[k]},
+        }
         if on(ctx, 'deadlines'):
-            rows[-1]['apply_url'] = r['apply_url']
+            row['apply_url'] = r['apply_url']
         if on(ctx, 'language-filter'):
-            rows[-1]['languages'] = list(languages(ctx, r))
+            row['languages'] = list(languages(ctx, r))
+        rows.append({k: v for k, v in row.items() if v or k == 'languages'})
     return rows
 
 
@@ -209,13 +208,19 @@ def country_options(ctx, selected='', blank='Choose a country'):
 
 # ---------------------------------------------------------------- opportunities
 
+SEARCH_FIELD = '  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n'
+
+
+def in_order(ctx):
+    if on(ctx, 'deadlines'):
+        return sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
+    return sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+
+
 def finder_page(ctx, assets, mode):
     route = 'volunteer/' if mode == 'volunteer' else 'opportunities/'
     prefix = '../'
-    if on(ctx, 'deadlines'):
-        opps = sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
-    else:
-        opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+    opps = in_order(ctx)
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     spoken = language_choice(ctx, shown)
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
@@ -224,13 +229,12 @@ def finder_page(ctx, assets, mode):
     lede = ('Remote and local roles, with the minimum age and who supervises shown for each. Roles for adults only are marked, never hidden in the small print.'
             if mode == 'volunteer' else
             'Programmes, scholarships, competitions, internships, courses and volunteering. Every cost is spelled out, and every listing links to the official page.')
-    if not shown and mode != 'volunteer':
-        cards = ('<div class="empty"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
-                 '<p>Check back as we continue to expand our directory.</p></div>')
-    elif not shown:
+    high = mode != 'volunteer'
+    cards = ''
+    if not shown and not high:
         cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here.'
                  '%s</p></div>' % (' You can still use the official directories in <a href="%shelp/#directories">Find local help</a>.' % prefix if directories(ctx) else ''))
-    else:
+    elif shown:
         cards = ''.join(opp_card(ctx, r, prefix) for r in shown)
     vol_paths = ''
     if mode == 'volunteer':
@@ -241,12 +245,22 @@ def finder_page(ctx, assets, mode):
 <li><b>Start your own project.</b> %s</li></ul></div></div>''' % (
             'Use <a href="../start-a-project/">Start a local project</a> to plan one on a zero budget.' if on(ctx, 'planner')
             else 'A free planning tool is being checked by the team and will appear here.')
-    body = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity', title_html=re.sub(r'(\w+)$', r'<em>\1</em>', h(title)) if mode != 'volunteer' else None) + vol_paths + '''
+    tell = can_tell(ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
+                    '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix)
+    kept = ('  <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. '
+            '<button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>\n')
+    waiting = ('<div class="waiting"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
+               '<p>Check back as we continue to expand our directory.</p></div>')
+    top = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity',
+               title_html=re.sub(r'(\w+)$', r'<em>\1</em>', h(title)) if high else None, extra=sky.night(shown, prefix, waiting) if high else '', night=high) + vol_paths
+    if high and not shown:
+        return route + 'index.html', layout(ctx, assets, route, title, top + '\n<div class="wrap">\n%s%s</div>' % (tell, kept), description=lede,
+                                             scripts=['finder.js'], sector='opportunity', active='opportunities', over=True, styles=['finder.css', 'sky.css'])
+    body = '''
 <div class="wrap"><div class="finder">
-<form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
-  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
-  <div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
-  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div>
+<div class="side"><form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
+%(search)s  <div class="pair"><div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
+  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div></div>
   <div class="field" id="own-link" hidden><button type="button" class="link-btn" id="own-copy">Copy a link with your age and country</button>
     <span class="small" id="own-said" role="status"></span><input type="text" id="own-text" aria-labelledby="own-copy" readonly hidden></div>
   <fieldset class="field"><legend>Where it happens</legend>
@@ -262,37 +276,37 @@ def finder_page(ctx, assets, mode):
     <label class="check"><input type="checkbox" name="cost" value="funded"> Fully funded</label>
   </fieldset>
   <label class="check"><input type="checkbox" name="open" value="1"> Open now or all year</label>
-  <div class="btns no-js-hide" style="margin-top:0"><button type="reset" class="link-btn" id="reset">Clear all filters</button></div>
+  <div class="ends no-js-hide"><button type="reset" class="link-btn" id="reset">Clear all filters</button>%(again)s</div>
   <p class="small muted js-hide">Filters need JavaScript. Every listing is shown below.</p>
 </form>
+<a class="btn dark" href="#found" id="tally"></a><a class="btn small" href="#filters" id="up">Filters</a></div>
 <div>
-  <div class="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
-  <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
-  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>%(silent)s
+  <p class="sr-only" id="said" role="status"></p>
+  <div class="found" id="found"><p id="count" tabindex="-1">%(n)d listing%(s)s</p>
+  <label class="no-js-hide small"><span class="word" id="sort-word">Sort</span> <select id="sort" name="sort" aria-labelledby="sort-word"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
+  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">Filters</button></div>%(silent)s
   <div id="now" aria-live="polite"></div>
   <div id="suggest" class="suggest" hidden></div>
   <h2 class="sr-only">Listings</h2>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
-  <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
-  <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
-%(tell)s</div>
-</div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
+  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><button type="button" class="unfold" id="tray-open" aria-expanded="false" aria-controls="tray-more" aria-labelledby="tray-text"></button><span class="btns" id="tray-more"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <dialog id="compare-box" aria-labelledby="compare-h"><div class="compare-top"><h2 class="h3" id="compare-h">Compare</h2><button type="button" class="btn small" id="compare-close">Close</button></div><div class="table-wrap" id="compare-table"></div></dialog>
+  <div class="notes">
+%(kept)s%(tell)s  </div></div>
+</div></div>''' % {'search': '' if high else SEARCH_FIELD, 'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
-                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': can_tell(
-                       ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
-                       '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix),
+                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': tell, 'kept': kept, 'again': '<a class="link-btn" href="#q" id="again">%sSearch</a>' % sky.GLASS if high else '',
                    'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else '',
                    'language': '\n  <div class="field"><label for="language">Language it runs in</label><select id="language" name="language"><option value="">Any language</option>%s</select></div>' % ''.join(
                        '<option value="%s">%s</option>' % (h(code), h(name)) for code, name in spoken.items()) if spoken else '',
                    'silent': '\n  <p class="small muted" id="language-note" role="status" style="margin-top:12px" hidden></p>' if spoken else ''}
-    data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
-            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
+    data = {'mode': mode, 'opps': finder_data(ctx, opps, shown), 'aliases': {c['code']: c['aliases'] for c in ctx['countries'] if c.get('aliases')},
+            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx), 'tide': assets['tide']}
     if spoken:
         data['languages'] = spoken
-    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js', 'finder.js'],
-                                         data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
+    return route + 'index.html', layout(ctx, assets, route, title, top + body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js'] + (['sky.js'] if high else []) + ['finder.js'],
+                                         data=data, sector='opportunity', active='opportunities' if high else 'volunteer', over=high, styles=['finder.css'] + (['sky.css'] if high else []))
 
 
 def plain(key, value, missing=False):
@@ -329,12 +343,12 @@ ROLE_ROWS = (('Organised by', 'organizer'), ('What you do', 'tasks'), ('Supervis
              ('Time', 'schedule'), ('Access needs', 'access_needs'))
 
 
-def listing_head(ctx, r, crumbs=(), show=plain):
+def listing_head(ctx, r, crumbs=(), show=plain, beside=''):
     return head(r['title'], show('summary', h(r['summary']), not r['summary']), crumbs=crumbs, eyebrow=R.TYPE_LABEL[r['type']],
-                title_html=show('title', h(r['title']), not r['title']))
+                title_html=show('title', h(r['title']), not r['title']), beside=beside)
 
 
-def listing_body(ctx, r, show=plain):
+def listing_body(ctx, r, show=plain, onward=''):
     """The listing as its public page lays it out. show(key, html, missing) sees every value on the page on its way out: the public
     page leaves each as it is, and the listing editor (listing_desk.py) marks it, so both come from this one template."""
     d = r['derived']
@@ -411,8 +425,9 @@ def listing_body(ctx, r, show=plain):
   <div class="panel"><h2>Run by</h2><p>%(provlink)s</p></div>
   <div class="panel"><h2>How we checked this</h2><p class="small">%(check)s</p>%(evidence)s
    <p class="small" style="margin-top:12px">Next check due by %(next)s.%(tell)s</p></div>
-</aside>
+</aside>%(onward)s
 </div></div>''' % {
+        'onward': onward,
         'badges': show('type', badges(r, ctx)), 'review': review, 'status_note': status_note, 'minor': minor_note,
         'apply': show('apply_url', ext(r['apply_url'], 'Go to the official application ' + ARROW, 'btn solid')), 'ics': ics, 'prov': h(r['provider']['name']),
         'who': show('residence', h(who_line(ctx, r)) + small(res.get('notes')), res.get('mode') not in ('any', 'list')),
@@ -435,15 +450,35 @@ def listing_body(ctx, r, show=plain):
         'tell': can_tell(ctx, ' <a href="../../corrections/?ref=%s">Report something out of date</a>' % h(r['id']))}
 
 
+def pager(opps, at):
+    def way(rel, word, i):
+        known = 0 <= i < len(opps)
+        return '<a rel="%s" aria-label="%s"%s>%s</a>' % (rel, word, ' href="../%s/"' % h(opps[i]['id']) if known else ' role="link" aria-disabled="true"', ARROW_SVG)
+    return '<nav class="pager" aria-label="Listings"%s>%s<span><span aria-hidden="true">%d / %d</span><span class="sr-only">Listing %d of %d</span></span>%s</nav>' % (
+        ' hidden' if len(opps) < 2 else '', way('prev', 'Previous', at - 1), at + 1, len(opps), at + 1, len(opps), way('next', 'Next', at + 1))
+
+
+def onward(ctx, opps, at):
+    last = at + 1 == len(opps)
+    row = '<a class="row-link"%s><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>'
+    follows = opps[at if last else at + 1]
+    return '\n<div class="onward rows">%s%s</div>' % (
+        row % (' rel="next" data-door="" href="../%s/"%s' % (h(follows['id']), ' hidden' if last else ''), 'Next', h(follows['title']), h(follows['provider']['name']), ARROW_SVG),
+        row % (' href="../" data-all%s' % ('' if last else ' hidden'), 'Show all', h(ctx['mods']['opportunities']['title']), '%d listing%s' % (len(opps), '' if len(opps) == 1 else 's'), ARROW_SVG))
+
+
 def opp_detail(ctx, assets, r):
     route = 'opportunities/%s/' % r['id']
     d = r['derived']
     dates = r.get('dates') or {}
-    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], ''))) + listing_body(ctx, r)
+    opps = in_order(ctx)
+    at = opps.index(r)
+    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], '')), beside=pager(opps, at)) + listing_body(ctx, r, onward=onward(ctx, opps, at))
+    body += '\n<script src="../../%s"></script>' % assets['pager.js']
     data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
             'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
     return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,
-                                         sector='opportunity', active='opportunities')
+                                         sector='opportunity', active='opportunities', styles=['listing.css'])
 
 
 def ics(ctx, r):
@@ -647,6 +682,7 @@ def help_page(ctx, assets):
 
 # ---------------------------------------------------------------- team
 
+FACES = 32_000
 GROUPS = {'founder': 'Founder', 'executive': 'Executives', 'head': 'Heads', '': 'Team members'}
 
 
@@ -703,8 +739,8 @@ def team_groups(ctx, asset, shown):
             rows += member_card(ctx, asset, p, cards.get(p['id'], 0))
             cards[p['id']] = cards.get(p['id'], 0) + 1
         name = 'group.%s' % (k.split('/')[-1] or 'others')
-        out += '<section class="section group" aria-labelledby="%s"><div class="wrap split"><h2 class="h2" id="%s">%s</h2><div class="team">%s</div></div></section>' % (
-            name, name, h(GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']), rows)
+        out += '<section class="section group"%s aria-labelledby="%s"><div class="wrap split"><h2 class="h2" id="%s">%s</h2><div class="team">%s</div></div></section>' % (
+            '' if out else ' id="everyone"', name, name, h(GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']), rows)
     return out
 
 
@@ -713,6 +749,12 @@ def team_page(ctx, assets, asset):
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
     people = team_groups(ctx, asset, shown)
+    above = ('', '')
+    if shown:
+        weight = lambda p: os.path.getsize(os.path.join(os.path.dirname(ctx['src']), p.get('photo_small') or p['photo'])) if p.get('photo_small') or p.get('photo') else 0
+        title = lambda k: GROUPS[k] if k in GROUPS else ctx['areas'][k]['title']
+        said = lambda k: [title(k)] + [x.strings.get(title(k), title(k)) for x in ctx['languages']]
+        above = orbit.orbits(team.groups(shown, ctx['areas']), ctx['areas'], said, lambda p: avatar(ctx, asset, p, '../', 'span'), weight, FACES)
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -729,12 +771,13 @@ def team_page(ctx, assets, asset):
     contact = home.rich(words['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
     waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
     lede = ' '.join(h(x) for x in words['intro'])
-    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
+    listed = '<a class="everyone" href="#everyone"><span>Show as a list</span> <span aria-hidden="true">&darr;</span></a>' if above[0] else ''
+    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are', extra=listed + ''.join(above), night=bool(above[0])) + people + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
     scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
-    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',
+    return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team', over=bool(above[0]), styles=['team.css'],
                                      scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
 
 
@@ -912,6 +955,9 @@ def light_picture(assets, name, prefix, img):
     return '<picture>%s%s</picture>' % ('<source srcset="%s%s" type="image/avif" data-decoration>' % (prefix, h(small)) if small else '', img % (prefix + h(url)))
 
 
+DARK_TOPS = ('aerial', 'portrait', 'sphere')
+
+
 def art(assets, name, prefix, alt='', eager=False):
     return light_picture(assets, name, prefix, '<img src="%%s" alt="%s" width="719" height="900" decoding="async"%s data-decoration>' % (
         h(alt), ' fetchpriority="high"' if eager else ' loading="lazy"'))
@@ -930,19 +976,23 @@ def known_for(a):
     return ('Primary focus', a['primary_focus']) if a.get('primary_focus') else ('Flagship initiative', a['flagship'])
 
 
-def programme_row(a, prefix):
-    return '<a class="row-link" href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
-        h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
+def door(assets, a):
+    return ' data-door="%s"' % h(assets.get('light:' + a.get('art', ''), ''))
+
+
+def programme_row(assets, a, prefix):
+    return '<a class="row-link"%s href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
+        door(assets, a), h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
 
 
 def programme_entry(assets, a, prefix):
-    return '''<article class="programme" data-late>%s<div>
+    return '''<article class="programme"%s data-late>%s<div>
 <h3><a href="%s"><span>%s</span>%s</a></h3>
 <p class="known"><small>%s</small><span>%s</span></p>
 <p>%s</p>
 <h4>Core initiatives</h4>
 <ol>%s</ol></div></article>''' % (
-        light_picture(assets, a.get('art', '') + '-small', prefix, '<img src="%s" alt="" width="440" height="550" loading="lazy" decoding="async" data-decoration>'),
+        door(assets, a), light_picture(assets, a.get('art', '') + '-small', prefix, '<img src="%s" alt="" width="440" height="550" loading="lazy" decoding="async" data-decoration>'),
         h(programme_url(a, prefix)), h(a['title']), ARROW_SVG, *map(h, known_for(a)), h(a['mission']), ''.join('<li>%s</li>' % h(x['name']) for x in a['initiatives']))
 
 
@@ -990,12 +1040,12 @@ def programmes_index(ctx, assets):
 <div class="rows" style="margin-top:clamp(22px,4vh,40px)">%(all)s</div></div></div>
 <section class="section"><div class="wrap"><p class="mission plain">Our three pillars guide four interconnected programmes, each addressing a distinct barrier to equitable access through specialised initiatives and international collaboration.</p></div></section>
 %(groups)s''' % {'art': art(assets, 'aerial', prefix, eager=True), 'crumb': crumbs_html((('Home', '../'), ('What we do', ''))),
-                 'all': ''.join('<a class="row-link programme-link" href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
-                     h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
+                 'all': ''.join('<a class="row-link programme-link"%s href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
+                     door(assets, a), h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
                      for a in ctx['areas'].values()),
                  'groups': groups}
     return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + LATE + legacy_script(ctx),
-                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes', styles=['programmes.css'])
+                                           description='The four programmes of Project Altiora, under Health, Knowledge and Opportunity.', active='programmes', styles=['programmes.css'], over='aerial' in DARK_TOPS)
 
 
 def psection(title, inner, sid, cls=''):
@@ -1094,8 +1144,8 @@ def programme_page(ctx, assets, asset, a):
         'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts,
         'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
         'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
-        'others': ''.join(programme_row(x, prefix) for x in others)}
-    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', styles=['programmes.css'])
+        'others': ''.join(programme_row(assets, x, prefix) for x in others)}
+    return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', over=a.get('art') in DARK_TOPS, styles=['programmes.css'])
 
 
 def programme_pages(ctx, assets, asset):

@@ -65,15 +65,26 @@ const SHOTS = [
   ['orbit', 3, 3, ['earth0']],
 ];
 const [, RESTAGE, CLIMB, ABOVE, DECK, ORBIT] = SHOTS.map((shot) => shot[1]);
-const NIGHTFALL = 2.205;
+const NIGHTFALL = 2.205, DEEP = 2.72, ROCK = [1.28, 1.83], STAY = .1;
 
-function direct(width, clear) {
+function berth(width, blocks, floor, wish, most, clear = 18) {
+  let best = [0, wish, floor, 0];
+  for (let y = 16; y < floor; y += 4) for (let x = 16; x < width; x += 6) {
+    const r = Math.min(most, floor - y, x - 16, width - 16 - x, ...blocks.map(([left, top, right, bottom]) => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) - clear));
+    const worth = r - .12 * Math.abs(x - wish);
+    if (r > 0 && y > blocks[blocks.length - 1][1] && worth > best[0]) best = [worth, x, y, r];
+  }
+  return best.slice(1);
+}
+
+function direct(width, clear, low) {
   const tall = width < 1296, dx = width - 1920;
   const at = (x, anchor) => (tall ? x : x + anchor * dx);
-  const bust = tall ? Math.min((1080 - clear.health - 14) / 930, width * 1.03 / 760, 1) : Math.min(1, (.518 * width - 40) / 790);
-  const personX = tall ? (width - 744 * bust) / 2 - 12 * bust : width - 790 * bust;
+  const head = low && berth(width, low.blocks.health, low.floor - clamp((low.floor - clear.health - 150) * .5, 0, 130), width * .56, width * .34);
+  const bust = low ? head[2] / 315 : tall ? Math.min((1080 - clear.health - 14) / 930, width * 1.03 / 760, 1) : Math.min(1, (.518 * width - 40) / 790);
+  const personX = low ? head[0] - 405 * bust : tall ? (width - 744 * bust) / 2 - 12 * bust : width - 790 * bust, stand = low ? head[1] + 620 * bust : 1080;
   const baseX = personX + 400 * bust;
-  const neck = [personX + 188 * bust, 1080 - 328 * bust];
+  const neck = [personX + 188 * bust, stand - 328 * bust];
   const shore = neck[1] + 25 * bust;
   const heroSun = [1234 + .643 * dx, 839];
   const rock = tall ? clamp((1080 - clear.knowledge - 24) / 728, width / 1340, 1) : 1;
@@ -82,19 +93,20 @@ function direct(width, clear) {
   const hillsX = tall ? width - 560 : 940 + .4 * Math.min(dx, 0);
   const hills = tall ? 1 : Math.max(1, (width - hillsX) / 740);
   const morning = [peak[0] + 331 * rock, peak[1] + 163 * rock];
-  const summit = tall ? [width * .5, 560] : [at(905, .3), 540];
-  const tower = Math.max(rock, (1088 - summit[1]) / 728), crest = Math.min(peak[1], 1088 - 728 * tower);
-  const world = tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
-  const worldAt = tall ? [width * .56, 1080 - 396 * world - 26] : [width - 40 - 395.661 * world, 670.8725];
+  const reaching = (y) => Math.max(rock, (1088 - y) / 728), tower = reaching(tall ? 560 : 540), crest = Math.min(peak[1], 1088 - 728 * tower);
+  const summit = tall ? [width * .5, Math.max(560, peak[1] - 24)] : [at(740, .3), 540];
+  const ball = low && berth(width, low.blocks.opportunity, low.floor - 14, width * .62, width * .46, 34);
+  const world = low ? ball[2] / 396 : tall ? Math.min((1080 - clear.opportunity - 60) / 830, width * .46 / 396, 1) : Math.min(1, (.542 * width - 100) / 792);
+  const worldAt = low ? ball.slice(0, 2) : tall ? [width * .56, 1080 - 396 * world - 26] : [width - 40 - 395.661 * world, 670.8725];
 
   const enter = track([0, tall ? width * 1.12 : 1920 + Math.max(dx, 0) + 60 - personX], [1, 0]);
   const near = track([0, tall ? 1.1 : 1.16], [1, 1]);
   const heroX = track([0, heroSun[0]], [1, neck[0]]), heroY = track([0, heroSun[1] - 6], [1, neck[1]]), sink = track([0, 839], [1, shore]);
 
   const shrink = track([0, 0], [.08, .03], [.3, 1.05], [.62, 3.55], [.74, 4.9]);
-  const base = track([0, 1080], [.1, 1084], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
+  const base = track([0, stand], [.1, stand + 4], [.32, 985], [.69, summit[1]], [1, peak[1] + 285 * bust * Math.exp(-4.9)]);
   const ridge = track([0, baseX + 30 * bust], [.7, summit[0]], [1, peak[0]]);
-  const stone = track([.69, tower], [1, rock]);
+  const stone = track([.69, reaching(summit[1])], [1, rock]);
   const depth = track([0, 195], [.13, 290], [.3, 410], [.6, 430], [1, 285]);
   const follow = track([0, 0], [.34, 1]), leave = track([.66, 0], [1, 1]);
   const water = track([0, shore], [.4, shore + 24], [1, 1030]);
@@ -119,17 +131,17 @@ function direct(width, clear) {
   const flare = track([.46, 0], [.74, 1]);
   const fit = track([.6, 0], [1, 1]);
 
-  const empty = { uPerson: [0, 0, 1, 0], uRanges: [0, 0, 1, 0], uPeak: [0, 0, 1, 0], uLight: [0, 0, 0, 9999], uBank: [0, 0, 0, 0], uDeck: [1, 1, 960, 0], uGlobe: [0, 0, 0, 0], uFlare: [0, 0], stars: 0, drift: [0, 0], globe: null, tone: 0 };
+  const empty = { uPerson: [0, 0, 1, 0], uRanges: [0, 0, 1, 0], uPeak: [0, 0, 1, 0], uLight: [0, 0, 0, 9999], uBank: [0, 0, 0, 0], uDeck: [1, 1, 960, 0], uGlobe: [0, 0, 0, 0], uFlare: [0, 0], stars: 0, drift: [0, 0], globe: null };
 
-  function shoreShot(t, slip) {
-    const k = bust * near(t), x = personX + enter(t) + slip * -9;
-    const sun = [heroX(t) + slip * -2, heroY(t)];
+  function shoreShot(t) {
+    const k = bust * near(t), x = personX + enter(t);
+    const sun = [heroX(t), heroY(t)];
     return {
       ...empty, scene: 'shore',
       uSun: sun, uHalo: [1, 320, 1, 1], uSunTint: DAWN,
       uSky: [1234 - sun[0], 0, 1, 0],
       uSea: [sun[0] - 1234, sink(t), 1, 0],
-      uPerson: [x, 1080 - 950 * k, k, t > .001 ? 1 : 0],
+      uPerson: [x, stand - 950 * k, k, t > .001 ? 1 : 0],
     };
   }
 
@@ -139,9 +151,8 @@ function direct(width, clear) {
     const top = [ridge(t), floor - c];
     const foot = top[0] - 30 * k;
     const head = [foot - 22 * k, floor - 610 * k];
-    const f = follow(t), l = leave(t);
-    const locked = [mix(neck[0], head[0], f), mix(neck[1], Math.min(head[1] + 10 * f, floor - 12), f)];
-    const size = Math.exp(-shrink(t)), rocks = stone(t);
+    const f = follow(t), l = leave(t), size = Math.exp(-shrink(t)), rocks = stone(t);
+    const locked = [mix(neck[0], head[0], f), mix(neck[1], Math.min(head[1] + 10 * f, floor - 12 * Math.min(1, rocks)), f)];
     const sun = [mix(locked[0], top[0] + 331 * rocks, l), mix(locked[1], top[1] + 163 * rocks, l)];
     return {
       ...empty, scene: 'restage',
@@ -167,7 +178,6 @@ function direct(width, clear) {
       uLight: [1 + t, 0, 0, Math.min(foot(t), top + 690 * rocks)],
       uBank: [bankTop(t), bankEnd(t), t > .012 && t < .42 ? 1 : 0, part(t)],
       uDeck: [spreadDeck(t), rise(t), 960 - 90 * t, 1],
-      tone: p < NIGHTFALL ? 0 : 1,
     };
     if (p < ABOVE) return { ...warm, scene: 'climb', uPeak: [px(t), Math.max(top, 1080 - 728 * rocks), rocks, 0], uRanges: [hillsX, 800 + lower + 420 * ramp(t, 0, .3), hills, 1], uLight: [1, 0, 0, 9999] };
     const size = growth(t), R = Math.exp(size), v = fit(t);
@@ -201,5 +211,21 @@ function direct(width, clear) {
       stars: ramp(t, .72, .92), drift: [60 * (1 - v), -40 * (1 - v)],
     };
   }
-  return (p, slip = 0) => (p < RESTAGE ? shoreShot(clamp(p), slip) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
+  const shot = (p) => (p < RESTAGE ? shoreShot(clamp(p)) : p < CLIMB ? restage(p - 1) : climb(clamp(p - 2), p));
+
+  function parting(p, away, [landX, landY, landR]) {
+    const s = shot(p), [x, y, r, haze] = s.uGlobe;
+    if (s.scene !== 'orbit') return s;
+    const on = clamp((away - STAY) / (1 - STAY)), share = on * on * (1 + STAY) / (on + STAY), less = landR / r, size = r * less ** share, left = Math.abs(1 - less) < .001 ? 1 - share : (less ** share - less) / (1 - less), gone = ramp(away, 0, .3);
+    const at = [mix(landX, x, left), mix(landY, y, left)], angle = Math.atan2(s.uSun[1] - y, s.uSun[0] - x);
+    return {
+      ...s,
+      uGlobe: [...at, size, haze],
+      uSun: [at[0] + size * Math.cos(angle), at[1] + size * Math.sin(angle)],
+      uHalo: [size / r, s.uHalo[1], s.uHalo[2] * (1 - gone), 1 - gone],
+      uFlare: [s.uFlare[0] * (1 - gone), s.uFlare[1]],
+      share, light: ramp(away, 0, .12) * (1 - ramp(r / (395.661 * world), 1.1, 1.6)),
+    };
+  }
+  return (p, away = 0, land) => (away && land ? parting(p, away, land) : shot(p));
 }

@@ -26,7 +26,7 @@ async function holds(page, what, want) {
   expect(await shown(page) === want, what + ': other listings: ' + await shown(page));
 }
 
-async function through(browser, width, route, query) {
+async function through(browser, width, route, query, kept = false) {
   const v = await visit(browser, { width, name: route }), { page, ctx } = v, at = cfg.base + '/' + route + '/';
   await watch(ctx);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -66,8 +66,11 @@ async function through(browser, width, route, query) {
     }
   });
   await v.step('away and back', async () => {
+    const here = page.url();
+    await page.evaluate(() => { document.wasHere = true; });
     if (want) { await page.click('#cards .opp:not([hidden]) h3 a'); await page.waitForURL(/\/opportunities\/[a-z0-9-]+\/$/); } else await page.goto(cfg.base + '/start/');
-    await page.goBack(); await ready(page);
+    await page.evaluate(() => { setTimeout(() => history.back()); }); await page.waitForURL(here, { waitUntil: 'commit' }); await ready(page);
+    expect(await page.evaluate(() => !!document.wasHere) === kept, kept ? 'the page did not come out of the page cache' : 'the page came out of the page cache');
     await holds(page, 'back', want); await clean(page, 'back');
   });
   await v.step('clear', async () => {
@@ -91,7 +94,7 @@ run(async (browser) => {
     await through(browser, width, 'opportunities', '?sort=az');
     await through(browser, width, 'volunteer', '?type=volunteering');
   }
-  const keeps = await chromium.launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
-  await through(keeps, 1440, 'opportunities', '?sort=az');
+  const keeps = await chromium.launch({ channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  await through(keeps, 1440, 'opportunities', '?sort=az', true);
   await keeps.close();
 });

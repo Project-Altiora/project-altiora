@@ -1,0 +1,71 @@
+.finder{display:grid;grid-template-columns:clamp(300px,28vw,420px) minmax(0,1fr);gap:clamp(28px,3.5vw,56px);align-items:start}
+.finder>div{position:relative;min-width:0}
+.side{align-self:stretch}
+.filters{display:flex;flex-direction:column;gap:12px;padding:16px 22px 12px;border-radius:9px;background:var(--panel);border:1px solid var(--line-soft)}
+.filters .pair{display:grid;grid-template-columns:minmax(0,1fr) 106px;align-items:end;gap:14px}
+.filters fieldset{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,146px),1fr));column-gap:12px}
+.filters .check{min-height:34px;padding:4px 0;font-size:15.5px}
+.filters :is(select,input[type=text]){min-height:46px}
+.js .filters-toggle{display:inline-flex}
+.filters-toggle{display:none}
+.filters-toggle[aria-expanded=true]{background:var(--wine-2);border-color:var(--wine-2);color:#fff5ee;outline-color:var(--ink)}
+.js .filters .ends{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px}
+.ends svg{width:18px;height:18px}
+.found{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--ink)}
+.found p{font-weight:560}
+.found label{min-width:0}
+.found select{width:auto;max-width:100%;min-height:44px}
+.cards{display:flex;flex-direction:column}
+.opp{position:relative;padding:clamp(20px,3vh,30px) 0;border-bottom:1px solid var(--line)}
+.opp h3{margin-top:12px;font:400 clamp(26px,2.2vw,38px)/1.08 var(--display);letter-spacing:-.016em;overflow-wrap:anywhere}
+.opp h3 a{text-decoration:none}
+.opp h3 a:hover{text-decoration:underline}
+.opp .by{margin-top:4px;color:var(--muted);font-size:15px}
+.opp p.sum{margin-top:10px;max-width:760px;color:var(--body)}
+.facts-row{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:15px;color:var(--body)}
+.facts-row b{font-weight:600;color:var(--ink)}
+.why{margin-top:10px;font-size:15px;color:var(--body);padding-inline-start:12px;border-inline-start:3px solid var(--dot)}
+.why:empty{display:none}
+.opp .checked{margin-top:8px;color:var(--muted)}
+.opp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.empty{padding:32px 0}
+.notes{display:flow-root}
+.empty h3{font:400 clamp(28px,2.4vw,40px)/1.1 var(--display);letter-spacing:-.016em}
+.empty p{margin-top:8px;color:var(--body)}
+#compare-box{width:min(960px,96vw);max-width:none;box-sizing:border-box;padding:0 clamp(16px,4vw,28px) 24px;border:0;border-radius:20px}
+.compare-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0 10px;background:inherit}
+#compare-box:focus-visible{outline-offset:-4px}
+#compare-table .compare{margin:0;table-layout:fixed}
+#compare-table :is(th,td,a){width:auto;overflow-wrap:break-word}
+#compare-table td:empty{width:160px}
+#compare-table th[scope=rowgroup]{padding-bottom:0;border:0;color:var(--muted);font-size:14px}
+html:has(.tray:not([hidden])){scroll-padding-bottom:calc(var(--over,136px) + 14px)}
+#tally,#up{display:none}
+.filters .check:has([value=near]){grid-column:1/-1}
+#found{scroll-margin-top:var(--shift,0px)}
+@media (min-width:961px){
+  html{--shelf:calc(var(--under)*.7 + 15px)}
+  #found{--shift:calc(var(--shelf) - var(--head-h) - 12px)}
+  .js .filters-toggle{display:none}
+  .js .filters,#up{top:var(--shelf)}
+  .js .filters.stays{position:sticky}
+  .js .filters:not(.stays)~#up{display:inline-flex;position:sticky;margin-top:14px}
+  #up::after{content:"\2191";content:"\2191" / "";margin-inline-start:8px}
+}
+@media (max-width:960px){
+  .finder{grid-template-columns:minmax(0,1fr)}
+  .js .filters.closed>:not(.field-search){display:none}
+  .js .filters:not(.closed)+#tally{display:inline-flex;position:sticky;bottom:12px;z-index:15;min-height:50px;margin-top:12px;padding-inline:24px;border-radius:25px;line-height:1.2;box-shadow:0 6px 24px #37162533}
+  #tally::after{content:"\2193";content:"\2193" / "";margin-inline-start:10px}
+}
+@media (max-width:640px){
+  .found{flex-wrap:nowrap}
+  .found p{flex:1 0 5.8em;min-width:min-content;line-height:1.25;overflow-wrap:normal}
+  .found select{min-width:4.6em;padding-inline-start:12px;text-overflow:ellipsis}
+  .found .word{display:none}
+  .found .btn{flex:none}
+  .filters{padding:16px}
+}
+@media (max-width:480px),(max-width:740px) and (min-height:501px){
+  .js .filters:not(.closed)+#tally{bottom:var(--low);box-sizing:border-box;width:calc(100vw - var(--gut) - var(--bar-x) - var(--pill,118px) - 8px);padding-inline:14px}
+}

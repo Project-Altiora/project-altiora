@@ -1,0 +1,73 @@
+/*INCLUDE:night.css*/
+.night .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(20px,3vw,48px);align-content:center}
+.night .wrap>*{grid-column:1;justify-self:start}
+.night .page-title{font-size:clamp(41px,4.9vw,88px)}
+.night .ask{display:none;width:100%;max-width:640px;margin-top:clamp(20px,3.2vh,38px);padding:0;border:0;border-radius:0;background:none;font-size:inherit}
+.js .night .ask{display:block}
+.night .ask:focus-within{outline:0;box-shadow:none}
+.night .ask label{display:block;margin-bottom:10px;color:var(--label);font-size:16px}
+.night .ask>span{display:flex;align-items:center;gap:8px;height:clamp(62px,5.4vw,82px);border:1.5px solid var(--field);border-radius:42px;padding-inline:clamp(20px,1.9vw,30px) 7px;background:#fff5e614;transition:background-color .15s,border-color .15s}
+.night .ask>span:focus-within{border-color:#ffe9c8;background:#fff5e621;box-shadow:0 0 0 1px #ffe9c8,0 0 44px #ffc98a30}
+.night .ask input[type=search]{height:100%;font:400 clamp(24px,2.1vw,34px)/1.2 var(--display);color:var(--ink);caret-color:var(--hover)}
+.night .ask input::placeholder{color:#e8cbd2;opacity:.9}
+.night .ask input::-webkit-search-cancel-button{-webkit-appearance:none;width:28px;height:28px;margin-inline-start:8px;cursor:pointer;background:#ffe3c2;-webkit-mask:var(--cross) center/16px no-repeat;mask:var(--cross) center/16px no-repeat}
+.night .ask button{width:auto;height:calc(100% - 14px);aspect-ratio:1;background:#ffe9c8;color:#2a1c46}
+.night .ask button:hover{background:#fff}
+.night .ask button:focus-visible{outline-color:#ffe9c8}
+.night .ask p{min-height:1.5em;margin-top:12px;color:var(--body);font-size:16px}
+#echo{color:var(--ink);font-weight:560;text-underline-offset:.25em}
+#echo:not([hidden])+span{display:none}
+#echo::after{content:" \2193";content:" \2193" / ""}
+.waiting{max-width:600px;margin-top:clamp(24px,4vh,46px);padding-top:clamp(18px,2.6vh,28px);border-top:1px solid #ffe2bd66}
+.waiting h2{font:400 clamp(25px,2.15vw,36px)/1.16 var(--display);letter-spacing:-.012em;color:var(--label)}
+.waiting p{margin-top:12px}
+.sky{--u:clamp(10.6px,min(1.2vw,1.78vh),20px);--w:1px;position:relative;width:calc(27*var(--u));height:calc(33.4*var(--u));margin-block:clamp(0px,1vh,14px) 6px}
+.night .wrap>.sky{grid-column:2;grid-row:1/span 9;place-self:center}
+.sky.near{cursor:pointer}
+.figure{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#ffe2bd;stroke-width:.074;stroke-linecap:round;stroke-linejoin:round}
+.figure>path{opacity:.46;transition:opacity .25s}
+.waiting+.sky .figure>path{opacity:.66}
+.trail line{stroke:#ffdc9c;stroke-width:.1;opacity:.9;transition:opacity .16s}
+.star{--z:calc(var(--s)*var(--w));position:absolute;left:calc(50% + var(--x)*var(--u));top:calc(50% - var(--y)*var(--u));width:max(var(--z),30px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;color:var(--ink);text-decoration:none;--tone:#fff7ea;--glow:#ffe9cc}
+.star.warm{--tone:#ffd9ad;--glow:#ff9d5c}
+.star.cool{--tone:#eaf0ff;--glow:#9db8ff}
+.star:hover{color:var(--ink)}
+.star b{pointer-events:none;position:absolute;left:50%;top:50%;width:var(--z);height:calc(var(--z)*1.18);translate:-50% -50%;transition:scale .2s cubic-bezier(.2,.9,.3,1.3),opacity .2s}
+.star b::before,.star b::after{content:"";position:absolute}
+.star b::before{inset:-84%;border-radius:50%;background:radial-gradient(closest-side,var(--glow) 0,color-mix(in srgb,var(--glow) 64%,#0000) 9%,color-mix(in srgb,var(--glow) 38%,#0000) 20%,color-mix(in srgb,var(--glow) 19%,#0000) 34%,color-mix(in srgb,var(--glow) 8%,#0000) 50%,color-mix(in srgb,var(--glow) 2.6%,#0000) 68%,color-mix(in srgb,var(--glow) 0.7%,#0000) 84%,#0000);opacity:.56}
+.star b::after{inset:0;background:var(--tone);-webkit-mask:var(--spark) center/100% 100%;mask:var(--spark) center/100% 100%}
+.star>.name{position:absolute;left:50%;top:50%;display:grid;justify-items:start;width:max-content;transform:translate(calc(var(--z)*.5 + 8px),-50%);font:400 18px/1.12 var(--display);letter-spacing:0;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s;text-shadow:0 0 3px #0e1338,0 0 9px #0e1338,0 0 9px #0e1338}
+.star>.name[data-side=left]{justify-items:end;text-align:right}
+.star>.name[data-side=middle]{justify-items:center;text-align:center}
+.star>.name>span{max-width:11.5em;text-wrap:balance}
+.star small{margin-top:4px;white-space:nowrap;font:500 13px/1.25 var(--text);color:var(--muted)}
+.star small i{font-style:normal}
+.star.named>.name,html:not(.js) .star:hover>.name{z-index:1;opacity:1;visibility:visible;transition:opacity .16s .04s}
+.star:hover b,.star.over b{scale:1.24}
+.sought .star:not(.hit) b{opacity:.2;scale:.52}
+.sought .star.hit b{scale:1.14}
+.sought .figure>path{opacity:.13}
+.sky .star[data-star][data-door]:is(:active,.ajar){position:absolute;background:none;box-shadow:none}
+.sky .star[data-star]:is(:active,.ajar) b{scale:1.7;opacity:1}
+.night{--spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='625 163 155 184' preserveAspectRatio='none'%3E%3Cpath d='M709.6 163C703 268 718 249 780 255C704 262 704 267 698.4 347C699 265 690 264 625 266C697 253 694 266 709.6 163Z'/%3E%3C/svg%3E");--cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m2.5 2.5 11 11m0-11-11 11'/%3E%3C/svg%3E")}
+@media (max-width:960px){
+  .night .wrap{display:block}
+  .sky{--u:min((100vw - 26px)/33.4,17px);--w:.8px;width:calc(33.4*var(--u));height:calc(27*var(--u));margin:8px auto 0}
+  .night .wrap>.sky{margin-inline:calc(50% - 16.7*var(--u))}
+  .star{left:calc(50% - var(--y)*var(--u));top:calc(50% - var(--x)*var(--u))}
+  .figure{inset:auto;left:50%;top:50%;width:calc(27*var(--u));height:calc(33.4*var(--u));translate:-50% -50%;rotate:-90deg;stroke-width:.11}
+  .trail line{stroke-width:.15}
+  .star>.name{font-size:16px}
+  .star small{font-size:12.5px}
+  .js .filters.closed{display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sky:not(.still) .figure>path{animation:draw .7s ease-out both}
+  .sky:not(.still) .star b{animation:shine .42s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:min(calc(var(--n)*14ms),340ms)}
+  .trail line{animation:draw .2s ease-out both;animation-delay:var(--late,0s)}
+}
+@keyframes shine{from{opacity:0;scale:.2}}
+@keyframes draw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
+@media (prefers-reduced-motion:reduce){.sky *{transition:none!important}}
+@media print{.sky,.js .night .ask{display:none}.night .wrap{display:block}}
+@media (forced-colors:active){.sky{display:none}.night .wrap{display:block}.night .ask>span:focus-within{outline:2px solid Highlight;outline-offset:3px}}

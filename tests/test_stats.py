@@ -157,6 +157,7 @@ class Server(unittest.TestCase):
     def setUpClass(cls):
         cls.tc = TempContent()
         cls.tc.publish('help', 'qa-emergency-999')
+        cls.tc.publish('opportunities', 'harvard-cs50x')
         p = cls.tc.build(env={'ALTIORA_ENABLE': cls.enable})
         assert p.returncode == 0, p.stdout + p.stderr
         cls.schema = T.new_schema()

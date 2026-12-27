@@ -74,6 +74,7 @@ class Pages(unittest.TestCase):
         cls.addClassCleanup(cls.tc.cleanup)
         for rid in (SIGN, MADA, LEGAL, CALM):
             cls.tc.publish('help', rid)
+        cls.tc.publish('opportunities', 'harvard-cs50x')
         save(cls.tc.path('help', 'synthetic-line.json'), synthetic(status='published', checks=load(cls.tc.path('help', CALM + '.json'))['checks']))
 
     def build(self, on):
