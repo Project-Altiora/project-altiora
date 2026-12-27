@@ -25,6 +25,7 @@ The one hour that comes by itself is the very first: a visit to the home page op
 | Start here | sunrise, in its picture |
 | About, Find local help, Privacy, Terms, Cookies, Accessibility, Corrections | a clear blue noon |
 | Contact | late afternoon |
+| Opportunities | night, with a constellation of listings (docs/FINDER.md), and the break of day in a strip above the list |
 | Everything else | early morning |
 
 A programme opens in the light of its own picture (`static/programmes.css`).
@@ -48,7 +49,7 @@ The night is a layer of its own in front of the hero (`.dawn`): a sky and a sea 
 - **Words never stand in between.** Dark ink needs light behind it, cream needs night. The colours in the middle (rose, plum) have no words on them: beside the letter the words are on paper, and the dusk is an empty strip. `tests/test_day.py` measures every line of text on every page and wants 4.5 to 1.
 - **The night of the letter begins in exactly the black the film ends in** (`#020207`). While the page slides over the film, a soft edge runs ahead of it (`.film.playing .page::before`), so no line shows between the two.
 - **Gradients use percentages, colours in full.** The glass header reads the colours behind it from the gradients themselves (docs/GLASS.md) and understands these.
-- **The stars are irregular on purpose** and small. Where a star stands for something (Opportunities), the ones in the background must not look like it.
+- **The stars are irregular on purpose** and small. On Opportunities a star is a listing, so that night has no other stars at all.
 - Printed pages and Windows contrast themes leave the sky out.
 
 To change an hour, change the colours in the place above, look at the page at 1440 by 900 and 390 by 844 from top to bottom, and run `python3 -m unittest tests.test_day tests.test_dawn`.

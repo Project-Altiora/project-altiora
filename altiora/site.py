@@ -337,12 +337,12 @@ def crumbs_html(crumbs):
         ('<a href="%s">%s</a>' % (h(u), h(t)) if u else '<span aria-current="page">%s</span>' % h(t)) for t, u in crumbs) + '</nav>'
 
 
-def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
+def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra='', night=False):
     """The top of an ordinary page: the warm gradient of the home page's Team view and a large display
     title. title_html may set a word in italics, as the home page does (What we <em>do</em>)."""
-    return '<div class="page-head"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>' % (
-        crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
-        '<p class="lede">%s</p>' % lede if lede else '', extra)
+    return '<div class="page-head%s"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>%s' % (
+        ' night' if night else '', crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
+        '<p class="lede">%s</p>' % lede if lede else '', extra, '<div class="daybreak"></div>' if night else '')
 
 
 # ---------------------------------------------------------------- build
@@ -380,6 +380,12 @@ def optional_script_on(ctx, name):
     return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
 
 
+def lean_script(text):
+    if any(line.count('`') % 2 for line in text.split('\n')):
+        return text
+    return re.sub(r'\n[ \t]+', '\n', re.sub(r'^[ \t]*/\*.*?\*/[ \t]*\n', '', text, flags=re.S | re.M))
+
+
 def static_assets(ctx, asset):
     """Shared CSS and scripts, fingerprinted. The CSS refers to the fonts by their fingerprinted names."""
     a = {}
@@ -397,12 +403,15 @@ def static_assets(ctx, asset):
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
-    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
+    with open(os.path.join(HERE, 'src', 'sky', 'sky.css'), encoding='utf-8') as f:
+        a['sky.css'] = asset.add_bytes('sky.css', re.sub(r'\n\s*', '', f.read()).encode('utf-8'))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
-        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
+        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % lean_script(f.read())).encode('utf-8'))
     a['passage'] = passage(ctx, asset)
+    a['tide'] = tide(asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
@@ -415,8 +424,8 @@ def static_assets(ctx, asset):
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
-            with open(os.path.join(STATIC, n), 'rb') as f:
-                a[n] = asset.add_bytes(n, f.read())
+            with open(os.path.join(STATIC, n), encoding='utf-8') as f:
+                a[n] = asset.add_bytes(n, lean_script(f.read()).encode('utf-8'))
     if on(ctx, 'search-languages'):
         a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a
@@ -428,6 +437,12 @@ def passage(ctx, asset):
     code = part('passage.js').replace("/*STYLE*/''", js_json(lean(part('passage.css')))).replace('/*HEIGHTS*/{}', js_json(ctx['heights']))
     code = code.replace('/*BANK*/', asset(os.path.join(HERE, 'src', 'media', 'passage', 'bank.avif')))
     return re.sub(r'\n\s*', ' ', part('stub.js').strip()).replace('PASSAGE', asset.add_bytes('passage.js', code.encode('utf-8')).split('/')[-1])
+
+
+def tide(asset):
+    part = lambda n: open(os.path.join(HERE, 'src', 'tide', n), encoding='utf-8').read()
+    code = lean_script(part('tide.js')).replace("/*STYLE*/''", js_json(re.sub(r'\n\s*', '', part('tide.css'))))
+    return asset.add_bytes('tide.js', code.encode('utf-8')).split('/')[-1]
 
 
 def write(out, rel, text, written):

@@ -36,7 +36,7 @@ The cloud is our own picture, computed, not photographed: a block of noise with 
 
 ## Doors
 
-A box becomes a door with `data-door`. Its value names the picture that waits behind it, which is fetched when the pointer comes near (it can be empty). The box needs one link to the page, or is that link itself. Doors today: the four cards on the home page, every row and entry on What we do, "More programmes" at the end of a programme page.
+A box becomes a door with `data-door`. Its value names the picture that waits behind it, which is fetched when the pointer comes near (it can be empty). The box needs one link to the page, or is that link itself. Doors today: the four cards on the home page, every row and entry on What we do, "More programmes" at the end of a programme page, every star on Opportunities (its own answer to a press is to grow).
 
 On the way in, the new page is drawn at full size behind a window that starts as the card and opens to the whole screen (`clip-path`, 0.4 s). On the way back the old page fades into its own ground colour while the window closes on the card (0.36 s). An entry with a picture hands it over: the same picture grows into the head of the page and comes back.
 

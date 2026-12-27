@@ -97,9 +97,9 @@ async function contrast(page, name, selector) {
     await page.waitForLoadState('networkidle');
     const kb = [];
     if (await page.isVisible('#filters-toggle')) {
-      const n = await tabTo(page, () => document.activeElement && document.activeElement.id === 'filters-toggle', 'More filters');
+      const n = await tabTo(page, () => document.activeElement && document.activeElement.id === 'filters-toggle', 'Filters');
       await page.keyboard.press('Enter');
-      kb.push('tabbed ' + n + ' times to "More filters", pressed Enter');
+      kb.push('tabbed ' + n + ' times to "Filters", pressed Enter');
     }
     const steps = await tabTo(page, () => document.activeElement && document.activeElement.name === 'open', 'the open now box');
     await page.keyboard.press('Space');
@@ -108,9 +108,9 @@ async function contrast(page, name, selector) {
     kb.push('tabbed ' + steps + ' times to "Open now or all year", pressed Space: ' + count);
     if (!/^\d+ of \d+ listings$/.test(count.trim())) out.problems.push(tag + ': filtering by keyboard did not filter: ' + count);
     for (const id of ['synthetic-closing-soon', 'synthetic-far-off']) {
-      await tabTo(page, new Function('return document.activeElement && document.activeElement.getAttribute("data-save") === ' + JSON.stringify(id)), 'Save on ' + id);
+      await tabTo(page, new Function('return document.activeElement && document.activeElement.id === ' + JSON.stringify('s-' + id)), 'Save on ' + id);
       await page.keyboard.press('Enter');
-      const pressed = await page.getAttribute('[data-save="' + id + '"]', 'aria-pressed');
+      const pressed = await page.getAttribute('#s-' + id, 'aria-pressed');
       kb.push('Save on ' + id + ' with Enter: aria-pressed=' + pressed);
       if (pressed !== 'true') out.problems.push(tag + ': saving ' + id + ' by keyboard failed');
     }

@@ -1,7 +1,7 @@
 """The pages themselves. Each function returns (path, html) pairs; site.build_pages writes them."""
 import datetime, json, os, re, struct
 
-from . import arabic, home, records as R
+from . import arabic, home, records as R, sky
 from . import team
 from .safety import link_kind
 from .site import ARROW_SVG, ICON, LOGO, NE_SVG, SECTOR_LABEL, contact_requests_on, crumbs_html, head, layout, on, public_forms
@@ -166,31 +166,30 @@ def opp_card(ctx, r, prefix):
 <p class="sum">%(sum)s</p>
 <div class="facts-row"><span><b>Who:</b> %(who)s</span><span><b>Age:</b> %(age)s</span><span><b>Where:</b> %(where)s</span><span><b>Cost:</b> %(cost)s</span><span><b>Deadline:</b> <span data-deadline>%(dl)s</span></span></div>
 <p class="why" data-why></p>%(checked)s
-<div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false" id="s-%(id)s" aria-labelledby="s-%(id)s t-%(id)s">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false" id="c-%(id)s" aria-labelledby="c-%(id)s t-%(id)s">Compare</button></div>
+<div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save aria-pressed="false">Save</button><button type="button" class="btn small no-js-hide" data-compare aria-pressed="false">Compare</button></div>
 </article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
                   'sum': h(r['summary']), 'who': h(who_line(ctx, r)), 'age': h(age_line(r)), 'where': h(where_line(ctx, r)),
                   'cost': h(cost_line(r)), 'dl': h(deadline_text(r)),
                   'checked': '\n<p class="checked small">%s</p>' % h(checked_line(r)) if on(ctx, 'deadlines') else ''}
 
 
-def finder_data(ctx, opps):
+def finder_data(ctx, opps, listed=()):
     """What the finder script needs, and nothing more."""
-    rows = []
+    rows, here = [], {r['id'] for r in listed}
     for r in opps:
-        rows.append({
-            'id': r['id'], 'title': r['title'], 'provider': r['provider']['name'], 'type': r['type'], 'summary': r['summary'],
-            'interests': r.get('interests') or [], 'age_min': (r.get('audience') or {}).get('age_min'),
-            'age_max': (r.get('audience') or {}).get('age_max'), 'residence': r.get('residence'),
-            'nationality_mode': (r.get('nationality') or {}).get('mode'), 'format': r.get('format'),
-            'location': (r.get('location') or {}).get('countries') or [], 'opens': (r.get('dates') or {}).get('opens'),
-            'rolling': bool((r.get('dates') or {}).get('rolling')), 'derived': r['derived'], 'cost': cost_line(r),
-            'deadline': deadline_text(r), 'where': where_line(ctx, r), 'who': who_line(ctx, r), 'age': age_line(r),
-            'funding': (r.get('funding') or {}).get('type'), 'review': r.get('in_review', False),
-        })
+        d, who, when, home = r['derived'], r.get('audience') or {}, r.get('dates') or {}, r.get('residence') or {}
+        row = {
+            'id': r['id'], 'title': '' if r['id'] in here else r['title'], 'type': r['type'], 'interests': ' '.join(r.get('interests') or []),
+            'age_min': who.get('age_min'), 'age_max': who.get('age_max'), 'residence': home.get('mode'), 'countries': home.get('countries') if home.get('mode') == 'list' else None,
+            'format': r.get('format'), 'location': (r.get('location') or {}).get('countries'), 'opens': when.get('opens'), 'rolling': bool(when.get('rolling')),
+            'search': '%s %s' % (where_line(ctx, r), who_line(ctx, r)), 'funding': (r.get('funding') or {}).get('type'),
+            'derived': {k: d[k] for k in ('no_application_fee', 'no_required_spending', 'fee_waiver', 'fully_funded', 'deadline_utc', 'opens_utc', 'status') if d[k]},
+        }
         if on(ctx, 'deadlines'):
-            rows[-1]['apply_url'] = r['apply_url']
+            row['apply_url'] = r['apply_url']
         if on(ctx, 'language-filter'):
-            rows[-1]['languages'] = list(languages(ctx, r))
+            row['languages'] = list(languages(ctx, r))
+        rows.append({k: v for k, v in row.items() if v or k == 'languages'})
     return rows
 
 
@@ -209,6 +208,9 @@ def country_options(ctx, selected='', blank='Choose a country'):
 
 # ---------------------------------------------------------------- opportunities
 
+SEARCH_FIELD = '  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n'
+
+
 def finder_page(ctx, assets, mode):
     route = 'volunteer/' if mode == 'volunteer' else 'opportunities/'
     prefix = '../'
@@ -224,13 +226,12 @@ def finder_page(ctx, assets, mode):
     lede = ('Remote and local roles, with the minimum age and who supervises shown for each. Roles for adults only are marked, never hidden in the small print.'
             if mode == 'volunteer' else
             'Programmes, scholarships, competitions, internships, courses and volunteering. Every cost is spelled out, and every listing links to the official page.')
-    if not shown and mode != 'volunteer':
-        cards = ('<div class="empty"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
-                 '<p>Check back as we continue to expand our directory.</p></div>')
-    elif not shown:
+    high = mode != 'volunteer'
+    cards = ''
+    if not shown and not high:
         cards = ('<div class="empty"><h3>No listings are published yet.</h3><p>The team checks each listing before it appears here.'
                  '%s</p></div>' % (' You can still use the official directories in <a href="%shelp/#directories">Find local help</a>.' % prefix if directories(ctx) else ''))
-    else:
+    elif shown:
         cards = ''.join(opp_card(ctx, r, prefix) for r in shown)
     vol_paths = ''
     if mode == 'volunteer':
@@ -241,12 +242,22 @@ def finder_page(ctx, assets, mode):
 <li><b>Start your own project.</b> %s</li></ul></div></div>''' % (
             'Use <a href="../start-a-project/">Start a local project</a> to plan one on a zero budget.' if on(ctx, 'planner')
             else 'A free planning tool is being checked by the team and will appear here.')
-    body = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity', title_html=re.sub(r'(\w+)$', r'<em>\1</em>', h(title)) if mode != 'volunteer' else None) + vol_paths + '''
+    tell = can_tell(ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
+                    '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix)
+    kept = ('  <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. '
+            '<button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>\n')
+    waiting = ('<div class="waiting"><h2>Our team is currently researching and reviewing opportunities for our global database.</h2>'
+               '<p>Check back as we continue to expand our directory.</p></div>')
+    top = head(title, lede, crumbs=(('Home', '../'), ('Start here', '../start/') if on(ctx, 'start') else ('Home', ''), (title, '')), eyebrow='Opportunity',
+               title_html=re.sub(r'(\w+)$', r'<em>\1</em>', h(title)) if high else None, extra=sky.night(shown, prefix, waiting) if high else '', night=high) + vol_paths
+    if high and not shown:
+        return route + 'index.html', layout(ctx, assets, route, title, top + '\n<div class="wrap">\n%s%s</div>' % (tell, kept), description=lede,
+                                             scripts=['finder.js'], sector='opportunity', active='opportunities', over=True, styles=['finder.css', 'sky.css'])
+    body = '''
 <div class="wrap"><div class="finder">
-<form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
-  <div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>
-  <div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
-  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div>
+<div class="side"><form class="filters" id="filters" role="search" aria-label="Filter listings" action="" method="get">
+%(search)s  <div class="pair"><div class="field"><label for="live">Where do you live? <small>Optional. Used only to show what you can apply for.</small></label><select id="live" name="live">%(countries)s</select></div>
+  <div class="field"><label for="age">Your age <small>Optional</small></label><input type="text" id="age" name="age" maxlength="3" inputmode="numeric"></div></div>
   <div class="field" id="own-link" hidden><button type="button" class="link-btn" id="own-copy">Copy a link with your age and country</button>
     <span class="small" id="own-said" role="status"></span><input type="text" id="own-text" aria-labelledby="own-copy" readonly hidden></div>
   <fieldset class="field"><legend>Where it happens</legend>
@@ -262,13 +273,15 @@ def finder_page(ctx, assets, mode):
     <label class="check"><input type="checkbox" name="cost" value="funded"> Fully funded</label>
   </fieldset>
   <label class="check"><input type="checkbox" name="open" value="1"> Open now or all year</label>
-  <div class="btns no-js-hide" style="margin-top:0"><button type="reset" class="link-btn" id="reset">Clear all filters</button></div>
+  <div class="ends no-js-hide"><button type="reset" class="link-btn" id="reset">Clear all filters</button>%(again)s</div>
   <p class="small muted js-hide">Filters need JavaScript. Every listing is shown below.</p>
 </form>
+<a class="btn dark" href="#found" id="tally"></a><a class="btn small" href="#filters" id="up">Filters</a></div>
 <div>
-  <div class="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
-  <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
-  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>%(silent)s
+  <p class="sr-only" id="said" role="status"></p>
+  <div class="found" id="found"><p id="count" tabindex="-1">%(n)d listing%(s)s</p>
+  <label class="no-js-hide small"><span class="word" id="sort-word">Sort</span> <select id="sort" name="sort" aria-labelledby="sort-word"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
+  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">Filters</button></div>%(silent)s
   <div id="now" aria-live="polite"></div>
   <div id="suggest" class="suggest" hidden></div>
   <h2 class="sr-only">Listings</h2>
@@ -276,23 +289,20 @@ def finder_page(ctx, assets, mode):
   <div id="empty" class="empty" hidden></div>
   <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><button type="button" class="unfold" id="tray-open" aria-expanded="false" aria-controls="tray-more" aria-labelledby="tray-text"></button><span class="btns" id="tray-more"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
   <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
-  <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
-%(tell)s</div>
-</div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
+%(kept)s%(tell)s</div>
+</div></div>''' % {'search': '' if high else SEARCH_FIELD, 'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
-                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': can_tell(
-                       ctx, '  <p class="small" style="margin-top:8px">Know of an opportunity that could benefit our community? We welcome '
-                       '<a href="%scorrections/">suggestions and corrections</a>.</p>\n' % prefix),
+                   's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': tell, 'kept': kept, 'again': '<a class="link-btn" href="#q" id="again">%sSearch</a>' % sky.GLASS if high else '',
                    'saved_ics': '<button type="button" class="btn small" id="saved-ics" hidden>Add saved deadlines to my calendar</button>' if on(ctx, 'deadlines') else '',
                    'language': '\n  <div class="field"><label for="language">Language it runs in</label><select id="language" name="language"><option value="">Any language</option>%s</select></div>' % ''.join(
                        '<option value="%s">%s</option>' % (h(code), h(name)) for code, name in spoken.items()) if spoken else '',
                    'silent': '\n  <p class="small muted" id="language-note" role="status" style="margin-top:12px" hidden></p>' if spoken else ''}
-    data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
-            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
+    data = {'mode': mode, 'opps': finder_data(ctx, opps, shown), 'aliases': {c['code']: c['aliases'] for c in ctx['countries'] if c.get('aliases')},
+            'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx), 'tide': assets['tide']}
     if spoken:
         data['languages'] = spoken
-    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js', 'finder.js'],
-                                         data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
+    return route + 'index.html', layout(ctx, assets, route, title, top + body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js'] + (['sky.js'] if high else []) + ['finder.js'],
+                                         data=data, sector='opportunity', active='opportunities' if high else 'volunteer', over=high, styles=['finder.css'] + (['sky.css'] if high else []))
 
 
 def plain(key, value, missing=False):

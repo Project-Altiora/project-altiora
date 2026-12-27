@@ -153,7 +153,7 @@ function createGlass() {
     p.end = edge;
     p.stops = [edge - way * (w - START), edge - way * (b.width - HOME)];
     bar.style.setProperty('--full', w + 'px');
-    if (tray) tray.style.setProperty('--pill', Math.ceil(b.width) + 'px');
+    if (tray) tray.closest('.finder').style.setProperty('--pill', Math.ceil(b.width) + 'px');
     Object.assign(p.track.style, { insetInlineEnd: b.width - HOME + 'px', width: Math.abs(p.stops[1] - p.stops[0]) + 7 + 'px' });
     put(p, '--slim', p.slim.toFixed(4), bar);
     fit(p);

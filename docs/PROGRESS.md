@@ -32,7 +32,9 @@ Branch `claude/happy-volta-92zawx`, started from main `351bb64`. One pull reques
 | 21 First light | done, `docs/DAY.md` ("First light"), `tests/test_dawn.py`: words from the first frame, day after 0.8 s, any input ends it |
 | 7 The planet is the stamp | done, `docs/JOURNEY.md` ("The planet is the stamp"), `tests/test_flight.py`: one push flies it, it turns from night to day on the way, it can be turned round at any moment and crosses no word |
 | 10 The door and 11 Heights | done, `docs/PASSAGE.md`, `tests/test_passage.py`. Polished at the end: old and new words no longer show at once, the cloud has no gaps, a page that arrives in pieces is shown whole, the letter lies at 0 m |
-| The other ideas | not started. Order: 16, 17, 18, 19, 20 |
+| 16 Look up | works, `docs/FINDER.md`, `tests/test_sky.py`: Orion, every star a listing, big search in the head, finished with 0, 2, 39 and 60 listings. The data of the finder was cut by two thirds, so the page weighs what it did on main. Half done: the filter panel is new (`static/finder.css`: two columns, beside the list only while it fits the window, otherwise the button "Filters" stays in sight and leads back). The tests have not run on the new panel yet, and "Searching" in `docs/FINDER.md` still describes the old one |
+| 17 Sifted by the tide | half done: `src/tide/`, called by `sift()` in `static/finder.js`, fetched at the first pointer or focus in the finder. Looks right at 1440 by 900 in both directions. Still to do: phones, right to left, interrupted waves, the empty list, its page in the docs, its tests |
+| The other ideas | not started. Order: 18, 19, 20 |
 
 ## Before, in a real browser (untouched main, headless Chromium)
 

@@ -267,14 +267,16 @@ and on a computer, fails above the limit, and writes each request with its size 
 folder `ALTIORA_SHOTS` names. On 26 December 2026 the heaviest were the admin area at 146 KB, before anybody signs in, and Global
 Health Literacy & Engagement at 143 KB (144 KB in Russian); Start here weighed 138 KB. A tool that few presses need can load when it is
 opened, as the picture editor does in the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`). Listings add to
-the public pages: with all 39 listing files shown, Start here in Russian weighs 147 KB and the finder 143 KB. Each further listing adds
-about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the limit between 55 and 60 listings; the test says so then. The
+the public pages: with all 39 listing files shown, Start here in Russian weighs 146 KB and the finder 143 KB. Each further listing adds
+about 0.1 KB to the finder and 0.15 KB to Start here, so Start here reaches the limit first, at about 65 listings; the test says so then. The
 module `search-languages` would add 6 KB to both. The test's windows are 390 and 1440 pixels wide and 900 high. A higher window shows
 more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 151 KB, and the Team page 156 KB.
 
 - **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
   stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
   page (`src/letter.css`), and everything special to What we do and the programme pages (`static/programmes.css`).
+- **Scripts.** `lean_script()` in `altiora/site.py` serves every script without its comment blocks and indentation, which saves up to
+  half a kilobyte per file. A script with a text that runs over several lines is served as it is written.
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
 - **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver
