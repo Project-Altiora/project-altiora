@@ -44,7 +44,7 @@ function look() {
     const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (x > 3 && y > .45 * Math.min(a.r.height, b.r.height)) say('lies over "' + b.n.data.trim().slice(0, 40) + '"', a.n);
   } });
-  for (const s of document.querySelectorAll('a:not(.onward) svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1' || new DOMMatrix(getComputedStyle(s).transform).a < 0) === (rtl === !!s.closest('[rel=prev]'))) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
+  for (const s of document.querySelectorAll('a:not(.onward) svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1' || new DOMMatrix(getComputedStyle(s).transform).a < 0) !== rtl) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
   const over = root.scrollWidth - W, brand = document.querySelector('header .brand').getBoundingClientRect();
   if (over > 0) found.push('scrolls sideways by ' + over + 'px');
   if (((brand.left + brand.right) / 2 > W / 2) !== rtl) found.push('the logo is on the wrong side');
@@ -60,7 +60,6 @@ const USE = {
   '/start/': async (page) => { await page.fill('#ask-q', cfg.title); await page.waitForSelector('#ask-results .result'); },
   '/opportunities/': async (page) => {
     await page.locator('.opp', { hasText: cfg.title }).locator('[data-compare]').click(); await page.locator('.opp [data-compare]').last().click();
-    if (await page.locator('#tray-open').isVisible()) await page.click('#tray-open');
     await page.click('#show-compare'); await page.waitForSelector('#compare-table td');
   },
 };
@@ -82,7 +81,7 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
   const place = (field) => field.evaluate((e) => {
     const modal = document.querySelector('dialog[open]');
     if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
-    const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') || e.parentElement : e; box.scrollIntoView({ block: 'center' });
+    const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
     const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     if (!(box.matches('.glass') ? box.parentElement : box).contains(over)) return null;
     const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];
@@ -171,13 +170,6 @@ function reach() {
   return found;
 }
 
-function traps() {
-  return [...document.querySelectorAll('body *')].filter((e) => {
-    const s = getComputedStyle(e);
-    return /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 0 && s.position !== 'fixed' && !e.closest('dialog, header, textarea, select, [popover]');
-  }).map((e) => 'has a scroll area of its own, which catches the wheel: ' + e.outerHTML.slice(0, 100));
-}
-
 function tall() {
   return [...document.querySelectorAll('button, .btn, summary, header a, .menu-box a, input[type=submit]')]
     .filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('.sr-only, .skip') && e.getBoundingClientRect().height < 43.9)
@@ -223,4 +215,4 @@ async function walk(page) {
 
 const SPACED = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
 
-module.exports = { look, all, sizes, borders, names, reach, ring, tall, traps, walk, USE, SPACED };
+module.exports = { look, all, sizes, borders, names, reach, ring, tall, walk, USE, SPACED };

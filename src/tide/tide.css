@@ -1,5 +1,0 @@
-.tide{position:absolute;z-index:1;overflow:clip;contain:strict;pointer-events:none}
-.tide>:is(.opp,.empty,.notes){position:absolute;box-sizing:border-box;margin:0}
-.tide>svg{position:absolute;left:0;overflow:visible}
-@media (forced-colors:active){.tide>svg{display:none}}
-@media print{.tide{display:none}}

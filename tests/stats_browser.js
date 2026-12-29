@@ -42,7 +42,7 @@ async function visit(ctx, name) {
   await page.goto(cfg.base + '/opportunities/');
   await page.click('#filters-toggle').catch(() => {});
   await page.locator('#filters input[name=type]').first().check({ force: true });
-  await page.fill('#q', cfg.secret);
+  await page.fill('#filters input[name=q]', cfg.secret);
   await wait(3000);
   await storage(page, name + ' opportunities');
   await page.goto(cfg.base + '/help/');
