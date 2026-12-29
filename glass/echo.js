@@ -1,4 +1,4 @@
-function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]', tile = 256, ready = () => {} } = {}) {
+function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]', tile = 128, ready = () => {} } = {}) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { alpha: false });
   const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
   let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null;

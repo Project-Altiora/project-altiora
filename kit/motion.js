@@ -94,8 +94,9 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
       f.log.push([t, y]);
       if (f.log.length > 12) f.log.shift();
       const heading = Math.sign(f.to - f.from), low = Math.max(0, Math.min(f.from, f.to, Math.round(f.from) - 1)), high = Math.min(last, Math.max(f.from, f.to + (heading > 0 ? 1 : 0), Math.round(f.from) + 1));
-      const want = f.from + dy / reach();
-      motion.hold(clamp(want, low, high), -speed() / reach());
+      const want = f.from + dy / reach(), spot = clamp(want, low, high);
+      f.low = low; f.high = high;
+      motion.hold(spot, spot === want ? -speed() / reach() : 0);
       wake();
       return true;
     },
@@ -104,6 +105,7 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
       const g = f;
       f = null;
       if (!g.ours) return;
+      if (g.low === undefined) { g.low = Math.max(0, Math.round(g.from) - 1); g.high = Math.min(last, Math.round(g.from) + 1); }
       g.log.push([t, g.log[g.log.length - 1][1]]);
       f = g; const v = -speed(); f = null;
       const net = g.y - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
@@ -111,7 +113,7 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
       let to = way > 0 ? Math.floor(motion.x + 1e-6) + 1 : way < 0 ? Math.ceil(motion.x - 1e-6) - 1 : g.to;
       if (way && way === heading && way * (to - g.to) <= 0) to = g.to + way;
       const keep = clamp(v / reach(), -3.2, 3.2);
-      motion.go(clamp(to, 0, last));
+      motion.go(clamp(to, g.low, g.high));
       if (keep * Math.sign(motion.to - motion.x) > Math.abs(motion.v)) motion.v = keep;
       wake();
     },

@@ -1,5 +1,5 @@
 function createBar({ host, words, menu }) {
-  let lens = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, dirty = true, settle = 0, touch = 0, where = [0, 0], want = 0, light = -2.2, tones = null, grow = null, asked = 0, heard = false;
+  let lens = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, dirty = true, settle = 0, touch = 0, where = [0, 0], want = 0, light = -2.2, tones = null, grow = null, asked = 0, heard = false, waiting = false;
   const echo = createEcho({ ready: () => { dirty = true; wake(); } });
   lens = createLens({ host, echo });
   if (!lens) return null;
@@ -44,8 +44,9 @@ function createBar({ host, words, menu }) {
     let turning = false;
     for (let c = 0; c < lens.COLS; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) turning = true; L.tones[c] = t; }
     L.calmer = calmer; L.touch = [where[0], where[1], touch]; L.light = light;
-    lens.draw(box, grow);
-    if (now - asked > 90) { const seen = lens.sense(); if (seen) { judge(seen, now); asked = now; heard = true; } }
+    const ask = now - asked > 90;
+    lens.draw(box, grow, ask);
+    if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen, now); heard = true; } }
     if (v || Math.abs(speed) > 1) settle = now;
     if (turning || calmer || touch !== want || now - settle < 240 || !heard) wake();
     else early();
@@ -53,7 +54,7 @@ function createBar({ host, words, menu }) {
   let idle = 0;
   function early() {
     clearTimeout(idle);
-    const at = Math.floor(scrollY / echo.tile), queue = [1, 2, 3, 4, 5, 6, -1, -2, 7, 8, 9, 10].map((n) => at + n).filter((n) => n >= 0 && n * echo.tile < document.documentElement.scrollHeight);
+    const at = Math.floor(scrollY / echo.tile), queue = [1, 2, 3, 4, 5, 6, 7, 8, -1, -2, -3, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => at + n).filter((n) => n >= 0 && n * echo.tile < document.documentElement.scrollHeight);
     const next = () => { while (queue.length) if (echo.gather(queue.shift())) { idle = setTimeout(next, 24); return; } };
     idle = setTimeout(next, 60);
   }
