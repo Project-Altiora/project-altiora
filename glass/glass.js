@@ -86,6 +86,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
     }
     if (!one) { one = shape(calm.matches ? P.parts[0] : P.from || P.parts[0]); if (P.parts[1]) two = shape(P.parts[1]); }
+    if (three && open && three.again) { const n = three.again(); if (!same(n.full, three.full)) { Object.assign(three, n.full, { to: n.full, full: n.full, seed: n.seed, v: { ...NONE } }); } }
     aim();
     sized = true;
     change();
@@ -229,12 +230,12 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
     set(v) { form = formed = v; wake(); },
     split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
-    grow(seed, full, show) {
+    grow(seed, full, show, again = null) {
       if (!lens) return false;
       open = true;
       onclosed = null;
       if (!three) three = shape(seed || full);
-      Object.assign(three, { to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show });
+      Object.assign(three, { to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show, again });
       sized = true;
       wake();
       return true;

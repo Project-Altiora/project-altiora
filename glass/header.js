@@ -88,11 +88,12 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track, { signal });
   for (const a of links) a.draggable = false;
 
-  const show = (panel) => (k, on, s) => {
+  const show = (panel) => { let whole = false; return (k, on, s) => {
     const t = clamp(on ? (k - .25) / .5 : (k - .7) / .3, 0, 1), f = s.full;
-    panel.style.opacity = t;
-    panel.style.clipPath = k >= .999 ? '' : 'inset(' + [s.y - f.y, f.x + f.w - s.x - s.w, f.y + f.h - s.y - s.h, s.x - f.x].map((v) => Math.max(0, v + 3).toFixed(1) + 'px').join(' ') + ' round 24px)';
-  };
+    whole = on && (whole || k >= .999);
+    panel.style.opacity = whole ? 1 : t;
+    panel.style.clipPath = whole ? '' : 'inset(' + [s.y - f.y, f.x + f.w - s.x - s.w, f.y + f.h - s.y - s.h, s.x - f.x].map((v) => Math.max(0, v + 3).toFixed(1) + 'px').join(' ') + ' round 24px)';
+  }; };
   const parts = (d) => ({ panel: d.querySelector('.menu-box, ul'), button: $('summary', d) });
   function plainly(d) {
     const { panel } = parts(d);
@@ -100,14 +101,15 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
     panel.inert = false;
     panel.style.opacity = panel.style.clipPath = '';
   }
+  const measured = (d) => () => { const { panel, button } = parts(d), s = rect($('.word', button) || button); return { seed: { x: s.x + 2, y: s.y + 2, w: s.w - 4, h: s.h - 4 }, full: rect(panel) }; };
   function unfold(d) {
     if (!glass.lens) return false;
-    const { panel, button } = parts(d), s = rect($('.word', button) || button), fresh = !d.open;
+    const { panel, button } = parts(d), fresh = !d.open, now = measured(d);
     d.classList.remove('going');
     panel.inert = false;
     d.open = true;
     if (fresh) panel.style.opacity = 0;
-    glass.grow({ x: s.x + 2, y: s.y + 2, w: s.w - 4, h: s.h - 4 }, rect(panel), show(panel));
+    glass.grow(now().seed, now().full, show(panel), now);
     return true;
   }
   function fold(d) {
@@ -123,7 +125,7 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   bar.addEventListener('toggle', (e) => {
     const d = e.target, outer = d.closest('.menu, .langs-bar');
     if (!outer || !outer.open || outer.classList.contains('going')) return;
-    if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel));
+    if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer));
   }, { capture: true, signal });
   glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('summary > *')].filter((e) => host.contains(e)), plan, step });
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };

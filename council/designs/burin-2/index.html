@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Project Altiora</title>
+<link rel="stylesheet" href="../../kit/base.css">
+<link rel="stylesheet" href="burin.css">
+</head>
+<body>
+<canvas class="picture" aria-hidden="true"></canvas>
+<svg class="inscription" data-stage="3" aria-hidden="true"><path id="limb" fill="none"/><text><textPath href="#limb"></textPath></text></svg>
+<svg class="inscription lens" aria-hidden="true" style="display:none"></svg>
+<header class="top">
+<a class="name" href="#" data-go="0"><span class="logo"></span><span>Project Altiora</span></a>
+<nav><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a><a href="#">Team</a></nav>
+<button class="menu" type="button">Menu</button>
+</header>
+<main>
+<section class="words first" data-stage="0">
+<h1>Young people run <span>Project Altiora.</span></h1>
+<p class="plain">It is an education project with three sectors:</p>
+<p class="sectors"><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a></p>
+</section>
+<section class="words" data-stage="1">
+<p class="label">Health</p>
+<h2>Brain cancer comes with hard words. <span>Anxiety comes with silence.</span></h2>
+<p class="third">Young people are putting both into plain words.</p>
+<p class="doors"><a href="/programmes/#health">Read the plans</a><a href="/help/">Need help now?</a></p>
+</section>
+<section class="words high" data-stage="2">
+<p class="label">Knowledge</p>
+<h2>Money comes without instructions. <span>So does AI.</span></h2>
+<p class="third">Young people are writing them.</p>
+<p class="doors"><a href="/programmes/financial-digital-literacy/">Read the course plan</a></p>
+</section>
+<section class="words" data-stage="3">
+<p class="label">Opportunity</p>
+<h2 class="print"><small>“Free” comes with small print.</small> <span>Young people print it large.</span></h2>
+<p class="plain">Scholarships, competitions, internships: one at a time.</p>
+<p class="doors"><a class="solid" href="/opportunities/">Open the list</a></p>
+</section>
+</main>
+<script src="../../kit/motion.js"></script>
+<script src="../../kit/gl.js"></script>
+<script src="../../kit/stage.js"></script>
+<script src="shader.js"></script>
+<script src="burin.js"></script>
+</body>
+</html>
