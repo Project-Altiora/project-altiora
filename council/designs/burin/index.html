@@ -9,12 +9,36 @@
 </head>
 <body>
 <canvas class="picture" aria-hidden="true"></canvas>
-<header class="top"><a class="name" href="#" data-go="0"><span class="logo"></span><span>Project Altiora</span></a><nav><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a><a href="#">Team</a></nav><button class="menu" type="button">Menu</button></header>
+<svg class="inscription" data-stage="3" aria-hidden="true"><path id="limb" fill="none"/><text><textPath href="#limb"></textPath></text></svg>
+<header class="top">
+<a class="name" href="#" data-go="0"><span class="logo"></span><span>Project Altiora</span></a>
+<nav><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a><a href="#">Team</a></nav>
+<button class="menu" type="button">Menu</button>
+</header>
 <main>
-<section class="words" data-stage="0"><h1>Young people run Project Altiora.</h1><p>They are writing lessons on illness, money and AI. They list scholarships and competitions.</p></section>
-<section class="words" data-stage="1"><h2>Health</h2><p>Brain cancer does not explain itself. Neither does anxiety. Young people will.</p></section>
-<section class="words" data-stage="2"><h2>Knowledge</h2><p>Money comes without instructions. So does AI. Young people are writing them.</p></section>
-<section class="words" data-stage="3"><h2>Opportunity</h2><p>Young people read the small print.</p></section>
+<section class="words first" data-stage="0">
+<h1>Young people run <span>Project Altiora.</span></h1>
+<p class="plain">It is an education project with three sectors:</p>
+<p class="sectors"><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a></p>
+</section>
+<section class="words" data-stage="1">
+<p class="label">Health</p>
+<h2>Brain cancer comes with hard words. <span>Anxiety comes with silence.</span></h2>
+<p class="third">Young people are putting both into plain words.</p>
+<p class="doors"><a href="/programmes/#health">Read the plans</a><a href="/help/">Need help now?</a></p>
+</section>
+<section class="words high" data-stage="2">
+<p class="label">Knowledge</p>
+<h2>Money comes without instructions. <span>So does AI.</span></h2>
+<p class="third">Young people are writing them.</p>
+<p class="doors"><a href="/programmes/financial-digital-literacy/">Read the course plan</a></p>
+</section>
+<section class="words" data-stage="3">
+<p class="label">Opportunity</p>
+<h2 class="print"><small>“Free” comes with small print.</small> <span>Young people print it large.</span></h2>
+<p class="plain">Scholarships, competitions, internships: one at a time.</p>
+<p class="doors"><a class="solid" href="/opportunities/">Open the list</a></p>
+</section>
 </main>
 <script src="../../kit/motion.js"></script>
 <script src="../../kit/gl.js"></script>

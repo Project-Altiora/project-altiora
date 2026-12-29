@@ -28,15 +28,17 @@ const dash = (w, h, n = 32) => {
   return { left: [curve([0, r], [0, r + k], [r - k, h], [r, h], n), line([r, h], [w - r, h]), curve([w - r, h], [w - r + k, h], [w, r + k], [w, r], n)], right: [curve([0, r], [0, r - k], [r - k, 0], [r, 0], n), line([r, 0], [w - r, 0]), curve([w - r, 0], [w - r + k, 0], [w, r - k], [w, r], n)] };
 };
 
+const somebody = (S, X, gap, D) => [slab(115 - S / 2, 0, 115 + S / 2, X), { ...disc(115, X + gap + D / 2, D / 2), dot: true }];
+
 function drawWord(o) {
   const { S, h, ov, X, asc } = o, glyphs = {}, at = {}, holes = {};
   let x = 0;
   const put = (name, width, parts, gap) => { glyphs[name] = parts; at[name] = [x, width]; x += width + gap; };
   {
-    const { HA, aw, ax, AT, At, bar } = o, L = (y) => lerp(0, ax, y / HA), R = (y) => lerp(aw, ax, y / HA), li = (y) => L(y) + At, ri = (y) => R(y) - AT, yi = HA * (aw - AT - At) / aw;
+    const { HA, aw, ax, AT, At, bar, tip = 0 } = o, L = (y) => lerp(0, ax - tip, y / HA), R = (y) => lerp(aw, ax + tip, y / HA), li = (y) => L(y) + At, ri = (y) => R(y) - AT, yi = HA * (aw - AT - At) / (aw - 2 * tip);
     put('A', aw, [
       { left: [line([0, 0], [li(yi) - At, yi])], right: [line([At, 0], [li(yi), yi])] },
-      { left: [line([aw - AT, 0], [ri(yi), yi]), line([ri(yi), yi], [L(yi), yi]), line([L(yi), yi], [ax, HA])], right: [line([aw, 0], [R(yi), yi]), line([R(yi), yi], [R(yi) - 0.01, yi + 0.01]), line([R(yi), yi], [ax, HA])] },
+      { left: [line([aw - AT, 0], [ri(yi), yi]), line([ri(yi), yi], [L(yi), yi]), line([L(yi), yi], [ax - tip, HA])], right: [line([aw, 0], [R(yi), yi]), line([R(yi), yi], [R(yi) - 0.01, yi + 0.01]), line([R(yi), yi], [ax + tip, HA])] },
       beam([li(bar + h) - 2, bar + h], [ri(bar + h) + 2, bar + h], [ri(bar) + 2, bar], [li(bar) - 2, bar]),
     ], o.sp.Al);
     holes.A = [{ left: [line([At, 0], [li(bar), bar])], right: [line([aw - AT, 0], [ri(bar), bar])] }, { left: [line([li(bar + h), bar + h], [li(yi), yi])], right: [line([ri(bar + h), bar + h], [li(yi), yi])] }];

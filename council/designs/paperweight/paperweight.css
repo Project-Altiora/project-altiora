@@ -1,0 +1,30 @@
+:root{--line:50vh;--pale:#f4f1ea;--dark:#16202b}
+body{background:#12161f;color:var(--pale);font:480 17px/1.45 Text,Arial,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+a{color:inherit;text-decoration:none}
+.top{position:fixed;inset:0 0 auto;height:88px;padding:0 clamp(20px,4vw,72px);display:flex;align-items:center;justify-content:space-between;z-index:2;transition:color .5s;font-weight:560}
+.mark{display:flex;align-items:center;gap:12px}
+.menu{display:flex;gap:clamp(18px,2.4vw,40px);font-size:16px}
+.more{display:none;font:inherit;color:inherit;background:none;border:0;padding:12px 0}
+[data-at="1"] .top,[data-at="2"] .top,[data-stage="1"],[data-stage="2"]{color:var(--dark)}
+.say,.note{position:fixed;inset-inline-start:clamp(20px,6vw,140px);width:min(41vw,980px)}
+.say{bottom:calc(100vh - var(--line) + 14px);font:400 clamp(40px,min(4.25vw,7.6vh),108px)/1 Display,Georgia,serif;letter-spacing:-.012em;margin:0}
+h1.say{font-size:clamp(48px,min(5.9vw,10.4vh),140px);line-height:.96}
+h1,.say p{text-wrap:balance}
+.say p+p{margin-top:.16em}
+h2{font:600 clamp(15px,1.15vw,22px)/1 Text,Arial,sans-serif;letter-spacing:0;margin-bottom:1.35em}
+.note{top:calc(var(--line) + 30px);font-size:clamp(17px,1.5vw,28px);line-height:1.38}
+.ways{display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:20px;font-weight:600}
+.ways a{padding:8px 0;border-bottom:2px solid currentColor}
+.ways .open{background:var(--pale);color:#10151d;border:0;padding:15px 28px;border-radius:3px}
+a:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+@media (max-aspect-ratio:105/100){
+.menu{display:none}.more{display:block}
+.top{padding:0 20px;height:76px}
+.say,.note{inset-inline:20px;width:auto;position:static}
+section{position:fixed;inset:96px 20px auto}
+.say{font-size:clamp(33px,min(9.6vw,5.4vh),84px);line-height:1.02}
+h1.say{font-size:clamp(42px,min(12.6vw,7vh),112px)}
+h2{font-size:clamp(14px,2vw,20px);margin-bottom:1em}
+.note{margin-top:18px;font-size:clamp(16px,min(4.4vw,2.4vh),28px)}
+.ways{margin-top:10px;gap:4px 26px}
+}

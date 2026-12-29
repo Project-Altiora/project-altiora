@@ -7,7 +7,7 @@ const [out, engine, size, paths, base = 'http://127.0.0.1:4803', worst = '6'] = 
     page.on('pageerror', (e) => console.log('ERR', path, String(e).slice(0, 500)));
     await page.goto(base + path); await page.waitForTimeout(500);
     await page.addStyleTag({ content: 'header,.tray{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important}.filters{position:static!important}' });
-    await page.addScriptTag({ content: fs.readFileSync(__dirname + '/echo.js', 'utf8') + ';window.echo = createEcho({});' });
+    await page.addScriptTag({ content: fs.readFileSync(__dirname + '/echo.js', 'utf8') + ';window.echo = createEcho({ tile: 256 });' });
     const total = await page.evaluate(() => document.documentElement.scrollHeight), all = [];
     for (let y = 0; y < total; y += h) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(40); }
     for (let i = 0; (i + 1) * T <= total - Math.max(0, h - T) || i === 0; i++) {

@@ -1,9 +1,10 @@
-const HUE = { pink: '#F7A8A4', ember: '#FF6B3D', brick: '#F96233', glow: '#FF7C50', cream: '#FFF3DC', sand: '#FFD39B', honey: '#FFB56B', wine: '#5B0F38', rose: '#A02450', plum: '#2C0A2A', night: '#170A2E', deep: '#0D0620', blue: '#2433C4', navy: '#171C70', cloud: '#F9C4B4', blush: '#F08E88', dusk: '#6B1746' };
+const HUE = { pink: '#F7A8A4', ember: '#FF6B3D', brick: '#F96233', glow: '#FF7C50', cream: '#FFF3DC', sand: '#FFD39B', honey: '#FFB56B', wine: '#5B0F38', rose: '#A02450', plum: '#2C0A2A', night: '#170A2E', deep: '#0D0620', blue: '#2433C4', navy: '#171C70', cloud: '#F9C4B4', blush: '#F08E88', dusk: '#6B1746', swell: '#701846', tide: '#24114A' };
 for (const k of Object.keys(HUE)) HUE[k] = hex(HUE[k]);
 const blend = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-const WORD = ['o', 'A', 'i', 'l', 'r', 'a', 't'];
-const TIME = [1.9, 2.4, 2.5];
-const HEAD = 897;
+const chance = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+const WORD = ['o', 'A', 'pal', 'i', 'l', 'r', 'a', 't'];
+const TIME = [2, 2.3, 2.4];
+const FOLK = { S: 270, X: 700, gap: 36, D: 262 }, HEAD = FOLK.X + FOLK.gap + FOLK.D / 2;
 
 const clock = (() => {
   const made = {};
@@ -17,99 +18,164 @@ const clock = (() => {
   };
 })();
 const swell = (t, a, b, p = 2, q = 3) => { t = clamp((t - a) / (b - a)); let sum = 0, all = 0; for (let i = 0; i < 48; i++) { const s = (i + 0.5) / 48, v = Math.pow(s, p - 1) * Math.pow(1 - s, q - 1); all += v; sum += v * clamp(t * 48 - i); } return sum / all; };
-const DIRECT = [
-  (t) => { const e = swell(t, 0, 1, 2.2, 3); return { near: e, far: e, lens: e }; },
-  (t) => ({ near: swell(t, 0, 0.44, 2, 1.6), far: swell(t, 0.17, 1, 3.4, 3.2), lens: swell(t, 0.1, 1, 3, 3), gaze: swell(t, 0.2, 0.96, 3, 3) }),
-  (t) => ({ near: swell(t, 0, 0.52, 2, 1.6), far: swell(t, 0.2, 1, 3, 3.4), lens: swell(t, 0, 0.9, 2, 3), gaze: swell(t, 0.1, 0.9, 3, 3) }),
+const dive = (t, tc, n, first, second) => {
+  if (t < tc) return first * Math.pow(t / tc, n);
+  const s = clamp((t - tc) / (1 - tc)), k = (1 - tc) / tc, m = first * n * k / second, c = first * n * (n - 1) * k * k / second, s2 = s * s, s3 = s2 * s, s4 = s3 * s, s5 = s4 * s;
+  return first + second * (m * (s - 6 * s3 + 8 * s4 - 3 * s5) + c * (s2 - 3 * s3 + 3 * s4 - s5) / 2 + 10 * s3 - 15 * s4 + 6 * s5);
+};
+const LEGS = [
+  { go: (t) => swell(t, 0, 1, 2.2, 3), lens: (t) => swell(t, 0, 1, 2.2, 3) },
+  { tc: 0.44, n: 3, lens: (t) => swell(t, 0.1, 1, 3, 3), gaze: (t) => swell(t, 0, 0.86, 2.3, 2.6) },
+  { tc: 0.5, n: 2.3, lens: (t) => swell(t, 0, 0.9, 2, 3), gaze: (t) => swell(t, 0.1, 0.9, 3, 3) },
 ];
-const nod = (t) => (t <= 0 || t > 1.5 ? 0 : Math.exp(-1.7 * t) * Math.pow(Math.sin(Math.PI * t / 0.5), 2) * (t < 1 ? 1 : 1 - ease((t - 1) / 0.5)));
+const breath = (t) => (t <= 0 || t > 1.5 ? 0 : Math.pow(Math.sin(Math.PI * t / 1.5), 2) * Math.exp(-0.8 * t));
 
 function createScene(canvas) {
   const world = createWorld(canvas), { kit, gl, P } = world, { max, min, atan } = Math;
   let L = null;
 
-  const layout = (w, h) => {
-    if (L && L.w === w && L.h === h) return L;
+  const layout = (w, h, rtl) => {
+    if (L && L.w === w && L.h === h && L.rtl === rtl) return L;
     if (L) for (const k of L.own) world.drop(L.mesh[k]);
-    const tall = h > w, m = tall ? max(10, w * 0.03) : max(24, w * 0.024), room = tall ? 0.48 * h : 0.56 * h;
+    const tall = h > w, low = !tall && h < 480, m = tall ? max(10, w * 0.03) : max(24, w * 0.024), room = tall ? 0.48 * h : 0.56 * h, side = (v) => (rtl ? 1 - v : v) * w, dir = rtl ? -1 : 1;
     const ratio = (w - 2 * m) / room, grow = clamp((3829 / ratio - 1190) / 2380, -0.1, 1.7), type = drawWord(between(grow));
-    const q0 = min((w - 2 * m) / type.width, room * 1.02 / type.top), left = (w - q0 * type.width) / 2, base = tall ? 0.645 * h : 0.735 * h, f0 = tall ? 0.95 * h : 0.74 * w, px0 = w / 2;
+    const q0 = min((w - 2 * m) / type.width, room * 1.02 / type.top), left = (w - q0 * type.width) / 2, base = h * (tall ? 0.645 : low ? 0.81 : 0.735), f0 = tall ? 0.95 * h : 0.74 * w, px0 = w / 2;
     const depth = { A: 6, l: 0.36, t: 0.2, i: 1, o: 40, r: 0.3, a: 0.23 };
-    const summit = tall ? { HA: 1190, aw: 1120, ax: 500, AT: 350, At: 70, bar: 470, h: 46 } : { HA: 1190, aw: 1640, ax: 760, AT: 470, At: 84, bar: 500, h: 52 };
-    const stops = { i: drawWord(between(0)), A: drawWord({ ...between(0), ...summit }), o: drawWord({ ...between(0), oW: 788, inn: 272, X: 760, h: 34, k: 0.5523, kv: 0.5523, ki: 0.56, kiv: 0.56 }) };
-    const meshes = {}, put = {}, own = [];
-    const add = (k, a, b) => { meshes[k] = world.upload(mesh(a, b)); own.push(k); };
+    const summit = tall ? { HA: 1190, aw: 1120, ax: 500, AT: 350, At: 70, bar: 470, h: 46, tip: 16 } : { HA: 1190, aw: 1640, ax: 760, AT: 470, At: 84, bar: 500, h: 52, tip: 15 };
+    const stopA = drawWord({ ...between(0), ...summit }), stopO = drawWord({ ...between(0), oW: 788, inn: 404, X: 760, h: 34, k: 0.5523, kv: 0.5523, ki: 0.6, kiv: 0.66 });
+    const meshes = {}, put = {}, own = [], add = (k, a, b) => { meshes[k] = world.upload(mesh(a, b)); own.push(k); };
+    const folk = somebody(FOLK.S, FOLK.X, FOLK.gap, FOLK.D), plain = somebody(230, 700, 58, 262), sun = (g) => g.filter((p) => p.dot);
     for (const k of WORD) {
-      add(k, type.glyphs[k], (stops[k] || type).glyphs[k]);
+      if (k === 'pal') continue;
+      add(k, type.glyphs[k], k === 'A' ? stopA.glyphs.A : k === 'i' ? folk : type.glyphs[k]);
       const z = depth[k];
-      put[k] = { x: (left + type.at[k][0] * q0 - px0) * z / f0, y: 0, z, s: q0 * z / f0, deep: 0.13 * z, u: type.at[k][0] };
+      put[k] = { x: (left + type.at[k][0] * q0 - px0) * z / f0, y: 0, z, s: q0 * z / f0, deep: (k === 'i' ? 0.07 : 0.13) * z, u: type.at[k][0] };
     }
-    add('door', type.holes.A, stops.A.holes.A);
-    add('eye', type.holes.o, stops.o.holes.o);
-    { const only = (g) => g.filter((p) => p.dot); add('sun', only(type.glyphs.i), only(stops.i.glyphs.i)); }
+    meshes.pal = meshes.i;
+    add('door', type.holes.A, stopA.holes.A);
+    add('sun', sun(type.glyphs.i), sun(folk));
+    add('moon', stopO.glyphs.o, stopO.glyphs.o);
+    add('eye', stopO.holes.o, stopO.holes.o);
+    add('small', plain, plain);
+    const taller = (k) => plain.map((p) => ({ ...p, left: p.left.map((q) => q.map((v) => [v[0], v[1] * k, v[2], v[3] * k])), right: p.right.map((q) => q.map((v) => [v[0], v[1] * k, v[2], v[3] * k])) }));
+    add('cloud', [dash(200, 200)], [dash(4200, 200)]);
     const point = (k, u, v) => [put[k].x + u * put[k].s, v * put[k].s, put[k].z];
-    const rests = [];
-    rests[0] = { f: f0, px: px0, py: base, pitch: 0, C: [0, 0.0006, 0] };
+    const rests = [{ f: f0, px: px0, py: base, pitch: 0, C: [0, 0.0006, 0] }], one = put.i;
+
+    const lean = tall ? 0.11 : 0.13, crown = [115 + dir * HEAD * Math.sin(lean), HEAD * Math.cos(lean)];
+    const face = tall ? { y: 0.645, d: min(w * 0.47, h * 0.235), px: 0.12, py: 0.945, size: 0.88 } : { y: 0.345, d: min(h * 0.375, w * 0.25), px: 0.57, py: 0.865, size: 0.88 };
+    { const span = face.d * 0.93, wide = face.d * 1.87; face.x = (tall ? (w - wide) / 2 + face.d / 2 : w * 0.968 - wide + face.d / 2) / w; face.to = face.x + span / w; }
     {
-      const lens = { f: f0, px: tall ? w * 0.4 : w * 0.56, py: tall ? h * 0.93 : h * 0.86, pitch: 0, w, h }, d = tall ? min(w * 0.56, h * 0.27) : h * 0.46, x = tall ? w * 0.55 : w * 0.735, top = tall ? h * 0.515 : h * 0.118;
-      rests[1] = { ...lens, C: solve(lens, [[point('i', 115, HEAD), 'x', x], [point('i', 115, HEAD + 131), 'y', top], [point('i', 115, HEAD - 131), 'y', top + d]]) };
+      const lens = { f: f0, px: side(face.px), py: h * face.py, pitch: 0, w, h };
+      rests[1] = { ...lens, C: solve(lens, [[point('i', crown[0], 0), 'x', side(face.x)], [point('i', 0, crown[1] + 131), 'y', h * face.y - face.d / 2], [point('i', 0, crown[1] - 131), 'y', h * face.y + face.d / 2]]) };
+      const near = 1 - rests[1].C[2], z = face.size * (1 - near) / (face.size - near), s = one.s * z, there = aim(view(rests[1]), side(face.to), h * face.y, z)[0];
+      put.pal = { y: 0, z, s, deep: 0.07 * z, u: one.u, from: one.x * z, to: there - (115 - dir * HEAD * Math.sin(lean)) * s, x: 0 };
     }
     {
-      const hy = tall ? h * 0.965 : h * 0.955, py = tall ? h * 0.72 : h * 0.64, f = tall ? f0 * 0.9 : f0 * 0.8, lens = { f, px: tall ? w * 0.34 : w * 0.46, py, pitch: atan((hy - py) / f), w, h };
-      rests[2] = { ...lens, C: solve(lens, [[point('A', summit.ax, 1190), 'x', tall ? w * 0.56 : w * 0.655], [point('A', summit.ax, 1190), 'y', tall ? h * 0.565 : h * 0.262], [point('A', summit.ax, 0), 'y', tall ? h * 1.07 : h * 1.06]]) };
+      const hy = tall ? h * 0.965 : h * 0.955, py = tall ? h * 0.72 : h * 0.64, f = tall ? f0 * 0.9 : f0 * 0.8, lens = { f, px: side(tall ? 0.34 : 0.46), py, pitch: atan((hy - py) / f), w, h }, peak = [point('A', summit.ax, 1190), point('A', summit.ax, 0)];
+      rests[2] = { ...lens, C: solve(lens, [[peak[0], 'x', side(tall ? 0.56 : 0.655)], [peak[0], 'y', h * (tall ? 0.6 : 0.265)], [peak[1], 'y', h * (tall ? 1.07 : 1.06)]]) };
+    }
+    const V2 = view(rests[2]);
+    {
+      const A = put.A, spot = (u, v, back) => V2.project([A.x + u * A.s, v * A.s, A.z + back * A.deep]), li = (v) => (summit.ax - summit.tip) * v / 1190 + summit.At, ri = (v) => summit.aw + (summit.ax + summit.tip - summit.aw) * v / 1190 - summit.AT;
+      const lines = [0, 1].map((b) => { const make = (e) => { const p = spot(e(0), 0, b), q = spot(e(summit.bar), summit.bar, b), k = (q[0] - p[0]) / (q[1] - p[1]); return { at: (y) => p[0] + k * (y - p[1]), n: Math.hypot(1, k) }; }; return [make(li), make(ri)]; });
+      const roof = max(spot(li(summit.bar), summit.bar, 0)[1], spot(li(summit.bar), summit.bar, 1)[1]), gap = h * 0.012, foot = V2.project([A.x, 0, 40])[1];
+      let r = h * 0.4, cx = 0;
+      for (; r > 8; r -= 0.5) {
+        const y = foot - r, lo = max(...lines.map((l) => l[0].at(y) + (r + gap) * l[0].n)), hi = min(...lines.map((l) => l[1].at(y) - (r + gap) * l[1].n));
+        cx = (lo + hi) / 2;
+        if (lo <= hi && y - r > roof + gap) break;
+      }
+      const spotted = aim(V2, cx, foot, 40), far = V2.project([spotted[0], 0, 40])[2];
+      put.moon = { cx: spotted[0], y: 0, z: 40, u: 0, full: one.s * 40, small: 2 * r * far / V2.f / 788 };
     }
     {
-      const lens = { f: f0, px: tall ? w * 0.5 : w * 0.6, py: tall ? h * 0.855 : h * 0.805, pitch: 0, w, h };
-      rests[3] = { ...lens, C: solve(lens, [[point('o', 394, 0), 'x', tall ? w * 0.5 : w * 0.715], [point('o', 394, -14), 'y', tall ? h * 0.895 : h * 0.86], [point('o', 394, 774), 'y', tall ? h * 0.485 : h * 0.125]]) };
+      const o = put.moon, lens = { f: f0, px: side(tall ? 0.5 : 0.6), py: h * (tall ? 0.855 : 0.805), pitch: 0, w, h }, at = (v) => [o.cx, v * o.full, 40];
+      rests[3] = { ...lens, C: solve(lens, [[at(0), 'x', side(tall ? 0.5 : 0.715)], [at(-14), 'y', h * (tall ? 0.915 : 0.86)], [at(774), 'y', h * (tall ? 0.548 : low ? 0.2 : 0.125)]]) };
     }
-    const sun = point('i', 115, HEAD), door = point('A', summit.At + (summit.aw - summit.AT - summit.At) * 0.5, 0);
-    const gates = [rests[1].C, sun, [door[0], rests[2].C[1] * 1.1, put.A.z + put.A.deep * 1.6]];
-    const sA = put.A.s * (tall ? 0.15 : 0.13), so = put.o.s * 0.2;
-    put.top = { x: put.A.x + summit.ax * put.A.s - 115 * sA, y: 1190 * put.A.s - 60 * sA, z: put.A.z - 0.02, s: sA, deep: 0.13 * sA / put.i.s, u: 0 };
-    put.gate = { x: 0, y: 0, z: put.o.z, s: so, deep: 0.13 * so / put.i.s, u: 0 };
-    meshes.top = meshes.gate = meshes.i;
-    L = { w, h, tall, type, mesh: meshes, own, put, rests, gates, marks: [null, point('A', summit.ax, 1190), point('o', 394, 0)], base, q0, f0, left, point, summit };
+    const glow = point('i', crown[0], crown[1]), way = point('A', summit.At + (summit.aw - summit.AT - summit.At) * 0.5, 0), t = put.t;
+    const gates = [tall ? [t.x + 640 * t.s, null, t.z + t.deep / 2] : [t.x + 455 * t.s, (type.X + 150) * t.s, t.z + t.deep / 2], glow, [way[0], rests[2].C[1] * 1.1, put.A.z + put.A.deep * 1.6]];
+    const sA = put.A.s * (tall ? 0.17 : 0.14);
+    put.top = { x: put.A.x + summit.ax * put.A.s - 115 * sA, y: 1190 * put.A.s, z: put.A.z, s: sA, deep: 0.03 * sA / one.s, u: 0 };
+    { const e = Math.atan2(1190 * put.A.s - rests[2].C[1], put.A.z - rests[2].C[2]), k = Math.cos(e - rests[2].pitch) / Math.cos(e); add('high', taller(k), taller(k)); }
+    const cloud = (sx, sy, z, len, high, tone) => { const p = aim(V2, side(sx), sy * h, z), k = V2.project(p)[2] / V2.f; return { c: p, s: high * h * k / 200, len: len * w * k, tone }; };
+    const pass = (z, dx, dy, len, high, tone) => { const G = glow, e = rests[2].C, u = (z - G[2]) / (e[2] - G[2]), k = u * u * (3 - 2 * u); return { c: [lerp(G[0], e[0], k) + dx * dir, lerp(G[1], e[1], k) + dy, z], s: high / 200, len, tone }; };
+    const clouds = tall
+      ? { back: [cloud(0.96, 0.71, 9, 0.6, 0.034, 'cloud'), cloud(0.02, 0.86, 13, 0.5, 0.02, 'cloud')], front: [cloud(1.02, 0.9, 5, 0.6, 0.045, 'pink'), pass(2, -0.2, 0.17, 0.4, 0.06, 'cloud'), pass(1.72, 0.26, 0.1, 0.36, 0.05, 'pink'), pass(1.45, 0.13, 0.05, 0.2, 0.03, 'cloud'), pass(1.62, -0.1, 0.21, 0.34, 0.045, 'pink'), pass(1.85, 0.16, 0.36, 0.5, 0.07, 'cloud')] }
+      : { back: [cloud(0.92, 0.47, 9, 0.4, 0.056, 'cloud'), cloud(0.12, 0.885, 14, 0.2, 0.024, 'cloud')], front: [cloud(1.04, 0.778, 4.9, 0.44, 0.07, 'pink'), pass(1.95, -0.52, 0.13, 0.5, 0.07, 'pink'), pass(1.7, 0.5, 0.2, 0.6, 0.075, 'pink'), pass(1.5, 0.42, 0.07, 0.36, 0.042, 'cloud')] };
+    {
+      const eye = view(rests[1]), orb = eye.project(glow), R = 131 * one.s * eye.f / orb[2] * 1.04;
+      for (const c of [...clouds.back, ...clouds.front]) {
+        const q = eye.project(c.c), k = eye.f / q[2], reach = c.len * k / 2, close = R + 100 * c.s * k;
+        c.slip = Math.abs(q[1] - orb[1]) < close && Math.abs(q[0] - orb[0]) < R + reach ? (q[0] < orb[0] ? orb[0] - R - reach - q[0] : orb[0] + R + reach - q[0]) / k : 0;
+      }
+    }
+    const rows = (from, k, count, each, mid, wide) => { const list = []; let n = 1; for (let j = 0; j < count; j++) { const z = from * Math.pow(k, j); for (let e = 0; e < each; e++) { const x = mid + (chance(n++) - 0.5) * 2 * wide * z, half = z * (0.01 + 0.045 * chance(n++) * chance(n++)), dz = z * 0.017 * (0.6 + chance(n++)); list.push([[x - half, 0, z], [x + half, 0, z], [x - half, 0, z + dz], [x + half, 0, z + dz]]); } } return list; };
+    meshes.sea = world.lay(rows(1.3, 1.1, 28, 6, 0, 1.2)); own.push('sea');
+    meshes.deep = world.lay(rows(7.6, 1.062, 28, 6, put.moon.cx * 0.5, 0.8)); own.push('deep');
+    L = { w, h, rtl, tall, dir, type, mesh: meshes, own, put, rests, gates, clouds, lean, marks: [null, point('A', summit.ax, 1190), [put.moon.cx, 0, 40]], base, q0, f0, left };
     const root = document.documentElement.style;
     root.setProperty('--axis', (left + (type.at.o[0] + 345) * q0).toFixed(1) + 'px');
-    root.setProperty('--line', (base - (type.X + 14) * q0).toFixed(1) + 'px');
+    root.setProperty('--rise', (h - base + (type.X + 14) * q0).toFixed(1) + 'px');
     return L;
   };
 
+  const place = (n, t) => {
+    const a = L.rests[n].C, b = L.rests[n + 1].C, G = L.gates[n], leg = LEGS[n];
+    if (leg.go) {
+      const u = leg.go(t), g = (G[2] - a[2]) / (b[2] - a[2]), hump = u * (1 - u) / (g * (1 - g));
+      return a.map((v, i) => lerp(v, b[i], u) + (i < 2 && G[i] !== null ? hump * (G[i] - lerp(v, b[i], g)) : 0));
+    }
+    const first = G[2] - a[2], second = b[2] - G[2], z = dive(t, leg.tc, leg.n, first, second);
+    if (z < first) { const u = 1 - z / first; return [lerp(G[0], a[0], u * u), lerp(G[1], a[1], u * u), a[2] + z]; }
+    const u = (z - first) / second, k = u * u * (3 - 2 * u);
+    return [lerp(G[0], b[0], k), lerp(G[1], b[1], k), a[2] + z];
+  };
   const camera = (x) => {
-    const n = min(2, Math.floor(x)), move = DIRECT[n](clock(x - n, TIME[n])), a = L.rests[n], b = L.rests[n + 1], G = L.gates[n];
-    const C = a.C.map((v, i) => v + (G[i] - v) * move.near + (b.C[i] - G[i]) * move.far), at = (k) => lerp(a[k], b[k], move.lens), f = at('f'), px = at('px');
+    const n = min(2, Math.floor(x)), t = clamp(clock(x - n, TIME[n])), leg = LEGS[n], a = L.rests[n], b = L.rests[n + 1], C = place(n, t), k = leg.lens(t), at = (e) => lerp(a[e], b[e], k), f = at('f'), px = at('px');
     let yaw = 0;
-    if (move.gaze !== undefined) {
-      const T = L.marks[n], across = (r) => r.px + r.f * (T[0] - r.C[0]) / (T[2] - r.C[2]), sx = lerp(across(a), across(b), move.gaze);
+    if (leg.gaze) {
+      const T = L.marks[n], across = (r) => r.px + r.f * (T[0] - r.C[0]) / (T[2] - r.C[2]), sx = lerp(across(a), across(b), leg.gaze(t));
       yaw = Math.atan2(T[0] - C[0], T[2] - C[2]) - atan((sx - px) / f);
     }
+    const reach = [0.007, 0.01, 0.07, 0.7], m = Math.floor(min(x, 2.999)), far = lerp(reach[m], reach[m + 1], x - m);
+    C[0] += look.x * far; C[1] = max(0.0004, C[1] - look.y * far * 0.3);
     return view({ C, f, px, py: at('py'), yaw, pitch: at('pitch'), w: L.w, h: L.h });
   };
 
-  let V = null, x = 0, shown = '', bow = 0;
-  const form = (k) => (k === 'A' ? ease((x - 1) / 0.9) : k === 'i' ? ease(x / 0.9) : k === 'o' ? ease(x - 1.2) : k === 'top' || k === 'gate' ? 1 : 0);
+  let V = null, x = 0, shown = '', bow = 0, last = 0, want = [0, 0];
+  const look = { x: 0, y: 0 }, STILL = [1, 0, 0, 0];
   const values = (k, pal, extra) => {
     const p = L.put[k], lean = p.lean || 0;
-    return { cam: V.m, at: [p.x, p.y, p.z], size: [p.s, p.deep, form(k)], mirror: 1, dry: -9, pose: [Math.cos(lean), Math.sin(lean), -10 * bow, -44 * bow], lamp: pal.lamp || [L.put.i.u + 115 - p.u, 900], face: pal.face, lit: pal.lit, shade: pal.shade, sun: pal.sun, ...extra };
+    return { cam: V.m, at: [p.x, p.y, p.z], size: [p.s, p.deep, k === 'A' ? ease((x - 1) / 0.9) : k === 'i' || k === 'pal' ? ease(x / 0.85) : 0], mirror: 1, dry: -9, pose: [Math.cos(lean), Math.sin(lean), 0, -40 * bow], lamp: pal.lamp || [L.put.i.u + 115 - p.u, 900], face: pal.face, lit: pal.lit, shade: pal.shade, sun: pal.sun, ...extra };
   };
   const tone = (pal, k) => (pal.own && pal.own[k] ? { ...pal, ...pal.own[k] } : pal);
-  const ground = (pal) => {
+  const shape = (k) => L.mesh[k === 'top' ? 'high' : k === 'gate' ? 'small' : k];
+  const ground = (pal, part) => {
     gl.disable(gl.DEPTH_TEST);
     kit.set(P.ground, { d0: V.d0, dx: V.dx, dy: V.dy, px: [L.w, L.h], sky: pal.sky, low: pal.low || pal.sky, sea: pal.sea, edge: pal.edge || [0, 0] });
     kit.fill();
+    if (part) world.draw(P.flat, L.mesh[part].flat, { cam: V.m, face: pal.tide });
   };
   const echo = (list, pal, cut = [40, 1.05, 0.09, 12]) => {
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
-    for (const k of list) { const own = tone(pal, k); world.draw(P.mirror, L.mesh[k].mirror, values(k, own, { mirror: -1, face: own.echo, sun: own.echosun || own.echo, cut })); }
+    for (const k of list) { const own = tone(pal, k); world.draw(P.mirror, shape(k).mirror, values(k, own, { mirror: -1, face: own.echo, sun: own.echo, cut })); }
     gl.disable(gl.BLEND);
   };
   const solid = (list, pal) => {
     gl.enable(gl.DEPTH_TEST);
     for (const k of list) {
       const own = tone(pal, k), v = values(k, own);
-      gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); world.draw(P.wall, L.mesh[k].wall, v); gl.disable(gl.CULL_FACE);
-      gl.depthFunc(gl.ALWAYS); world.draw(P.face, L.mesh[k].face, v); gl.depthFunc(gl.LEQUAL);
+      gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); world.draw(P.wall, shape(k).wall, v); gl.disable(gl.CULL_FACE);
+      gl.depthFunc(gl.ALWAYS); world.draw(P.face, shape(k).face, v); gl.depthFunc(gl.LEQUAL);
+    }
+  };
+  const drift = (list) => {
+    gl.disable(gl.DEPTH_TEST);
+    for (const c of list) {
+      const form = (c.len / c.s - 200) / 4000, off = c.slip * (1 - ease((x - 1) / 0.62));
+      if (c.c[2] > V.C[2]) world.draw(P.face, L.mesh.cloud.face, { cam: V.m, at: [c.c[0] + off - c.len / 2, c.c[1] - 100 * c.s, c.c[2]], size: [c.s, 0, form], mirror: 1, dry: -9, pose: STILL, face: HUE[c.tone], sun: HUE[c.tone] });
     }
   };
   const mark = (part, k, z, ref, depth) => {
@@ -119,12 +185,12 @@ function createScene(canvas) {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.depthMask(true); gl.colorMask(true, true, true, true);
   };
   const path = (pal) => {
-    const C = V.C, o = L.put.o, foot = [o.x + 394 * o.s, 0, o.z], list = [], reach = foot[2] - C[2], eye = 110 * o.s / reach, body = 115 * L.put.gate.s / reach, step = L.tall ? 0.5 : 0.72;
-    for (let j = 0; j < 70; j++) {
-      const z = foot[2] - 0.6 - j * step, d = z - C[2];
+    const C = V.C, o = L.put.moon, reach = o.z - C[2], eye = 170 * o.s / reach, body = 115 * L.put.gate.s / reach, step = L.tall ? 0.5 : 0.72, list = [];
+    for (let j = 0; j < 72; j++) {
+      const z = o.z - 0.6 - j * step, d = z - C[2];
       if (d < 0.25) break;
-      const k = 1 - d / reach, cx = lerp(C[0], foot[0], d / reach), rough = 0.72 + 0.56 * (((j * 7919) % 13) / 12), wide = eye * d * (0.9 + 2.1 * k * k) * rough, gap = body * d * (1 + 1.5 * k * k), zz = z + step * (0.34 + 0.16 * k);
-      const push = (a, b) => { const e = (zz - C[2]) / d; list.push([[cx + a, 0, z], [cx + b, 0, z], [cx + (zz - z) * (foot[0] - C[0]) / reach + a * e, 0, zz], [cx + (zz - z) * (foot[0] - C[0]) / reach + b * e, 0, zz]]); };
+      const k = 1 - d / reach, cx = lerp(C[0], o.cx, d / reach), wide = eye * d * (0.8 + 1.3 * k * k) * (0.72 + 0.56 * (((j * 7919) % 13) / 12)), gap = body * d * (1 + 1.5 * k * k), end = z + step * (0.34 + 0.16 * k), e = (end - C[2]) / d, slip = (end - z) * (o.cx - C[0]) / reach;
+      const push = (a, b) => list.push([[cx + a, 0, z], [cx + b, 0, z], [cx + slip + a * e, 0, end], [cx + slip + b * e, 0, end]]);
       push(-wide, -gap); push(gap, wide * (0.8 + 0.4 * (((j * 104729) % 11) / 10)));
     }
     gl.disable(gl.DEPTH_TEST);
@@ -133,48 +199,56 @@ function createScene(canvas) {
 
   const paint = (s) => {
     const [W, H] = world.fit(s);
-    layout(s.width, s.height);
-    x = s.x;
+    layout(s.width, s.height, document.documentElement.dir === 'rtl');
+    const dt = clamp(s.t - last, 0, 0.05), soft = 1 - Math.exp(-7 * dt), hello = s.t < 1.9 ? 1 - swell(s.t, 0.1, 1.9, 2, 4) : 0;
+    last = s.t; x = s.x;
+        look.x += (want[0] - look.x) * soft; look.y += (want[1] - look.y) * soft;
+    const busy = Math.abs(want[0] - look.x) + Math.abs(want[1] - look.y) > 0.004 || hello > 0, held = look.x;
+    if (hello && x < 1) look.x -= hello * 3.4 * (1 - x);
     V = camera(x);
-    bow = nod(s.since) * (1 - clamp(Math.abs(x - Math.round(x)) * 20));
+    look.x = held;
+    const p = L.put, step = ease((x - 0.3) / 0.62), bend = ease((x - 0.42) / 0.55);
+    bow = breath(s.since) * (1 - clamp(Math.abs(x - 1) * 20));
+    p.i.lean = -L.dir * L.lean * bend * (1 + 0.16 * bow) - 0.03 * look.x * bend; p.pal.lean = L.dir * L.lean * bend * (1 + 0.1 * bow) - 0.03 * look.x * bend;
+    p.pal.x = lerp(p.pal.from, p.pal.to, step);
     {
-      const o = L.put.o, full = L.put.i.s * 40, size = lerp(L.tall ? 0.6 : 0.68, 1, swell(x - 2, 0.1, 0.95, 2, 2)), k = x < 1.3 ? 1 : size, was = o.x0 === undefined ? (o.x0 = o.x) : o.x0;
-      o.s = full * k; o.deep = 5.2 * k; o.x = was + 394 * full * (1 - k);
-      const g = L.put.gate; g.s = o.s * 0.2; g.deep = 0.13 * g.s / L.put.i.s; g.x = o.x + 394 * o.s - 115 * g.s; g.y = 20 * o.s; g.z = o.z;
-      const top = L.put.top, from = V.project([top.x, top.y, top.z]), to = V.project([top.x, top.y + top.s * 700, top.z]);
+      const o = p.moon; o.s = lerp(o.small, o.full, swell(x - 2, 0.05, 0.95, 2, 2)); o.deep = 2.7 * o.s / o.full; o.x = o.cx - 394 * o.s;
+      const g = o.s * 0.2; p.gate = { x: o.cx - 115 * g, y: 20 * o.s, z: o.z, s: g, deep: 0.13 * g / p.i.s, u: 0 };
+      const top = p.top, from = V.project([top.x, top.y, top.z]), to = V.project([top.x, top.y + top.s * 700, top.z]);
       top.lean = Math.atan2(to[0] - from[0], from[1] - to[1]);
     }
-    const z = V.C[2], inNoon = z > L.put.i.z - 0.004, inNight = z > L.put.A.z + L.put.A.deep, hazeA = ease(x / 0.95), hazeO = ease(x / 0.7);
-    const dawn = { sky: HUE.pink, low: HUE.ember, sea: HUE.wine, face: HUE.plum, lit: HUE.sand, shade: HUE.rose, sun: HUE.cream, echo: HUE.night, edge: [lerp(0.022, 1.6, clamp(x)), clamp(x * 4)], own: { A: { face: blend(HUE.plum, HUE.brick, hazeA), lit: blend(HUE.sand, HUE.glow, hazeA), shade: blend(HUE.rose, HUE.brick, hazeA), echo: blend(HUE.night, HUE.dusk, hazeA) }, o: { face: blend(HUE.plum, HUE.ember, hazeO), lit: blend(HUE.sand, HUE.ember, hazeO), shade: blend(HUE.rose, HUE.ember, hazeO), echo: blend(HUE.night, HUE.wine, hazeO) } } };
-    const noon = { sky: HUE.cream, sea: HUE.cloud, face: HUE.blue, lit: HUE.ember, shade: HUE.navy, sun: HUE.ember, echo: HUE.blush, own: { top: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose } } };
-    const night = { sky: HUE.night, sea: HUE.deep, face: HUE.ember, lit: HUE.honey, shade: HUE.rose, sun: HUE.cream, echo: HUE.dusk, path: HUE.honey, lamp: [394, 380], own: { gate: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose, echo: HUE.plum } } };
+    const z = V.C[2], inNoon = z > p.i.z - 0.004, inNight = z > p.A.z + p.A.deep, hazeA = ease(x / 0.95), hazeO = ease(x / 0.62), here = WORD.filter((k) => (k !== 'o' || hazeO < 1) && (k !== 'pal' || step > 0) && p[k].z + p[k].deep > z);
+    const veil = L.tall && L.rtl ? [HUE.ember, HUE.ember] : [HUE.brick, HUE.glow], dawn = { sky: HUE.pink, low: HUE.ember, sea: HUE.wine, tide: HUE.swell, face: HUE.plum, lit: HUE.sand, shade: HUE.rose, sun: HUE.cream, echo: HUE.night, edge: [lerp(0.022, 1.6, clamp(x)), clamp(x * 4)], own: { pal: { face: HUE.rose, sun: HUE.sand, lit: HUE.honey, shade: HUE.wine }, A: { face: blend(HUE.plum, veil[0], hazeA), lit: blend(HUE.sand, veil[1], hazeA), shade: blend(HUE.rose, veil[0], hazeA), echo: blend(HUE.night, HUE.dusk, hazeA) }, o: { face: blend(HUE.plum, HUE.ember, hazeO), lit: blend(HUE.sand, HUE.ember, hazeO), shade: blend(HUE.rose, HUE.ember, hazeO), echo: blend(HUE.night, HUE.wine, hazeO) } } };
+    const noon = { sky: HUE.cream, sea: HUE.cloud, tide: HUE.cream, face: HUE.blue, lit: HUE.ember, shade: HUE.navy, sun: HUE.ember, echo: HUE.blush, own: { top: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose } } };
+    const night = { sky: HUE.night, sea: HUE.deep, tide: HUE.tide, face: HUE.ember, lit: HUE.honey, shade: HUE.rose, sun: HUE.cream, echo: HUE.dusk, path: HUE.honey, lamp: [-L.dir * 700 + 394, 1250], own: { gate: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose, echo: HUE.plum } } };
     gl.viewport(0, 0, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     let ref = 0;
-    if (x > 1 && !inNoon) mark(L.mesh.sun.face, 'i', L.put.i.z, 0, false);
+    if (x > 1 && !inNoon) mark(L.mesh.sun.face, 'i', p.i.z, 0, false);
     if (!inNoon) {
       gl.stencilFunc(gl.EQUAL, 0, 255);
-      ground(dawn); echo(WORD, dawn); solid(WORD, dawn);
+      ground(dawn, x > 0.4 ? 'sea' : null); echo(here, dawn); solid(here, dawn);
       ref = 1;
     }
     if (x > 1 && !inNight) {
       gl.stencilFunc(gl.EQUAL, ref, 255);
-      ground(noon); gl.clear(gl.DEPTH_BUFFER_BIT);
-      echo(['A'], noon); solid(['A', 'top'], noon);
-      mark(L.mesh.door.face, 'A', L.put.A.z + L.put.A.deep, ref, true);
-      ref += 1;
+      ground(noon, 'sea'); gl.clear(gl.DEPTH_BUFFER_BIT);
+      echo(['A'], noon); drift(L.clouds.back); solid(['A', 'top'], noon);
+      mark(L.mesh.door.face, 'A', p.A.z + p.A.deep, ref, true);
     }
     if (x > 1.3) {
-      gl.stencilFunc(gl.EQUAL, inNight ? 0 : ref, 255);
-      ground(night); echo(['o'], night, [40, 1.02, 0.03, 40]); path(night); solid(['o'], night);
-      world.draw(P.face, L.mesh.eye.face, values('o', { ...night, face: HUE.cream }, { at: [L.put.o.x, L.put.o.y, L.put.o.z + L.put.o.deep] }));
+      gl.stencilFunc(gl.EQUAL, inNight ? 0 : ref + 1, 255);
+      ground(night, 'deep'); echo(['moon'], night, [40, 1.02, 0.03, 40]); path(night); solid(['moon'], night);
+      world.draw(P.face, L.mesh.eye.face, values('moon', { ...night, face: HUE.cream }, { at: [p.moon.x, p.moon.y, p.moon.z + p.moon.deep] }));
       solid(['gate'], night);
     }
+    if (x > 1 && !inNight) { gl.stencilFunc(gl.LEQUAL, ref, 255); drift(L.clouds.front); }
     gl.disable(gl.STENCIL_TEST);
-    const ink = inNight ? '#FFF3DC' : '#2C0A2A';
+    const ink = z > p.A.z - 0.25 * p.A.deep ? '#FFF3DC' : '#2C0A2A';
     if (ink !== shown) { shown = ink; document.documentElement.style.setProperty('--ink', ink); }
+    return busy;
   };
-  return { paint, layout, get L() { return L; } };
+  return { paint, layout, place, watch: (a, b) => { want = [clamp(a) * 2 - 1, clamp(b) * 2 - 1]; }, get L() { return L; } };
 }

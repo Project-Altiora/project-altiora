@@ -86,11 +86,20 @@ function createWorld(canvas, quality) {
     gl.bindBuffer(gl.ARRAY_BUFFER, loose.buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, loose.data.subarray(0, n * 4));
     kit.set(P.flat, values); gl.bindVertexArray(loose.vao); gl.drawArrays(gl.TRIANGLES, 0, n); gl.bindVertexArray(null);
   };
+  const lay = (list) => {
+    const data = new Float32Array(list.length * 24);
+    let n = 0;
+    for (const [a, b, c, d] of list) for (const p of [a, b, c, b, d, c]) { data.set(p, n * 4); data[n * 4 + 3] = 1; n++; }
+    const vao = gl.createVertexArray(), buffer = gl.createBuffer(), l = gl.getAttribLocation(P.flat.p, 'a');
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 16, 0); gl.bindVertexArray(null);
+    return { flat: { vao, buffer, count: n } };
+  };
   const fit = (s) => {
-    const best = Math.sqrt(5.6e6 / (s.width * s.height)), ratio = Math.min(2, Math.max(s.ratio, Math.min(best, s.ratio < 1.5 ? 2 : s.ratio)));
+    const ratio = Math.min(2, Math.max(1, Math.min(Math.sqrt(4.4e6 / (s.width * s.height)), Math.max(s.ratio, 1.75))));
     return kit.size({ width: s.width, height: s.height, ratio });
   };
-  return { kit, gl, P, upload, drop, draw, quads, fit };
+  return { kit, gl, P, upload, drop, draw, quads, lay, fit };
 }
 
 function view({ C, yaw = 0, pitch = 0, roll = 0, f, px, py, w, h }) {
@@ -104,6 +113,8 @@ function view({ C, yaw = 0, pitch = 0, roll = 0, f, px, py, w, h }) {
   const project = (p) => { const q = p.map((v, i) => v - C[i]), z = q[0] * F[0] + q[1] * F[1] + q[2] * F[2]; return [px + f * (q[0] * R[0] + q[1] * R[1] + q[2] * R[2]) / z, py - f * (q[0] * U[0] + q[1] * U[1] + q[2] * U[2]) / z, z]; };
   return { m, d0, dx, dy, F, R, U, C, f, px, py, w, h, project };
 }
+
+const aim = (v, sx, sy, z) => { const d = v.d0.map((a, i) => a + v.dx[i] * sx + v.dy[i] * sy), k = (z - v.C[2]) / d[2]; return v.C.map((c, i) => c + d[i] * k); };
 
 function solve(lens, pins) {
   const { F, R, U } = view({ C: [0, 0, 0], ...lens }), A = [], b = [];

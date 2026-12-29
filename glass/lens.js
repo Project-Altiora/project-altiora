@@ -5,17 +5,19 @@ vec3 slab(vec2 p, vec4 s, float r) {
   if (q.x > 0. && q.y > 0.) { float l = length(q); return vec3(l - r, w * q / max(l, .001)); }
   return q.x > q.y ? vec3(q.x - r, w.x, 0.) : vec3(q.y - r, 0., w.y);
 }
+float share = 0.;
 vec3 melt(vec3 a, vec3 b, float k) {
-  float h = clamp(.5 + .5 * (b.x - a.x) / k, 0., 1.);
-  return vec3(mix(b.x, a.x, h) - k * h * (1. - h), normalize(mix(b.yz, a.yz, h) + 1e-4));
+  float h = clamp(.5 + .5 * (a.x - b.x) / max(k, .01), 0., 1.);
+  share = h;
+  return vec3(mix(a.x, b.x, h) - k * h * (1. - h), normalize(mix(a.yz, b.yz, h) + 1e-4));
 }
 vec3 glass(vec2 p, vec3 f, float night) {
-  float t = clamp(-f.x / shape.x, 0., 1.), u = 1. - t, mid = smoothstep(.30, .85, t);
+  float t = clamp(-f.x / shape.x, 0., 1.), u = 1. - t, mid = smoothstep(.30, .85, t) * form;
   vec2 n = f.yz;
-  vec3 k = texture(bends, vec2(t, .5)).rgb * shape.y, back;
+  vec3 k = texture(bends, vec2(t, .5)).rgb * shape.y * form, back;
   if (t > .985) back = calm(p);
   else {
-    float lod = mix(.3, 3.2, smoothstep(.02, .62, t)) + calmer * 1.6;
+    float lod = (mix(.3, 3.2, smoothstep(.02, .62, t)) + calmer * 1.6) * form;
     if (u > .42 && calmer < .9) {
       vec3 a = crisp(p - n * k.r, lod), b = crisp(p - n * mix(k.r, k.g, .5), lod), c = crisp(p - n * k.g, lod), d = crisp(p - n * mix(k.g, k.b, .5), lod), e = crisp(p - n * k.b, lod);
       back = vec3((a.r * 2. + b.r * 1.5 + c.r * .5) * .25, (b.g + c.g * 2. + d.g) * .25, (c.b * .5 + d.b * 1.5 + e.b * 2.) * .25);
@@ -23,11 +25,11 @@ vec3 glass(vec2 p, vec3 f, float night) {
     } else back = crisp(p - n * k.g, lod);
     if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
   }
-  float luma = dot(back, LUMA), hold = mix(.3, 1., mid);
-  float lit = max(mix(.05, .36, mid), clamp((.62 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-  float sunk = max(mix(.08, .42, mid), clamp((luma - .34) / max(luma - rims.y, .001), 0., .92) * hold);
-  vec3 col = mix(mix(back, day, lit), mix(back, dusk, sunk), night);
-  float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x), glow = u * u * u, front = max(face, 0.), rear = max(-face, 0.);
+  float luma = dot(back, LUMA), hold = mix(.3, 1., mid), veil = share * thick;
+  float lit = max(mix(.05, .36 + .34 * veil, mid), clamp((.62 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float sunk = max(mix(.08, .42 + .3 * veil, mid), clamp((luma - .34) / max(luma - rims.y, .001), 0., .92) * hold);
+  vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
+  float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
   float spark = front * front * front + .6 * rear * rear * rear * rear;
   col *= 1. - glow * (1. - min(spark, 1.)) * mix(.10, .16, night);
   col += glow * spark * mix(.10, .12, night);
@@ -50,8 +52,8 @@ function createLens({ host, echo, look = {} }) {
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
   if (!gl) return null;
-  const COLS = 24, TILE = echo.tile, ROOM = 30, SOFT = .5;
-  const L = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], tones: new Float32Array(COLS), calmer: 0, light: -2.2, touch: [0, 0, 0], join: 18, shade: [.12, 7, 10], most: 2, ...look };
+  const COLS = 24, TILE = echo.tile, ROOM = 52, SOFT = .5;
+  const L = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], tones: new Float32Array(COLS), calmer: 0, light: -2.2, touch: [0, 0, 0], form: 1, thicker: 1, thick: 0, second: 0, shade: [.12, 7, 10], most: 2, ...look };
   const make = (f) => {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nout vec4 o;\n' + f]]) {
@@ -71,7 +73,7 @@ function createLens({ host, echo, look = {} }) {
 const float K[5] = float[5](.2270, .1946, .1216, .0541, .0162);
 void main() { vec2 at = from.xy + gl_FragCoord.xy / size * from.zw; vec3 c = textureLod(s, at, lod).rgb * K[0];
   for (int i = 1; i < 5; i++) { vec2 d = along * float(i) * .5; c += (textureLod(s, at + d, lod).rgb + textureLod(s, at - d, lod).rgb) * K[i]; } o = vec4(c, 1.); }`);
-  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 size, area, sun, rims; uniform vec4 from, one, two; uniform vec3 shape, day, dusk, touch, round_, shade; uniform float ratio, calmer, pad; uniform float tones[${COLS}];
+  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 size, area, sun, rims; uniform vec4 from, one, two; uniform vec3 shape, day, dusk, touch, round_, shade; uniform float ratio, calmer, pad, form, second, thick; uniform float tones[${COLS}];
 vec3 crisp(vec2 p, float lod) { return textureLod(ring, from.xy + clamp(p / area, .001, .999) * from.zw, lod).rgb; }
 vec3 calm(vec2 p) { return textureLod(soft, clamp(p / area, .001, .999), 0.).rgb; }
 float tone(float x) { float f = clamp(x / area.x * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
@@ -82,11 +84,11 @@ void main() {
   vec3 f = field(p);
   float cover = clamp(.5 - f.x * ratio, 0., 1.);
   if (cover < 1.) {
-    float far = max(field(p - vec2(0., shade.y)).x + 2., 0.), under = shade.x * exp(-far * far / (2. * shade.z * shade.z)) * (1. - cover);
+    float far = max(field(p - vec2(0., shade.y)).x + 2., 0.), under = shade.x * form * exp(-far * far / (2. * shade.z * shade.z)) * (1. - cover);
     o = vec4(vec3(.196, .078, .133) * under, under);
     if (cover <= 0.) return;
   } else o = vec4(0.);
-  o += vec4(glass(p, f, tone(p.x)), 1.) * cover; }`);
+  o += vec4(glass(p, f, mix(tone(p.x), second, share)), 1.) * cover; }`);
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -108,35 +110,41 @@ void main() {
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
   gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes.length, gl.STREAM_READ);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, a = null, z = null, x0 = 0, y0 = 0, fence = null, seen = null;
+  const TOP = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, a = null, z = null, x0 = 0, y0 = 0, left = 0, top = 0, fence = null, seen = null;
   const have = new Map();
-  canvas.style.cssText = `position:absolute;left:${-ROOM}px;top:${-ROOM}px;z-index:-1;pointer-events:none`;
+  canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
   host.prepend(canvas);
-  function measure(w, h) {
-    const b = host.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, L.most);
-    x0 = b.left;
-    y0 = b.top;
-    w = Math.ceil(w || b.width);
-    h = Math.ceil(h || b.height);
+  function measure(area) {
+    const b = host.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, L.most), w = Math.ceil(area.w), h = Math.ceil(area.h);
+    x0 = b.left + area.x;
+    y0 = b.top + area.y;
+    if (area.x !== left || area.y !== top || !W) {
+      canvas.style.left = area.x - ROOM + 'px';
+      canvas.style.top = area.y - ROOM + 'px';
+      left = area.x;
+      top = area.y;
+    }
     if (w === W && h === H && k === ratio) return;
     const wide = w !== W || k !== ratio;
-    W = w; H = h; ratio = k; fine = Math.min(k, 2);
+    W = w; H = h; ratio = k; fine = Math.min(k, 2, TOP / W);
     canvas.width = Math.round((W + 2 * ROOM) * ratio);
     canvas.height = Math.round((H + 2 * ROOM) * ratio);
     canvas.style.width = W + 2 * ROOM + 'px';
     canvas.style.height = H + 2 * ROOM + 'px';
     const need = TILE * (Math.ceil(H / TILE) + 3);
-    if (wide || need > RING) { if (ring) gl.deleteTexture(ring); RING = need; ring = tex(Math.round(W * fine), RING * fine, 5, true); have.clear(); }
+    if (wide || need > RING) { if (ring) gl.deleteTexture(ring); RING = need; ring = tex(Math.round(W * fine), Math.round(RING * fine), 5, true); have.clear(); }
     for (const s of [a, z]) if (s) { gl.deleteTexture(s.t); gl.deleteFramebuffer(s.f); }
     a = aim(Math.max(1, Math.round(W * SOFT)), Math.max(1, Math.round(H * SOFT)));
     z = aim(a.w, a.h);
   }
   const slot = (i) => ((i * TILE) % RING + RING) % RING / TILE;
+  const upload = (i, c) => gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, Math.round(slot(i) * TILE * fine), gl.RGBA, gl.UNSIGNED_BYTE, c);
   function tile(i) {
     const c = echo.paint(i, x0 + scrollX, W, fine);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, ring);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, slot(i) * TILE * fine, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    upload(i, c);
     have.set(slot(i), i);
   }
   function fill(ahead = 0, tall = H) {
@@ -158,7 +166,7 @@ void main() {
   }
   const bright = (c) => c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
   function draw(one, two, ask) {
-    const from = [0, (scrollY + y0) / RING, 1, H / RING], whole = one || { x: 0, y: 0, w: W, h: H, r: H / 2 };
+    const from = [0, (scrollY + y0) / RING, 1, H / RING], put = (s) => [s.x - left, s.y - top, s.w, s.h], main = put(one);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, ring);
     run(soften, a, (u) => { gl.uniform1i(u.s, 0); gl.uniform4f(u.from, ...from); gl.uniform2f(u.along, L.soft / W, 0); gl.uniform1f(u.lod, Math.log2(Math.max(1, L.soft * .5 * fine))); });
@@ -166,7 +174,7 @@ void main() {
     run(soften, z, (u) => { gl.uniform4f(u.from, 0, 0, 1, 1); gl.uniform2f(u.along, 0, L.soft / H); gl.uniform1f(u.lod, 0); });
     if (ask && !fence) {
       gl.bindTexture(gl.TEXTURE_2D, z.t);
-      run(soften, probe, (u) => { gl.uniform4f(u.from, 0, (whole.y + whole.h / 2) / H, 1, 0); gl.uniform2f(u.along, 0, whole.h * .19 / H); });
+      run(soften, probe, (u) => { gl.uniform4f(u.from, main[0] / W, (main[1] + main[3] / 2) / H, main[2] / W, 0); gl.uniform2f(u.along, 0, main[3] * .19 / H); });
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
       gl.readPixels(0, 0, COLS, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
@@ -186,18 +194,21 @@ void main() {
       gl.uniform2f(u.area, W, H);
       gl.uniform1f(u.ratio, ratio);
       gl.uniform1f(u.pad, ROOM);
-      gl.uniform4f(u.one, whole.x, whole.y, whole.w, whole.h);
-      gl.uniform4f(u.two, ...(two ? [two.x, two.y, two.w, two.h] : [0, 0, 0, 0]));
-      gl.uniform3f(u.round_, whole.r, two ? two.r : 0, L.join);
-      gl.uniform3f(u.shape, L.band, L.band, 0);
+      gl.uniform4f(u.one, ...main);
+      gl.uniform4f(u.two, ...(two ? put(two) : [0, 0, 0, 0]));
+      gl.uniform3f(u.round_, one.r, two ? two.r : 0, two ? two.join : 0);
+      gl.uniform3f(u.shape, L.band * L.thicker, L.band * L.thicker, 0);
       gl.uniform1fv(u.tones, L.tones);
+      gl.uniform1f(u.second, L.second);
+      gl.uniform1f(u.form, L.form);
+      gl.uniform1f(u.thick, L.thick);
       gl.uniform1f(u.calmer, L.calmer);
       gl.uniform2f(u.sun, Math.cos(L.light), Math.sin(L.light));
       gl.uniform2f(u.rims, bright(L.day), bright(L.dusk));
       gl.uniform3f(u.day, ...L.day);
       gl.uniform3f(u.dusk, ...L.dusk);
-      gl.uniform3f(u.touch, ...L.touch);
-      gl.uniform3f(u.shade, ...L.shade);
+      gl.uniform3f(u.touch, L.touch[0] - left, L.touch[1] - top, L.touch[2]);
+      gl.uniform3f(u.shade, L.shade[0], L.shade[1] * L.thicker, L.shade[2] * L.thicker * L.thicker);
     });
   }
   function sense() {
@@ -212,6 +223,5 @@ void main() {
     seen = Array.from({ length: COLS }, (_, i) => bright([bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2]]) / 255);
     return seen;
   }
-  measure();
-  return { canvas, draw, measure, fill, sense, look: L, COLS, forget: () => have.clear() };
+  return { gl, canvas, draw, measure, fill, sense, look: L, COLS, forget: () => have.clear() };
 }
