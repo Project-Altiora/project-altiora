@@ -231,17 +231,18 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     site = ctx['site']
     items = nav_items(ctx, prefix, active)
     cur = lambda c: ' aria-current="page"' if c else ''
-    dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
-    nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
-    menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
+    nav = ''.join('<a href="%s"%s>%s</a>' % (h(u), cur(c), h(t)) for t, u, k, c in items)
+    menu = ''.join('<a href="%s"%s><span>%s</span>%s</a>' % (h(u), cur(c), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['header.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
+    place = next((t for t, u, k, c in items if c), title or site['name'])
     return TEMPLATE % {
+        'place': h(place),
         'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
@@ -277,12 +278,11 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
-  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
   <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
-  <details class="menu"><summary>Menu%(menu_icon)s</summary>
+  <div class="dock"><details class="menu"><summary><span class="place" aria-hidden="true">%(place)s</span><span class="word">Menu%(menu_icon)s</span></summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
-  </details>
+  </details></div>
 </header>
 <main id="main" tabindex="-1">
 %(body)s
@@ -373,6 +373,13 @@ def optional_script_on(ctx, name):
     return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
 
 
+def header_script(asset):
+    """The small script every page starts with: the menus, and the glass once someone scrolls, points or presses."""
+    part = lambda *names: "(()=>{'use strict';\n%s})();\n" % '\n'.join(open(os.path.join(HEADER, n + '.js'), encoding='utf-8').read() for n in names)
+    glass = asset.add_bytes('glass.js', part('echo', 'lens', 'glass', 'header', 'start').encode('utf-8'))
+    return asset.add_bytes('header.js', part('menus', 'load').replace('GLASS_FILE', repr(glass.split('/')[-1])).encode('utf-8'))
+
+
 def static_assets(ctx, asset):
     """Shared CSS and scripts, fingerprinted. The CSS refers to the fonts by their fingerprinted names."""
     a = {}
@@ -391,8 +398,7 @@ def static_assets(ctx, asset):
     for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
-    with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
-        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
+    a['header.js'] = header_script(asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):

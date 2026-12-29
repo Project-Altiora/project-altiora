@@ -1,0 +1,1131 @@
+(()=>{'use strict';
+function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden],.film .stage', tile = 128, ready = () => {} } = {}) {
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { alpha: false });
+  canvas.lang = document.documentElement.lang;
+  canvas.style.display = 'none';
+  document.body.append(canvas);
+  const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
+  let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null;
+  const num = (v) => parseFloat(v) || 0;
+  const clear = (c) => !c || c === 'transparent' || /, 0\)$|\/ 0\)$/.test(c);
+  const part = (v, whole) => (/%$/.test(v) ? num(v) / 100 * whole : num(v));
+  const split = (s) => {
+    const out = [];
+    let deep = 0, at = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '(') deep++;
+      else if (s[i] === ')') deep--;
+      else if (s[i] === ',' && !deep) { out.push(s.slice(at, i).trim()); at = i + 1; }
+    }
+    out.push(s.slice(at).trim());
+    return out;
+  };
+  const fetched = (src) => {
+    let p = pictures.get(src);
+    if (!p) {
+      p = new Image();
+      p.src = src;
+      p.decode().then(() => { p.ok = true; ready(); }, () => {});
+      pictures.set(src, p);
+    }
+    return p.ok ? p : null;
+  };
+  function flat(b) {
+    let w = b.width, h = b.height, x = b.left + x0 + w / 2, y = b.top + y0 + h / 2;
+    if (tilt) {
+      const { cos, sin } = tilt, s = Math.abs(sin), k = cos * cos - s * s, dx = x - tilt.x, dy = y - tilt.y;
+      [w, h] = [(w * cos - h * s) / k, (h * cos - w * s) / k];
+      x = tilt.x + dx * cos + dy * sin;
+      y = tilt.y + dy * cos - dx * sin;
+    }
+    return { x: x - w / 2, y: y - h / 2, w, h };
+  }
+  const turned = (cs) => { const m = cs.transform.match(/^matrix\(([^,]+), ([^,]+)/), a = (m ? Math.atan2(+m[2], +m[1]) : 0) + (/deg$/.test(cs.rotate) ? num(cs.rotate) * Math.PI / 180 : 0); return Math.abs(a) > .002 && Math.abs(a) < .7 ? a : 0; };
+  const inked = (c, alpha) => { const m = c.match(/[\d.]+/g); return m && m.length > 2 ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : c; };
+  function shades(list, length) {
+    const all = list.map((s) => { const m = s.match(/^(.*?)(?:\s+(-?[\d.]+(?:px|%)))?$/); return [m[1], m[2] === undefined ? null : part(m[2], length) / length]; });
+    const last = all.length - 1;
+    all[0][1] ??= 0;
+    all[last][1] ??= 1;
+    for (let i = 1; i < last; i++) if (all[i][1] === null) {
+      let j = i;
+      while (all[j][1] === null) j++;
+      const from = all[i - 1][1], step = (all[j][1] - from) / (j - i + 1);
+      for (; i < j; i++) all[i][1] = all[i - 1][1] + step;
+    }
+    const out = [];
+    all.forEach(([c, at], i) => {
+      const spot = Math.max(0, Math.min(1, at));
+      if (!clear(c)) return out.push([spot, c]);
+      if (i) out.push([spot, inked(all[i - 1][0], 0)]);
+      if (i < last) out.push([spot, inked(all[i + 1][0], 0)]);
+    });
+    return out;
+  }
+  const poured = (into, stops) => { for (const [at, c] of stops) into.addColorStop(at, c); return into; };
+  function gradient(image, x, y, w, h) {
+    const kind = image.match(/^(linear|radial)-gradient\((.*)\)$/s);
+    if (!kind) return null;
+    const list = split(kind[2]);
+    if (kind[1] === 'linear') {
+      let turn = Math.PI;
+      if (/^-?[\d.]+deg/.test(list[0])) turn = num(list.shift()) * Math.PI / 180;
+      else if (/^to /.test(list[0])) turn = { 'to top': 0, 'to right': Math.PI / 2, 'to bottom': Math.PI, 'to left': -Math.PI / 2 }[list.shift()] ?? Math.PI;
+      const l = Math.abs(w * Math.sin(turn)) + Math.abs(h * Math.cos(turn)), dx = Math.sin(turn) * l / 2, dy = -Math.cos(turn) * l / 2, cx = x + w / 2, cy = y + h / 2, fill = poured(g.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy), shades(list, l));
+      return () => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
+    }
+    let rx = w / 2, ry = h / 2, cx = w / 2, cy = h / 2;
+    if (!/^(rgb|#|color)/.test(list[0])) {
+      const [size, place] = list.shift().split(/\s*\bat\b\s*/), s = size.replace(/ellipse|circle/, '').trim().split(/\s+/).filter(Boolean);
+      if (place) { const at = place.split(/\s+/); cx = part(at[0], w); cy = part(at[1] ?? '50%', h); }
+      if (/^[\d.]/.test(s[0] || '')) { rx = part(s[0], w); ry = part(s[1] ?? s[0], h); }
+      else {
+        const near = /closest-side/.test(size), fx = near ? Math.min(cx, w - cx) : Math.max(cx, w - cx), fy = near ? Math.min(cy, h - cy) : Math.max(cy, h - cy), k = near ? 1 : Math.SQRT2;
+        if (/circle/.test(size)) rx = ry = near ? Math.min(fx, fy) : Math.hypot(fx, fy);
+        else { rx = fx * k; ry = fy * k; }
+      }
+    }
+    const fill = poured(g.createRadialGradient(0, 0, 0, 0, 0, rx || 1), shades(list, rx || 1));
+    return () => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x + cx, y + cy); g.scale(1, ry / rx || 1); g.fillStyle = fill; g.fillRect(-1e4, -1e4, 2e4, 2e4); g.restore(); };
+  }
+  const outline = (x, y, w, h, r) => { g.beginPath(); r.some((v) => v > 0) ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+  const fit = (p, x, y, w, h, contain, px = .5, py = .5) => {
+    const iw = p.naturalWidth, ih = p.naturalHeight, s = (contain ? Math.min : Math.max)(w / iw, h / ih);
+    g.drawImage(p, x + (w - iw * s) * px, y + (h - ih * s) * py, iw * s, ih * s);
+  };
+  const spun = new Map();
+  function sheet(p, w, h, k) {
+    const key = p.src + Math.round(w * k) + 'x' + Math.round(h * k);
+    let c = spun.get(key);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(p, 0, 0, c.width, c.height);
+      if (spun.size > 5) spun.delete(spun.keys().next().value);
+      spun.set(key, c);
+    }
+    return c;
+  }
+  function tiled(p, x, y, w, h, size, repeat, spot) {
+    const iw = p.naturalWidth, ih = p.naturalHeight, [sw, sh = 'auto'] = size.split(' '), [px, py = '50%'] = spot.split(' ');
+    let tw = sw === 'auto' ? 0 : part(sw, w), th = sh === 'auto' ? 0 : part(sh, h);
+    if (!tw && !th) { tw = iw; th = ih; }
+    tw ||= th * iw / ih;
+    th ||= tw * ih / iw;
+    const place = (v, whole, own) => (/%$/.test(v) ? (whole - own) * num(v) / 100 : num(v)), across = /^repeat(-x)?$/.test(repeat), down = /^repeat(-y)?$/.test(repeat), one = sheet(p, tw, th, g.getTransform().a);
+    let x1 = x + place(px, w, tw), y1 = y + place(py, h, th);
+    if (across) x1 -= Math.ceil((x1 - x) / tw) * tw;
+    if (down) y1 -= Math.ceil((y1 - y) / th) * th;
+    for (let b = y1; b < y + h && (down || b === y1); b += th) if (b + th > top && b < bottom) for (let a = x1; a < x + w && (across || a === x1); a += tw) g.drawImage(one, a, b, tw, th);
+  }
+  function box(cs, x, y, w, h) {
+    const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => Math.min(part(v, Math.min(w, h)), w / 2, h / 2));
+    const fill = cs.backgroundColor, image = cs.backgroundImage;
+    if (!clear(fill)) ops.push(() => { outline(x, y, w, h, r); g.fillStyle = fill; g.fill(); });
+    if (image !== 'none') {
+      const sizes = split(cs.backgroundSize), repeats = split(cs.backgroundRepeat), spots = split(cs.backgroundPosition), layers = split(image).map((one, i) => {
+        const url = one.match(/^url\("?(.*?)"?\)$/), size = sizes[i % sizes.length], repeat = repeats[i % repeats.length], spot = spots[i % spots.length];
+        if (!url) return gradient(one, x, y, w, h);
+        fetched(url[1]);
+        return () => { const p = fetched(url[1]); if (p) /cover|contain/.test(size) ? fit(p, x, y, w, h, size === 'contain', ...spot.split(' ').map((v) => num(v) / 100)) : tiled(p, x, y, w, h, size, repeat, spot); };
+      }).filter(Boolean).reverse();
+      ops.push(() => { g.save(); outline(x, y, w, h, r); g.clip(); for (const one of layers) one(); g.restore(); });
+    }
+    const side = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(num), ink = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor], look = [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], t = side[0];
+    if (t && side.every((v) => v === t) && ink.every((v) => v === ink[0]) && !clear(ink[0]) && look[0] !== 'none') {
+      const inner = r.map((v) => Math.max(0, v - t / 2)), dash = look[0] === 'dashed' ? [t * 3, t * 3] : look[0] === 'dotted' ? [t, t] : [];
+      ops.push(() => { outline(x + t / 2, y + t / 2, w - t, h - t, inner); g.strokeStyle = ink[0]; g.lineWidth = t; g.setLineDash(dash); g.stroke(); g.setLineDash([]); });
+    } else side.forEach((v, i) => {
+      if (!v || clear(ink[i]) || look[i] === 'none') return;
+      const at = [[x, y, w, v], [x + w - v, y, v, h], [x, y + h - v, w, v], [x, y, v, h]][i];
+      ops.push(() => { g.fillStyle = ink[i]; g.fillRect(...at); });
+    });
+    return r;
+  }
+  function rows(node) {
+    const text = node.data, was = lines.get(node), range = document.createRange();
+    if (was && was.text === text && was.wide === innerWidth && was.at === place(node)) return was.out;
+    const out = [];
+    range.selectNodeContents(node);
+    const total = range.getClientRects();
+    const put = (a, b) => {
+      while (a < b && /\s/.test(text[a])) a++;
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      if (a === b) return;
+      range.setStart(node, a);
+      range.setEnd(node, b);
+      const r = flat(range.getBoundingClientRect());
+      if (r.w) out.push({ t: text.slice(a, b).replace(/\s+/g, ' '), ...r });
+    };
+    if (total.length === 1) put(0, text.length);
+    else if (total.length) for (let a = 0; a < text.length;) {
+      let low = a + 1, high = text.length, first = null;
+      range.setStart(node, a);
+      const same = (b) => { range.setEnd(node, b); const r = range.getClientRects(); if (!r.length) return true; first ??= r[0]; return r[r.length - 1].top - first.top < first.height * .6; };
+      if (same(high)) low = high;
+      else while (high - low > 1) { const m = (low + high) >> 1; same(m) ? low = m : high = m; }
+      put(a, low);
+      a = low;
+    }
+    lines.set(node, { text, wide: innerWidth, at: place(node), out });
+    return out;
+  }
+  const place = (node) => { const r = node.parentElement.getBoundingClientRect(); return `${Math.round(r.left + x0)} ${Math.round(r.top + y0)} ${Math.round(r.width)}`; };
+  const letters = (cs) => ({ font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, ink: cs.color, way: cs.direction, apart: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, words: cs.wordSpacing === 'normal' ? '0px' : cs.wordSpacing });
+  const dress = (f) => { g.font = f.font; g.direction = f.way; g.textAlign = 'left'; if ('letterSpacing' in g) { g.letterSpacing = f.apart; g.wordSpacing = f.words; } };
+  function write(node, cs, line) {
+    const f = letters(cs);
+    dress(f);
+    for (const r of rows(node)) {
+      if (r.y > bottom || r.y + r.h < top) continue;
+      const t = cs.textTransform === 'uppercase' ? r.t.toUpperCase() : r.t, m = g.measureText(t), k = m.width ? r.w / m.width : 1, base = r.y + (r.h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2, size = num(cs.fontSize);
+      ops.push(() => { dress(f); g.fillStyle = f.ink; g.save(); g.translate(r.x, base); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); });
+      if (line) { const at = [r.x, base + (line.off === 'auto' ? size * .1 : num(line.off)), r.w, Math.max(1, num(line.thick) || size / 18)]; ops.push(() => { g.fillStyle = f.ink; g.fillRect(...at); }); }
+    }
+  }
+  function vector(svg, cs, x, y, w, h) {
+    const key = svg.outerHTML + cs.color + Math.round(w);
+    let src = drawn.get(key);
+    if (!src) {
+      const copy = svg.cloneNode(true), from = [svg, ...svg.querySelectorAll('*')], to = [copy, ...copy.querySelectorAll('*')];
+      from.forEach((e, i) => { const s = getComputedStyle(e); for (const n of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity']) to[i].setAttribute(n, s.getPropertyValue(n)); });
+      copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      copy.setAttribute('width', w);
+      copy.setAttribute('height', h);
+      src = 'data:image/svg+xml,' + encodeURIComponent(copy.outerHTML);
+      drawn.set(key, src);
+    }
+    fetched(src);
+    ops.push(() => { const p = fetched(src); if (p) g.drawImage(p, x, y, w, h); });
+  }
+  function stencil(url, fill, x, y, w, h) {
+    fetched(url);
+    ops.push(() => {
+      const p = fetched(url);
+      if (!p) return;
+      const c = document.createElement('canvas'), k = 2, o = c.getContext('2d');
+      c.width = Math.ceil(w * k);
+      c.height = Math.ceil(h * k);
+      const s = Math.min(c.width / p.naturalWidth, c.height / p.naturalHeight), pw = p.naturalWidth * s, ph = p.naturalHeight * s;
+      o.drawImage(p, (c.width - pw) / 2, (c.height - ph) / 2, pw, ph);
+      o.globalCompositeOperation = 'source-in';
+      o.fillStyle = fill;
+      o.fillRect(0, 0, c.width, c.height);
+      g.drawImage(c, x, y, w, h);
+    });
+  }
+  function extra(el, which, cs, x, y, w, h) {
+    const s = getComputedStyle(el, which);
+    if (s.content === 'none' || s.content === 'normal' || s.display === 'none') return;
+    const pw = num(s.width), ph = num(s.height);
+    if (s.position === 'absolute') {
+      if (!pw || !ph) return;
+      let home = el;
+      while (home && getComputedStyle(home).position === 'static' && home !== document.body) home = home.parentElement;
+      const b = home.getBoundingClientRect(), hs = getComputedStyle(home);
+      box(s, b.left + x0 + num(hs.borderLeftWidth) + num(s.left), b.top + y0 + num(hs.borderTopWidth) + num(s.top), pw + (s.boxSizing === 'border-box' ? 0 : 2 * num(s.borderLeftWidth)), ph);
+    } else if (pw && ph && /flex/.test(cs.display)) {
+      const start = (which === '::before') === (cs.direction !== 'rtl');
+      box(s, start ? x + num(cs.paddingLeft) : x + w - num(cs.paddingRight) - pw, cs.alignItems === 'center' ? y + (h - ph) / 2 : y + num(cs.paddingTop), pw, ph);
+    }
+  }
+  function field(el, cs, x, y, w, h) {
+    const name = el.localName, t = name === 'select' ? el.selectedOptions[0]?.text : /checkbox|radio/.test(el.type) ? '' : el.value || el.placeholder;
+    if (!t) return;
+    const f = { ...letters(cs), apart: '0px', words: '0px' }, rtl = cs.direction === 'rtl';
+    dress(f);
+    const m = g.measureText(t), at = [rtl ? x + w - num(cs.paddingRight) - m.width : x + num(cs.paddingLeft), y + (h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2];
+    ops.push(() => { dress(f); g.fillStyle = f.ink; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillText(t, ...at); g.restore(); });
+  }
+  function walk(el, line, fade) {
+    const b = el.getBoundingClientRect();
+    const away = b.bottom + y0 < top - 40 || b.top + y0 > bottom + 40, hollow = !b.width && !b.height;
+    if ((away && (b.height > 60 || !el.children.length)) || (hollow && !el.children.length)) return;
+    if (el.matches(skip)) return;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;
+    const angle = tilt ? 0 : turned(cs);
+    if (angle) {
+      const o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle) };
+      ops.push(() => { g.save(); g.translate(o.x, o.y); g.rotate(angle); g.translate(-o.x, -o.y); });
+      paint(el, cs, b, line, fade);
+      ops.push(() => { g.restore(); });
+      tilt = null;
+    } else paint(el, cs, b, line, fade);
+  }
+  function paint(el, cs, b, line, fade) {
+    const { x, y, w, h } = flat(b);
+    if (cs.position === 'sticky' || cs.position === 'fixed') moving = true;
+    const own = +cs.opacity, all = fade * own, name = el.localName;
+    if (own < 1) ops.push(() => { g.globalAlpha = all; });
+    const done = () => { if (own < 1) ops.push(() => { g.globalAlpha = fade; }); };
+    const mask = (cs.maskImage || cs.webkitMaskImage || 'none').match(/url\("?(.*?)"?\)/);
+    if (mask) { stencil(mask[1], clear(cs.backgroundColor) ? cs.color : cs.backgroundColor, x, y, w, h); return done(); }
+    const inline = cs.display === 'inline', r = inline && clear(cs.backgroundColor) ? [0, 0, 0, 0] : box(cs, x, y, w, h);
+    if (name === 'svg') { vector(el, cs, x, y, w, h); return done(); }
+    if (name === 'img') {
+      const at = cs.objectPosition.split(' ').map((v) => num(v) / 100), how = cs.objectFit;
+      if (!el.complete) el.addEventListener('load', ready, { once: true });
+      ops.push(() => { if (!el.complete || !el.naturalWidth) return; g.save(); outline(x, y, w, h, r); g.clip(); how === 'fill' ? g.drawImage(el, x, y, w, h) : fit(el, x, y, w, h, how === 'contain', at[0], at[1]); g.restore(); });
+      return done();
+    }
+    if (/^(input|select|textarea)$/.test(name)) { field(el, cs, x, y, w, h); return done(); }
+    const under = /underline/.test(cs.textDecorationLine) ? { off: cs.textUnderlineOffset, thick: cs.textDecorationThickness } : inline ? line : null;
+    if (cs.display === 'list-item' && cs.listStyleType === 'disc') { const s = num(cs.fontSize), at = [cs.direction === 'rtl' ? x + w + s * .85 : x - s * .85, y + num(cs.lineHeight || s * 1.5) / 2, s * .17], ink = cs.color; ops.push(() => { g.fillStyle = ink; g.beginPath(); g.arc(...at, 0, 7); g.fill(); }); }
+    const cuts = cs.overflowX !== 'visible' && cs.overflowX !== 'clip';
+    if (cuts) ops.push(() => { g.save(); outline(x, y, w, h, r); g.clip(); });
+    extra(el, '::before', cs, x, y, w, h);
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (n.data.trim()) write(n, cs, under); }
+      else if (n.nodeType === 1) walk(n, under, all);
+    }
+    extra(el, '::after', cs, x, y, w, h);
+    if (cuts) ops.push(() => { g.restore(); });
+    done();
+  }
+  function gather(i) {
+    if (lists.has(i)) return false;
+    x0 = scrollX;
+    y0 = scrollY;
+    top = i * tile;
+    bottom = top + tile;
+    ops = [];
+    moving = false;
+    const c = getComputedStyle(document.body).backgroundColor;
+    paper = clear(c) ? '#fff' : c;
+    for (const el of document.body.children) walk(el, null, 1);
+    lists.set(i, ops);
+    if (moving) lists.moving = true;
+    return true;
+  }
+  return {
+    canvas, gather, tile,
+    paint(i, left, wide, scale) {
+      gather(i);
+      const W = Math.round(wide * scale), H = Math.round(tile * scale);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      g.setTransform(scale, 0, 0, scale, -left * scale, -i * tile * scale);
+      g.globalAlpha = 1;
+      g.fillStyle = paper;
+      g.fillRect(left - 10, i * tile - 10, wide + 20, tile + 20);
+      for (const op of lists.get(i)) op();
+      return canvas;
+    },
+    forget() { lists.clear(); },
+  };
+}
+
+const GLASS_LIGHT = `
+const vec3 LUMA = vec3(.2126, .7152, .0722);
+vec3 slab(vec2 p, vec4 s, float r) {
+  vec2 b = s.zw * .5, c = p - s.xy - b, q = abs(c) - b + r, w = vec2(c.x < 0. ? -1. : 1., c.y < 0. ? -1. : 1.);
+  if (q.x > 0. && q.y > 0.) { float l = length(q); return vec3(l - r, w * q / max(l, .001)); }
+  return q.x > q.y ? vec3(q.x - r, w.x, 0.) : vec3(q.y - r, 0., w.y);
+}
+float share = 0.;
+vec3 melt(vec3 a, vec3 b, float k) {
+  float h = clamp(.5 + .5 * (a.x - b.x) / max(k, .01), 0., 1.);
+  share = h;
+  return vec3(mix(a.x, b.x, h) - k * h * (1. - h), normalize(mix(a.yz, b.yz, h) + 1e-4));
+}
+vec3 glass(vec2 p, vec3 f, float night) {
+  float t = clamp(-f.x / shape.x, 0., 1.), u = 1. - t, mid = smoothstep(.30, .85, t) * form;
+  vec2 n = f.yz;
+  vec3 k = texture(bends, vec2(t, .5)).rgb * shape.y * form, back;
+  if (t > .985) back = calm(p);
+  else {
+    float lod = (mix(.3, 3.2, smoothstep(.02, .62, t)) + calmer * 1.6) * form;
+    if (u > .42 && calmer < .9) {
+      vec3 a = crisp(p - n * k.r, lod), b = crisp(p - n * mix(k.r, k.g, .5), lod), c = crisp(p - n * k.g, lod), d = crisp(p - n * mix(k.g, k.b, .5), lod), e = crisp(p - n * k.b, lod);
+      back = vec3((a.r * 2. + b.r * 1.5 + c.r * .5) * .25, (b.g + c.g * 2. + d.g) * .25, (c.b * .5 + d.b * 1.5 + e.b * 2.) * .25);
+      back = mix(c, back, smoothstep(.42, .5, u));
+    } else back = crisp(p - n * k.g, lod);
+    if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
+  }
+  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid), veil = share * thick;
+  float lit = max(mix(.05, .22 + .46 * veil, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float sunk = max(mix(.06, .24 + .46 * veil, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+  vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
+  float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
+  float spark = front * front * front + .6 * rear * rear * rear * rear;
+  col *= 1. - glow * (1. - min(spark, 1.)) * mix(.10, .16, night);
+  col += glow * spark * mix(.10, .12, night);
+  vec2 s = p - sunny.xy;
+  s.y *= 1.5;
+  float near = sunny.z * (exp(-dot(s, s) / 420.) * .5 + exp(-dot(s, s) / 3200.) * .32);
+  col = mix(col, warm, near * mix(.62, .5, night));
+  vec2 z = p - touch.xy;
+  col += touch.z * exp(-dot(z, z) / 2600.) * mix(.10, .16, night);
+  return clamp(mix(col, mix(vec3(1., .996, .985), vec3(.93, .93, 1.), night), line * mix(.22 + .78 * spark, .16 + .7 * spark, night)), 0., 1.);
+}
+`;
+function bendTable(rise, split, thick, size = 128) {
+  const out = new Float32Array(size * 4);
+  for (let i = 0; i < size; i++) {
+    const u = 1 - (i + .5) / size, u4 = u ** 4, h = Math.max(1 - u4, 0) ** .25, slope = rise * u ** 3 / Math.max(1 - u4, .004) ** .75, sn = slope / Math.sqrt(1 + slope * slope), lift = thick + rise * h;
+    [-1, 0, 1].forEach((c, k) => { out[i * 4 + k] = lift * Math.tan(Math.asin(sn) - Math.asin(sn / (1.5 + split * c * u))); });
+  }
+  return out;
+}
+const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .98, .953], dusk: [.055, .05, .19], calmer: 0, light: -2.2, touch: [0, 0, 0], sunny: [0, 0, 0], below: false, warm: [1, .5, .3], form: 1, thicker: 1, heavy: 0, second: 0, shade: [.12, 7, 10], most: 2 };
+const GLASS_COLS = 24, GLASS_ROOM = 52;
+
+function createPane(gl, L, unit = 0) {
+  const COLS = GLASS_COLS, LUMA = (c) => Math.sqrt(c[0] * c[0] * .2126 + c[1] * c[1] * .7152 + c[2] * c[2] * .0722);
+  const make = (f) => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nout vec4 o;\n' + f]]) {
+      const h = gl.createShader(t);
+      gl.shaderSource(h, s);
+      gl.compileShader(h);
+      gl.attachShader(p, h);
+    }
+    gl.bindAttribLocation(p, 0, 'p');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+    const at = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p, i); at[u.name.replace('[0]', '')] = gl.getUniformLocation(p, u.name); }
+    return { p, at };
+  };
+  const soften = make(`uniform sampler2D s; uniform vec2 size, along; uniform vec4 from; uniform float lod;
+const float K[5] = float[5](.2270, .1946, .1216, .0541, .0162);
+void main() { vec2 at = from.xy + gl_FragCoord.xy / size * from.zw; vec3 c = textureLod(s, at, lod).rgb * K[0];
+  for (int i = 1; i < 5; i++) { vec2 d = along * float(i) * .5; c += (textureLod(s, at + d, lod).rgb + textureLod(s, at - d, lod).rgb) * K[i]; } o = vec4(c, 1.); }`);
+  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 corner, area, sun, rims; uniform vec4 from, frame, one, two, three; uniform vec2 joins; uniform vec3 shape, day, dusk, touch, sunny, warm, round_, shade; uniform float ratio, calmer, form, second, thick; uniform float tones[${COLS}];
+vec3 crisp(vec2 p, float lod) { return textureLod(ring, from.xy + clamp(p / area, .001, .999) * from.zw, lod).rgb; }
+vec3 calm(vec2 p) { return textureLod(soft, clamp(p / area, .001, .999), 0.).rgb; }
+float tone(float x) { float f = clamp((x - frame.x) / frame.z * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
+${GLASS_LIGHT}
+vec3 field(vec2 p) {
+  vec3 a = slab(p, one, round_.x);
+  share = 0.;
+  if (two.z > 0.) a = melt(a, slab(p, two, round_.y), joins.x);
+  share = 0.;
+  return three.z > 0. ? melt(a, slab(p, three, round_.z), joins.y) : a;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x - corner.x, corner.y - gl_FragCoord.y) / ratio;
+  vec3 f = field(p);
+  float cover = clamp(.5 - f.x * ratio, 0., 1.);
+  if (cover < 1.) {
+    float far = max(field(p - vec2(0., shade.y)).x + 2., 0.), under = shade.x * form * exp(-far * far / (2. * shade.z * shade.z)) * (1. - cover);
+    o = vec4(vec3(.07, .05, .25) * under, under);
+    if (cover <= 0.) return;
+    f = field(p);
+  } else o = vec4(0.);
+  o += vec4(glass(p, f, mix(tone(p.x), second, share)), 1.) * cover; }`);
+  let both = null;
+  const mesh = gl.createVertexArray();
+  gl.bindVertexArray(mesh);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  const tex = (w, h, levels = 1, repeat = false, kind = gl.RGBA8) => {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, levels, kind, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  const aim = (w, h, levels = 1) => { const t = tex(w, h, levels), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; };
+  const drop = (s) => { if (s) { gl.deleteTexture(s.t); gl.deleteFramebuffer(s.f); } };
+  const bends = tex(128, 1, 1, false, gl.RGBA16F);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 1, gl.RGBA, gl.FLOAT, bendTable(L.rise, L.split, L.thick));
+  const probe = aim(COLS, 2), pack = gl.createBuffer(), bytes = new Uint8Array(COLS * 8);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes.length, gl.STREAM_READ);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let a = null, z = null, fence = null, seen = null, wide = false;
+  const look = (slot, t) => { gl.activeTexture(gl.TEXTURE0 + unit + slot); gl.bindTexture(gl.TEXTURE_2D, t); };
+  function pass(target, along, lod, from, row) {
+    gl.useProgram(soften.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.f);
+    row === undefined ? gl.viewport(0, 0, target.w, target.h) : gl.viewport(0, row, target.w, 1);
+    gl.uniform1i(soften.at.s, unit);
+    gl.uniform2f(soften.at.size, target.w, target.h);
+    gl.uniform2f(soften.at.along, ...along);
+    gl.uniform1f(soften.at.lod, lod);
+    gl.uniform4f(soften.at.from, ...from);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  return {
+    tex, drop, aim,
+    lay(target, film, ground) {
+      both ||= make(`uniform sampler2D film, ground; uniform vec2 size; uniform vec2 part;
+void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl_FragCoord.xy / size; o = vec4(f.rgb + texture(ground, vec2(at.x, (part.x + size.y - gl_FragCoord.y) / part.y)).rgb * (1. - f.a), 1.); }`);
+      gl.bindVertexArray(mesh);
+      gl.disable(gl.BLEND);
+      gl.useProgram(both.p);
+      look(0, film);
+      look(1, ground.t);
+      gl.uniform1i(both.at.film, unit);
+      gl.uniform1i(both.at.ground, unit + 1);
+      gl.uniform2f(both.at.size, target.w, target.h);
+      gl.uniform2f(both.at.part, ground.at, ground.high);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.f);
+      gl.viewport(0, 0, target.w, target.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      look(0, target.t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    draw(source, { from, fine, area, view, corner, ratio, blend }, frame, [one, two, three], ask) {
+      const [W, H] = area, w = Math.max(1, Math.round(W / 2)), h = Math.max(1, Math.round(H / 2)), u = pane.at;
+      gl.bindVertexArray(mesh);
+      gl.disable(gl.BLEND);
+      if (!a || a.w !== w || a.h !== h) { drop(a); drop(z); a = aim(w, h); z = aim(w, h); }
+      look(0, source);
+      pass(a, [L.soft / W, 0], Math.log2(Math.max(1, L.soft * .5 * fine)), from);
+      look(0, a.t);
+      pass(z, [0, L.soft / H], 0, [0, 0, 1, 1]);
+      if (ask && !fence) {
+        look(0, z.t);
+        pass(probe, [0, frame.h * .19 / H], 0, [frame.x / W, (frame.y + frame.h / 2) / H, frame.w / W, 0], 0);
+        wide = !!three;
+        if (three) pass(probe, [0, three.h * .22 / H], 0, [three.x / W, (three.y + three.h / 2) / H, three.w / W, 0], 1);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+        gl.readPixels(0, 0, COLS, 2, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      }
+      look(2, bends);
+      look(1, z.t);
+      look(0, source);
+      gl.useProgram(pane.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(...view);
+      if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+      gl.uniform1i(u.ring, unit);
+      gl.uniform1i(u.soft, unit + 1);
+      gl.uniform1i(u.bends, unit + 2);
+      gl.uniform4f(u.from, ...from);
+      gl.uniform2f(u.area, W, H);
+      gl.uniform2f(u.corner, ...corner);
+      gl.uniform1f(u.ratio, ratio);
+      for (const [at, s] of [[u.frame, frame], [u.one, one], [u.two, two], [u.three, three]]) gl.uniform4f(at, ...(s ? [s.x, s.y, s.w, s.h] : [0, 0, 0, 0]));
+      gl.uniform3f(u.round_, one.r, two ? two.r : 0, three ? three.r : 0);
+      gl.uniform2f(u.joins, two ? two.join : 0, three ? three.join : 0);
+      gl.uniform3f(u.shape, L.band * L.thicker, L.band * L.thicker, 0);
+      gl.uniform1fv(u.tones, L.tones);
+      gl.uniform1f(u.second, L.second);
+      gl.uniform1f(u.form, L.form);
+      gl.uniform1f(u.thick, L.heavy);
+      gl.uniform1f(u.calmer, L.calmer);
+      gl.uniform2f(u.sun, Math.cos(L.light), Math.sin(L.light));
+      gl.uniform2f(u.rims, LUMA(L.day), LUMA(L.dusk));
+      gl.uniform3f(u.day, ...L.day);
+      gl.uniform3f(u.dusk, ...L.dusk);
+      gl.uniform3f(u.touch, ...L.touch);
+      gl.uniform3f(u.sunny, ...L.sunny);
+      gl.uniform3f(u.warm, ...L.warm);
+      gl.uniform3f(u.shade, L.shade[0], L.shade[1] * L.thicker, L.shade[2] * L.thicker * L.thicker);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (blend) gl.disable(gl.BLEND);
+      gl.bindVertexArray(null);
+      gl.activeTexture(gl.TEXTURE0);
+    },
+    sense() {
+      if (!fence) return seen;
+      const s = gl.clientWaitSync(fence, gl.SYNC_FLUSH_COMMANDS_BIT, 0);
+      if (s !== gl.ALREADY_SIGNALED && s !== gl.CONDITION_SATISFIED) return null;
+      gl.deleteSync(fence);
+      fence = null;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, bytes);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      seen = Array.from({ length: COLS * 2 }, (_, i) => LUMA([bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2]]) / 255);
+      seen.deep = wide ? seen.slice(COLS).reduce((a, b) => a + b) / COLS : null;
+      return seen;
+    },
+  };
+}
+
+const shifted = (s, x, y) => s && { ...s, x: s.x - x, y: s.y - y };
+function glassLook(look) {
+  return { ...GLASS_LOOK, tones: new Float32Array(GLASS_COLS), ...look };
+}
+
+function createLens({ host, echo, reach = 0, look = {} }) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'lens';
+  canvas.setAttribute('aria-hidden', 'true');
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
+  if (!gl) return null;
+  const TILE = echo.tile, ROOM = GLASS_ROOM, L = glassLook(look), pane = createPane(gl, L), TOP = gl.getParameter(gl.MAX_TEXTURE_SIZE), have = new Map();
+  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0;
+  canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
+  host.prepend(canvas);
+  function at() {
+    const b = host.getBoundingClientRect();
+    x0 = b.left + left;
+    y0 = b.top + top;
+  }
+  function measure(area) {
+    const k = Math.min(devicePixelRatio || 1, L.most), w = Math.ceil(area.w), h = Math.ceil(area.h);
+    if (area.x !== left || area.y !== top || !W) {
+      canvas.style.left = area.x - ROOM + 'px';
+      canvas.style.top = area.y - ROOM + 'px';
+      left = area.x;
+      top = area.y;
+    }
+    at();
+    if (w === W && h === H && k === ratio) return;
+    const wide = w !== W || k !== ratio;
+    W = w; H = h; ratio = k; fine = Math.min(k, 2, TOP / W);
+    canvas.width = Math.round((W + 2 * ROOM) * ratio);
+    canvas.height = Math.round((H + 2 * ROOM) * ratio);
+    canvas.style.width = W + 2 * ROOM + 'px';
+    canvas.style.height = H + 2 * ROOM + 'px';
+    const need = TILE * (Math.ceil(Math.max(H, reach) / TILE) + 3);
+    if (wide || need > RING) { if (ring) gl.deleteTexture(ring); RING = need; ring = pane.tex(Math.round(W * fine), Math.round(RING * fine), 5, true); have.clear(); }
+  }
+  const slot = (i) => ((i * TILE) % RING + RING) % RING / TILE;
+  function tile(i) {
+    const c = echo.paint(i, x0 + scrollX, W, fine);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, ring);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, Math.round(slot(i) * TILE * fine), gl.RGBA, gl.UNSIGNED_BYTE, c);
+    have.set(slot(i), i);
+  }
+  function fill(ahead = 0) {
+    const doc = scrollY + y0, first = Math.floor(doc / TILE), last = Math.floor((doc + H) / TILE);
+    let n = 0;
+    for (let i = first; i <= last; i++) if (have.get(slot(i)) !== i) { tile(i); n++; }
+    if (!n && ahead) {
+      const i = ahead > 0 ? last + 1 : first - 1;
+      if (i < 0 || have.get(slot(i)) === i || echo.gather(i)) return 0;
+      tile(i);
+      n = -1;
+    }
+    if (n) gl.generateMipmap(gl.TEXTURE_2D);
+    return n;
+  }
+  function ahead(from, to) {
+    const doc = scrollY + y0 - top, last = Math.floor((doc + to) / TILE);
+    for (let i = Math.max(0, Math.floor((doc + from) / TILE)); i <= last; i++) if (have.get(slot(i)) !== i) {
+      tile(i);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      return true;
+    }
+    return false;
+  }
+  return {
+    gl, canvas, measure, at, fill, ahead, look: L, sense: pane.sense, forget: () => have.clear(),
+    draw(frame, shapes, ask) {
+      const { touch, sunny } = L;
+      L.touch = [touch[0] - left, touch[1] - top, touch[2]];
+      L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
+      pane.draw(ring, { from: [0, (scrollY + y0) / RING, 1, H / RING], fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      Object.assign(L, { touch, sunny });
+    },
+  };
+}
+
+function createFilmLens(gl, host, look, echo) {
+  const canvas = gl.canvas, clear = gl.getContextAttributes().alpha, ROOM = GLASS_ROOM, EDGE = 32, TILE = echo.tile, L = glassLook(look), pane = createPane(gl, L, 12);
+  let strip = null, whole = null, ground = null, sw = 0, sh = 0, area = { x: 0, y: 0, w: 1, h: 1 };
+  function spot() {
+    const b = host.getBoundingClientRect(), s = canvas.getBoundingClientRect(), k = canvas.width / s.width, left = area.x - EDGE, top = area.y - EDGE, W = area.w + 2 * EDGE, H = area.h + 2 * EDGE;
+    return { left, top, W, H, k, x: b.left + left, y: b.top + top, px: b.left - s.left + left, py: b.top - s.top + top, w: Math.round(W * k), h: Math.round(H * k) };
+  }
+  function lay(a) {
+    const x = a.x + scrollX, y = a.y + scrollY, first = Math.floor(y / TILE), n = Math.floor((y + a.H) / TILE) - first + 1, key = [x, first, n, a.w, a.k].join();
+    if (ground && ground.key === key) return ground;
+    if (ground) gl.deleteTexture(ground.t);
+    const row = Math.round(TILE * a.k);
+    ground = { key, t: pane.tex(a.w, n * row), high: n * row, at: (y - first * TILE) * a.k };
+    for (let i = 0; i < n; i++) if (first + i >= 0) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, i * row, a.w, row, gl.RGBA, gl.UNSIGNED_BYTE, echo.paint(first + i, x, a.w / a.k, a.k));
+    return ground;
+  }
+  return {
+    gl, canvas, look: L, sense: pane.sense, fill: () => 0, ahead: () => false,
+    at() {},
+    measure(a) { area = a; },
+    forget() { if (ground) ground.key = ''; },
+    ready() { lay(spot()); },
+    draw(frame, shapes, ask) {
+      const a = spot(), { left, top, W, H, k, w, h } = a, x = Math.round(a.px * k), y = Math.round(canvas.height - (a.py + H) * k), { touch, sunny } = L;
+      if (w !== sw || h !== sh) { if (strip) gl.deleteTexture(strip); pane.drop(whole); whole = null; sw = w; sh = h; strip = pane.tex(w, h, 5, false, clear ? gl.RGBA8 : gl.RGB8); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.activeTexture(gl.TEXTURE12);
+      gl.bindTexture(gl.TEXTURE_2D, strip);
+      const x1 = Math.max(0, x), y1 = Math.max(0, y), x2 = Math.min(canvas.width, x + w), y2 = Math.min(canvas.height, y + h);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x1 - x, y1 - y, x1, y1, x2 - x1, y2 - y1);
+      if (L.below) pane.lay(whole ||= pane.aim(w, h, 5), strip, lay(a));
+      else gl.generateMipmap(gl.TEXTURE_2D);
+      L.touch = [touch[0] - left, touch[1] - top, touch[2]];
+      L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
+      const pad = Math.round((ROOM - EDGE) * k);
+      pane.draw(L.below ? whole.t : strip, { from: [0, 1, 1, -1], fine: k, area: [W, H], view: [x - pad, y - pad, w + 2 * pad, h + 2 * pad], corner: [x, y + h], ratio: k, blend: true }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      Object.assign(L, { touch, sunny });
+    },
+  };
+}
+
+function createGlass(host, { words = [], plan, lazy = false, step = null } = {}) {
+  const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const off = new AbortController(), { signal } = off, PAGE = document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer', reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
+  const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
+  const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
+  let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
+  let P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
+
+  const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
+  const right = (s) => s.x + s.w;
+  const same = (a, b) => KEYS.every((k) => Math.abs(a[k] - b[k]) < .5);
+  function glide(s, dt, stiff, damp) {
+    for (let left = dt; left > 0; left -= .008) {
+      const h = Math.min(left, .008);
+      for (const k of KEYS) {
+        s.v[k] += (stiff * (s.to[k] - s[k]) - damp * s.v[k]) * h;
+        s[k] += s.v[k] * h;
+      }
+    }
+    if (!calm.matches && KEYS.some((k) => Math.abs(s.to[k] - s[k]) > .15 || Math.abs(s.v[k]) > 4)) return false;
+    for (const k of KEYS) { s[k] = s.to[k]; s.v[k] = 0; }
+    return true;
+  }
+
+  const hear = () => (echo ||= createEcho({ ready: change }));
+  function ready() {
+    if (page || plain.matches || signal.aborted) return;
+    page = createLens({ host, echo: hear(), reach: plan().reach || 0 });
+    if (!page) return;
+    page.canvas.style.visibility = 'hidden';
+    page.canvas.addEventListener('webglcontextlost', () => { lost++; drop(); setTimeout(back, 1200); });
+  }
+  function begin() {
+    if (plain.matches || signal.aborted) return;
+    if (reel) {
+      if (!reels.has(reel.gl)) reels.set(reel.gl, createFilmLens(reel.gl, host, {}, hear()));
+      film = reels.get(reel.gl);
+    } else { film = null; ready(); }
+    use(film || page);
+  }
+  function use(next) {
+    if (next === lens) return;
+    if (next && lens) { next.look.tones.set(lens.look.tones); next.look.second = lens.look.second; }
+    if (page) page.canvas.style.visibility = next === page ? '' : 'hidden';
+    lens = next;
+    host.classList.toggle('glassy', !!lens);
+    if (lens) place(true);
+  }
+  function back() {
+    if (!page && !reel && !document.hidden && lost < 4) begin();
+  }
+  function finish() {
+    if (!three) return;
+    const s = three, done = onclosed;
+    clear();
+    if (done) done();
+    else if (s.show) s.show(1, true, { ...s.full, full: s.full });
+  }
+  function clear() {
+    three = onclosed = null;
+    grown = 0;
+    sized = true;
+  }
+  function drop() {
+    if (!page) return;
+    if (lens === page) { finish(); use(null); }
+    page.canvas.remove();
+    page = null;
+  }
+  function rest() {
+    finish();
+    use(null);
+    drop();
+    if (echo) echo.canvas.remove();
+    echo = film = null;
+  }
+  function end() {
+    off.abort();
+    for (const o of eyes) o.disconnect();
+    clearTimeout(idle);
+    cancelAnimationFrame(frame);
+    rest();
+    host.classList.remove('glassy');
+    for (const i of items) i.el.removeAttribute('data-night');
+  }
+
+  function place(still) {
+    if (!lens) return;
+    P = plan();
+    const b = host.getBoundingClientRect();
+    for (const i of items) {
+      const r = i.el.getBoundingClientRect();
+      i.here = r.width > 0;
+      i.a = (r.left - b.left - P.full.x) / P.full.w * GLASS_COLS;
+      i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
+    }
+    if (!one) { one = shape(calm.matches ? P.parts[0] : P.from || P.parts[0]); if (P.parts[1]) two = shape(P.parts[1]); }
+    if (three && open && three.again) { const n = three.again(); if (!same(n.full, three.full)) { Object.assign(three, n.full, { to: n.full, full: n.full, seed: n.seed, v: { ...NONE } }); } }
+    aim();
+    sized = true;
+    if (still !== true) stale = true;
+    wake();
+  }
+  function aim() {
+    const [a, b] = P.parts;
+    if (!b && !two) { one.to = a; return; }
+    const far = b || two.aim, before = far.x + far.w / 2 < (P.apart || a).x + (P.apart || a).w / 2, r = P.full.h / 2, cut = before ? (right(far) + (P.apart || a).x) / 2 : (right(P.apart || a) + far.x) / 2;
+    forward = before;
+    if (!two) {
+      const halves = [{ ...one, x: cut - r, w: right(one) - cut + r }, { ...one, w: cut + r - one.x }];
+      const [main, other] = before ? halves : halves.reverse(), v = one.v;
+      one = { ...shape(main), v: { ...v } };
+      two = { ...shape(other), v: { ...v } };
+    }
+    if (b) { two.aim = b; two.to = b; one.to = a; two.whole = false; return; }
+    const halves = [{ ...a, x: cut - r, w: right(a) - cut + r }, { ...a, w: cut + r - a.x }], [main, other] = before ? halves : halves.reverse();
+    one.to = main;
+    two.to = other;
+    two.whole = a;
+  }
+  function extent() {
+    let { x, y, w, h } = P.most || P.full, r = x + w, b = y + h;
+    if (three) for (const s of [three, three.to]) { x = Math.min(x, s.x); y = Math.min(y, s.y); r = Math.max(r, right(s)); b = Math.max(b, s.y + s.h); }
+    x = Math.floor(x); y = Math.floor(y);
+    area = { x, y, w: Math.ceil(r) - x, h: Math.ceil(b) - y };
+    lens.measure(area);
+  }
+  function change() { stale = true; wake(); }
+
+  function judge(seen) {
+    if (three && seen.deep !== null) {
+      const night = deep ? (seen.deep > .6 ? 0 : 1) : (seen.deep < .46 ? 1 : 0);
+      if (three.el) three.el.toggleAttribute('data-night', !!night);
+      if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
+      deep = night;
+    }
+    for (const i of items) {
+      if (!i.here) continue;
+      let sum = 0, n = 0;
+      for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); sum += seen[c] * w; n += w; }
+      const v = n ? sum / n : 1, night = i.night ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
+      if (night !== i.night) { i.night = night; i.el.toggleAttribute('data-night', !!night); }
+    }
+    for (let c = 0; c < GLASS_COLS; c++) {
+      let best = 1e9, night = 0;
+      for (const i of items) { if (!i.here) continue; const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
+      goal[c] = night;
+    }
+  }
+
+  function flow(dt) {
+    let busy = !glide(one, dt, 95, 16.5);
+    if (two) {
+      const still = glide(two, dt, 95, 16.5), [a, b] = forward ? [two, one] : [one, two], gap = b.x - right(a), r = P.full.h / 2, t = Math.min(1, Math.max(0, (gap / r + 1.7) / 1.4));
+      two.r = Math.min(two.h / 2, two.w / 2, 34);
+      two.join = 26 * t * t * (3 - 2 * t);
+      if (!still || busy) busy = true;
+      else if (two.whole) { one = { ...shape(two.whole) }; two = null; }
+    }
+    one.r = Math.min(one.h / 2, one.w / 2, 34);
+    if (three) {
+      const still = glide(three, dt, open ? 170 : 420, open ? 20.5 : 40), all = Math.hypot(three.to.w - three.w, three.to.h - three.h), span = Math.hypot(three.full.w - three.seed.w, three.full.h - three.seed.h) || 1;
+      grown = open ? 1 - Math.min(1, all / span) : Math.min(1, all / span);
+      three.r = Math.min(three.h / 2, three.w / 2, 27);
+      three.join = 24 * (1 - grown * grown);
+      if (three.show) three.show(grown, open, three);
+      if (!still) busy = true;
+      else if (!open) { three = null; grown = 0; sized = true; if (onclosed) onclosed(); onclosed = null; }
+      else if (three.join) { three.join = 0; busy = true; }
+    }
+    return busy;
+  }
+
+  function tick(now, below = false) {
+    frame = 0;
+    clearTimeout(idle);
+    if (!lens) return false;
+    const dt = Math.min(100, Math.max(1, now - last)), next = scrollY, v = (next - y) / dt * 1000;
+    last = now;
+    speed = toward(speed, v, Math.exp(-dt / 60));
+    y = next;
+    let busy = flow(dt / 1000);
+    if (sized) { extent(); sized = false; } else lens.at();
+    if (stale) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
+    lens.look.below = below;
+    lens.fill(Math.sign(v));
+    const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
+    calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
+    touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
+    form = calm.matches ? formed : formed > form ? Math.min(formed, form + dt / 420) : Math.max(formed, form - dt / 260);
+    light = calm.matches ? -2.2 : -2.2 + Math.sin(next / 520) * .5 + (where[0] / Math.max(1, P.full.w) - .5) * .5 * touch;
+    for (let c = 0; c < GLASS_COLS; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
+    if (three) { const t = toward(L.second, deep, Math.exp(-dt / 70)); if (t !== deep) busy = true; L.second = t; }
+    Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
+    if (step && step(dt, { one, two, three, lens })) busy = true;
+    const ask = now - asked > 90;
+    lens.draw(P.full, [one, two, three], ask);
+    if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
+    if (v || Math.abs(speed) > 1) settle = now;
+    busy = busy || calmer || form !== formed || touch !== want || !heard;
+    if (!form && !formed && gone) { const f = gone; gone = null; f(); }
+    if (!film && (busy || now - settle < 240)) wake();
+    else if (!busy) early();
+    return busy;
+  }
+  function early() {
+    if (film) return void (idle = setTimeout(warm, 320, 0));
+    const t = echo.tile, tall = document.documentElement.scrollHeight, at = Math.floor((scrollY + host.getBoundingClientRect().top) / t), queue = [], span = P.opens;
+    for (let i = 1; i <= 16; i++) { queue.push(at + i); if (i < 4) queue.push(at - i); }
+    const next = () => { if (lens && span && !three && lens.ahead(span.y, span.y + span.h)) { idle = setTimeout(next, 40); return; } while (echo && queue.length) { const i = queue.shift(); if (i >= 0 && i * t < tall && echo.gather(i)) { idle = setTimeout(next, 24); return; } } };
+    idle = setTimeout(next, 60);
+  }
+  function warm(step) {
+    if (!film || lens !== film || three) return;
+    if (!step) ready();
+    else if (!page) return;
+    else if (step === 1) { page.measure(area); page.fill(); }
+    else if (step === 2) { Object.assign(page.look, { form, thicker: 1, heavy: 0, tones: page.look.tones }); page.draw(P.full, [one, two, three], false); }
+    else return void film.ready();
+    idle = setTimeout(warm, 60, step + 1);
+  }
+  function wake() {
+    if (film) return reel.wake();
+    if (frame || !lens) return;
+    if (!last || performance.now() - last > 100) last = performance.now() - 16;
+    frame = requestAnimationFrame(tick);
+  }
+
+  const near = (el) => { if (!one) return false; const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(), all = [one, two, three].filter(Boolean); return all.some((s) => r.top < b.top + s.y + s.h && r.bottom > b.top + s.y && r.left < b.left + right(s) && r.right > b.left + s.x); };
+  const eye = new MutationObserver((list) => { if (!stale && page && list.some((m) => near(m.target.nodeType === 1 ? m.target : m.target.parentElement || document.body))) change(); else if (echo) echo.forget(); });
+  for (const el of document.querySelectorAll(PAGE)) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+  const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
+  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
+  addEventListener('load', change, { capture: true, signal });
+  addEventListener('input', change, { capture: true, signal });
+  addEventListener('scroll', wake, { passive: true, signal });
+  addEventListener('resize', place, { signal });
+  addEventListener('pageshow', (e) => { if (e.persisted) change(); }, { signal });
+  const eyes = [eye, new ResizeObserver(place), new ResizeObserver(change)];
+  eyes[1].observe(host);
+  eyes[2].observe(document.body);
+  document.addEventListener('visibilitychange', back, { signal });
+  plain.addEventListener('change', () => { plain.matches ? rest() : begin(); }, { signal });
+  document.fonts.ready.then(place);
+  const point = (e) => { const b = host.getBoundingClientRect(); where = [e.clientX - b.left, e.clientY - b.top]; };
+  host.addEventListener('pointermove', (e) => { point(e); if (e.pointerType === 'mouse') want = .5; wake(); }, { passive: true, signal });
+  host.addEventListener('pointerdown', (e) => { point(e); want = 1; wake(); }, { passive: true, signal });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true, signal });
+  if (!lazy) begin();
+  return {
+    begin, rest, end, place, wake, change,
+    run: tick,
+    attach(gl, wakeFilm) { reel = { gl, wake: wakeFilm }; begin(); },
+    release() { reel = film = null; last = 0; begin(); wake(); },
+    hush() { reel = film = null; use(null); },
+    get lens() { return lens; },
+    get shown() { return form; },
+    get shapes() { return { one, two, three }; },
+    form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
+    set(v) { form = formed = v; wake(); },
+    split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
+    grow(seed, full, show, again = null, el = null) {
+      if (!lens) return false;
+      open = true;
+      onclosed = null;
+      if (!three) { three = shape(seed || full); three.first = true; }
+      Object.assign(three, { el, to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show, again });
+      sized = true;
+      wake();
+      return true;
+    },
+    clear() { clear(); wake(); },
+    fold(done) {
+      if (!lens || !three) return false;
+      open = false;
+      three.to = three.seed;
+      onclosed = done;
+      wake();
+      return true;
+    },
+  };
+}
+
+function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
+  const off = new AbortController(), { signal } = off;
+  const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)'), stage = document.querySelector('.stage');
+  const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
+  const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
+  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim());
+  const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i');
+  sky.className = 'sky';
+  sky.setAttribute('aria-hidden', 'true');
+  sky.append(sun);
+  host.append(sky);
+  let small = false, at = null, vx = 0, up = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
+
+  function plan() {
+    const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
+    const start = (to) => (rtl ? { x: W - to - PAD, y, w: to + PAD, h: tight } : { x: 0, y, w: to + PAD, h: tight }), finish = (from) => (rtl ? { x: 0, y, w: from + PAD, h: tight } : { x: from - PAD, y, w: W - from + PAD, h: tight });
+    const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), lead = rect(brand), tail = finish(near(first)), part = small && !drag ? tail : full;
+    word = low && rect(place);
+    stops = links.map((a, i) => {
+      if (!low) { const r = rect(a); return r.x + r.w / 2; }
+      const f = i / (links.length - 1), a0 = part.x + 34, a1 = part.x + part.w - 34;
+      return rtl ? a1 - (a1 - a0) * f : a0 + (a1 - a0) * f;
+    });
+    if (low) return { full, parts: [part], opens: { y: -500, h: 560 }, reach: 620 };
+    return { full, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
+  }
+  function step(dt, { one, lens }) {
+    let busy = false;
+    const to = drag ? clamp(drag.x, Math.min(...stops), Math.max(...stops)) : stops[goal], floor = one.y + one.h;
+    if (at === null || (up === 0 && !drag)) at = to ?? one.w / 2;
+    if (to !== undefined) {
+      const [stiff, damp] = drag ? [900, 60] : [110, 19];
+      for (let left = dt / 1000; left > 0; left -= .008) { const h = Math.min(left, .008); vx += (stiff * (to - at) - damp * vx) * h; at += vx * h; }
+      if (calm.matches || (Math.abs(to - at) < .1 && Math.abs(vx) < 2)) { at = to; vx = 0; } else busy = true;
+    }
+    const want = goal >= 0 || drag ? 1 : 0;
+    up = calm.matches || Math.abs(want - up) < .004 ? want : up + (want - up) * (1 - Math.exp(-dt / 170));
+    if (up !== want) busy = true;
+    sky.style.transform = `translateY(${(floor - SUN - 1.2).toFixed(2)}px)`;
+    sun.style.transform = `translate(${(at - SUN / 2).toFixed(2)}px,${(SUN * (1 - .48 * up)).toFixed(2)}px)`;
+    lens.look.sunny = [at, floor, up];
+    if (low) { const cut = rtl ? word.x + word.w - one.x - one.w + 16 : one.x + 16 - word.x; place.style.clipPath = cut > 0 ? (rtl ? `inset(0 ${cut.toFixed(1)}px 0 0)` : `inset(0 0 0 ${cut.toFixed(1)}px)`) : ''; }
+    if (drag) light(nearest(at));
+    return busy;
+  }
+  const nearest = (x) => stops.reduce((best, s, i) => (Math.abs(s - x) < Math.abs(stops[best] - x) ? i : best), 0);
+  function light(i) {
+    if (i === lit) return;
+    if (!low) links.forEach((a, n) => a.classList.toggle('near', n === i));
+    else say(i < 0 ? goal : i);
+    lit = i;
+  }
+  function say(i) {
+    const text = i < 0 ? home : names[i];
+    if (place.textContent === text) return;
+    place.textContent = text;
+    if (!calm.matches) place.animate({ opacity: [0, 1] }, 240);
+  }
+
+  function track(e) {
+    const b = host.getBoundingClientRect();
+    if (e.type === 'pointerdown') {
+      if (e.button || !e.isPrimary || (!low && Math.abs(e.clientX - b.left - at) > 30)) return;
+      held = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (!held || e.pointerId !== held.id) return;
+    if (e.type === 'pointermove') {
+      const dx = e.clientX - held.x, dy = e.clientY - held.y;
+      if (!drag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) { drag = { x: 0 }; host.setPointerCapture(e.pointerId); glass.split(); }
+      if (!drag) { if (low && dy < -14 && !menu.open) { held = null; dodge(); menus.open(menu); } return; }
+      drag.x = e.clientX - b.left;
+      if (slide) slide(between(clamp(drag.x, Math.min(...stops), Math.max(...stops))));
+      glass.wake();
+      return;
+    }
+    const was = drag, i = was ? nearest(at) : -1;
+    held = null;
+    if (!was) return;
+    drag = null;
+    dodge();
+    setTimeout(() => light(-1), 0);
+    if (e.type === 'pointerup' && i !== goal) { goal = i; if (!go || !go(i, links[i])) links[i].click(); }
+    glass.split();
+    glass.wake();
+  }
+  function dodge() {
+    const stop = (c) => { c.preventDefault(); c.stopPropagation(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 80);
+  }
+  const between = (x) => { const list = rtl ? stops.map((s) => -s) : stops, v = rtl ? -x : x, n = Math.max(1, list.findIndex((s) => s >= v)); return n - 1 + clamp((v - list[n - 1]) / (list[n] - list[n - 1]), 0, 1); };
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track, { signal });
+  for (const a of links) a.draggable = false;
+
+  const show = (panel) => { let whole = false; return (k, on, s) => {
+    if (stage && low) stage.style.setProperty('--away', on ? Math.min(1, k * 1.6).toFixed(3) : Math.max(0, k * 2 - 1).toFixed(3));
+    const t = clamp(on ? (k - .25) / .5 : (k - .7) / .3, 0, 1), f = s.full;
+    whole = on && (whole || k >= .999);
+    panel.style.opacity = whole ? 1 : t;
+    panel.style.clipPath = whole ? '' : 'inset(' + [s.y - f.y, f.x + f.w - s.x - s.w, f.y + f.h - s.y - s.h, s.x - f.x].map((v) => Math.max(0, v + 3).toFixed(1) + 'px').join(' ') + ' round 24px)';
+  }; };
+  const parts = (d) => ({ panel: d.querySelector('.menu-box, ul'), button: $('summary', d) });
+  function plainly(d) {
+    const { panel } = parts(d);
+    if (stage) stage.style.removeProperty('--away');
+    d.classList.remove('going');
+    panel.inert = false;
+    panel.style.opacity = panel.style.clipPath = '';
+  }
+  const measured = (d) => () => { const { panel, button } = parts(d), s = rect($('.word', button) || button); return { seed: { x: s.x + 2, y: s.y + 2, w: s.w - 4, h: s.h - 4 }, full: rect(panel) }; };
+  function unfold(d) {
+    if (!glass.lens) return false;
+    const { panel } = parts(d), fresh = !d.open, now = measured(d);
+    d.classList.remove('going');
+    panel.inert = false;
+    d.open = true;
+    if (fresh) panel.style.opacity = 0;
+    glass.grow(now().seed, now().full, show(panel), now, panel);
+    return true;
+  }
+  function fold(d) {
+    const { panel } = parts(d);
+    if (!glass.fold(() => { d.open = false; plainly(d); })) return false;
+    d.classList.add('going');
+    panel.inert = true;
+    return true;
+  }
+  bar.addEventListener('unfold', (e) => { if (unfold(e.target)) e.preventDefault(); }, { signal });
+  bar.addEventListener('fold', (e) => { if (fold(e.target)) e.preventDefault(); }, { signal });
+  bar.addEventListener('drop', (e) => { glass.clear(); plainly(e.target); }, { signal });
+  bar.addEventListener('toggle', (e) => {
+    const d = e.target, outer = d.closest('.menu, .langs-bar');
+    if (!outer || !outer.open || outer.classList.contains('going')) return;
+    if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer), parts(outer).panel);
+  }, { capture: true, signal });
+  glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => host.contains(e)), plan, step });
+  const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
+  addEventListener('scroll', rolled, { passive: true, signal });
+  rolled();
+  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { goal = links.findIndex((a) => name && a.dataset.scene === name); if (!drag) { light(-1); if (low) say(goal); } glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
+}
+
+{
+  const bar = document.querySelector('.bar'), menus = window.altioraMenus, lid = window.altioraStage, slim = matchMedia('(max-width: 1020px), (max-height: 500px)');
+  const film = lid && !lid.signal.aborted ? lid : null;
+  let head = null, on = null;
+  const steer = { home: bar.querySelector('.place').textContent, ...(film && {
+    slide(v) { if (film.motion.to < film.last) film.slide(v + 1); },
+    go(i, link) { const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
+  }) };
+  function build() {
+    for (const d of menus.lists) menus.shut(d, true);
+    if (head) head.end();
+    on = null;
+    window.altioraHeader = head = createHeader(bar, menus, steer);
+    head.glass.set(0);
+    head.glass.form(true);
+    if (film) film.wake();
+  }
+  function over(now, reel, x) {
+    const next = reel ? reel.gl : x === film.last || film.signal.aborted ? 'page' : 'none', { glass } = head;
+    if (next !== on) {
+      on = next;
+      if (reel) glass.attach(reel.gl, film.wake);
+      else if (next === 'page') glass.release();
+      else glass.hush();
+    }
+    return reel ? glass.run(now, x > film.last - 1) : false;
+  }
+  document.addEventListener('stage', (e) => head.at(e.detail));
+  slim.addEventListener('change', build);
+  build();
+  if (film) film.lay(over);
+}
+})();

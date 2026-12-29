@@ -78,9 +78,8 @@ def nav(ctx, arrows=False):
     out = ''
     for title, url, sector, _ in nav_items(ctx, ''):
         url = '#' + sector if sector else url
-        dot = '<i data-sector="%s"></i>' % sector if sector else ''
         mark = ' data-scene="%s"' % sector if sector else ' data-page="%s"' % url.strip('/')
-        out += '<a href="%s"%s>%s</a>' % (h(url), mark, '<span>%s%s</span>%s' % (dot, h(title), ARROW_SVG) if arrows else dot + h(title))
+        out += '<a href="%s"%s>%s</a>' % (h(url), mark, '<span>%s</span>%s' % (h(title), ARROW_SVG) if arrows else h(title))
     return out
 
 

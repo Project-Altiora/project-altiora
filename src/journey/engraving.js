@@ -247,7 +247,7 @@ function engrave(canvas, lid) {
     .then(() => again(arrive('person', () => [field('person', 240, 240, 64, -290, -190, 6), plate('person', ['tone', 'clear', 'warm'], 1080, 1080)])))
     .then(() => again(arrive('mountain', () => [field('mountain', 285, 210, 32, -440, -420, 8), plate('mountain', ['tone', 'clear', 'warm'], 1192, 619)])))
     .then(() => again(arrive('earth', () => [Promise.all(['earth-land', 'earth-light'].map((n) => kit.load(MEDIA[n], flat))).then(([r, g]) => press('earth', r, g, g, g, 1024, 1024))])));
-  return Promise.resolve({ draw, loaded });
+  return Promise.resolve({ gl, draw, loaded });
 }
 function playFilm(lid) {
   const canvas = document.querySelector('.picture');

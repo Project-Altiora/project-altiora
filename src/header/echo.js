@@ -1,0 +1,316 @@
+function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden],.film .stage', tile = 128, ready = () => {} } = {}) {
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { alpha: false });
+  canvas.lang = document.documentElement.lang;
+  canvas.style.display = 'none';
+  document.body.append(canvas);
+  const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
+  let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null;
+  const num = (v) => parseFloat(v) || 0;
+  const clear = (c) => !c || c === 'transparent' || /, 0\)$|\/ 0\)$/.test(c);
+  const part = (v, whole) => (/%$/.test(v) ? num(v) / 100 * whole : num(v));
+  const split = (s) => {
+    const out = [];
+    let deep = 0, at = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '(') deep++;
+      else if (s[i] === ')') deep--;
+      else if (s[i] === ',' && !deep) { out.push(s.slice(at, i).trim()); at = i + 1; }
+    }
+    out.push(s.slice(at).trim());
+    return out;
+  };
+  const fetched = (src) => {
+    let p = pictures.get(src);
+    if (!p) {
+      p = new Image();
+      p.src = src;
+      p.decode().then(() => { p.ok = true; ready(); }, () => {});
+      pictures.set(src, p);
+    }
+    return p.ok ? p : null;
+  };
+  function flat(b) {
+    let w = b.width, h = b.height, x = b.left + x0 + w / 2, y = b.top + y0 + h / 2;
+    if (tilt) {
+      const { cos, sin } = tilt, s = Math.abs(sin), k = cos * cos - s * s, dx = x - tilt.x, dy = y - tilt.y;
+      [w, h] = [(w * cos - h * s) / k, (h * cos - w * s) / k];
+      x = tilt.x + dx * cos + dy * sin;
+      y = tilt.y + dy * cos - dx * sin;
+    }
+    return { x: x - w / 2, y: y - h / 2, w, h };
+  }
+  const turned = (cs) => { const m = cs.transform.match(/^matrix\(([^,]+), ([^,]+)/), a = (m ? Math.atan2(+m[2], +m[1]) : 0) + (/deg$/.test(cs.rotate) ? num(cs.rotate) * Math.PI / 180 : 0); return Math.abs(a) > .002 && Math.abs(a) < .7 ? a : 0; };
+  const inked = (c, alpha) => { const m = c.match(/[\d.]+/g); return m && m.length > 2 ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : c; };
+  function shades(list, length) {
+    const all = list.map((s) => { const m = s.match(/^(.*?)(?:\s+(-?[\d.]+(?:px|%)))?$/); return [m[1], m[2] === undefined ? null : part(m[2], length) / length]; });
+    const last = all.length - 1;
+    all[0][1] ??= 0;
+    all[last][1] ??= 1;
+    for (let i = 1; i < last; i++) if (all[i][1] === null) {
+      let j = i;
+      while (all[j][1] === null) j++;
+      const from = all[i - 1][1], step = (all[j][1] - from) / (j - i + 1);
+      for (; i < j; i++) all[i][1] = all[i - 1][1] + step;
+    }
+    const out = [];
+    all.forEach(([c, at], i) => {
+      const spot = Math.max(0, Math.min(1, at));
+      if (!clear(c)) return out.push([spot, c]);
+      if (i) out.push([spot, inked(all[i - 1][0], 0)]);
+      if (i < last) out.push([spot, inked(all[i + 1][0], 0)]);
+    });
+    return out;
+  }
+  const poured = (into, stops) => { for (const [at, c] of stops) into.addColorStop(at, c); return into; };
+  function gradient(image, x, y, w, h) {
+    const kind = image.match(/^(linear|radial)-gradient\((.*)\)$/s);
+    if (!kind) return null;
+    const list = split(kind[2]);
+    if (kind[1] === 'linear') {
+      let turn = Math.PI;
+      if (/^-?[\d.]+deg/.test(list[0])) turn = num(list.shift()) * Math.PI / 180;
+      else if (/^to /.test(list[0])) turn = { 'to top': 0, 'to right': Math.PI / 2, 'to bottom': Math.PI, 'to left': -Math.PI / 2 }[list.shift()] ?? Math.PI;
+      const l = Math.abs(w * Math.sin(turn)) + Math.abs(h * Math.cos(turn)), dx = Math.sin(turn) * l / 2, dy = -Math.cos(turn) * l / 2, cx = x + w / 2, cy = y + h / 2, fill = poured(g.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy), shades(list, l));
+      return () => { g.fillStyle = fill; g.fillRect(x, y, w, h); };
+    }
+    let rx = w / 2, ry = h / 2, cx = w / 2, cy = h / 2;
+    if (!/^(rgb|#|color)/.test(list[0])) {
+      const [size, place] = list.shift().split(/\s*\bat\b\s*/), s = size.replace(/ellipse|circle/, '').trim().split(/\s+/).filter(Boolean);
+      if (place) { const at = place.split(/\s+/); cx = part(at[0], w); cy = part(at[1] ?? '50%', h); }
+      if (/^[\d.]/.test(s[0] || '')) { rx = part(s[0], w); ry = part(s[1] ?? s[0], h); }
+      else {
+        const near = /closest-side/.test(size), fx = near ? Math.min(cx, w - cx) : Math.max(cx, w - cx), fy = near ? Math.min(cy, h - cy) : Math.max(cy, h - cy), k = near ? 1 : Math.SQRT2;
+        if (/circle/.test(size)) rx = ry = near ? Math.min(fx, fy) : Math.hypot(fx, fy);
+        else { rx = fx * k; ry = fy * k; }
+      }
+    }
+    const fill = poured(g.createRadialGradient(0, 0, 0, 0, 0, rx || 1), shades(list, rx || 1));
+    return () => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x + cx, y + cy); g.scale(1, ry / rx || 1); g.fillStyle = fill; g.fillRect(-1e4, -1e4, 2e4, 2e4); g.restore(); };
+  }
+  const outline = (x, y, w, h, r) => { g.beginPath(); r.some((v) => v > 0) ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+  const fit = (p, x, y, w, h, contain, px = .5, py = .5) => {
+    const iw = p.naturalWidth, ih = p.naturalHeight, s = (contain ? Math.min : Math.max)(w / iw, h / ih);
+    g.drawImage(p, x + (w - iw * s) * px, y + (h - ih * s) * py, iw * s, ih * s);
+  };
+  const spun = new Map();
+  function sheet(p, w, h, k) {
+    const key = p.src + Math.round(w * k) + 'x' + Math.round(h * k);
+    let c = spun.get(key);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      c.getContext('2d').drawImage(p, 0, 0, c.width, c.height);
+      if (spun.size > 5) spun.delete(spun.keys().next().value);
+      spun.set(key, c);
+    }
+    return c;
+  }
+  function tiled(p, x, y, w, h, size, repeat, spot) {
+    const iw = p.naturalWidth, ih = p.naturalHeight, [sw, sh = 'auto'] = size.split(' '), [px, py = '50%'] = spot.split(' ');
+    let tw = sw === 'auto' ? 0 : part(sw, w), th = sh === 'auto' ? 0 : part(sh, h);
+    if (!tw && !th) { tw = iw; th = ih; }
+    tw ||= th * iw / ih;
+    th ||= tw * ih / iw;
+    const place = (v, whole, own) => (/%$/.test(v) ? (whole - own) * num(v) / 100 : num(v)), across = /^repeat(-x)?$/.test(repeat), down = /^repeat(-y)?$/.test(repeat), one = sheet(p, tw, th, g.getTransform().a);
+    let x1 = x + place(px, w, tw), y1 = y + place(py, h, th);
+    if (across) x1 -= Math.ceil((x1 - x) / tw) * tw;
+    if (down) y1 -= Math.ceil((y1 - y) / th) * th;
+    for (let b = y1; b < y + h && (down || b === y1); b += th) if (b + th > top && b < bottom) for (let a = x1; a < x + w && (across || a === x1); a += tw) g.drawImage(one, a, b, tw, th);
+  }
+  function box(cs, x, y, w, h) {
+    const r = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => Math.min(part(v, Math.min(w, h)), w / 2, h / 2));
+    const fill = cs.backgroundColor, image = cs.backgroundImage;
+    if (!clear(fill)) ops.push(() => { outline(x, y, w, h, r); g.fillStyle = fill; g.fill(); });
+    if (image !== 'none') {
+      const sizes = split(cs.backgroundSize), repeats = split(cs.backgroundRepeat), spots = split(cs.backgroundPosition), layers = split(image).map((one, i) => {
+        const url = one.match(/^url\("?(.*?)"?\)$/), size = sizes[i % sizes.length], repeat = repeats[i % repeats.length], spot = spots[i % spots.length];
+        if (!url) return gradient(one, x, y, w, h);
+        fetched(url[1]);
+        return () => { const p = fetched(url[1]); if (p) /cover|contain/.test(size) ? fit(p, x, y, w, h, size === 'contain', ...spot.split(' ').map((v) => num(v) / 100)) : tiled(p, x, y, w, h, size, repeat, spot); };
+      }).filter(Boolean).reverse();
+      ops.push(() => { g.save(); outline(x, y, w, h, r); g.clip(); for (const one of layers) one(); g.restore(); });
+    }
+    const side = [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].map(num), ink = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor], look = [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], t = side[0];
+    if (t && side.every((v) => v === t) && ink.every((v) => v === ink[0]) && !clear(ink[0]) && look[0] !== 'none') {
+      const inner = r.map((v) => Math.max(0, v - t / 2)), dash = look[0] === 'dashed' ? [t * 3, t * 3] : look[0] === 'dotted' ? [t, t] : [];
+      ops.push(() => { outline(x + t / 2, y + t / 2, w - t, h - t, inner); g.strokeStyle = ink[0]; g.lineWidth = t; g.setLineDash(dash); g.stroke(); g.setLineDash([]); });
+    } else side.forEach((v, i) => {
+      if (!v || clear(ink[i]) || look[i] === 'none') return;
+      const at = [[x, y, w, v], [x + w - v, y, v, h], [x, y + h - v, w, v], [x, y, v, h]][i];
+      ops.push(() => { g.fillStyle = ink[i]; g.fillRect(...at); });
+    });
+    return r;
+  }
+  function rows(node) {
+    const text = node.data, was = lines.get(node), range = document.createRange();
+    if (was && was.text === text && was.wide === innerWidth && was.at === place(node)) return was.out;
+    const out = [];
+    range.selectNodeContents(node);
+    const total = range.getClientRects();
+    const put = (a, b) => {
+      while (a < b && /\s/.test(text[a])) a++;
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      if (a === b) return;
+      range.setStart(node, a);
+      range.setEnd(node, b);
+      const r = flat(range.getBoundingClientRect());
+      if (r.w) out.push({ t: text.slice(a, b).replace(/\s+/g, ' '), ...r });
+    };
+    if (total.length === 1) put(0, text.length);
+    else if (total.length) for (let a = 0; a < text.length;) {
+      let low = a + 1, high = text.length, first = null;
+      range.setStart(node, a);
+      const same = (b) => { range.setEnd(node, b); const r = range.getClientRects(); if (!r.length) return true; first ??= r[0]; return r[r.length - 1].top - first.top < first.height * .6; };
+      if (same(high)) low = high;
+      else while (high - low > 1) { const m = (low + high) >> 1; same(m) ? low = m : high = m; }
+      put(a, low);
+      a = low;
+    }
+    lines.set(node, { text, wide: innerWidth, at: place(node), out });
+    return out;
+  }
+  const place = (node) => { const r = node.parentElement.getBoundingClientRect(); return `${Math.round(r.left + x0)} ${Math.round(r.top + y0)} ${Math.round(r.width)}`; };
+  const letters = (cs) => ({ font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, ink: cs.color, way: cs.direction, apart: cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing, words: cs.wordSpacing === 'normal' ? '0px' : cs.wordSpacing });
+  const dress = (f) => { g.font = f.font; g.direction = f.way; g.textAlign = 'left'; if ('letterSpacing' in g) { g.letterSpacing = f.apart; g.wordSpacing = f.words; } };
+  function write(node, cs, line) {
+    const f = letters(cs);
+    dress(f);
+    for (const r of rows(node)) {
+      if (r.y > bottom || r.y + r.h < top) continue;
+      const t = cs.textTransform === 'uppercase' ? r.t.toUpperCase() : r.t, m = g.measureText(t), k = m.width ? r.w / m.width : 1, base = r.y + (r.h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2, size = num(cs.fontSize);
+      ops.push(() => { dress(f); g.fillStyle = f.ink; g.save(); g.translate(r.x, base); g.scale(k, 1); g.fillText(t, 0, 0); g.restore(); });
+      if (line) { const at = [r.x, base + (line.off === 'auto' ? size * .1 : num(line.off)), r.w, Math.max(1, num(line.thick) || size / 18)]; ops.push(() => { g.fillStyle = f.ink; g.fillRect(...at); }); }
+    }
+  }
+  function vector(svg, cs, x, y, w, h) {
+    const key = svg.outerHTML + cs.color + Math.round(w);
+    let src = drawn.get(key);
+    if (!src) {
+      const copy = svg.cloneNode(true), from = [svg, ...svg.querySelectorAll('*')], to = [copy, ...copy.querySelectorAll('*')];
+      from.forEach((e, i) => { const s = getComputedStyle(e); for (const n of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity']) to[i].setAttribute(n, s.getPropertyValue(n)); });
+      copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      copy.setAttribute('width', w);
+      copy.setAttribute('height', h);
+      src = 'data:image/svg+xml,' + encodeURIComponent(copy.outerHTML);
+      drawn.set(key, src);
+    }
+    fetched(src);
+    ops.push(() => { const p = fetched(src); if (p) g.drawImage(p, x, y, w, h); });
+  }
+  function stencil(url, fill, x, y, w, h) {
+    fetched(url);
+    ops.push(() => {
+      const p = fetched(url);
+      if (!p) return;
+      const c = document.createElement('canvas'), k = 2, o = c.getContext('2d');
+      c.width = Math.ceil(w * k);
+      c.height = Math.ceil(h * k);
+      const s = Math.min(c.width / p.naturalWidth, c.height / p.naturalHeight), pw = p.naturalWidth * s, ph = p.naturalHeight * s;
+      o.drawImage(p, (c.width - pw) / 2, (c.height - ph) / 2, pw, ph);
+      o.globalCompositeOperation = 'source-in';
+      o.fillStyle = fill;
+      o.fillRect(0, 0, c.width, c.height);
+      g.drawImage(c, x, y, w, h);
+    });
+  }
+  function extra(el, which, cs, x, y, w, h) {
+    const s = getComputedStyle(el, which);
+    if (s.content === 'none' || s.content === 'normal' || s.display === 'none') return;
+    const pw = num(s.width), ph = num(s.height);
+    if (s.position === 'absolute') {
+      if (!pw || !ph) return;
+      let home = el;
+      while (home && getComputedStyle(home).position === 'static' && home !== document.body) home = home.parentElement;
+      const b = home.getBoundingClientRect(), hs = getComputedStyle(home);
+      box(s, b.left + x0 + num(hs.borderLeftWidth) + num(s.left), b.top + y0 + num(hs.borderTopWidth) + num(s.top), pw + (s.boxSizing === 'border-box' ? 0 : 2 * num(s.borderLeftWidth)), ph);
+    } else if (pw && ph && /flex/.test(cs.display)) {
+      const start = (which === '::before') === (cs.direction !== 'rtl');
+      box(s, start ? x + num(cs.paddingLeft) : x + w - num(cs.paddingRight) - pw, cs.alignItems === 'center' ? y + (h - ph) / 2 : y + num(cs.paddingTop), pw, ph);
+    }
+  }
+  function field(el, cs, x, y, w, h) {
+    const name = el.localName, t = name === 'select' ? el.selectedOptions[0]?.text : /checkbox|radio/.test(el.type) ? '' : el.value || el.placeholder;
+    if (!t) return;
+    const f = { ...letters(cs), apart: '0px', words: '0px' }, rtl = cs.direction === 'rtl';
+    dress(f);
+    const m = g.measureText(t), at = [rtl ? x + w - num(cs.paddingRight) - m.width : x + num(cs.paddingLeft), y + (h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2];
+    ops.push(() => { dress(f); g.fillStyle = f.ink; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillText(t, ...at); g.restore(); });
+  }
+  function walk(el, line, fade) {
+    const b = el.getBoundingClientRect();
+    const away = b.bottom + y0 < top - 40 || b.top + y0 > bottom + 40, hollow = !b.width && !b.height;
+    if ((away && (b.height > 60 || !el.children.length)) || (hollow && !el.children.length)) return;
+    if (el.matches(skip)) return;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;
+    const angle = tilt ? 0 : turned(cs);
+    if (angle) {
+      const o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle) };
+      ops.push(() => { g.save(); g.translate(o.x, o.y); g.rotate(angle); g.translate(-o.x, -o.y); });
+      paint(el, cs, b, line, fade);
+      ops.push(() => { g.restore(); });
+      tilt = null;
+    } else paint(el, cs, b, line, fade);
+  }
+  function paint(el, cs, b, line, fade) {
+    const { x, y, w, h } = flat(b);
+    if (cs.position === 'sticky' || cs.position === 'fixed') moving = true;
+    const own = +cs.opacity, all = fade * own, name = el.localName;
+    if (own < 1) ops.push(() => { g.globalAlpha = all; });
+    const done = () => { if (own < 1) ops.push(() => { g.globalAlpha = fade; }); };
+    const mask = (cs.maskImage || cs.webkitMaskImage || 'none').match(/url\("?(.*?)"?\)/);
+    if (mask) { stencil(mask[1], clear(cs.backgroundColor) ? cs.color : cs.backgroundColor, x, y, w, h); return done(); }
+    const inline = cs.display === 'inline', r = inline && clear(cs.backgroundColor) ? [0, 0, 0, 0] : box(cs, x, y, w, h);
+    if (name === 'svg') { vector(el, cs, x, y, w, h); return done(); }
+    if (name === 'img') {
+      const at = cs.objectPosition.split(' ').map((v) => num(v) / 100), how = cs.objectFit;
+      if (!el.complete) el.addEventListener('load', ready, { once: true });
+      ops.push(() => { if (!el.complete || !el.naturalWidth) return; g.save(); outline(x, y, w, h, r); g.clip(); how === 'fill' ? g.drawImage(el, x, y, w, h) : fit(el, x, y, w, h, how === 'contain', at[0], at[1]); g.restore(); });
+      return done();
+    }
+    if (/^(input|select|textarea)$/.test(name)) { field(el, cs, x, y, w, h); return done(); }
+    const under = /underline/.test(cs.textDecorationLine) ? { off: cs.textUnderlineOffset, thick: cs.textDecorationThickness } : inline ? line : null;
+    if (cs.display === 'list-item' && cs.listStyleType === 'disc') { const s = num(cs.fontSize), at = [cs.direction === 'rtl' ? x + w + s * .85 : x - s * .85, y + num(cs.lineHeight || s * 1.5) / 2, s * .17], ink = cs.color; ops.push(() => { g.fillStyle = ink; g.beginPath(); g.arc(...at, 0, 7); g.fill(); }); }
+    const cuts = cs.overflowX !== 'visible' && cs.overflowX !== 'clip';
+    if (cuts) ops.push(() => { g.save(); outline(x, y, w, h, r); g.clip(); });
+    extra(el, '::before', cs, x, y, w, h);
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (n.data.trim()) write(n, cs, under); }
+      else if (n.nodeType === 1) walk(n, under, all);
+    }
+    extra(el, '::after', cs, x, y, w, h);
+    if (cuts) ops.push(() => { g.restore(); });
+    done();
+  }
+  function gather(i) {
+    if (lists.has(i)) return false;
+    x0 = scrollX;
+    y0 = scrollY;
+    top = i * tile;
+    bottom = top + tile;
+    ops = [];
+    moving = false;
+    const c = getComputedStyle(document.body).backgroundColor;
+    paper = clear(c) ? '#fff' : c;
+    for (const el of document.body.children) walk(el, null, 1);
+    lists.set(i, ops);
+    if (moving) lists.moving = true;
+    return true;
+  }
+  return {
+    canvas, gather, tile,
+    paint(i, left, wide, scale) {
+      gather(i);
+      const W = Math.round(wide * scale), H = Math.round(tile * scale);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      g.setTransform(scale, 0, 0, scale, -left * scale, -i * tile * scale);
+      g.globalAlpha = 1;
+      g.fillStyle = paper;
+      g.fillRect(left - 10, i * tile - 10, wide + 20, tile + 20);
+      for (const op of lists.get(i)) op();
+      return canvas;
+    },
+    forget() { lists.clear(); },
+  };
+}

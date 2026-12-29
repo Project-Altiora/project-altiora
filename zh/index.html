@@ -23,12 +23,9 @@
  --side:max(24px,5.5vw);--gap:clamp(72px,9vw,190px);
  --display:Display,Georgia,'Times New Roman',serif;--text:Text,Arial,sans-serif;
 }
-[data-sector="health"]{--dot:#2679db}
-[data-sector="knowledge"]{--dot:#c46375}
-[data-sector="opportunity"]{--dot:#f2c467}
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--bar-y) + var(--bar-h) + 16px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding:calc(var(--head-h) + 16px) 0 var(--low)}
 body{margin:0;background:var(--night);color:var(--ink);font:450 17px/1.5 var(--text);-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p,ul{margin:0;padding:0}
 h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.012em}
@@ -43,113 +40,84 @@ svg{display:block;fill:none;stroke:currentColor}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .logo{display:block;flex:none;background:currentColor;-webkit-mask:url(../assets/logo-mask.579912ebd2.svg) center/contain no-repeat;mask:url(../assets/logo-mask.579912ebd2.svg) center/contain no-repeat}
 
-:root{--w:calc(100vw/1920);--bar-x:calc(79*var(--w));--bar-y:calc(28*var(--w));--bar-h:clamp(52px,82*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(38px,60*var(--w),78px);--inset:calc((var(--bar-h) - max(44px,50*var(--w)))/2)}
-.bar,.tray{--tint:255 248 240;--base:.3;--core:.42;--rim:88 48 60;--beam:255 255 255;--fall:50 20 34}
-:is([data-tone="dark"] .bar,.tray[data-tone="dark"]){--tint:28 18 26;--base:.36;--core:.46;--rim:255 236 228;--beam:255 243 232;--fall:0 0 0}
-.bar{z-index:30;height:var(--bar-h);padding:0;padding-inline:calc(36*var(--w)) var(--inset);display:flex;align-items:center;justify-content:space-between;gap:16px;color:#371a26}
-[data-tone="dark"] .bar{color:#fff5e6}
+:root{--w:calc(100vw/1920);--bar-x:calc(79*var(--w));--bar-y:calc(24*var(--w));--bar-h:clamp(52px,78*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(36px,56*var(--w),76px);--head-h:calc(var(--under) + 8px);--low:0px;--stay:fixed}
+.bar,.dock{--pane:255 250 243;color:#1d155c;--mark:#cf3a26}
+.bar{z-index:30;height:var(--bar-h);padding-inline:calc(34*var(--w)) calc(20*var(--w));display:flex;align-items:center;gap:calc(30*var(--w));letter-spacing:0}
+.bar::before,.dock::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:99px;background:rgb(var(--pane)/.74);box-shadow:0 4px 18px rgb(18 13 64/.12);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s;pointer-events:none}
+.glassy::before{opacity:0}
+.dock,.sky{display:none}
 .bar a,.bar a:hover{color:inherit;text-decoration:none}
-.brand{display:flex;align-items:center;gap:calc(14*var(--w));min-height:44px;white-space:nowrap;overflow-wrap:break-word;font:400 clamp(24px,35.4*var(--w),46px)/1 var(--display);letter-spacing:-.004em}
-.brand img,.brand .logo{display:block;flex:none;width:auto;height:var(--logo)}
-.brand .logo{width:calc(var(--logo)*263/180)}
-.nav{display:flex;align-items:center;font-size:clamp(13px,19.6*var(--w),25px);line-height:1.5;font-weight:520;letter-spacing:-.012em}
-.nav a{position:relative;display:flex;align-items:center;min-width:24px;min-height:44px;margin-inline-start:calc(46.4*var(--w));white-space:nowrap}
-.nav i{flex:none;width:clamp(7px,10*var(--w),13px);height:clamp(7px,10*var(--w),13px);margin-inline-end:clamp(6px,10*var(--w),13px);border-radius:50%;background:var(--dot);transition:opacity .24s,box-shadow .24s}
-.nav a::after{content:"";position:absolute;inset-inline:0;bottom:calc(50% - 1em);height:1.5px;background:currentColor;opacity:0;transition:opacity .24s}
-.nav a:has(i)::after{inset-inline-start:clamp(13px,20*var(--w),26px)}
-.nav a:hover::after,.nav a.here:not(:has(i))::after,.nav a[aria-current="page"]::after{opacity:.6}
-.nav a[data-page="start"]{margin-inline-start:calc(41*var(--w));padding:0 calc(26*var(--w));min-height:clamp(36px,50*var(--w),64px);border-radius:99px;box-shadow:inset 0 0 0 1.4px color-mix(in srgb,currentColor 62%,transparent)}
-.nav a[data-page="start"]::after{display:none}
-.nav a[data-page="start"]:is(:hover,[aria-current="page"]){box-shadow:inset 0 0 0 2px currentColor}
-.menu{display:none}
+.brand{display:flex;align-items:center;gap:calc(13*var(--w));min-height:44px;white-space:nowrap;font:600 clamp(23px,33*var(--w),45px)/1 var(--display);letter-spacing:-.012em}
+.brand .logo{width:calc(var(--logo)*263/180);height:var(--logo);background:var(--mark)}
+.nav{display:flex;align-items:center;gap:calc(44*var(--w));margin-inline-start:auto;font-size:clamp(14px,19*var(--w),25px);line-height:1.5;font-weight:560}
+.nav a{display:flex;align-items:center;min-width:24px;min-height:44px;white-space:nowrap;-webkit-user-drag:none}
+.nav a:is(:hover,.near){text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:1.5px}
 .bar summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;border-radius:99px}
 .bar summary::-webkit-details-marker{display:none}
-.menu>summary{gap:9px;margin-inline-start:-14px;padding-inline:14px calc(18px - var(--inset));font-size:15px;line-height:1.5;font-weight:540}
-.menu>summary svg{flex:none;width:23px;height:22px;stroke-width:1.6}
+.bar summary svg{flex:none}
 .langs summary{gap:.45em}
-.langs summary svg{flex:none;width:1.25em;height:1.25em;stroke-width:1.55}
+.langs summary svg{width:1.25em;height:1.25em;stroke-width:1.55}
 .langs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr}
-.langs a{display:flex;align-items:center;min-height:44px;font:450 16px/1.3 var(--text);letter-spacing:0}
+.langs a{display:flex;align-items:center;min-height:44px;font:480 16px/1.3 var(--text);letter-spacing:0}
 .langs a:hover{text-decoration:underline;text-underline-offset:.3em}
-.langs a[aria-current]{font-weight:650}
-.langs-bar{position:relative;margin-inline-start:calc(var(--inset) - 46*var(--w));font-size:clamp(13px,19.6*var(--w),25px);line-height:1.5;font-weight:520}
-.langs-bar summary{padding:0 calc(24*var(--w) - var(--inset));min-height:max(44px,50*var(--w))}
-.langs-bar :is(ul,.glass){position:absolute;top:calc(50% + var(--bar-h)/2 + 10px);inset-inline-end:calc(-1*var(--inset))}
-.langs-bar ul{width:max-content;min-width:360px;gap:0 26px;padding:14px 24px;border-radius:24px;color:#371a26;background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
-@media (max-width:1320px){.langs-bar summary span:not(.sr-only){display:none}}
-
-.glass{--shade:.4;--thick:0;--soft:5px;--band:calc(var(--bar-h)*.135);--r:calc(var(--bar-h)/2);--glow:0;
- position:absolute;inset:0 0 auto;height:100%;z-index:-1;overflow:hidden;border-radius:var(--r);border-end-start-radius:var(--wide,var(--r)) var(--high,var(--r));pointer-events:none;
- background:linear-gradient(rgb(var(--tint)/calc((var(--base) + .14*var(--thick))*var(--form,1))) 0 0),radial-gradient(circle var(--reach,0px) at var(--gx,0px) var(--gy,0px),rgb(var(--beam)/var(--glow)),rgb(var(--beam)/0));
- box-shadow:0 1px 2px rgb(var(--fall)/calc((.05 + .1*var(--shade))*var(--form,1))),0 calc(4px + 6px*var(--shade) + 10px*var(--thick)) calc(12px + 24px*var(--shade) + 26px*var(--thick)) rgb(var(--fall)/calc((.04 + .18*var(--shade) + .08*var(--thick))*var(--form,1)));
- -webkit-backdrop-filter:blur(calc(var(--soft)*var(--form,1))) saturate(1.35);backdrop-filter:blur(calc(var(--soft)*var(--form,1))) saturate(1.35)}
-.glass::before{content:"";position:absolute;inset:var(--band);border-radius:calc(var(--r) - var(--band));border-end-start-radius:calc(var(--wide,var(--r)) - var(--band)) calc(var(--high,var(--r)) - var(--band));opacity:var(--form,1);background:rgb(var(--tint)/var(--core));box-shadow:0 0 5px 3px rgb(var(--tint)/var(--core))}
-.glass i{position:absolute;inset:0;padding:1.3px;opacity:var(--form,1);border-radius:inherit;overflow:hidden;background:rgb(var(--rim)/.17);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.glass i::before,.glass i::after,.glass b{content:"";position:absolute;width:max(220px,38%);height:max(120px,200%);background:radial-gradient(closest-side,rgb(var(--beam)) 18%,rgb(var(--beam)/0))}
-.glass i::before,.glass b{left:0;bottom:50%;transform:translateX(calc(22vw - 50%))}
-.glass i::after,.glass b+b{left:auto;right:0;top:50%;bottom:auto;opacity:.8;transform:translateX(calc(50% - 22vw))}
-.glass b{will-change:transform}
-.poured .glass i::before,.poured .glass i::after{display:none}
-.langs-bar .glass{display:none;inset-inline-start:auto;--r:24px;--band:13px;--thick:1}
-.poured .langs-bar .glass{display:block;height:0}
-.tray{position:sticky;bottom:12px;z-index:15;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:16px;padding:9px 11px 9px 22px;border-radius:32px;color:#371a26}
-.tray[data-tone="dark"]{color:#fff5e6}
-.tray .glass{--r:32px;--band:8px}
-.tray>:not(.glass){opacity:var(--form,1)}
-.tray .btns{gap:8px 10px}
-.tray .btn{border-radius:99px;border-color:color-mix(in srgb,currentColor 62%,transparent);background:none;color:inherit}
-.tray .btn:hover{border-color:currentColor}
-.bar .brand .logo{background:var(--mark,#a34e5c)}
-[data-tone="dark"] .bar{--mark:#ffddb7}
-.edge{position:fixed;inset:0 0 auto;height:calc(var(--under) + 32px);z-index:-2;pointer-events:none;opacity:0;
- -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask:linear-gradient(#000 66%,transparent);mask:linear-gradient(#000 66%,transparent)}
-.menu-box{position:absolute;left:0;right:0;top:calc(100% + 8px);max-height:calc(100svh - var(--under) - 14px);overflow:auto;padding:4px 22px 12px;border-radius:26px;color:#371a26;background:#fff7f0;box-shadow:0 16px 50px rgb(50 20 34/.28)}
-.menu-box a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);font:400 27px/1.1 var(--display);letter-spacing:-.01em}
-.menu-box i{display:inline-block;width:9px;height:9px;margin-inline-end:12px;vertical-align:.2em;border-radius:50%;background:var(--dot)}
+.langs a[aria-current]{font-weight:680}
+.langs-bar{position:relative;font-size:clamp(14px,19*var(--w),25px);line-height:1.5;font-weight:560}
+.langs-bar summary{padding-inline:calc(14*var(--w))}
+.langs-bar ul{position:absolute;top:calc(50% + var(--bar-h)/2 + 10px);inset-inline-end:calc(-14*var(--w));width:max-content;min-width:360px;gap:0 26px;padding:18px 24px;border-radius:24px}
+.menu-box{position:absolute;overflow:auto;padding:14px 22px;border-radius:27px}
+.langs-bar ul,.menu-box{color:#1d155c;background:#fffaf3;box-shadow:0 16px 50px rgb(18 13 64/.28)}
+.menu-box>a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;font:600 27px/1.1 var(--display);letter-spacing:-.01em}
+.menu-box>a+a,.langs-box{border-top:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .menu-box>a svg{flex:none;width:23px;height:22px;stroke-width:1.6}
 .menu-box>a[aria-current="page"]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
-.langs-box{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
-.langs-box summary{min-height:54px;gap:12px;font-size:17px}
+.langs-box summary{min-height:54px;gap:12px;font-size:17px;font-weight:560}
 .langs-box ul{gap:0 18px;padding-bottom:8px}
-.menu-box .langs a{min-height:44px;border:0;justify-content:flex-start;font:450 16.5px/1.3 var(--text);letter-spacing:0}
-.menu-box .langs a[aria-current]{font-weight:650}
-:root:not(.poured) .menu-box>a:first-child{border-top:0}
-.poured .menu-box{top:100%;color:inherit;background:none;box-shadow:none;border-radius:0 0 27px 27px}
-.poured .langs-bar ul{color:inherit;background:none;box-shadow:none}
+.menu-box .langs a{font-size:16.5px}
+
+.glassy{isolation:isolate}
+.glassy :is(.brand,.nav a,summary>*,.logo){transition:color .2s,background-color .2s}
+.glassy [data-night]{color:#fbf3e6;--mark:#ff9c78}
+.glassy :is(.langs-bar ul,.menu-box){transition:color .2s;background:none;box-shadow:none;-webkit-mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px));mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px))}
+.lens{animation:lens .3s both}
+@keyframes lens{from{opacity:0}}
+.glassy .sky{display:block;position:absolute;left:0;right:0;top:0;height:18px;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#ee4a2f}
+
+@media (max-width:1320px){.langs-bar summary span:not(.sr-only){display:none}}
 @media (max-width:1020px),(max-height:500px){
- :root{--bar-x:12px;--bar-y:10px;--bar-h:54px;--logo:40px}
- .bar{height:auto;min-height:var(--bar-h);padding-inline:16px var(--inset)}
- .brand{min-width:0;font-size:26px;gap:8px;white-space:normal}
- .nav,.langs-bar{display:none}
- .menu{display:block}
- .tray{padding-inline:16px 11px;border-radius:28px}
- .tray .glass{--r:28px}
+ :root{--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
+ .bar{padding-inline:12px}
+ .bar::before,.nav,.langs-bar{display:none}
+ .brand{font-size:26px;gap:8px}
+ [data-tone="dark"] .brand{color:#fbf3e6;--mark:#ff9c78}
+ .dock{display:block;position:fixed;z-index:40;--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),50vw - 220px);left:var(--side);right:var(--side);bottom:calc(12px + env(safe-area-inset-bottom));height:56px;touch-action:none;-webkit-user-select:none;user-select:none}
+ .dock .menu>summary{justify-content:space-between;gap:16px;height:56px;padding:0 22px;-webkit-tap-highlight-color:transparent}
+ .place{overflow:hidden;font:600 22px/1.3 var(--display);white-space:nowrap;text-overflow:ellipsis}
+ .word{display:flex;flex:none;align-items:center;gap:9px;font-size:16px;font-weight:600}
+ .word svg{width:23px;height:22px;stroke-width:1.7}
+ .menu-box{bottom:calc(100% + 8px);left:0;right:0;max-height:calc(100svh - 90px - env(safe-area-inset-bottom))}
 }
-@media (max-width:339px){.bar{padding-inline:12px 14px;gap:8px}.brand{gap:5px}.menu>summary{margin-inline-start:0;padding-inline:0}}
-@media (max-height:500px){:root{--bar-y:6px;--bar-h:48px;--logo:35px}}
+@media (max-height:500px){:root{--bar-y:6px;--bar-h:46px;--logo:34px}}
 @media (prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active){
- .glass,.langs-bar ul,.menu-box{border:1.5px solid #371a26}
- .glass{background:#fff7f0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none;transform:none!important}
- :is([data-tone="dark"] .bar,.tray[data-tone="dark"]) .glass{background:#160d13!important;border-color:#fff5e6}
- .poured :is(.menu-box,.langs-bar ul){border:0}
- .glass::before,.glass i,.edge{display:none}
+ .bar::before,.dock::before{background:#fffaf3;border:1.5px solid #1d155c;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+ .langs-bar ul,.menu-box{border:1.5px solid #1d155c;box-shadow:none}
 }
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce){.nav a[aria-current="page"],.nav a.here{text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:3px}}
 @media (forced-colors:active){
- .bar,.tray{color:CanvasText!important}
- .bar .glass,.tray .glass{background:Canvas!important;border-color:CanvasText!important}
- .bar a{color:LinkText!important}
- .bar .brand .logo{background:LinkText}
- .nav i,.menu-box i{forced-color-adjust:none}
- .nav a[data-page="start"]:not(:focus-visible){outline:1.4px solid;outline-offset:-1.4px}
- .nav a[data-page="start"][aria-current="page"]:not(:focus-visible){outline-width:4px;outline-offset:-4px}
- .nav a:is(.here,[aria-current="page"])::after{background:LinkText;opacity:1}
+ .bar,.dock{color:CanvasText}
+ .bar::before,.dock::before{background:Canvas;border-color:CanvasText}
+ .bar a{color:LinkText}
+ .bar .logo{background:LinkText}
+ .nav a:is(.here,[aria-current="page"]){text-decoration:underline;text-decoration-thickness:3px}
 }
-@media print{.glass,.edge{display:none}}
-.bar{position:fixed;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
+@media print{.bar,.dock{display:none}}
+.bar{position:var(--stay);left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
+.stage .words{opacity:calc(1 - var(--away,0))}
+@media (max-width:1020px),(max-height:500px){.film:is([data-at="opportunity"],[data-at="page"]) .brand{color:var(--cream);--mark:#ff9c78}}
+.brand,.logo{transition:color .25s,background-color .25s}
 
 .stage{position:relative}
-.scene{position:relative;display:grid;min-height:62.5vw;color:var(--ink);background:var(--peach);scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
+.scene{position:relative;display:grid;min-height:62.5vw;color:var(--ink);background:var(--peach);scroll-margin-top:calc(-1*(var(--head-h) + 16px))}
 .health{background:var(--skin)}.knowledge{background:var(--sky)}.opportunity{background:var(--night);color:var(--cream)}
 .picture{display:none}
 .still{display:block;grid-area:1/1;overflow:hidden}
@@ -265,7 +233,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .orbs{display:flex;flex-wrap:wrap;gap:20px;margin-top:40px}
 .orbs img{width:96px;height:96px}
 
-.foot{position:relative;padding:0 var(--side) max(40px,env(safe-area-inset-bottom));background:var(--ink);color:var(--cream);font-size:clamp(16px,1.15vw,25px)}
+.foot{position:relative;padding:0 var(--side) max(40px,calc(var(--low) + 28px));background:var(--ink);color:var(--cream);font-size:clamp(16px,1.15vw,25px)}
 .foot::before{content:"";display:block;height:clamp(420px,50.7vw,1160px);margin:0 calc(-1*var(--side));background:url(../assets/sea.bfda0048aa.svg) center 0/auto 100% repeat-x,linear-gradient(var(--peach) 80%,var(--ink) 80%)}
 .foot-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.4em 2em;margin-top:clamp(20px,2.4vw,60px)}
 .foot-brand{display:flex;align-items:center;gap:.4em;font:600 clamp(28px,3.4vw,84px)/1 var(--display)}
@@ -322,12 +290,11 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 <body>
 <a class="skip" href="#main">跳到正文</a>
 <header class="bar">
-  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
   <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
-  <nav class="nav" aria-label="主要"><a href="#health" data-scene="health"><i data-sector="health"></i>健康</a><a href="#knowledge" data-scene="knowledge"><i data-sector="knowledge"></i>知识</a><a href="#opportunity" data-scene="opportunity"><i data-sector="opportunity"></i>机会</a><a href="programmes/" data-page="programmes">我们做什么</a><a href="team/" data-page="team">团队</a><a href="start/" data-page="start">从这里开始</a></nav><details class="langs langs-bar"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">语言: </span><span lang="zh">中文（简体）</span></summary><span class="glass" aria-hidden="true"><i></i></span><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh" aria-current="true">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details>
-  <details class="menu"><summary>菜单<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
-    <nav class="menu-box" aria-label="菜单"><a href="#health" data-scene="health"><span><i data-sector="health"></i>健康</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span><i data-sector="knowledge"></i>知识</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span><i data-sector="opportunity"></i>机会</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>我们做什么</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>团队</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>从这里开始</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><details class="langs langs-box"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">语言: </span><span lang="zh">中文（简体）</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh" aria-current="true">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details></nav>
-  </details>
+  <nav class="nav" aria-label="主要"><a href="#health" data-scene="health">健康</a><a href="#knowledge" data-scene="knowledge">知识</a><a href="#opportunity" data-scene="opportunity">机会</a><a href="programmes/" data-page="programmes">我们做什么</a><a href="team/" data-page="team">团队</a><a href="start/" data-page="start">从这里开始</a></nav><details class="langs langs-bar"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">语言: </span><span lang="zh">中文（简体）</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh" aria-current="true">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details>
+  <div class="dock"><details class="menu"><summary><span class="place" aria-hidden="true">首页</span><span class="word">菜单<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></span></summary>
+    <nav class="menu-box" aria-label="菜单"><a href="#health" data-scene="health"><span>健康</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span>知识</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span>机会</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>我们做什么</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>团队</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>从这里开始</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><details class="langs langs-box"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">语言: </span><span lang="zh">中文（简体）</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh" aria-current="true">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details></nav>
+  </details></div>
 </header>
 <main id="main" tabindex="-1">
 <div class="stage">
@@ -393,7 +360,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     <div class="orbs" aria-hidden="true"><img src="../assets/orb1.6aa715f7ca.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb2.408523e56d.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb3.f798a7a8c4.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb4.63b0bfb25c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb6.5d9148538c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb7.41a3cb50e5.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
   </section>
 </div>
-<template class="film-script"><script src="../assets/film.f7dfaca303.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="../assets/film.055b5c7575.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -526,7 +493,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   const motion = createMotion({ last: LAST, time, kick });
   const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, ratio: 1, stamp: null, light: 1 };
   const look = { alpha: [], at: -1, open: false, guard: null, ground: '' };
-  let film = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+  let film = null, over = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const below = () => motion.to === LAST;
@@ -556,7 +523,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     root.classList.toggle('opened', on);
     if (!on && scrollY) scrollTo({ top: 0, behavior: 'instant' });
   }
-  function paint() {
+  function paint(now) {
     state.x = motion.x;
     state.v = motion.v;
     light(motion.x);
@@ -564,7 +531,9 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     const done = motion.x === LAST;
     root.classList.toggle('lifted', done);
     ground(motion.x);
-    if (!done && film) film.draw(state);
+    const reel = done ? null : film;
+    if (reel) reel.draw(state);
+    return over ? over(now, reel, motion.x) : false;
   }
   function tick(now) {
     frame = 0;
@@ -576,10 +545,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     const moving = motion.step(dt);
     if (moving) landed = now;
     state.since = moving ? 0 : (now - landed) / 1000;
-    paint();
+    const more = paint(now);
     guard();
     if (Math.abs(motion.x - motion.to) < 0.02) address();
-    if (moving || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
+    if (moving || more || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
     else before = 0;
   }
   const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
@@ -714,7 +683,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
 
   function end() {
     if (signal.aborted) return;
-    const at = scenes[motion.to];
+    const at = motion.to && scenes[motion.to];
     off.abort();
     eye.disconnect();
     cancelAnimationFrame(frame);
@@ -724,8 +693,9 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     for (const el of scenes) el.classList.remove('on');
     root.classList.remove('film', 'opened', 'lifted', 'zoomed');
     delete root.dataset.at;
+    if (over) { motion.x = motion.to = LAST; over(0, null, LAST); }
     plainly();
-    if (at && motion.to) at.scrollIntoView({ behavior: 'instant' });
+    if (at) at.scrollIntoView({ behavior: 'instant' });
   }
 
   const first = scrollY > 2 ? LAST : wish();
@@ -733,11 +703,14 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   look.open = first === LAST;
   root.classList.toggle('opened', look.open);
   fit();
-  if (!signal.aborted) { paint(); guard(); eye.observe(stage); }
+  if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
-    motion, state, wake, keep, push, go, lift, end, signal,
+    motion, state, wake, keep, push, go, lift, end, signal, names, last: LAST,
+    lay(next) { over = next; wake(); },
+    slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
+    drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
     play(next, rest = 0) { film = next; settle = rest; start = before = 0; fit(); },
-    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(); return true; },
+    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
     free() { frozen = false; motion.v = 0; wake(); },
   };
 }
@@ -756,12 +729,26 @@ function fitWords({ width, height }) {
     return false;
   });
 }
+const mark = (name) => {
+  for (const a of document.querySelectorAll('.nav a[data-scene],.menu-box a[data-scene]')) a.classList.toggle('here', a.dataset.scene === name);
+  document.dispatchEvent(new CustomEvent('stage', { detail: name }));
+};
+function watchScroll() {
+  const scenes = [...document.querySelectorAll('.scene')];
+  let at = '';
+  const look = () => {
+    const y = innerHeight * 0.45, n = scenes.findIndex((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom > y; }), name = NAMES[n] || 'page';
+    if (name !== at) mark(at = name);
+  };
+  addEventListener('scroll', look, { passive: true });
+  addEventListener('resize', look);
+  look();
+}
 function startStage() {
-  const links = [...document.querySelectorAll('.bar a[data-scene]')], quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   const lid = createLid({
     stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), names: NAMES, grounds: GROUNDS,
-    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords,
-    arrive: (n) => links.forEach((a) => a.classList.toggle('here', a.dataset.scene === NAMES[n])),
+    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
   });
   quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
   return lid;
@@ -770,8 +757,9 @@ if (document.documentElement.classList.contains('film')) {
   const lid = window.altioraStage = startStage(), film = document.querySelector('.film-script').content.cloneNode(true).firstElementChild;
   film.onerror = () => lid.end();
   if (!lid.signal.aborted) document.body.append(film);
-}
+} else watchScroll();
 })();</script>
+<script src="../assets/header.b6ba32ba32.js" defer></script>
 </main>
 <footer class="foot">
   <div class="foot-top"><p class="foot-brand"><span class="logo" aria-hidden="true"></span>Project Altiora</p><p class="motto">Ad Altiora，向更高处</p></div>

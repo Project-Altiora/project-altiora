@@ -12,12 +12,26 @@ function fitWords({ width, height }) {
     return false;
   });
 }
+const mark = (name) => {
+  for (const a of document.querySelectorAll('.nav a[data-scene],.menu-box a[data-scene]')) a.classList.toggle('here', a.dataset.scene === name);
+  document.dispatchEvent(new CustomEvent('stage', { detail: name }));
+};
+function watchScroll() {
+  const scenes = [...document.querySelectorAll('.scene')];
+  let at = '';
+  const look = () => {
+    const y = innerHeight * 0.45, n = scenes.findIndex((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom > y; }), name = NAMES[n] || 'page';
+    if (name !== at) mark(at = name);
+  };
+  addEventListener('scroll', look, { passive: true });
+  addEventListener('resize', look);
+  look();
+}
 function startStage() {
-  const links = [...document.querySelectorAll('.bar a[data-scene]')], quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   const lid = createLid({
     stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), names: NAMES, grounds: GROUNDS,
-    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords,
-    arrive: (n) => links.forEach((a) => a.classList.toggle('here', a.dataset.scene === NAMES[n])),
+    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
   });
   quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
   return lid;
@@ -26,4 +40,4 @@ if (document.documentElement.classList.contains('film')) {
   const lid = window.altioraStage = startStage(), film = document.querySelector('.film-script').content.cloneNode(true).firstElementChild;
   film.onerror = () => lid.end();
   if (!lid.signal.aborted) document.body.append(film);
-}
+} else watchScroll();

@@ -3,7 +3,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   const motion = createMotion({ last: LAST, time, kick });
   const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, ratio: 1, stamp: null, light: 1 };
   const look = { alpha: [], at: -1, open: false, guard: null, ground: '' };
-  let film = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+  let film = null, over = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const below = () => motion.to === LAST;
@@ -33,7 +33,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     root.classList.toggle('opened', on);
     if (!on && scrollY) scrollTo({ top: 0, behavior: 'instant' });
   }
-  function paint() {
+  function paint(now) {
     state.x = motion.x;
     state.v = motion.v;
     light(motion.x);
@@ -41,7 +41,9 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     const done = motion.x === LAST;
     root.classList.toggle('lifted', done);
     ground(motion.x);
-    if (!done && film) film.draw(state);
+    const reel = done ? null : film;
+    if (reel) reel.draw(state);
+    return over ? over(now, reel, motion.x) : false;
   }
   function tick(now) {
     frame = 0;
@@ -53,10 +55,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     const moving = motion.step(dt);
     if (moving) landed = now;
     state.since = moving ? 0 : (now - landed) / 1000;
-    paint();
+    const more = paint(now);
     guard();
     if (Math.abs(motion.x - motion.to) < 0.02) address();
-    if (moving || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
+    if (moving || more || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
     else before = 0;
   }
   const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
@@ -191,7 +193,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
 
   function end() {
     if (signal.aborted) return;
-    const at = scenes[motion.to];
+    const at = motion.to && scenes[motion.to];
     off.abort();
     eye.disconnect();
     cancelAnimationFrame(frame);
@@ -201,8 +203,9 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     for (const el of scenes) el.classList.remove('on');
     root.classList.remove('film', 'opened', 'lifted', 'zoomed');
     delete root.dataset.at;
+    if (over) { motion.x = motion.to = LAST; over(0, null, LAST); }
     plainly();
-    if (at && motion.to) at.scrollIntoView({ behavior: 'instant' });
+    if (at) at.scrollIntoView({ behavior: 'instant' });
   }
 
   const first = scrollY > 2 ? LAST : wish();
@@ -210,11 +213,14 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   look.open = first === LAST;
   root.classList.toggle('opened', look.open);
   fit();
-  if (!signal.aborted) { paint(); guard(); eye.observe(stage); }
+  if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
-    motion, state, wake, keep, push, go, lift, end, signal,
+    motion, state, wake, keep, push, go, lift, end, signal, names, last: LAST,
+    lay(next) { over = next; wake(); },
+    slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
+    drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
     play(next, rest = 0) { film = next; settle = rest; start = before = 0; fit(); },
-    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(); return true; },
+    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
     free() { frozen = false; motion.v = 0; wake(); },
   };
 }

@@ -37,7 +37,6 @@
   --warn:#6e4300;--warn-soft:#fff0d3;--warn-line:#e8c88c;
   --bad:#8a1c2b;--bad-soft:#fbe3e2;--bad-line:#e9a9b2;
   --gut:clamp(22px,5.4vw,84px);
-  --head-h:calc(var(--under) + 8px);
   --c:var(--hover);--dot:var(--hover);
 }
 [data-light]{--serif:Georgia;--sans:Arial;--display:Georgia,'Times New Roman',serif;--text:Arial,sans-serif}
@@ -46,7 +45,7 @@
 [data-sector="opportunity"]{--dot:var(--dot-opportunity)}
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--head-h) + 12px)}
+html{-webkit-text-size-adjust:100%;scroll-padding:calc(var(--head-h) + 12px) 0 var(--low)}
 body{margin:0;background:var(--bg);color:var(--ink);font:450 16px/1.6 var(--text);letter-spacing:-.008em}
 h1,h2,h3,h4,p,figure,blockquote{margin:0}
 a{color:inherit;text-underline-offset:.28em;text-decoration-thickness:1px}
@@ -72,6 +71,7 @@ picture{display:contents}
 /* ---------------------------------------------------------------- header, menus and the glass: src/header/, shared with the home page */
 /*INCLUDE:header.css*/
 .top{position:sticky;top:var(--bar-y);margin:var(--bar-y) var(--bar-x) calc(-1*var(--under))}
+@media (max-width:1020px),(max-height:500px){.top{position:absolute;left:0;right:0;top:auto}}
 .logo{display:block;flex:none;background:#a34e5c;-webkit-mask:url(/*LOGO:mask*/) center/contain no-repeat;mask:url(/*LOGO:mask*/) center/contain no-repeat}  /* V4: the logo's day colour */
 .ai-note{margin-top:22px;font-size:14px;line-height:1.55;opacity:.86}
 .ai-note a{text-decoration:underline;text-underline-offset:.2em}

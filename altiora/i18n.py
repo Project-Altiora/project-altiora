@@ -416,9 +416,6 @@ GLOBE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
          'aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg>')
 
 
-GLASS = '<span class="glass" aria-hidden="true"><i></i></span>'
-
-
 def menu(place, langs, here, rel):
     """The list of languages, each linking to this same page. place: 'bar' (wide screens) or 'box' (the phone menu)."""
     depth = rel.count('/') + (here['code'] != 'en')
@@ -428,8 +425,8 @@ def menu(place, langs, here, rel):
         url = '../' * depth + ('' if x['code'] == 'en' else x['code'] + '/') + route or './'
         items += '<li><a href="%s" lang="%s" hreflang="%s"%s>%s</a></li>' % (
             h(url), x['code'], x['code'], ' aria-current="true"' if x['code'] == here['code'] else '', h(x['name']))
-    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary>%s<ul>%s</ul></details>'
-            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), GLASS if place == 'bar' else '', items))
+    return ('<details class="langs langs-%s"><summary>%s<span class="sr-only">%s: </span><span lang="%s">%s</span></summary><ul>%s</ul></details>'
+            % (place, GLOBE, h(here['word']), here['code'], h(here['name']), items))
 
 
 def finish(page, langs, here, rel, base):

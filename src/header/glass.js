@@ -1,475 +1,282 @@
-function createGlass() {
-  const root = document.documentElement, bar = document.querySelector('.bar'), edge = bar.querySelector('.edge');
-  const menu = bar.querySelector('.menu'), tongue = bar.querySelector('.langs-bar'), tray = document.querySelector('.tray');
-  const solid = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const bends = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === 'Chromium');
-  const TINTS = [[255, 248, 240, .3, .42], [172, 160, 158, .62, .72], [88, 74, 82, .62, .72], [28, 18, 26, .36, .46]];
-  const SLIM = { band: .135, deep: .4, clear: 1 }, THICK = { band: 13, deep: 34, clear: 1.4 }, SOFT = [2.6, 6, 11];
-  const FLIP = 260, FORM = 340, FADE = 90, LOOK = 90, STEP = 45, SEAM = 40;
-  const mix = (a, b, t) => a + (b - a) * t;
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const ramp = (v, a, b) => {
-    const t = clamp((v - a) / (b - a));
-    return t * t * (3 - 2 * t);
-  };
-  const toward = (a, b, by) => (a < b ? Math.min(b, a + by) : Math.max(b, a - by));
-  const even = (v, k) => Math.round(v * k) / k;
-  const ease = (a, b, dt, time, near = .004) => (Math.abs(b - a) < near ? b : mix(b, a, Math.exp(-dt / time)));
-  const linear = (v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-  const lightness = (c) => {
-    const y = .2126 * linear(c[0]) + .7152 * linear(c[1]) + .0722 * linear(c[2]);
-    return y > .008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
-  };
-  const panes = [], pictures = new WeakMap();
-  let frame = 0, last = 0, pointer = null, film = null, rolled = 0, since = 0, turn = 0, mist = -1;
+function createGlass(host, { words = [], plan, lazy = false, step = null } = {}) {
+  const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const off = new AbortController(), { signal } = off, PAGE = document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer', reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
+  const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
+  const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
+  let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
+  let P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
+  const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
+  const right = (s) => s.x + s.w;
+  const same = (a, b) => KEYS.every((k) => Math.abs(a[k] - b[k]) < .5);
+  function glide(s, dt, stiff, damp) {
+    for (let left = dt; left > 0; left -= .008) {
+      const h = Math.min(left, .008);
+      for (const k of KEYS) {
+        s.v[k] += (stiff * (s.to[k] - s[k]) - damp * s.v[k]) * h;
+        s[k] += s.v[k] * h;
+      }
+    }
+    if (!calm.matches && KEYS.some((k) => Math.abs(s.to[k] - s[k]) > .15 || Math.abs(s.v[k]) > 4)) return false;
+    for (const k of KEYS) { s[k] = s.to[k]; s.v[k] = 0; }
+    return true;
+  }
+
+  const hear = () => (echo ||= createEcho({ ready: change }));
+  function ready() {
+    if (page || plain.matches || signal.aborted) return;
+    page = createLens({ host, echo: hear(), reach: plan().reach || 0 });
+    if (!page) return;
+    page.canvas.style.visibility = 'hidden';
+    page.canvas.addEventListener('webglcontextlost', () => { lost++; drop(); setTimeout(back, 1200); });
+  }
+  function begin() {
+    if (plain.matches || signal.aborted) return;
+    if (reel) {
+      if (!reels.has(reel.gl)) reels.set(reel.gl, createFilmLens(reel.gl, host, {}, hear()));
+      film = reels.get(reel.gl);
+    } else { film = null; ready(); }
+    use(film || page);
+  }
+  function use(next) {
+    if (next === lens) return;
+    if (next && lens) { next.look.tones.set(lens.look.tones); next.look.second = lens.look.second; }
+    if (page) page.canvas.style.visibility = next === page ? '' : 'hidden';
+    lens = next;
+    host.classList.toggle('glassy', !!lens);
+    if (lens) place(true);
+  }
+  function back() {
+    if (!page && !reel && !document.hidden && lost < 4) begin();
+  }
+  function finish() {
+    if (!three) return;
+    const s = three, done = onclosed;
+    clear();
+    if (done) done();
+    else if (s.show) s.show(1, true, { ...s.full, full: s.full });
+  }
+  function clear() {
+    three = onclosed = null;
+    grown = 0;
+    sized = true;
+  }
+  function drop() {
+    if (!page) return;
+    if (lens === page) { finish(); use(null); }
+    page.canvas.remove();
+    page = null;
+  }
+  function rest() {
+    finish();
+    use(null);
+    drop();
+    if (echo) echo.canvas.remove();
+    echo = film = null;
+  }
+  function end() {
+    off.abort();
+    for (const o of eyes) o.disconnect();
+    clearTimeout(idle);
+    cancelAnimationFrame(frame);
+    rest();
+    host.classList.remove('glassy');
+    for (const i of items) i.el.removeAttribute('data-night');
+  }
+
+  function place(still) {
+    if (!lens) return;
+    P = plan();
+    const b = host.getBoundingClientRect();
+    for (const i of items) {
+      const r = i.el.getBoundingClientRect();
+      i.here = r.width > 0;
+      i.a = (r.left - b.left - P.full.x) / P.full.w * GLASS_COLS;
+      i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
+    }
+    if (!one) { one = shape(calm.matches ? P.parts[0] : P.from || P.parts[0]); if (P.parts[1]) two = shape(P.parts[1]); }
+    if (three && open && three.again) { const n = three.again(); if (!same(n.full, three.full)) { Object.assign(three, n.full, { to: n.full, full: n.full, seed: n.seed, v: { ...NONE } }); } }
+    aim();
+    sized = true;
+    if (still !== true) stale = true;
+    wake();
+  }
+  function aim() {
+    const [a, b] = P.parts;
+    if (!b && !two) { one.to = a; return; }
+    const far = b || two.aim, before = far.x + far.w / 2 < (P.apart || a).x + (P.apart || a).w / 2, r = P.full.h / 2, cut = before ? (right(far) + (P.apart || a).x) / 2 : (right(P.apart || a) + far.x) / 2;
+    forward = before;
+    if (!two) {
+      const halves = [{ ...one, x: cut - r, w: right(one) - cut + r }, { ...one, w: cut + r - one.x }];
+      const [main, other] = before ? halves : halves.reverse(), v = one.v;
+      one = { ...shape(main), v: { ...v } };
+      two = { ...shape(other), v: { ...v } };
+    }
+    if (b) { two.aim = b; two.to = b; one.to = a; two.whole = false; return; }
+    const halves = [{ ...a, x: cut - r, w: right(a) - cut + r }, { ...a, w: cut + r - a.x }], [main, other] = before ? halves : halves.reverse();
+    one.to = main;
+    two.to = other;
+    two.whole = a;
+  }
+  function extent() {
+    let { x, y, w, h } = P.most || P.full, r = x + w, b = y + h;
+    if (three) for (const s of [three, three.to]) { x = Math.min(x, s.x); y = Math.min(y, s.y); r = Math.max(r, right(s)); b = Math.max(b, s.y + s.h); }
+    x = Math.floor(x); y = Math.floor(y);
+    area = { x, y, w: Math.ceil(r) - x, h: Math.ceil(b) - y };
+    lens.measure(area);
+  }
+  function change() { stale = true; wake(); }
+
+  function judge(seen) {
+    if (three && seen.deep !== null) {
+      const night = deep ? (seen.deep > .6 ? 0 : 1) : (seen.deep < .46 ? 1 : 0);
+      if (three.el) three.el.toggleAttribute('data-night', !!night);
+      if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
+      deep = night;
+    }
+    for (const i of items) {
+      if (!i.here) continue;
+      let sum = 0, n = 0;
+      for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); sum += seen[c] * w; n += w; }
+      const v = n ? sum / n : 1, night = i.night ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
+      if (night !== i.night) { i.night = night; i.el.toggleAttribute('data-night', !!night); }
+    }
+    for (let c = 0; c < GLASS_COLS; c++) {
+      let best = 1e9, night = 0;
+      for (const i of items) { if (!i.here) continue; const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
+      goal[c] = night;
+    }
+  }
+
+  function flow(dt) {
+    let busy = !glide(one, dt, 95, 16.5);
+    if (two) {
+      const still = glide(two, dt, 95, 16.5), [a, b] = forward ? [two, one] : [one, two], gap = b.x - right(a), r = P.full.h / 2, t = Math.min(1, Math.max(0, (gap / r + 1.7) / 1.4));
+      two.r = Math.min(two.h / 2, two.w / 2, 34);
+      two.join = 26 * t * t * (3 - 2 * t);
+      if (!still || busy) busy = true;
+      else if (two.whole) { one = { ...shape(two.whole) }; two = null; }
+    }
+    one.r = Math.min(one.h / 2, one.w / 2, 34);
+    if (three) {
+      const still = glide(three, dt, open ? 170 : 420, open ? 20.5 : 40), all = Math.hypot(three.to.w - three.w, three.to.h - three.h), span = Math.hypot(three.full.w - three.seed.w, three.full.h - three.seed.h) || 1;
+      grown = open ? 1 - Math.min(1, all / span) : Math.min(1, all / span);
+      three.r = Math.min(three.h / 2, three.w / 2, 27);
+      three.join = 24 * (1 - grown * grown);
+      if (three.show) three.show(grown, open, three);
+      if (!still) busy = true;
+      else if (!open) { three = null; grown = 0; sized = true; if (onclosed) onclosed(); onclosed = null; }
+      else if (three.join) { three.join = 0; busy = true; }
+    }
+    return busy;
+  }
+
+  function tick(now, below = false) {
+    frame = 0;
+    clearTimeout(idle);
+    if (!lens) return false;
+    const dt = Math.min(100, Math.max(1, now - last)), next = scrollY, v = (next - y) / dt * 1000;
+    last = now;
+    speed = toward(speed, v, Math.exp(-dt / 60));
+    y = next;
+    let busy = flow(dt / 1000);
+    if (sized) { extent(); sized = false; } else lens.at();
+    if (stale) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
+    lens.look.below = below;
+    lens.fill(Math.sign(v));
+    const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
+    calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
+    touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
+    form = calm.matches ? formed : formed > form ? Math.min(formed, form + dt / 420) : Math.max(formed, form - dt / 260);
+    light = calm.matches ? -2.2 : -2.2 + Math.sin(next / 520) * .5 + (where[0] / Math.max(1, P.full.w) - .5) * .5 * touch;
+    for (let c = 0; c < GLASS_COLS; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
+    if (three) { const t = toward(L.second, deep, Math.exp(-dt / 70)); if (t !== deep) busy = true; L.second = t; }
+    Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
+    if (step && step(dt, { one, two, three, lens })) busy = true;
+    const ask = now - asked > 90;
+    lens.draw(P.full, [one, two, three], ask);
+    if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
+    if (v || Math.abs(speed) > 1) settle = now;
+    busy = busy || calmer || form !== formed || touch !== want || !heard;
+    if (!form && !formed && gone) { const f = gone; gone = null; f(); }
+    if (!film && (busy || now - settle < 240)) wake();
+    else if (!busy) early();
+    return busy;
+  }
+  function early() {
+    if (film) return void (idle = setTimeout(warm, 320, 0));
+    const t = echo.tile, tall = document.documentElement.scrollHeight, at = Math.floor((scrollY + host.getBoundingClientRect().top) / t), queue = [], span = P.opens;
+    for (let i = 1; i <= 16; i++) { queue.push(at + i); if (i < 4) queue.push(at - i); }
+    const next = () => { if (lens && span && !three && lens.ahead(span.y, span.y + span.h)) { idle = setTimeout(next, 40); return; } while (echo && queue.length) { const i = queue.shift(); if (i >= 0 && i * t < tall && echo.gather(i)) { idle = setTimeout(next, 24); return; } } };
+    idle = setTimeout(next, 60);
+  }
+  function warm(step) {
+    if (!film || lens !== film || three) return;
+    if (!step) ready();
+    else if (!page) return;
+    else if (step === 1) { page.measure(area); page.fill(); }
+    else if (step === 2) { Object.assign(page.look, { form, thicker: 1, heavy: 0, tones: page.look.tones }); page.draw(P.full, [one, two, three], false); }
+    else return void film.ready();
+    idle = setTimeout(warm, 60, step + 1);
+  }
   function wake() {
-    if (film) return film.wake();
-    if (frame) return;
-    last = performance.now();
+    if (film) return reel.wake();
+    if (frame || !lens) return;
+    if (!last || performance.now() - last > 100) last = performance.now() - 16;
     frame = requestAnimationFrame(tick);
   }
-  function tick(now) {
-    const dt = now - last;
-    last = now;
-    frame = 0;
-    if (film ? film.wake() : run(now, dt)) frame = requestAnimationFrame(tick);
-  }
-  function run(now, dt) {
-    let busy = false;
-    dt = clamp(dt, 0, 50);
-    since += dt;
-    turn = since < STEP ? 0 : since;
-    if (turn) since = 0;
-    rolled = film ? film.y : scrollY;
-    for (const p of panes) if (look(p, now, turn && dt < STEP)) busy = true;
-    for (const p of panes) if (step(p, dt)) busy = true;
-    return busy;
-  }
-  function stale() {
-    for (const p of panes) p.stale = true;
-    wake();
-  }
 
-  const svg = (name, set, ...inside) => {
-    const e = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const k in set) e.setAttribute(k, set[k]);
-    e.append(...inside);
-    return e;
-  };
-  function lens(id) {
-    const slices = ['side', 'top', 'foot'].map((result) => svg('feImage', { x: 0, y: 0, width: 1, height: 1, preserveAspectRatio: 'none', result }));
-    const clear = svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 0, result: 'clear' });
-    const bend = svg('feDisplacementMap', { in: 'clear', in2: 'map', scale: 0, xChannelSelector: 'R', yChannelSelector: 'G', result: 'rim' });
-    const soft = svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 0, result: 'soft' });
-    const merge = (result, ...from) => svg('feMerge', { result }, ...from.map((n) => svg('feMergeNode', { in: n })));
-    document.body.append(svg('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false', style: 'position:absolute' },
-      svg('filter', { id, x: 0, y: 0, width: 1, height: 1, primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' },
-        svg('feFlood', { 'flood-color': '#8080ff', result: 'flat' }), ...slices, merge('map', 'flat', 'side', 'top', 'foot'), clear, bend, soft,
-        svg('feColorMatrix', { in: 'map', values: '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0', result: 'middle' }),
-        svg('feComposite', { in: 'soft', in2: 'middle', operator: 'in', result: 'centre' }), merge('all', 'rim', 'centre'))));
-    return { id, slices, clear, bend, soft };
-  }
-  function relief(w, r, band) {
-    const W = Math.round(w), R = Math.ceil(r), H = 2 * R + 1, rows = [[R, 1], [0, R + 1], [R, R + 1]];
-    return rows.map(([from, high]) => {
-      const c = document.createElement('canvas'), x = c.getContext('2d');
-      c.width = W;
-      c.height = high;
-      const im = x.createImageData(W, high), d = im.data, skip = Math.max(R, Math.ceil(band));
-      new Uint32Array(d.buffer).fill(0xffff8080);
-      for (let j = 0; j < high; j++) {
-        const py = from + j + .5 - H / 2, flat = Math.abs(py) < H / 2 - band;
-        for (let i = 0; i < W; i++) {
-          if (flat && i === skip) i = Math.max(i, W - skip);
-          const px = i + .5 - W / 2, qx = Math.abs(px) - W / 2 + R, qy = Math.abs(py) - H / 2 + R, ox = Math.max(qx, 0), oy = Math.max(qy, 0), out = Math.hypot(ox, oy);
-          const u = clamp(1 + (out + Math.min(Math.max(qx, qy), 0) - R) / band), b = 127.5 * u * u, o = (j * W + i) * 4;
-          d[o] = 127.5 - Math.sign(px) * (out ? ox / out : +(qx > qy)) * b;
-          d[o + 1] = 127.5 - Math.sign(py) * (out ? oy / out : +(qx <= qy)) * b;
-          d[o + 2] = 255 * (1 - ramp(u, 0, .35));
-        }
-      }
-      x.putImageData(im, 0, 0);
-      return c.toDataURL();
-    });
-  }
-
-  function pane(host, sheet, more = {}) {
-    const dark = +((more.mark || host).dataset.tone === 'dark');
-    const p = {
-      host, sheet, mark: host, list: null, room: () => 0, held: () => false, ...more, x: 0, y: 0, w: 0, h: 0, r: 0, seen: 0, stale: true,
-      tone: dark, dark, shade: .4, busy: .4, soft: SOFT[0], text: 0, form: 1, light: -1, glow: 0, reach: 0, pressed: null, flex: 0, speed: 0,
-      bend: 0, deep: 0, lent: false, cut: '', tall: 0, rush: 0, open: 0, lag: 0, lens: bends ? lens('glass' + panes.length) : null, kept: {}, view: null,
-      beams: [0, 1].map(() => sheet.querySelector('i').appendChild(document.createElement('b'))),
-    };
-    panes.push(p);
-    host.addEventListener('pointerdown', (e) => {
-      p.pressed = { x: e.clientX, y: e.clientY };
-      p.reach = .2;
-      wake();
-    }, { passive: true });
-    new ResizeObserver(() => {
-      p.stale = true;
-      p.seen = 0;
-      p.view = null;
-      wake();
-    }).observe(host);
-    return p;
-  }
-  function put(p, key, value, on = p.sheet) {
-    if (p.kept[key] === value) return;
-    p.kept[key] = value;
-    on.style.setProperty(key, value);
-  }
-  function go(p, key, to, by) {
-    if (p[key] === to) return false;
-    p[key] = calm.matches ? to : by(p[key]);
-    return true;
-  }
-  function spring(p, at, speed, to, stiff, drag, dt) {
-    for (let left = dt / 1000; left > 0; left -= .008) {
-      const d = Math.min(left, .008);
-      p[speed] += (stiff * (to - p[at]) - drag * p[speed]) * d;
-      p[at] += p[speed] * d;
-    }
-  }
-  function measure(p) {
-    const b = p.base ? p.base.getBoundingClientRect() : p.host.getBoundingClientRect();
-    p.x = b.left;
-    p.y = b.top;
-    p.w = b.width;
-    p.h = p.base ? 0 : b.height;
-    p.r = parseFloat(getComputedStyle(p.sheet).borderTopLeftRadius) || 0;
-  }
-
-  function picture(img) {
-    const from = img.currentSrc || img.src, kept = pictures.get(img);
-    if (kept && kept.from === from) return kept;
-    if (!img.complete || !img.naturalWidth) return null;
-    const c = document.createElement('canvas'), n = c.width = c.height = 24, x = c.getContext('2d', { willReadFrequently: true });
-    x.imageSmoothingQuality = 'medium';
-    x.drawImage(img, 0, 0, n, n);
-    const made = { from, n, data: x.getImageData(0, 0, n, n).data };
-    pictures.set(img, made);
-    return made;
-  }
-  function spot(img, style, x, y) {
-    const p = picture(img);
-    if (!p) return null;
-    const b = img.getBoundingClientRect(), W = img.naturalWidth, H = img.naturalHeight, k = style.objectFit === 'cover' ? Math.max(b.width / W, b.height / H) : 0;
-    const w = k ? W * k : b.width, h = k ? H * k : b.height, [px, py] = style.objectPosition.split(' ').map((v) => parseFloat(v) / 100);
-    const i = clamp(Math.floor((x - b.left - (b.width - w) * px) / w * p.n), 0, p.n - 1), j = clamp(Math.floor((y - b.top - (b.height - h) * py) / h * p.n), 0, p.n - 1), o = (j * p.n + i) * 4;
-    return [p.data[o], p.data[o + 1], p.data[o + 2], p.data[o + 3] / 255];
-  }
-  const colours = (text) => [...text.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(/[ ,/]+/).map(Number)).map(([r, g, b, a = 1]) => [r, g, b, a]);
-  function gradients(e, text, x, y) {
-    const b = e.getBoundingClientRect(), W = b.width, H = b.height, i = x - b.left, j = y - b.top;
-    const long = (v, all) => (v.endsWith('%') ? parseFloat(v) / 100 * all : parseFloat(v));
-    return [...text.matchAll(/(linear|radial)-gradient\(((?:[^()]|\([^()]*\))*)\)/g)].map(([, kind, body]) => {
-      const stops = [...body.matchAll(/(rgba?\([^)]+\))(?: ([\d.]+)%)?/g)].map(([, c, at], n, all) => ({ c: colours(c)[0], at: at === undefined ? n / (all.length - 1) : at / 100 }));
-      const turn = parseFloat((body.match(/(-?[\d.]+)deg/) || [0, 180])[1]) * Math.PI / 180, s = Math.sin(turn), c = Math.cos(turn), round = body.match(/^(\S+) (\S+) at (\S+) ([^\s,]+)/);
-      const t = kind === 'linear' ? ((i - W / 2) * s - (j - H / 2) * c) / (Math.abs(W * s) + Math.abs(H * c)) + .5 : round ? Math.hypot((i - long(round[3], W)) / long(round[1], W), (j - long(round[4], H)) / long(round[2], H)) : .5;
-      const to = Math.max(1, stops.findIndex((o) => o.at >= t) + 1 || stops.length) - 1, p = stops[Math.max(0, to - 1)], q = stops[to], k = q.at > p.at ? clamp((t - p.at) / (q.at - p.at)) : 1, a = mix(p.c[3], q.c[3], k);
-      return [0, 1, 2].map((n) => (a ? mix(p.c[n] * p.c[3], q.c[n] * q.c[3], k) / a : 0)).concat(a);
-    });
-  }
-  function behind(x, y) {
-    const colour = [0, 0, 0], got = { colour, words: null, art: false };
-    let left = 1;
-    const lay = ([r, g, b, a]) => {
-      [r, g, b].forEach((v, i) => (colour[i] += v * a * left));
-      left *= 1 - a;
-    };
-    for (const e of document.elementsFromPoint(x, y)) {
-      if (left < .04) break;
-      if (panes.some((p) => p.host.contains(e))) continue;
-      const style = getComputedStyle(e);
-      if (left === 1 && !got.words && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) got.words = e;
-      const seen = e.tagName === 'IMG' && spot(e, style, x, y);
-      if (seen) {
-        got.art = got.art || left === 1;
-        lay(seen);
-        continue;
-      }
-      if (style.backgroundImage.includes('gradient')) gradients(e, style.backgroundImage, x, y).forEach(lay);
-      colours(style.backgroundColor).forEach(lay);
-    }
-    if (left > .001) lay([250, 242, 231, 1]);
-    return got;
-  }
-  function look(p, now, wait) {
-    const filmed = onFilm(p);
-    if (p.filmed && !filmed) {
-      p.stale = true;
-      p.seen = 0;
-    }
-    p.filmed = filmed;
-    if (!p.view) {
-      if (!p.stale) return false;
-      if (p.seen && now - p.seen < LOOK) return true;
-      const first = !p.seen;
-      p.seen = now;
-      p.stale = false;
-      if (first || p !== top) measure(p);
-      if (!p.w || p.base || filmed) return false;
-      p.view = { at: 0, most: first ? 12 : 3, seen: [], words: new Set(), art: 0 };
-    }
-    const v = p.view;
-    if (v.most < 12 && (wait || p.tone !== p.dark)) return true;
-    for (let left = v.most; left && v.at < 12; left--, v.at++) {
-      const y = p.y + p.h * (v.at < 6 ? .28 : .72), got = behind(p.x + p.w * (v.at % 6 + .5) / 6, p === top && film ? Math.max(y, film.page + 2) : y);
-      v.seen.push(got.colour);
-      v.art += got.art ? 1 / 12 : 0;
-      if (got.words) v.words.add(got.words);
-    }
-    if (v.at < 12) return true;
-    p.view = null;
-    judge(p, v);
-    return false;
-  }
-  function judge(p, { seen, words, art }) {
-    const light = seen.map(lightness), middle = light.reduce((a, b) => a + b) / light.length;
-    if (!fixed(p)) p.dark = middle < (p.dark ? 54 : 46) ? 1 : 0;
-    let covered = 0;
-    for (const e of words) {
-      const range = document.createRange();
-      range.selectNodeContents(e);
-      for (const b of range.getClientRects()) if (Math.min(b.bottom, p.y + p.h) - Math.max(b.top, p.y) > 5) covered += Math.max(0, Math.min(b.right, p.x + p.w) - Math.max(b.left, p.x));
-    }
-    p.text = clamp(covered / p.w * 3);
-    p.busy = clamp(covered / p.w * 1.6 + art * .5 + Math.sqrt(light.reduce((s, v) => s + (v - middle) ** 2, 0) / light.length) / 40);
-  }
-
-  const fixed = (p) => p.held() && p.open > 0;
-  const near = (p) => film.page - p.y - p.h;
-  const onFilm = (p) => p === top && !!film && near(p) > -p.h / 2;
-  const swell = (p) => (p === top && film ? ramp(Math.abs(near(p) - SEAM), 0, 92) : 1);
-
-  function flip(p, dt) {
-    if (p.base) return false;
-    if (onFilm(p) && !fixed(p)) p.dark = film.dark;
-    if (onFilm(p)) p.busy = film.dark ? .6 : .3, p.text = 0;
-    if (!p.met) {
-      p.met = true;
-      p.tone = p.dark;
-      if (p.dark) p.mark.dataset.tone = 'dark';
-      else delete p.mark.dataset.tone;
-    }
-    if (!go(p, 'tone', p.dark, (v) => toward(v, p.dark, dt / FLIP))) return false;
-    const [a, b, t] = p.tone < .5 ? [TINTS[0], TINTS[1], p.tone * 2] : [TINTS[2], TINTS[3], p.tone * 2 - 1], c = a.map((v, i) => mix(v, b[i], t)), rest = p.tone === p.dark, sheets = panes.filter((o) => o === p || (o.base && p.host.contains(o.host))).map((o) => o.sheet.style);
-    for (const [k, v] of [['--tint', c.slice(0, 3).map(Math.round).join(' ')], ['--base', c[3].toFixed(3)], ['--core', c[4].toFixed(3)]]) for (const s of sheets) rest ? s.removeProperty(k) : s.setProperty(k, v);
-    if (p.tone < .5) delete p.mark.dataset.tone;
-    else p.mark.dataset.tone = 'dark';
-    return !rest;
-  }
-
-  function grow(p, dt) {
-    const { list } = p;
-    if (!list) return false;
-    const open = p.room();
-    if (open && !p.open) p.lag = 1;
-    p.open = open;
-    if (p.lent && open) {
-      p.poured = '';
-      list.style.clipPath = `inset(0 0 ${open}px 0)`;
-      return true;
-    }
-    if (calm.matches || solid.matches) p.tall = open, p.rush = p.lag = 0;
-    else if (Math.abs(open - p.tall) > .4 || Math.abs(p.rush) > 6) {
-      open ? spring(p, 'tall', 'rush', open, 330, 28, dt) : spring(p, 'tall', 'rush', open, 900, 60, dt);
-      if (!open && p.tall < 0) p.tall = p.rush = 0;
-    } else p.tall = open, p.rush = 0;
-    const full = p.tall === open, done = open ? clamp(p.tall / open, 0, 1.2) : 1;
-    p.lag = full || !open ? 0 : Math.min(p.lag, 1 - ramp(done, .55, 1));
-    const key = [p.tall, p.lag, open, p.w, p.h, p.r].join();
-    if (key !== p.poured) {
-      p.poured = key;
-      const away = p.tall * p.lag, near = p.r, wide = near + Math.min(p.w * .6, away * 1.1), high = near + away * .9, s = p.sheet.style;
-      const round = (far) => (getComputedStyle(p.host).direction === 'rtl' ? `${far}px ${near}px` : `${near}px ${far}px`);
-      s.height = p.tall ? p.h + p.tall + 'px' : '';
-      if (p.base) s.width = p.w + 'px';
-      put(p, '--wide', away > .5 ? wide.toFixed(1) + 'px' : '');
-      put(p, '--high', away > .5 ? high.toFixed(1) + 'px' : '');
-      list.style.clipPath = full ? '' : `inset(0 0 ${Math.max(0, open - p.tall)}px 0 round 0 0 ${round(wide)}/0 0 ${round(high)})`;
-      list.style.opacity = full ? '' : ramp(done, .3, .9);
-    }
-    return !full;
-  }
-
-  function cut(p, thick) {
-    const make = thick ? THICK : SLIM, k = thick ? 1 : 2 * p.r, shapes = relief(p.w, p.r, make.band * k);
-    p.lens.slices.forEach((e, i) => e.setAttribute('href', shapes[i]));
-    p.deep = make.deep * k;
-    p.bent = p.laid = null;
-  }
-  function curve(p, dt) {
-    if (p.lent && !(film && film.lens)) p.lent = false, p.bend = 0;
-    const plain = solid.matches, thick = p.open > 0 || p.tall > 0, wants = p === top && !!film && film.lens && near(p) > SEAM && !plain && !thick;
-    const want = p.lent || !p.lens || plain ? p.cut : [Math.round(p.w), p.r, thick].join();
-    let busy = false;
-    if (p.lent !== wants || want !== p.cut) {
-      busy = go(p, 'bend', 0, (v) => (v * swell(p) < .03 ? 0 : toward(v, 0, dt / FADE)));
-      if (!p.bend) {
-        p.lent = wants;
-        if (want !== p.cut && !wants) cut(p, thick), p.cut = want;
-        busy = true;
-      }
-    } else busy = go(p, 'bend', plain ? 0 : 1, (v) => toward(v, plain ? 0 : 1, dt / FORM));
-    if (p.lens && !p.lent && !plain) {
-      const h = p.h + p.tall, bend = ramp(p.bend, 0, 1) * swell(p) * p.form, laid = [p.w, h, p.r].join(), soft = even(p.soft, 5), [side, over, foot] = p.lens.slices;
-      if (laid !== p.laid) {
-        p.laid = laid;
-        const half = Math.max(p.r, 1) + .5;
-        for (const [e, y, high] of [[side, half - 1, h - 2 * half + 2], [over, 0, half], [foot, h - half, half]]) for (const [k, v] of [['y', y], ['width', p.w], ['height', Math.max(0, high)]]) e.setAttribute(k, v);
-      }
-      const drawn = [2 * p.deep * bend, soft * p.form, p.form * mix(soft, (thick ? THICK : SLIM).clear, bend)].map((v) => v.toFixed(2));
-      if (drawn.join() !== p.bent) {
-        p.bent = drawn.join();
-        [[p.lens.bend, 'scale'], [p.lens.soft, 'stdDeviation'], [p.lens.clear, 'stdDeviation']].forEach(([e, k], i) => e.getAttribute(k) === drawn[i] || e.setAttribute(k, drawn[i]));
-      }
-    }
-    const filter = p.lent ? 'none' : p.lens && !plain ? `url(#${p.lens.id}) saturate(1.35)` : '';
-    if (p.filter !== filter) p.sheet.style.backdropFilter = p.filter = filter;
-    return busy;
-  }
-
-  function shine(p, dt) {
-    const quick = calm.matches, h = p.h + p.tall, at = p.pressed || pointer, plain = solid.matches;
-    const inside = !!at && at.x > p.x && at.x < p.x + p.w && at.y > p.y && at.y < p.y + h, close = inside || (!!at && at.x > p.x - 60 && at.x < p.x + p.w + 60 && at.y > p.y - 60 && at.y < p.y + h + 60);
-    p.over = inside && !!at.fine;
-    const light = Math.round(p.w * (quick ? .24 : .5 - .3 * Math.cos(rolled / 460)));
-    const aim = !quick && at && close ? clamp(at.x - p.x, 0, p.w) : light;
-    if (p.light < 0) p.light = aim;
-    let busy = go(p, 'light', aim, (v) => ease(v, aim, dt, 110, .5));
-    const spot = p.light.toFixed(1);
-    if (spot !== p.spot) p.spot = spot, p.beams.forEach((b, i) => (b.style.transform = `translateX(calc(${i ? -spot : spot}px ${i ? '+' : '-'} 50%))`));
-    const glow = quick || plain ? 0 : p.pressed ? 1 : p.over ? .5 : 0;
-    busy = go(p, 'glow', glow, (v) => ease(v, glow, dt, glow > p.glow ? 80 : 190)) || busy;
-    if (p.glow || p.kept['--glow']) {
-      const wide = p.pressed ? 1 : .4;
-      if (glow) busy = go(p, 'reach', wide, (v) => ease(v, wide, dt, 150)) || busy;
-      put(p, '--glow', p.glow ? p.glow.toFixed(3) : '');
-      put(p, '--reach', Math.round(mix(60, Math.min(p.w * .5, 440), p.reach)) + 'px');
-      if (at && glow) put(p, '--gx', Math.round(at.x - p.x) + 'px'), put(p, '--gy', Math.round(at.y - p.y) + 'px');
-    }
-    return busy;
-  }
-
-  function weigh(p, dt) {
-    const heavy = p.tall ? ramp(p.tall, 0, 90) : p.rises && p.h > 90 ? .6 : 0, soft = mix(mix(SOFT[0], SOFT[1], p.text), SOFT[2], heavy);
-    put(p, '--thick', heavy.toFixed(3));
-    if (p.shade === p.busy && p.soft === soft) return false;
-    const passed = p.tall ? dt : turn;
-    if (!passed) return true;
-    go(p, 'shade', p.busy, (v) => ease(v, p.busy, passed, 140, .02));
-    go(p, 'soft', soft, (v) => ease(v, soft, passed, 120, .1));
-    put(p, '--shade', even(p.shade, 25));
-    put(p, '--soft', even(p.soft, 5) + 'px');
-    return true;
-  }
-
-  function give(p, dt) {
-    const push = calm.matches || solid.matches ? 0 : p.pressed ? 1 : p.over ? .4 : 0, moving = Math.abs(push - p.flex) > .004 || Math.abs(p.speed) > .04;
-    if (moving) spring(p, 'flex', 'speed', push, 430, 21, dt);
-    else p.flex = push, p.speed = 0;
-    if (p.w) put(p, 'transform', p.flex ? `scale(${(1 + p.flex * 4 / p.w).toFixed(5)},${(1 + p.flex * 3.6 / (p.h + p.tall || 1)).toFixed(5)})` : 'none');
-    return moving;
-  }
-
-  function dissolve() {
-    const o = film ? clamp((SEAM - 10 - near(top)) / 60) : clamp(rolled / 48);
-    if (o !== mist) edge.style.opacity = mist = o;
-  }
-
-  function step(p, dt) {
-    let busy = false;
-    if (!p.w) {
-      p.form = p.rises ? 0 : 1;
-      p.tall = p.rush = p.open = p.bend = 0;
-      return busy;
-    }
-    if (p.rises) {
-      const want = panes.some((o) => o !== p && o.open && o.y + o.h + o.open > p.y && o.x < p.x + p.w && o.x + o.w > p.x) ? 0 : 1;
-      busy = go(p, 'form', want, (v) => toward(v, want, dt / (want ? FORM : FADE))) || busy;
-      put(p, '--form', p.form.toFixed(3), p.host);
-      put(p, 'visibility', p.form ? 'visible' : 'hidden', p.host);
-    }
-    for (const part of [flip, grow, weigh, curve, shine, give]) if (part(p, dt)) busy = true;
-    if (p === top) dissolve();
-    return busy;
-  }
-
-  for (const d of [menu, tongue]) if (d) {
-    const shut = () => (d.open = false);
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !d.open) return;
-      shut();
-      d.querySelector('summary').focus();
-    });
-    document.addEventListener('click', (e) => {
-      if (d.open && (!d.contains(e.target) || e.target.closest('a'))) shut();
-    });
-    d.addEventListener('focusout', (e) => {
-      if (e.relatedTarget && !d.contains(e.relatedTarget)) shut();
-    });
-    addEventListener('pageshow', shut);
-    new MutationObserver(() => {
-      for (const p of panes) {
-        p.seen = 0;
-        p.view = null;
-      }
-      stale();
-    }).observe(d, { attributes: true, attributeFilter: ['open'] });
-  }
-
-  const box = menu.querySelector('.menu-box');
-  const top = pane(bar, bar.querySelector('.glass'), {
-    mark: root, list: box, held: () => menu.open, room: () => (menu.open && box.offsetParent ? box.offsetHeight : 0),
-  });
-  new ResizeObserver(wake).observe(box);
-  if (tongue) {
-    const sheet = tongue.querySelector('ul');
-    pane(tongue, tongue.querySelector('.glass'), { base: sheet, list: sheet, room: () => (tongue.open ? sheet.offsetHeight : 0) });
-  }
-  if (tray) pane(tray, tray.querySelector('.glass'), { rises: true });
-  root.classList.add('poured');
-
-  addEventListener('scroll', stale, { passive: true });
-  addEventListener('resize', () => {
-    for (const p of panes) p.seen = 0;
-    stale();
-  });
-  addEventListener('load', stale, true);
-  addEventListener('pointermove', (e) => {
-    pointer = { x: e.clientX, y: e.clientY, fine: e.pointerType !== 'touch' };
-    wake();
-  }, { passive: true });
-  root.addEventListener('pointerleave', () => {
-    pointer = null;
-    wake();
-  });
-  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, (e) => {
-    if (e.pointerType === 'touch') pointer = null;
-    for (const p of panes) p.pressed = null;
-    wake();
-  }, { passive: true });
-  for (const m of [solid, calm]) m.addEventListener('change', stale);
-  measure(top);
-  wake();
-
+  const near = (el) => { if (!one) return false; const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(), all = [one, two, three].filter(Boolean); return all.some((s) => r.top < b.top + s.y + s.h && r.bottom > b.top + s.y && r.left < b.left + right(s) && r.right > b.left + s.x); };
+  const eye = new MutationObserver((list) => { if (!stale && page && list.some((m) => near(m.target.nodeType === 1 ? m.target : m.target.parentElement || document.body))) change(); else if (echo) echo.forget(); });
+  for (const el of document.querySelectorAll(PAGE)) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+  const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
+  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
+  addEventListener('load', change, { capture: true, signal });
+  addEventListener('input', change, { capture: true, signal });
+  addEventListener('scroll', wake, { passive: true, signal });
+  addEventListener('resize', place, { signal });
+  addEventListener('pageshow', (e) => { if (e.persisted) change(); }, { signal });
+  const eyes = [eye, new ResizeObserver(place), new ResizeObserver(change)];
+  eyes[1].observe(host);
+  eyes[2].observe(document.body);
+  document.addEventListener('visibilitychange', back, { signal });
+  plain.addEventListener('change', () => { plain.matches ? rest() : begin(); }, { signal });
+  document.fonts.ready.then(place);
+  const point = (e) => { const b = host.getBoundingClientRect(); where = [e.clientX - b.left, e.clientY - b.top]; };
+  host.addEventListener('pointermove', (e) => { point(e); if (e.pointerType === 'mouse') want = .5; wake(); }, { passive: true, signal });
+  host.addEventListener('pointerdown', (e) => { point(e); want = 1; wake(); }, { passive: true, signal });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true, signal });
+  if (!lazy) begin();
   return {
-    attach: (wake_) => (film = { wake: wake_, page: innerHeight, y: scrollY, dark: top.dark, lens: false }),
-    release() {
-      film = null;
-      stale();
+    begin, rest, end, place, wake, change,
+    run: tick,
+    attach(gl, wakeFilm) { reel = { gl, wake: wakeFilm }; begin(); },
+    release() { reel = film = null; last = 0; begin(); wake(); },
+    hush() { reel = film = null; use(null); },
+    get lens() { return lens; },
+    get shown() { return form; },
+    get shapes() { return { one, two, three }; },
+    form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
+    set(v) { form = formed = v; wake(); },
+    split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
+    grow(seed, full, show, again = null, el = null) {
+      if (!lens) return false;
+      open = true;
+      onclosed = null;
+      if (!three) { three = shape(seed || full); three.first = true; }
+      Object.assign(three, { el, to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show, again });
+      sized = true;
+      wake();
+      return true;
     },
-    measure: () => measure(top),
-    run: (now, dt, state) => run(now, dt, Object.assign(film, state)),
-    lens(always) {
-      if (!top.lent && !always) return null;
-      const w = top.w + top.flex * 4, h = top.h + top.flex * 3.6, k = 2 * top.r;
-      return { x: top.x - (w - top.w) / 2, y: top.y - (h - top.h) / 2, width: w, height: h, round: top.r * h / top.h, band: SLIM.band * k, deep: SLIM.deep * k, soft: top.soft, clear: SLIM.clear, bend: ramp(top.bend, 0, 1) * swell(top) };
+    clear() { clear(); wake(); },
+    fold(done) {
+      if (!lens || !three) return false;
+      open = false;
+      three.to = three.seed;
+      onclosed = done;
+      wake();
+      return true;
     },
   };
 }

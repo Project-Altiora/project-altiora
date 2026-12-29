@@ -20,12 +20,11 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
   <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span>{{site.name}}</a>
   <nav class="nav" aria-label="Main">{{nav}}</nav><!--LANGS:bar-->
-  <details class="menu"><summary>Menu{{icon.menu}}</summary>
+  <div class="dock"><details class="menu"><summary><span class="place" aria-hidden="true">Home</span><span class="word">Menu{{icon.menu}}</span></summary>
     <nav class="menu-box" aria-label="Menu">{{menu}}<!--LANGS:box--></nav>
-  </details>
+  </details></div>
 </header>
 <main id="main" tabindex="-1">
 <div class="stage">
@@ -81,6 +80,7 @@
   </section>{{end}}
 </div>
 <!--FILM--><script><!--LID--></script>
+<!--HEADER-->
 </main>
 <footer class="foot">
   <div class="foot-top"><p class="foot-brand"><span class="logo" aria-hidden="true"></span>{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
