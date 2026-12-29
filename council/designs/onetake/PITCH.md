@@ -22,10 +22,10 @@
 
 **Made here.** Light computed for a round Earth, sea from a wave spectrum, rock from simulated erosion, cities at their coordinates, both people modelled by me. No stock, nobody real.
 
-**What a frame costs a phone** (390×844 at 2×, counted from the code, not timed on a real phone). Heaviest moments, wet lens and entering the cloud: about 9 texture reads and 300 operations a pixel. Elsewhere 3 to 6 reads. One mesh of 35,000 points. At rest nothing is drawn. 475 KB before the first move, 1.35 MB in all. Less motion: the pictures fade through dark. No WebGL2: four stills.
+**What a frame costs a phone** (390×844 at 2×; reads and layers counted in the running page, operations estimated, nothing timed on a real phone). Under water, above the cloud and in space 3 reads a pixel in one layer; sea 5 to 6; cloud 4 to 9 in up to two layers; behind the wet lens 10 to 11 in two and a half layers, about 300 operations, which is over the brief's limit for half a second. One mesh of 35,000 points. At rest nothing is drawn. 475 KB before the first move, 1.35 MB in all. Less motion: the pictures fade through dark. No WebGL2: four stills.
 
 **Still weak**
 - The two people hold up as backlit figures, not in a close-up. A real photograph of two friends in the sea would beat my model.
-- The heaviest moments sit at the edge of the phone budget; the lens drops are the first thing to simplify.
+- The wet lens costs more than the brief allows; it is the first thing to simplify.
 - Between 5 and 20 km the cloud looks a little like cloth, for a tenth of a second.
 - I drew the coastlines from memory, so small islands are missing.

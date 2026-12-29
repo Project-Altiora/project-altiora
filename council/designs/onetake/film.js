@@ -237,9 +237,11 @@ void main(){
   vec4 b = texture(drops, vec2(p.x * .9, p.y * .22 + wet.z * 2.));
   vec2 n = (a.xy * 2. - 1.), s = vec2((b.w - .5) * 2. * smoothstep(0., .07, w), 0.);
   vec3 d1 = normalize(v + vec3(-n.x * 1.1, -n.y * 1.0 + .1, 0.)), d2 = normalize(v + vec3(s.x * .35 * film1, -.38 * exp(-w / .012) - .10 * film1, 0.));
-  float edge = dot(n, n);
-  vec3 c = mix(scene(d2), scene(d1) * (1.05 - .75 * smoothstep(.55, 1., edge)), drop);
-  float cover = max(drop, clamp(film1 * (.22 + 1.1 * abs(s.x)) + .85 * exp(-w / .010), 0., 1.));
+  float edge = dot(n, n), cover = max(drop, clamp(film1 * (.22 + 1.1 * abs(s.x)) + .85 * exp(-w / .010), 0., 1.));
+  if (cover < .004) discard;
+  vec3 c = vec3(0.);
+  if (drop < 1.) c += scene(d2) * (1. - drop);
+  if (drop > 0.) c += scene(d1) * (1.05 - .75 * smoothstep(.55, 1., edge)) * drop;
   o = vec4(film(c), cover);
 }`,
 };
