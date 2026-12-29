@@ -6,8 +6,8 @@ import json, os, re
 
 from .site import ARROW_SVG, MENU_SVG, NE_SVG, SECTOR_LABEL, h, nav_items, on
 
-ART = {'global-health-literacy': 'wave', 'mental-health-wellbeing': 'ring',
-       'financial-digital-literacy': 'leaf', 'youth-innovation-entrepreneurship': 'rosette'}
+PRINTS = {'global-health-literacy': 'person', 'mental-health-wellbeing': 'wave',
+          'financial-digital-literacy': 'mountain', 'youth-innovation-entrepreneurship': 'earth'}
 
 
 STROKE = '<svg viewBox="0 0 290 16" aria-hidden="true"><path d="M3 10.5C52 4.6 121 2.9 178 4.4c39 1 71 2.3 105-1.6-41 3.6-86 5-121 10.4"/></svg>'
@@ -46,21 +46,26 @@ def letter(ctx, picture, spare=''):
 </section>''' % (rich(copy['title']), photo(ctx, copy, picture), sheets)
 
 
+def postmark():
+    wave = 'c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0'
+    return '<svg viewBox="0 0 188 74" aria-hidden="true">%s</svg>' % ''.join('<path pathLength="1" d="M4 %d%s"/>' % (13 + 12 * i, wave) for i in range(5))
+
+
 def short_letter(ctx, picture):
     copy = words(ctx)['letter']
     few = copy['home']
     return '''<section class="letter" aria-labelledby="letter-title">
 <h2 id="letter-title">%s</h2>
 <div class="sheet">
-<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
-<p class="opening">%s</p>
-<p>%s</p>
+<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">%s</div>
+<div class="first"><p class="opening">%s</p>
+<p>%s</p></div>
 <p class="large">%s</p>
-<p class="farewell">%s</p>
+<div class="last"><p class="farewell">%s</p>
 <p class="sign"><b>%s</b> <span>%s</span></p>
-%s
+%s</div>
 </div>
-</section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), rich(few['opening']), rich(few['text']), rich(few['large']),
+</section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), postmark(), rich(few['opening']), rich(few['text']), rich(few['large']),
                 rich(copy['close']), rich(copy['name']), rich(copy['role']),
                 '<p class="ways"><a class="way" href="%s">%s</a></p>' % (h(ctx['mods']['about']['route']), rich(few['link'])) if on(ctx, 'about') else '')
 
@@ -91,8 +96,9 @@ def cards(ctx, copy, art):
         title = h(a['title'])
         for words_ in copy['work']['keep_together']:
             title = title.replace(h(words_), h(words_).replace(' ', '&nbsp;'))
-        picture = '<img src="%s" width="328" height="144" alt="" loading="lazy" decoding="async">' % art('card-' + ART[a['slug']]) if a['slug'] in ART else ''
-        out += '<li><a class="card" href="programmes/%s/">%s<i data-sector="%s"></i><h3>%s</h3></a></li>' % (a['slug'], picture, a['sector'], title)
+        look = PRINTS.get(a['slug'], 'earth')
+        out += '<li><a class="print %s" href="programmes/%s/"><img src="%s" width="720" height="960" alt="" loading="lazy" decoding="async"><small>%s</small> <h3>%s</h3></a></li>' % (
+            look, a['slug'], art('print-' + look), h(SECTOR_LABEL[a['sector']]), title)
     return out
 
 
@@ -103,11 +109,11 @@ def people(ctx, art, asset):
             '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % x for x in pictures)
     out = ''
     for i, p in enumerate(ctx['team']):
-        own = p.get('photo_small') or p.get('photo')
-        picture = asset(os.path.join(os.path.dirname(ctx['src']), own)) if own else pictures[i % len(pictures)]
-        out += '<li><a href="team/#%s"><img src="%s" width="104" height="104" alt="" loading="lazy" decoding="async"><span dir="auto">%s</span>%s</a></li>' % (
-            h(p['id']), h(picture), h(p['name']), ARROW_SVG)
-    return '<ul class="roster" aria-label="Team members">%s</ul>' % out
+        small, large = (asset(os.path.join(os.path.dirname(ctx['src']), p[k])) if p.get(k) else '' for k in ('photo_small', 'photo'))
+        sizes = ' srcset="%s 128w, %s 512w" sizes="(max-width: 700px) 28vw, 160px"' % (h(small), h(large)) if small and large else ''
+        out += '<li><a href="team/#%s"><img src="%s"%s width="160" height="160" alt="" loading="lazy" decoding="async"><span dir="auto">%s</span></a></li>' % (
+            h(p['id']), h(small or large or pictures[i % len(pictures)]), sizes, h(p['name']))
+    return '<ul class="faces" role="list" aria-label="Team members">%s</ul>' % out
 
 
 def render(ctx, template, art, asset):

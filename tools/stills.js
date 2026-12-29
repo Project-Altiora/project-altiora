@@ -1,85 +1,86 @@
 const { chromium } = require('playwright');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 
-const source = path.join(__dirname, '..', 'src');
-const pictures = path.join(source, 'media', 'home', 'film');
-const read = (name) => fs.readFileSync(path.join(source, 'journey', name), 'utf8');
+const root = path.join(__dirname, '..'), pictures = path.join(root, 'src', 'media', 'home', 'film');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const SCENES = ['hero', 'health', 'knowledge', 'opportunity'];
-const SHAPES = [
-  { name: 'wide', size: (scene) => (scene === 'knowledge' ? [1920, 1080] : [2560, 1080]), clear: { health: 560, knowledge: 540, opportunity: 520 } },
-  { name: 'tall', size: () => [900, 1500], clear: { health: 850, knowledge: 830, opportunity: 800 } },
+const STILLS = [
+  { name: 'wide', view: [1600, 1000], sharp: 1.5, small: 1600, calm: { hero: [[88, 96, 860, 270], [88, 366, 620, 170]], health: [[88, 170, 600, 640]], knowledge: [[88, 130, 600, 560]], opportunity: [[88, 180, 640, 580]] } },
+  { name: 'tall', view: [390, 700], sharp: 2, small: 600, calm: { hero: [[22, 60, 346, 220]], health: [[22, 60, 346, 230]], knowledge: [[22, 60, 346, 230]], opportunity: [[22, 60, 346, 230]] } },
 ];
+const PRINTS = [
+  { name: 'person', x: 1, view: [360, 640], cut: [0, 118, 360, 480], calm: [[18, 132, 324, 118]] },
+  { name: 'wave', x: 0.52, view: [360, 540], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 130]] },
+  { name: 'mountain', x: 2, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]] },
+  { name: 'earth', x: 3, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]] },
+];
+const PACK = `
+import os, sys
+from PIL import Image
+folder, out = sys.argv[1:]
+for name in sorted(os.listdir(folder)):
+    base, small = name[:-4].split('@')
+    im = Image.open(os.path.join(folder, name)).convert('RGB')
+    im.save(os.path.join(out, base + '.avif'), quality=52, speed=2)
+    w = int(small)
+    (im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)).save(os.path.join(out, base + '.webp'), quality=64, method=6)
+    print(base, *('%s %d KB' % (kind, os.path.getsize(os.path.join(out, base + '.' + kind)) / 1024) for kind in ('avif', 'webp')))
+`;
+
+function quiet(page, boxes) {
+  const block = boxes.map(([left, top, width, height]) => `<p style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">${'M'.repeat(Math.ceil(width / 10) * Math.ceil(height / 20))}</p>`).join('');
+  return page.replace(/(<div class="words" data-stage="\d">)[\s\S]*?(<\/div>)/g, (all, open, close) => open + block + close)
+    .replace('</head>', '<style>.bar{display:none!important}.words{visibility:hidden}.words p{position:fixed;margin:0;overflow:hidden;font:20px/20px monospace;word-break:break-all;max-width:none!important}</style></head>');
+}
 
 async function studio() {
   const server = http.createServer((request, reply) => {
-    if (request.url === '/') return reply.setHeader('content-type', 'text/html').end('<canvas></canvas>');
-    fs.readFile(path.join(pictures, path.basename(request.url)), (error, data) => (error ? reply.writeHead(404).end() : reply.end(data)));
+    const [address, calm] = request.url.split('?'), file = path.join(root, decodeURIComponent(address).replace(/\/$/, '/index.html'));
+    fs.readFile(file, (error, data) => {
+      if (error) return reply.writeHead(404).end();
+      reply.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream').end(calm ? quiet(String(data), JSON.parse(decodeURIComponent(calm))) : data);
+    });
   }).listen(0, '127.0.0.1');
   await new Promise((go) => server.once('listening', go));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage();
-  await page.goto('http://127.0.0.1:' + server.address().port + '/');
-  const plates = JSON.parse(read('plates.json'));
-  await page.addScriptTag({ content: `(() => {const PLATES=${JSON.stringify(plates.earth)},STARS=${JSON.stringify(plates.stars)};\n${['story.js', 'film.js', 'loading.js'].map(read).join('\n')}\nwindow.studio={createFilm,direct,uncut,STARS,PLATES,SHOTS,SCENES,CUTS,NARROW,SMALL,GAP};})()` });
-  await page.evaluate(async () => {
-    window.canvas = document.querySelector('canvas');
-    window.film = studio.createFilm(canvas, studio.STARS, studio.PLATES);
-    window.picture = async (name) => createImageBitmap(await (await fetch('/' + name + '.webp')).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
-    for (const name of new Set(studio.SHOTS.flatMap((shot) => shot[3]))) film.keep(name, await picture(name));
-    for (const scene of Object.keys(studio.SCENES)) await film.linked(scene);
-  });
-  return { page, close: async () => { await browser.close(); server.close(); } };
-}
-
-async function cuts(page) {
-  for (const name of await page.evaluate(() => Object.keys(studio.CUTS))) {
-    const data = await page.evaluate(async (name) => {
-      const { x, width, height, full } = studio.CUTS[name], small = full.map((v) => Math.round(v / studio.SMALL));
-      const source = await picture(name), cut = document.createElement('canvas'), pen = cut.getContext('2d', { alpha: false });
-      const y = height + studio.GAP, half = studio.GAP / 2;
-      [cut.width, cut.height] = [Math.max(width, small[0]), y + small[1]];
-      pen.imageSmoothingQuality = 'high';
-      pen.drawImage(source, full[0] - 1, 0, 1, full[1], 0, y, cut.width, small[1]);
-      pen.drawImage(source, 0, 0, full[0], 1, 0, y - half, small[0], half);
-      pen.drawImage(source, x, height - 1, width, 1, 0, height, width, half);
-      pen.drawImage(source, x, 0, width, height, 0, 0, width, height);
-      pen.drawImage(source, 0, 0, ...full, 0, y, ...small);
-      return cut.toDataURL('image/webp', .92);
-    }, name);
-    save(name + '-narrow.webp', data);
-  }
-}
-
-function save(name, data) {
-  const file = path.join(pictures, name);
-  fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
-  console.log(name, Math.round(fs.statSync(file).size / 1024) + ' KB');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
+  const shoot = async (name, x, { view: [width, height], sharp = 2, small, cut = [0, 0, width, height] }, calm, language = '') => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: sharp }), page = await context.newPage();
+    await page.goto(`http://127.0.0.1:${server.address().port}/${language}?${encodeURIComponent(JSON.stringify(calm))}`);
+    await page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 60000 });
+    const data = await page.evaluate(([x, cut, sharp]) => {
+      if (x % 1) altioraStage.state.talk = [1, 0, 0, 0];
+      altioraStage.seek(x);
+      const sheet = document.createElement('canvas');
+      [sheet.width, sheet.height] = [cut[2] * sharp, cut[3] * sharp];
+      sheet.getContext('2d').drawImage(document.querySelector('.picture'), ...cut.map((v) => v * sharp), 0, 0, sheet.width, sheet.height);
+      return sheet.toDataURL('image/png');
+    }, [x, cut, sharp]);
+    await context.close();
+    fs.writeFileSync(path.join(folder, `${name}@${small}.png`), Buffer.from(data.split(',')[1], 'base64'));
+  };
+  return { shoot, folder, close: async () => { await browser.close(); server.close(); fs.rmSync(folder, { recursive: true }); } };
 }
 
 async function stills() {
-  const { page, close } = await studio();
+  const { shoot, folder, close } = await studio(), only = process.argv[2] || '';
   try {
-    await cuts(page);
-    if (process.argv.includes('--cuts')) return;
-    for (const { name, size, clear } of SHAPES) {
-      for (const [i, scene] of SCENES.entries()) {
-        const data = await page.evaluate(([w, h, clear, i, quality]) => {
-          canvas.width = w;
-          canvas.height = h;
-          film.draw(studio.direct(w * 1080 / h, clear)(i), { width: w, height: h }, null);
-          return canvas.toDataURL('image/webp', quality);
-        }, [...size(scene), clear, i, scene === 'opportunity' ? .88 : .84]);
-        save(`still-${scene}-${name}.webp`, data);
-      }
+    for (const shape of STILLS) {
+      for (const [n, scene] of SCENES.entries()) if (`still-${scene}-${shape.name}`.includes(only)) await shoot(`still-${scene}-${shape.name}`, n, shape, shape.calm[scene]);
+      const mirrored = shape.calm.opportunity.map(([left, top, width, height]) => [shape.view[0] - left - width, top, width, height]);
+      if (`still-opportunity-${shape.name}-rtl`.includes(only)) await shoot(`still-opportunity-${shape.name}-rtl`, 3, shape, mirrored, 'ar/');
     }
+    for (const { name, x, calm, ...shape } of PRINTS) if (`print-${name}`.includes(only)) await shoot('print-' + name, x, { ...shape, small: 720 }, calm);
+    execFileSync(process.env.PYTHON || 'python3', ['-c', PACK, folder, pictures], { stdio: 'inherit' });
   } finally {
     await close();
   }
 }
 
-module.exports = { studio, SHAPES };
 if (require.main === module) {
   stills().catch((error) => {
     console.error(error);

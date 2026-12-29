@@ -85,14 +85,15 @@ FILM = ('wave-lines.bin', 'wave-tone.webp', 'wave-clear.webp', 'wave-warm.webp',
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
-TALL = '(max-aspect-ratio: 95/100)'
+TALL = '(max-aspect-ratio: 95/100),(max-width: 1000px)'
 
 
 def still(asset, media, name):
     """One settled frame of the film: the home page for anyone who asks for reduced motion, saves data, or
     has no WebGL 2 or no JavaScript. While the film plays, the browser never fetches it."""
-    wide, tall = (asset(media('home', 'film', 'still-%s-%s.webp' % (name, shape))) for shape in ('wide', 'tall'))
-    return '<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" loading="lazy" decoding="async"></picture>' % (TALL, tall, wide)
+    at = lambda shape, kind: asset(media('home', 'film', 'still-%s-%s.%s' % (name, shape, kind)))
+    sources = ''.join('<source%s srcset="%s" type="image/%s">' % (' media="%s"' % TALL if shape == 'tall' else '', at(shape, kind), kind) for shape in ('tall', 'wide') for kind in ('avif', 'webp'))
+    return '<picture class="still">%s<img src="%s" alt="" loading="lazy" decoding="async"></picture>' % (sources, at('wide', 'webp'))
 
 
 def build_home(asset, ctx):
@@ -113,6 +114,7 @@ def build_home(asset, ctx):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
     page = re.sub(r'/\*LOGO:([a-z0-9-]+)\*/', lambda m: asset(media('logo', m[1] + '.png')), page)
     page = page.replace('/*LOGO*/', asset(media('home', 'logo-mask.svg')))
+    page = re.sub(r'/\*SKY:([a-z]+)\*/', lambda m: asset(media('home', 'sky', m[1] + '.svg')), page)
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
     part = lambda *names: "(()=>{'use strict';\n%s})();" % '\n'.join(read('journey', n + '.js') for n in names)
     page = page.replace('<!--LID-->', part('maths', 'motion', 'lid', 'start'))

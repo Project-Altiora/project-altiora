@@ -178,7 +178,7 @@ function engrave(canvas, lid) {
     const turn = [n[1] / ms, n[0] / ms, -n[0] / ms, n[1] / ms], shift = [base[0] - turn[0] * S[0] - turn[2] * S[1], base[1] - turn[1] * S[0] - turn[3] * S[1]];
     const kappa = mix(0.5, 1, smooth(u2, 0.1, 1)), dd = [sun[0] - c[0], sun[1] - c[1]], flow = dd[1] * (1 - R * R / Math.max(dd[0] ** 2 + dd[1] ** 2, R * R)) * kappa;
     const fallen = smooth(u2, 0.06, 0.72), day = [-n[0], -n[1], -0.04], tilt = L.th - th;
-    const talk = [0, 1, 2, 3].map((q) => 1 - smooth(Math.abs(x - q) / 0.38)), calm = 1 - storm;
+    const talk = s.talk || [0, 1, 2, 3].map((q) => 1 - smooth(Math.abs(x - q) / 0.38)), calm = 1 - storm;
     const after = s.since < 2 ? (1 - Math.exp(-7 * s.since)) * Math.exp(-2.1 * s.since) * (1 - smooth(s.since / 2)) : 0, gust = still ? 0 : (6 * Math.min(1, Math.abs(s.v) * 0.7) + 9 * after) * H / 900;
     const look = {
       size: [W, H], fine: 1 / s.ratio, gap: gap * 2 ** (1.7 * hump), deep: x > 1 && x < 2 ? smooth(u1, 0.02, 0.2) * (1 - smooth(u1, 0.74, 0.97)) : 0,
@@ -252,7 +252,10 @@ function engrave(canvas, lid) {
 function playFilm(lid) {
   const canvas = document.querySelector('.picture');
   let tries = 0;
-  const begin = (on) => engrave(on, lid).then((film) => lid.play(film, 2), () => lid.end());
+  const begin = (on) => engrave(on, lid).then((film) => {
+    lid.play(film, 2);
+    return film.loaded;
+  }).then(() => { lid.ready = true; }, () => { if (on.isConnected) lid.end(); });
   const watch = (on) => on.addEventListener('webglcontextlost', () => {
     if (lid.signal.aborted) return;
     if (++tries > 3) return lid.end();

@@ -149,24 +149,25 @@ svg{display:block;fill:none;stroke:currentColor}
 .bar{position:fixed;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
 
 .stage{position:relative}
-.scene{position:relative;display:grid;color:var(--ink);background:var(--peach)}
+.scene{position:relative;display:grid;min-height:62.5vw;color:var(--ink);background:var(--peach);scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
 .health{background:var(--skin)}.knowledge{background:var(--sky)}.opportunity{background:var(--night);color:var(--cream)}
 .picture{display:none}
 .still{display:block;grid-area:1/1;overflow:hidden}
-.still img{display:block;width:100%;height:auto}
-.words{--s:1;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) 14vh}
+.still img{display:block;width:100%;height:100%;object-fit:cover}
+.words{--s:1;--v:.625vw;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) calc(14*var(--v))}
+.film .words{--v:1vh}
 .words>*{flex:none;max-width:100%}
-.hero .words{width:min(56vw,80em);justify-content:flex-start;padding-top:4.5vh}
-.knowledge .words{justify-content:flex-start;padding-top:3vh}
+.hero .words{width:min(56vw,80em);justify-content:flex-start;padding-top:calc(4.5*var(--v))}
+.knowledge .words{justify-content:flex-start;padding-top:calc(3*var(--v))}
 .scene :is(h1,h2) span{display:block}
 .scene :is(h1,h2,.answer,.plain){text-wrap:balance}
-h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-height:.98}
-.scene h2{font-size:max(26px,calc(clamp(34px,min(4.35vw,7.2vh),112px)*var(--s)));line-height:1.02}
+h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));line-height:.98}
+.scene h2{font-size:max(26px,calc(clamp(34px,min(4.35vw,7.2*var(--v)),112px)*var(--s)));line-height:1.02}
 .scene h2 small{display:block;margin-bottom:.9em;font:650 max(15px,calc(clamp(16px,1.25vw,24px)*var(--s)))/1.3 var(--text);letter-spacing:0}
-.answer{max-width:13.5em;margin-top:.75em;font:600 max(19px,calc(clamp(22px,min(2.15vw,3.6vh),54px)*var(--s)))/1.16 var(--display)}
-.plain{max-width:23em;margin-top:1.3em;font-size:max(16px,calc(clamp(17px,min(1.45vw,2.4vh),34px)*var(--s)));line-height:1.4}
-.sectors{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.55em;font:600 max(19px,calc(clamp(23px,min(2.15vw,3.6vh),54px)*var(--s)))/1.2 var(--display)}
-.ways{display:flex;flex-wrap:wrap;gap:.8em 1.8em;margin-top:1.8em;font-weight:600;font-size:max(16px,calc(clamp(17px,min(1.3vw,2.2vh),28px)*var(--s,1)))}
+.answer{max-width:13.5em;margin-top:.75em;font:600 max(19px,calc(clamp(22px,min(2.15vw,3.6*var(--v)),54px)*var(--s)))/1.16 var(--display)}
+.plain{max-width:23em;margin-top:1.3em;font-size:max(16px,calc(clamp(17px,min(1.45vw,2.4*var(--v)),34px)*var(--s)));line-height:1.4}
+.sectors{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.55em;font:600 max(19px,calc(clamp(23px,min(2.15vw,3.6*var(--v)),54px)*var(--s)))/1.2 var(--display)}
+.ways{display:flex;flex-wrap:wrap;gap:.8em 1.8em;margin-top:1.8em;font-weight:600;font-size:max(16px,calc(clamp(17px,min(1.3vw,2.2*var(--v,1vh)),28px)*var(--s,1)))}
 .sectors a,.way{position:relative;display:inline-block;padding-bottom:.12em;border-bottom:1.5px solid currentColor}
 .sectors a::before,.way::before{content:"";position:absolute;inset:-9px -6px}
 .sectors a:hover,.way:hover{border-bottom-width:3px;margin-bottom:-1.5px}
@@ -175,37 +176,125 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
 .solid{display:inline-flex;align-items:center;min-height:52px;padding:.7em 1.5em .75em;border-radius:99px;background:var(--cream);color:var(--night)}
 .solid:hover{background:var(--white);box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--cream)}
 
+@media (max-width:1000px),(max-aspect-ratio:95/100){
+ .words,.hero .words,.knowledge .words{--v:1.6vw;width:auto;margin:92px var(--side) 0;padding-top:0;justify-content:flex-start}
+ h1{font-size:max(30px,calc(clamp(34px,min(11.5vw,6.8*var(--v)),112px)*var(--s)))}
+ .scene h2{font-size:max(25px,calc(clamp(32px,min(10.2vw,5.6*var(--v)),88px)*var(--s)))}
+ .scene h2 small{margin-bottom:.6em}
+ .answer{margin-top:.6em;font-size:max(18px,calc(clamp(20px,min(6vw,3.2*var(--v)),44px)*var(--s)))}
+ .plain{margin-top:1em;font-size:max(16px,calc(clamp(16px,min(4.6vw,2.3*var(--v)),30px)*var(--s)))}
+ .sectors{gap:.2em .85em;font-size:max(18px,calc(clamp(19px,min(5.5vw,3*var(--v)),44px)*var(--s)))}
+ .scene .ways{margin-top:1.3em;font-size:max(16px,calc(clamp(16px,min(4.5vw,2.2*var(--v)),28px)*var(--s)))}
+}
+@media (max-aspect-ratio:95/100){
+ .scene{display:flex;flex-direction:column;min-height:0}
+ .words,.hero .words,.knowledge .words{--v:1.8vw}
+ .still{order:2;aspect-ratio:390/470;margin-top:-1.2em}
+ .still img{object-position:center bottom}
+}
+@media (max-width:1000px) and (min-aspect-ratio:95/100){
+ .scene{grid-template-columns:1fr 1fr;min-height:100vh}
+ .words,.hero .words,.knowledge .words{--v:1vh;grid-area:1/1;margin:84px 24px 24px;margin-inline:var(--side) 24px;justify-content:center}
+ h1{font-size:clamp(34px,5vw,60px)}
+ .scene h2{font-size:clamp(28px,4vw,52px)}
+ .still{grid-area:1/2}
+ .still img{position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;object-position:center bottom}
+}
+
 .film .stage{position:fixed;inset:0;height:100lvh;z-index:5;overflow:clip;background:var(--peach);touch-action:pinch-zoom}
 .film.zoomed .stage{touch-action:auto}
 .film .still{display:none}
 .film .picture{display:block;position:absolute;inset:0;width:100%;height:100%}
-.film .scene{position:absolute;inset:0;height:100svh;background:none;opacity:0;pointer-events:none}
+.film .scene{position:absolute;inset:0;display:block;height:100svh;min-height:0;background:none;opacity:0;pointer-events:none}
 .film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
 .film .scene.on .words{pointer-events:auto}
-.film .words{position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14vh}
-.film.lifted .picture{display:none}
+.film .words{--v:1vh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14vh}
+.film.lifted :is(.picture,.inscription){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
 .inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:0}
 .inscription+.inscription{opacity:1}
-
-@media (max-aspect-ratio:95/100){
- .words,.hero .words,.knowledge .words{width:auto;margin:92px var(--side) 58vw;padding-top:0;justify-content:flex-start}
- .film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}
- h1{font-size:max(30px,calc(clamp(34px,min(11.5vw,6.8vh),112px)*var(--s)))}
- .scene h2{font-size:max(25px,calc(clamp(32px,min(10.2vw,5.6vh),88px)*var(--s)))}
- .scene h2 small{margin-bottom:.6em}
- .answer{margin-top:.6em;font-size:max(18px,calc(clamp(20px,min(6vw,3.2vh),44px)*var(--s)))}
- .plain{margin-top:1em;font-size:max(16px,calc(clamp(16px,min(4.6vw,2.3vh),30px)*var(--s)))}
- .sectors{gap:.2em .85em;font-size:max(18px,calc(clamp(19px,min(5.5vw,3vh),44px)*var(--s)))}
- .scene .ways{margin-top:1.3em;font-size:max(16px,calc(clamp(16px,min(4.5vw,2.2vh),28px)*var(--s)))}
-}
+@media (max-aspect-ratio:95/100){.film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}}
 
 .page{position:relative;background:var(--night);color:var(--cream)}
-.page section{padding:var(--gap) var(--side) 0}
-.page h2{font-size:clamp(46px,7vw,150px);line-height:.98;text-wrap:balance}
-.page h2 a:hover{text-decoration:underline;text-decoration-thickness:.04em;text-underline-offset:.12em}
-.lead{max-width:24em;margin-top:.8em;font-size:clamp(18px,1.6vw,34px);line-height:1.4;text-wrap:balance}
-.foot{position:relative;padding:var(--gap) var(--side) 40px;background:var(--ink);color:var(--cream)}
+.page section{position:relative;padding:var(--gap) var(--side)}
+.page h2{font-size:clamp(46px,7.2vw,172px);line-height:.98;text-wrap:balance}
+.lead{max-width:22em;margin-top:.9em;font:600 clamp(20px,2vw,44px)/1.24 var(--display);text-wrap:balance}
+.work::before,.tools::before,.team::before{content:"";position:absolute;top:0;left:0;right:0;height:var(--band);background:0 0/auto 100% repeat-x;pointer-events:none}
+.page{--band:clamp(140px,11.7vw,260px)}
+
+.page .letter{padding-top:calc(var(--bar-y) + var(--bar-h) + clamp(26px,3.4vw,84px))}
+.sheet{position:relative;margin-top:clamp(26px,3vw,70px);padding:clamp(30px,4.6vw,112px) clamp(22px,5vw,124px) clamp(34px,4.6vw,112px);background:var(--cream);color:var(--ink);border-radius:3px}
+.opening{font:600 clamp(20px,2.15vw,50px)/1.24 var(--display);text-wrap:pretty}
+.first{max-width:min(46em,70%)}
+.first>p+p{max-width:26em;margin-top:1.3em;font-size:clamp(16px,1.2vw,26px);text-wrap:balance}
+.large{margin-top:clamp(34px,4.4vw,104px);font:600 clamp(37px,6.15vw,150px)/1 var(--display);letter-spacing:-.016em;text-wrap:balance}
+.last{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1.4em clamp(28px,5vw,110px);margin-top:clamp(34px,4.4vw,104px);font-size:clamp(16px,1.2vw,26px)}
+.farewell,.sign b{font:600 clamp(21px,2.15vw,50px)/1.15 var(--display)}
+.sign b{display:block}
+.last .ways{margin:0;margin-inline-start:auto;font-size:inherit}
+.stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center;background:url(../assets/stamp.6513ad37b5.svg) center/100% 100% no-repeat;transform:rotate(3deg)}
+.stamp img{display:block;width:80%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
+.stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-9deg)}
+.film:not(.lifted) .stamp img{visibility:hidden}
+
+.work{background:var(--ink)}
+.page .work,.page .tools,.page .team{padding-top:calc(var(--band) + var(--gap)*.62)}
+.work::before{background-image:url(../assets/night.a5767ccd20.svg)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.4vw,34px);margin-top:clamp(36px,4.4vw,104px)}
+.print{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;padding:clamp(16px,1.5vw,36px);border-radius:3px;background:var(--skin);color:var(--ink)}
+.print.wave{background:var(--peach)}.print.mountain{background:var(--sky)}.print.earth{background:var(--night);color:var(--cream)}
+.print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.print small{position:relative;display:block;font:650 clamp(14px,1.05vw,24px)/1.3 var(--text)}
+.print h3{position:relative;margin-top:.35em;font-size:clamp(20px,1.95vw,48px);line-height:1.06;text-wrap:balance}
+.print:hover h3{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.14em}
+
+.tools{background:var(--ember);color:var(--ink)}
+.tools::before{background-image:url(../assets/dusk.eb4cd5c4af.svg)}
+.tool{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;align-items:baseline;gap:.4em clamp(20px,3vw,72px);padding:clamp(18px,2vw,46px) 0 clamp(24px,2.6vw,60px);border-top:2px solid currentColor}
+.tool:last-child{border-bottom:2px solid currentColor}
+.tool p{grid-column:2;grid-row:1;max-width:24em;font:600 clamp(19px,1.75vw,42px)/1.24 var(--display);text-wrap:pretty}
+.tool svg{grid-column:3;grid-row:1;align-self:center;width:clamp(30px,3.6vw,88px);stroke-width:1.5}
+.tool:hover h2{text-decoration:underline;text-decoration-thickness:.04em;text-underline-offset:.1em}
+
+.team{background:var(--peach);color:var(--ink)}
+.team::before{background-image:url(../assets/dawn.fce93090e4.svg)}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(96px,11.6vw,250px),1fr));gap:clamp(20px,2.6vw,62px) clamp(12px,2vw,48px);margin-top:clamp(36px,4.4vw,104px)}
+.faces a{display:block;text-align:center;font-weight:560;font-size:clamp(15px,1.1vw,24px);line-height:1.25}
+.faces img{display:block;width:100%;height:auto;aspect-ratio:1;margin-bottom:.7em;border-radius:50%;object-fit:cover}
+.faces a:hover span{text-decoration:underline;text-underline-offset:.2em}
+.orbs{display:flex;flex-wrap:wrap;gap:20px;margin-top:40px}
+.orbs img{width:96px;height:96px}
+
+.foot{position:relative;padding:0 var(--side) max(40px,env(safe-area-inset-bottom));background:var(--ink);color:var(--cream);font-size:clamp(16px,1.15vw,25px)}
+.foot::before{content:"";display:block;height:clamp(420px,50.7vw,1160px);margin:0 calc(-1*var(--side));background:url(../assets/sea.bfda0048aa.svg) center 0/auto 100% repeat-x,linear-gradient(var(--peach) 80%,var(--ink) 80%)}
+.foot-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.4em 2em;margin-top:clamp(20px,2.4vw,60px)}
+.foot-brand{display:flex;align-items:center;gap:.4em;font:600 clamp(28px,3.4vw,84px)/1 var(--display)}
+.foot-brand .logo{width:1.9em;aspect-ratio:744/510}
+.motto{font:600 clamp(20px,2vw,46px)/1.2 var(--display)}
+.disc{max-width:52em;margin-top:2em}
+.foot-links{display:flex;flex-wrap:wrap;gap:.2em 1.6em;margin-top:1.6em}
+.foot-links a{padding:.55em 0;font-weight:560}
+.foot-links a:hover{text-decoration:underline;text-underline-offset:.25em}
+.foot .ai-note{max-width:52em;margin-top:1.6em}
+
+@media (max-width:1000px){
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .print h3{font-size:clamp(20px,3.3vw,34px)}
+}
+@media (max-width:700px){
+ .first{max-width:none}
+ .opening::before{content:"";float:right;width:104px;height:94px;margin-inline-start:12px}
+ .stamp svg{top:52%;inset-inline-end:42%;width:96%;stroke-width:3.4}
+ [dir="rtl"] .opening::before{float:left}
+ .cards{gap:10px;margin-inline:calc(10px - var(--side))}
+ .print{aspect-ratio:5/8;padding:14px}
+ .print h3{font-size:clamp(17px,4.9vw,30px)}
+ .tool{grid-template-columns:minmax(0,1fr) auto}
+ .tool p{grid-column:1;grid-row:2}
+ .tool svg{grid-column:2}
+ .faces{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (prefers-contrast:more),(forced-colors:active){.sheet,.print{outline:1px solid}}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -244,7 +333,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
 <div class="stage">
   <canvas class="picture" aria-hidden="true"></canvas>
   <section class="scene hero" aria-labelledby="hero-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="../assets/still-hero-tall.72ccfb488b.webp"><img src="../assets/still-hero-wide.65aab60573.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.20872b8d84.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.2e409543ce.webp" type="image/webp"><source srcset="../assets/still-hero-wide.098b006251.avif" type="image/avif"><source srcset="../assets/still-hero-wide.b9e6ee9297.webp" type="image/webp"><img src="../assets/still-hero-wide.b9e6ee9297.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="0">
       <h1 id="hero-title"><span lang="en" dir="ltr"><span>Young people run</span> <span>Project Altiora.</span></span></h1>
       <p class="plain"><span lang="en" dir="ltr">It is an education project with three sectors:</span></p>
@@ -252,7 +341,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
     </div>
   </section>
   <section class="scene health" id="health" aria-labelledby="health-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="../assets/still-health-tall.aa053cd26b.webp"><img src="../assets/still-health-wide.d56726304e.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.057b6f71f4.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.6376df0a4d.webp" type="image/webp"><source srcset="../assets/still-health-wide.e8afe574cc.avif" type="image/avif"><source srcset="../assets/still-health-wide.9f007bf6c6.webp" type="image/webp"><img src="../assets/still-health-wide.9f007bf6c6.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="1">
       <h2 id="health-title"><small>الصحة</small> <span><span lang="en" dir="ltr">Brain cancer comes with hard words.</span></span> <span><span lang="en" dir="ltr">Anxiety comes with silence.</span></span></h2>
       <p class="answer"><span lang="en" dir="ltr">Young people are putting both into plain words.</span></p>
@@ -260,7 +349,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
     </div>
   </section>
   <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="../assets/still-knowledge-tall.fe925a38bb.webp"><img src="../assets/still-knowledge-wide.9770aec371.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.0cee18a6b9.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.89c66fd459.webp" type="image/webp"><source srcset="../assets/still-knowledge-wide.3dda0e86d6.avif" type="image/avif"><source srcset="../assets/still-knowledge-wide.7214ad9c2b.webp" type="image/webp"><img src="../assets/still-knowledge-wide.7214ad9c2b.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="2">
       <h2 id="knowledge-title"><small>المعرفة</small> <span><span lang="en" dir="ltr">Money comes without instructions.</span></span> <span><span lang="en" dir="ltr">So does AI.</span></span></h2>
       <p class="answer"><span lang="en" dir="ltr">Young people are writing them.</span></p>
@@ -268,7 +357,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
     </div>
   </section>
   <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="../assets/still-opportunity-tall.7ec2c8a1d6.webp"><img src="../assets/still-opportunity-wide.55360df311.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.bf0811c200.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.b668dba001.webp" type="image/webp"><source srcset="../assets/still-opportunity-wide.89a0ec249b.avif" type="image/avif"><source srcset="../assets/still-opportunity-wide.6f67d4dab5.webp" type="image/webp"><img src="../assets/still-opportunity-wide.6f67d4dab5.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="3">
       <h2 id="opportunity-title"><small>الفرص</small> <span><span lang="en" dir="ltr">“Free” comes with small print.</span></span> <span><span lang="en" dir="ltr">Young people print it large.</span></span></h2>
       <p class="plain"><span lang="en" dir="ltr">Scholarships, competitions, internships: one at a time.</span></p>
@@ -280,19 +369,19 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
   <section class="letter" aria-labelledby="letter-title">
 <h2 id="letter-title">رسالة من <em>المؤسِّسة</em></h2>
 <div class="sheet">
-<div class="stamp" aria-hidden="true"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
-<p class="opening"><span lang="en" dir="ltr">Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</span></p>
-<p><span lang="en" dir="ltr">Our name, derived from Latin, reflects a pursuit of higher things.</span></p>
+<div class="stamp" aria-hidden="true"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><svg viewBox="0 0 188 74" aria-hidden="true"><path pathLength="1" d="M4 13c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 25c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 37c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 49c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 61c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/></svg></div>
+<div class="first"><p class="opening"><span lang="en" dir="ltr">Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</span></p>
+<p><span lang="en" dir="ltr">Our name, derived from Latin, reflects a pursuit of higher things.</span></p></div>
 <p class="large"><span lang="en" dir="ltr">We do not need to wait until we are older to begin contributing to the world we want to live in.</span></p>
-<p class="farewell">دائمًا نحو الأعالي.</p>
+<div class="last"><p class="farewell">دائمًا نحو الأعالي.</p>
 <p class="sign"><b><span lang="en" dir="ltr">Neyhandah Weekes</span></b> <span>مؤسِّسة Project Altiora</span></p>
-<p class="ways"><a class="way" href="about/"><span lang="en" dir="ltr">Read the whole letter</span></a></p>
+<p class="ways"><a class="way" href="about/"><span lang="en" dir="ltr">Read the whole letter</span></a></p></div>
 </div>
 </section>
   <section class="work" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">ماذا نفعل</a></h2>
     <p class="lead"><span lang="en" dir="ltr">Fifteen initiatives in four programmes. One is open. We are building the rest.</span></p>
-    <ul class="cards" role="list"><li><a class="card" href="programmes/global-health-literacy/"><img src="../assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>الوعي والمشاركة في الصحة العالمية</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="../assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>الصحة النفسية والرفاه النفسي</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="../assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>الثقافة المالية والرقمية</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>ابتكار الشباب وريادة الأعمال</h3></a></li></ul>
+    <ul class="cards" role="list"><li><a class="print person" href="programmes/global-health-literacy/"><img src="../assets/print-person.f4034ae0d2.webp" width="720" height="960" alt="" loading="lazy" decoding="async"><small>الصحة</small> <h3>الوعي والمشاركة في الصحة العالمية</h3></a></li><li><a class="print wave" href="programmes/mental-health-wellbeing/"><img src="../assets/print-wave.3881db75a4.webp" width="720" height="960" alt="" loading="lazy" decoding="async"><small>الصحة</small> <h3>الصحة النفسية والرفاه النفسي</h3></a></li><li><a class="print mountain" href="programmes/financial-digital-literacy/"><img src="../assets/print-mountain.9a7b009118.webp" width="720" height="960" alt="" loading="lazy" decoding="async"><small>المعرفة</small> <h3>الثقافة المالية والرقمية</h3></a></li><li><a class="print earth" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/print-earth.734aa32f08.webp" width="720" height="960" alt="" loading="lazy" decoding="async"><small>الفرص</small> <h3>ابتكار الشباب وريادة الأعمال</h3></a></li></ul>
   </section>
   <section class="tools">
     <a class="tool" href="opportunities/"><h2><span lang="en" dir="ltr">The list</span></h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p><span lang="en" dir="ltr">Scholarships, competitions, internships, courses, volunteering. We never guess that something is free.</span></p></a>
@@ -304,7 +393,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-hei
     <div class="orbs" aria-hidden="true"><img src="../assets/orb1.6aa715f7ca.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb2.408523e56d.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb3.f798a7a8c4.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb4.63b0bfb25c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb6.5d9148538c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="../assets/orb7.41a3cb50e5.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
   </section>
 </div>
-<template class="film-script"><script src="../assets/film.532de977cd.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="../assets/film.f7dfaca303.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
