@@ -78,14 +78,14 @@
     const rest = s.since >= 2 ? 1 : 1 - (1 - s.since / 2) ** 3; calm = s.since > 50 ? 1 : Math.max(rest, calm * Math.exp(-dt / 0.5));
     for (const b of bends) b.setAttribute('d', `M1 6Q14 ${(6 + 10 * bend(x)).toFixed(2)} 27 6`);
     const sun = [mix(0.5, 0.66, wide) * size[0], (1 - high) * size[1]], focal = (0.42 * s.width + 0.195 * s.height) * r, shift = [look * f.sway, 0];
-    const lens = { size, sun, focal, gain: 2 ** f.ev, grad: f.grad, look: f.look, star: [0, f.flare, 0, f.halo] };
+    const lens = { size, sun, focal, gain: 2 ** f.ev, grad: f.grad, look: f.look, flag: [f.flag, mix(1.4, 0.05, wide)], star: [0, f.flare, 0, f.halo] };
     const rush = (over) => { if (f.shred < 1.04) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); kit.set(P.rush, { ...lens, ...over, scud: T.scud, gate: [f.veil, f.shred, f.level, f.fall] }); kit.fill(); } };
     gl.disable(gl.BLEND);
     if (x < 1.6) {
       if (f.veil < 0.998) {
         const g = f.gamma * Math.PI / 180, D = mix(0.92, 1, wide), crowd = [D, x > 0.42 && x < 1.24 ? 1 : 0, f.height, x * 7 + calm * 1.2], l = Math.log(Math.max(f.height, 0.9));
         const base = { ...lens, air: airLow, roofs, sphere: sphere0, roof: [Math.max(BASE - f.height, 4), ...DRY.slice(1)], env: baked.dry, swell, ripple, folk, breath, drift: f.drift, shift, crowd, line: [f.line, 0.05, x * 9, 0] };
-        kit.set(P.low, { ...base, env: baked.wet, depth: f.depth, index: 1 / Math.sin(g), inner: f.inner, up: [0, Math.sin(g), Math.cos(g)], ahead: [0, -Math.cos(g), Math.sin(g)], fade: [0.23, 0.075, 0.095] }); kit.fill();
+        kit.set(P.low, { ...base, env: baked.wet, depth: f.depth, index: 1 / Math.sin(g), inner: f.inner, up: [0, Math.sin(g), Math.cos(g)], ahead: [0, -Math.cos(g), Math.sin(g)], fade: [0.17, 0.066, 0.088] }); kit.fill();
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         if (f.line > 0.4) {
           kit.set(P.sea, { ...base, height: f.height, plunge: clamp(f.height / 0.7), phase: [0.4 + x * 1.2, 2.1 - x * 1.7, 0, 0], scale: [400, Math.exp(-0.28 * l), Math.exp(-0.5 * l), 0.5 * smooth(l, 1.5, 4)] }); mesh();
@@ -95,7 +95,7 @@
       }
       rush({});
     } else {
-      const H = f.height - TOP, dip = Math.acos(6372.15 / (6372.15 + H / 1000)), g = Math.PI / 2 + dip, sky = setAir(H / 1000), U = [0, Math.sin(g), Math.cos(g)], A = [0, -Math.cos(g), Math.sin(g)], far = mix(950, 1500, wide), aside = far * mix(0.33, 0.30, wide);
+      const H = f.height - TOP, dip = Math.acos(6372.15 / (6372.15 + H / 1000)), g = Math.PI / 2 + dip, sky = setAir(H / 1000), U = [0, Math.sin(g), Math.cos(g)], A = [0, -Math.cos(g), Math.sin(g)], far = mix(950, 1500, wide) * clamp(620 / s.height, 1, 1.6), aside = far * mix(0.33, 0.30, wide);
       const base = { ...lens, air: airNow, sphere: [dip, sky.emax, Math.PI / 2 - dip, 0], up: U, ahead: A, star: [sky.sun, f.flare, 1, f.halo], roofs, deck: T.deck, planet: T.planet, shift };
       if (f.veil < 0.998) {
         if (H < 9000) { kit.set(P.open, base); kit.fill(); }

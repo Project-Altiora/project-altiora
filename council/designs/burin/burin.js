@@ -158,13 +158,13 @@ const draw = (s) => {
   const near = Math.round(x), busy = Math.abs(x - near) > 0.02 || far(hand.tx, hand.ty - hand.up, book.all[near]) < (hand.up ? 50 : 26) || hand.ty - hand.up < (L.tall ? 76 : 88);
   hand.w = mix(hand.w, hand.goal && !busy ? 1 : 0, 1 - Math.exp(-dt * 11));
   const [a, b] = [L.sun[i], L.sun[i + 1]], g = smooth(f), sun = [L.X, mix(a[0], b[0], g), mix(a[1], b[1], g), 0];
-  const mid = [L.X, mix(L.sun[0][0], L.sun[1][0], 0.5)], m = smooth(u0, 0.4, 1), k = mix(L.sw / 0.77, L.k, m);
+  const mid = [L.X, mix(L.sun[0][0], L.sun[1][0], 0.5)], m = smooth(u0, 0.46, 1), k = mix(L.sw / 0.77, L.k, m);
   const lip = mix2([mid[0] - 188 * L.sw, mid[1] - 125 * L.sw], [L.o[0] + 85 * L.k, L.o[1] + 365 * L.k], m);
-  lip[0] += (1 - smooth(u0, 0, 0.54)) * W * 0.95;
-  const rise = mix(0.36, 1, smooth(u0, 0.04, 0.56)), sx = k * 0.77, sy = sx * rise, floor = lip[1] + 580 * sx;
-  const human = smooth(u0, 0.5, 0.9), arrive = smooth(u0, 0, 0.05), waveOn = arrive * (1 - human), storm = smooth(u0, 0.05, 0.42) * (1 - smooth(u0, 0.55, 0.95));
+  lip[0] += (1 - smooth(u0, 0, 0.44)) * W * 0.95;
+  const rise = mix(0.36, 1, smooth(u0, 0.03, 0.46)), sx = k * 0.77, sy = sx * rise, floor = lip[1] + 580 * sx;
+  const human = smooth(u0, 0.58, 0.95), arrive = smooth(u0, 0, 0.05), waveOn = arrive * (1 - human), storm = smooth(u0, 0.04, 0.36) * (1 - smooth(u0, 0.6, 0.97));
   const person = [lip[0] - 85 * k, lip[1] - 365 * k, k, human];
-  const hump = Math.sin(Math.PI * u1) ** 2, Z = 2 ** (-2.5 * hump), wb = smooth(u1, 0.38, 0.62), half = [W / 2, H / 2];
+  const hump = smooth(u1, 0, 0.4) * (1 - smooth(u1, 0.6, 1)) * (0.92 + 0.08 * Math.sin(Math.PI * u1) ** 2), Z = 2 ** (-2.5 * hump), wb = smooth(u1, 0.38, 0.62), half = [W / 2, H / 2];
   const ua = L.tall ? [500, 262] : [600, 325], pa = [L.o[0] + ua[0] * L.k, L.o[1] + ua[1] * L.k], ca = mix2(pa, half, smooth(u1, 0, 0.5));
   const ub = [1000, 300], pb = [L.mo[0] + ub[0] * L.mk, L.mo[1] + ub[1] * L.mk], cb = mix2(half, pb, smooth(u1, 0.5, 1));
   const lensA = [pa[0] - ca[0] * Z, pa[1] - ca[1] * Z, Z, x < 2 ? 1 - wb : 0], lensB = [pb[0] - cb[0] * Z, pb[1] - cb[1] * Z, Z, x < 2 ? wb : 1];
@@ -182,11 +182,11 @@ const draw = (s) => {
   const look = {
     size: [W, H], fine: 1 / s.ratio, gap: gap * 2 ** (1.7 * hump), deep: 0.85 * hump,
     personField: fields.person, waveField: fields.wave, mountField: fields.mountain, personMap: maps.person, waveMap: maps.wave, mountMap: maps.mountain, earthMap: maps.earth, grain: maps.grain, quiet: maps.quiet,
-    person, wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn: x < 1 ? waveOn : 0, waveInk: x < 1 ? arrive : 0, dawn: s.t < 2 && x < 1 && !still ? W * mix(-0.2, 1.3, smooth(s.t / 2)) : 1e6, silk: 0.4, face, sweep: [W * mix(-0.2, 1.3, clamp((u0 - 0.52) / 0.36)), W * mix(-0.2, 1.3, clamp((u1 - 0.36) / 0.28))],
+    person, wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn: x < 1 ? waveOn : 0, waveInk: x < 1 ? arrive : 0, dawn: s.t < 2 && x < 1 && !still ? W * mix(-0.2, 1.3, smooth(s.t / 2)) : 1e6, silk: 0.4, face, sweep: [W * mix(-0.2, 1.3, clamp((u0 - 0.57) / 0.36)), W * mix(-0.2, 1.3, clamp((u1 - 0.36) / 0.28))],
     mountTurn: turn, mountShift: shift, mountOn: x > 1 ? 1 - smooth(u2, 0.86, 0.96) : 0, mountScale: ms, cliff: smooth(u2, 0, 0.12),
     lensA, lensB, zero, sun, sea: [L.hor, H - L.hor, x * 2.6, 0.165 * (1 + 0.3 * storm) * (1 - 0.6 * u0)],
     water: [mix(0.46, 0.2, u0) + 0.1 * storm, mix(0.34, 0.24, u0), mix(0.2, 0.16, u0), mix(1.25, 0.9, u0)],
-    cloud: 1 - smooth(u0, 0.35, 0.85), gust: x * 0.05, skyA: [mix(0.10, 0.04, u0), mix(mix(0.46, 0.10, smooth(u0, 0.5, 1)), 0.5, storm), H * mix(0.5, 0.7, u0), H * mix(1.05, 0.9, u0)], skyB: [0.05, 0.17, L.tall ? H * mix(0.075, 0.05, u2) : H * 0.12, H * 0.8],
+    cloud: 1 - smooth(u0, 0.45, 0.9), gust: x * 0.05, skyA: [mix(0.10, 0.04, u0), mix(mix(0.46, 0.10, smooth(u0, 0.5, 1)), 0.5, storm), H * mix(0.5, 0.7, u0), H * mix(1.05, 0.9, u0)], skyB: [0.05, 0.17, L.tall ? H * mix(0.075, 0.05, u2) : H * 0.12, H * 0.8],
     globe: [c[0], c[1], R, x > 2 ? smooth(u2, 0, 0.22) : 0], ball: [c[0], c[1], R, x > 2 ? L.R : 0], drift: [kappa, sun[1] - flow],
     axis: n, spin: [Math.cos(tilt), Math.sin(tilt)], day: day.map((q) => q / Math.hypot(...day)), fall: fallen, streams: smooth(u2, 0.6, 1) * 1.05, blank: smooth(x, 2.42, 2.49), bank: x > 1.5 ? 1 - smooth(u2, 0.05, 0.45) : 0, breath: [gust, s.t * 4.2],
     glass: [0, 0, 0, 0], lens: [0, 0], talk, bar: book.bar, reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
@@ -243,7 +243,7 @@ window.__again = () => { edition++; if (stage) stage.wake(); };
     document.fonts.load('560 60px Engraver'), document.fonts.load('450 18px Text'),
   ]);
   await document.fonts.ready;
-  stage = createStage({ draw, room: 0.22, settle: 2, time: (leg, way) => (way > 0 ? [2.1, 2, 2.2] : [1.5, 1.5, 1.6])[leg] });
+  stage = createStage({ draw, room: 0.22, settle: 2, time: (leg, way) => (way > 0 ? [2.2, 2.2, 2.2] : [1.6, 1.6, 1.6])[leg] });
   if (/Apple/.test(navigator.vendor)) { const seek = window.__seek, next = () => new Promise((r) => requestAnimationFrame(r)); window.__seek = async (...a) => { for (let i = 0; i < 3; i++) { seek(...a); gl.finish(); await next(); } return true; }; }
   stage.keep(2.3);
   requestAnimationFrame(() => { window.__ready = true; });

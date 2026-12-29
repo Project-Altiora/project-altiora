@@ -6,6 +6,7 @@ const LENS = `
 uniform vec2 size, sun;
 uniform float focal, gain, grad;
 uniform vec4 star, look;
+uniform vec2 flag;
 vec3 ray(vec2 p){ return normalize(vec3((p - sun) / focal, 1.)); }
 vec3 flare(vec2 p){
   vec2 q = (p - sun - vec2(0., star.x * focal)) / focal;
@@ -13,7 +14,9 @@ vec3 flare(vec2 p){
   return star.y * vec3(1., .80, .56) * (.9 / pow(1. + a / .00006, 1.6) + star.w * .010 / pow(1. + a / .0035, 1.3));
 }
 vec3 film(vec3 c){
-  c = mat3(.842479062, .0423282422, .0423756549, .0784336, .878468636, .0784336, .0792237451, .0791661274, .879142973) * max(c * look.rgb * gain * exp2(-grad * smoothstep(0., .55, (gl_FragCoord.y - sun.y) / focal)), 1e-9);
+  vec2 q = (gl_FragCoord.xy - sun) / focal;
+  float hold = grad * smoothstep(0., .55, q.y) + flag.x * smoothstep(-.04, -.32, q.y) * smoothstep(flag.y + .35, flag.y - .35, q.x);
+  c = mat3(.842479062, .0423282422, .0423756549, .0784336, .878468636, .0784336, .0792237451, .0791661274, .879142973) * max(c * look.rgb * gain * exp2(-hold), 1e-9);
   vec3 v = clamp((log2(c) + 12.47393) / 16.5, 0., 1.), w = v * v, z = w * w;
   v = 15.5 * z * w - 40.14 * z * v + 31.96 * z - 6.868 * w * v + .4298 * w + .1191 * v - .00232;
   v = pow(clamp(v, 0., 1.), vec3(1.3));
@@ -72,7 +75,7 @@ void main(){
   float s = (-6. * q + sqrt(max(0., 36. * q * q - 4. * (1. + 9. * q) * (q - 1.)))) / (2. * (1. + 9. * q));
   vec2 w = p / max(length(p), 1e-4) * sqrt(max(0., 1. - s * s));
   vec3 d = normalize(vec3(w.x, s, w.y)), c = under(d);
-  c *= exp2(cells * (texture(roofs, d.xz / max(d.y, .05) * roof.x / 1500. + .3).g - .5) * smoothstep(.08, .35, d.y));
+  c *= exp2(cells * (texture(roofs, d.xz / max(d.y, .05) * roof.x / 1500. + .3).g - .5) * smoothstep(.34, .70, d.y));
   o = vec4(c, 1.);
 }`,
   low: HEAD + LENS + AIR + ROOF + OUT + LAP + `
@@ -266,7 +269,7 @@ void main(){
   vec3 a = texture(swell, q / 25.6 + drift.xy).xyz, b = texture(ripple, q / 1.6 + drift.zw).xyz, e = texture(swell, q.yx / scale.x + .3).xyz;
   vec2 s = a.xy * scale.y + b.xy * scale.z + e.yx * scale.w;
   s.y += (.0231 * cos(dot(q, vec2(.05, .42)) + phase.x) + .0248 * cos(dot(q, vec2(-.16, .71)) + phase.y)) * scale.y;
-  s *= mix(.42, 1., smoothstep(.22, .95, at.z));
+  s *= mix(.36, 1., smoothstep(.30, 1.05, at.z));
   if (crowd.y > 0.) s += smoothstep(.2, .8, at.z) * (ring(q, vec2(-.36, crowd.x), crowd.w) + ring(q, vec2(.36, crowd.x), crowd.w * 1.3 + 2.)) * crowd.y;
   vec3 n = normalize(vec3(-s.x, 1., -s.y)), d = normalize(vec3(at.x, at.y - height, at.z));
   float c = max(-dot(d, n), .02);
@@ -307,7 +310,7 @@ void main(){
   lit += (vec3(.0135, .0088, .0060) * side * side + vec3(.005, .0034, .0025) * edge * edge) * (1. - dusk);
   float low = smoothstep(25., -75., at.y / max(plunge, .12));
   lit = mix(lit, vec3(.0021, .0028, .0040) * (1. - .35 * dusk), low * .6);
-  lit *= mix(.66, 1., smoothstep(500., 2600., far));
+  lit *= mix(.62, 1., smoothstep(500., 2600., far));
   vec4 h = haze(normalize(vec3(at.x, -(height + far * far / 12746000.), at.z)));
   o = vec4(film(lit * exp(-h.w) + h.rgb + flare(gl_FragCoord.xy)), thaw.x * smoothstep(0., thaw.y, far) * (1. - thaw.z * smoothstep(.12, -.22, (b.w - 1.04) + .4 * (a.w - 1.04) + .2 * (e.w - 1.) + .20)));
 }`],

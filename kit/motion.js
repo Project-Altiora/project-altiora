@@ -42,7 +42,7 @@ function createMotion({ last = 3, time = () => 1.6, kick = 0.42, from = 0 } = {}
 }
 
 function createWheel(push) {
-  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0 };
+  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0 };
   return (e, state = {}) => {
     const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
     if (!by) return w.id;
@@ -54,17 +54,20 @@ function createWheel(push) {
     w.flow = (fresh ? 0 : w.flow * Math.exp(-gap / LAG)) + size;
     if (!fresh && !notched && gap >= 6) {
       const raw = size / clamp(gap, 8, 40);
+      if (++w.n > 4 && gap > Math.max(26, 2.4 * w.gap)) Object.assign(w, { broke: t, first: size, level: w.raw * w.gap });
+      const lift = w.spent && t > w.broke && t - w.broke < 60 && size > 1.4 * w.first + 1 && (w.first < 0.75 * w.level || size > 1.5 * w.level);
       w.drop = raw < 0.5 * w.raw ? w.drop + 1 : 0;
       if (w.drop > 1 && w.spent) { w.flow = w.floor = Math.min(w.floor, size / (1 - Math.exp(-gap / LAG))); w.up = 0; w.drop = 0; w.raw = raw; }
       else if (!w.drop) w.raw = mix(w.raw, raw, 0.5);
       w.up = w.spent && w.flow > 1.42 * w.floor + 5 ? w.up + 1 : 0;
       fresh = w.floor < 0.78 * w.peak && (w.up > 1 || w.flow > 2.1 * w.floor + 9 || (w.up > 0 && gap > Math.max(44, 2.2 * w.gap)));
+      if (lift) fresh = true;
       if (!fresh) {
         if (w.flow > w.peak && w.t - w.since < 260) w.peak = w.floor = w.flow;
         w.floor = Math.min(w.floor, w.flow);
       }
     }
-    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0 });
+    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0, broke: -1e6, n: 0 });
     else if (gap >= 6) w.gap = mix(w.gap, Math.min(gap, 120), 0.3);
     Object.assign(w, { t, way });
     w.sum += size;
