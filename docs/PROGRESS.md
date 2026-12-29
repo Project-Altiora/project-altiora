@@ -16,9 +16,10 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Why 16 got worse: comparison and measurements | done, see "What made 16 worse" |
 | Live bugs: the logo of inner pages opens Health; the filter panel catches the wheel | done, tested (`tests/test_build.py`, `tests/filters_browser.js`) |
 | Study of the best sites, Apple's glass, what browsers allow | in progress |
-| Council: words and designs, critique, vote, moving previews | not started |
-| Scroll engine | not started |
-| Glass | not started |
+| Council, words | done: three writers, two rounds, a vote. The winning words are under "The council's words" |
+| Council, designs | in progress: four designers at work, then critique, vote, moving previews |
+| Scroll engine | prototype runs in all three engines, not yet in the site |
+| Glass | prototype bends and splits light in all three engines, not yet in the site |
 | The picked design, the short words | not started |
 | The 13 picks and the live bugs | not started |
 | 11 languages, docs, tests, grid, frame timings | not started |
@@ -29,6 +30,8 @@ This file lets a new session carry on from this branch alone. It is removed in t
 
 - Three engines run here: Chromium (installed), Firefox 155 and WebKit 26.6 from the public Playwright image `mcr.microsoft.com/playwright:v1.63.0-noble` (its layers for Firefox and WebKit unpacked, plus the Ubuntu packages `libgles2 libegl1 libavif16 libenchant-2-2 libevent-2.1-7t64 libgstreamer-plugins-bad1.0-0 libgstreamer-gl1.0-0 libmanette-0.2-0 libwayland-server0`). Start them through Playwright 1.63 with `executablePath`.
 - WebKit here is the engine of Safari 26, not Safari on an iPhone. There is no graphics chip: film timings from here say nothing about a phone.
+
+- The workshop: everything that is not meant to be merged (the council's briefs, words and designs, the scroll engine, the glass, the measuring tools) stands on the branch `claude/rebuild-workshop-1798529497`. It has its own history and is never merged. It is deleted when the rebuild is finished.
 
 ## The task
 
@@ -147,6 +150,33 @@ Where the live version wins by eye. This list is the work; it is done when it is
 
 Wrong in both: the header over a page that is half dark picture, half light paper (What we do, programme pages at 1440): the words over the dark half are grey on grey.
 
+## The council's words
+
+Three writers worked alone, then on each other's text, then voted (nobody for their own first). "Desk" won two of three. Every design uses exactly these; sizes and line breaks belong to the designer. They still need the approval of the lead and the founder.
+
+- **Opening:** "Young people run Project Altiora." "It is an education project with three sectors:" and the three links Health, Knowledge, Opportunity.
+- **Health:** "Brain cancer comes with hard words." "Anxiety comes with silence." "Young people are putting both into plain words." Links "Read the plans" (`/programmes/#health`) and "Need help now?" (`/help/`, as easy to see).
+- **Knowledge:** "Money comes without instructions." "So does AI." "Young people are writing them." Link "Read the course plan" (`/programmes/financial-digital-literacy/`).
+- **Opportunity:** "“Free” comes with small print." "Young people print it large." "Scholarships, competitions, internships: one at a time." The only solid button, "Open the list" (`/opportunities/`). With an empty list it becomes "How we check".
+
+The extract of the letter for the home page, the overview lines and the 15 initiatives in one sentence each are in `council/writers/desk.md` on the workshop branch.
+
+## The scroll engine
+
+A position on the film follows a target like a heavy thing on a spring that never swings past it. Every push moves the target by one stage at once, and the spring carries on from where the picture is with the speed it has. One stage takes 1.6 seconds (Opportunity 2.2), half of the way is done after 0.47, 90 % after 0.98; the first frame after a push already moves. Wheel, trackpad, touch and keys only turn gestures into pushes. In the kit's test page (`kit/tools/try.js` on the workshop branch) one notch moves one stage, two notches 0.32 seconds apart two, a hard spin one, a 30 px swipe one, two swipes 0.25 seconds apart two, one huge swipe one.
+
+Plan for the real page: the stage stays pinned while the page is tall, the position runs on the spring, and the page's own scroll position is set once per move to the resting place of the target. The scrollbar, anchors, Back, find in page and focus keep working because the resting places are real places on the page.
+
+## The glass
+
+Safari and Firefox cannot bend what lies behind an element, so the page's own strip behind the bar is drawn a second time into a small canvas and seen through a lens that we compute ourselves (`glass/` on the workshop branch):
+
+- `echo.js` redraws the page in strips of 128 px: backgrounds, borders, gradients, pictures, text, inline drawings. Mean difference to the real page in the three engines 0.1 to 3.7 of 255.
+- `lens.js` bends that strip like a thick slab with a round edge, splits the light into red, green and blue at the rim, keeps the middle calm, and can melt a second shape into the first (the menu that grows out of the bar).
+- `bar.js` decides for every word by itself whether it is dark or light, and runs only while something changes.
+
+Still open: menus and the saved bar, changes of the page while it rests, the solid bar for more contrast, Urdu (letters sit wrong), the cost on a real phone (only comparable here: one lens at 390 px costs about as much as one frame of the live film).
+
 ## Decisions
 
 - 29 December 2026: work on this branch starts from `351bb64` plus the two-step commit. Before the pull request, the branch of pull request 18 (which holds main with 16 taken out) is merged in, so that merging in any order never brings 16 back.
@@ -154,3 +184,6 @@ Wrong in both: the header over a page that is half dark picture, half light pape
 ## Questions for the pull request
 
 - Is Altiora registered as a nonprofit? The word is left out until this is confirmed.
+- On 29 December the public list held two listings, one closing on 31 December and one on 4 January. From 5 January nothing on it may be open while the Opportunity screen speaks of scholarships, competitions and internships. The button then says "How we check"; are new listings on the way?
+- "Money doesn't come with instructions" stands in a newspaper column of 2022. "Money comes without instructions" is close to it. Keep it?
+- Today's Opportunity screen names an interview series and a literary magazine that are not among the 15 initiatives. The new words leave them out.
