@@ -156,6 +156,7 @@ class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tc = TempContent()
+        cls.tc.two_step(True)
         cls.tc.publish('help', 'qa-emergency-999')
         p = cls.tc.build(env={'ALTIORA_ENABLE': cls.enable})
         assert p.returncode == 0, p.stdout + p.stderr

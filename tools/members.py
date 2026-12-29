@@ -4,7 +4,7 @@
   python3 tools/members.py accounts                          list accounts (never passwords), and say whether any
                                                              admin can use the admin area
   python3 tools/members.py create ney                        make an account for a card, and its setup link
-  python3 tools/members.py create neer --role editor         an editor (must turn on two-step sign-in)
+  python3 tools/members.py create neer --role editor         an editor
   python3 tools/members.py create pat --role admin --name "Pat Example"
                                                              an account for someone with no card yet (the first
                                                              admin, for example): a card that stays off the team page
@@ -13,14 +13,14 @@
   python3 tools/members.py suspend ney --reason "..."        suspend now: every session ends
   python3 tools/members.py restore ney                       undo a suspension
   python3 tools/members.py role ney editor                   change a role
-  python3 tools/members.py two-step-off ney                  for a member who lost their phone
   python3 tools/members.py import-files                      copy content/opportunities into the database once
   python3 tools/members.py import-ai drafts.json             load AI drafts from the shared doc (they wait for a member)
   python3 tools/members.py sweep                             hide listings past their deadline or overdue for a check
 
-If nobody can get into the admin area (no active admin with a password and two-step sign-in), these commands are
-the way back in; no code change is needed: create (a new admin), role <id> admin, restore, link (a forgotten password)
-and two-step-off (a lost phone). EDITING.md, "If nobody can get into the admin area".
+If nobody can get into the admin area (no active admin with a password), these commands are the way back in; no code
+change is needed: create (a new admin), role <id> admin, restore and link (a forgotten password). EDITING.md, "If nobody
+can get into the admin area". One more command, two-step-off <id>, works only while the two-step module is switched on
+(docs/BACKEND.md, "Two-step sign-in").
 
 These need the database: set DATABASE_URL (from your own computer, Railway's DATABASE_PUBLIC_URL; treat it like a
 password). A setup link is shown once and never stored: send it to the member privately, never in the group chat.
@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 from altiora import accounts as A  # noqa: E402
 from altiora import account_desk as AD  # noqa: E402
 from altiora import api  # noqa: E402
+from altiora import site  # noqa: E402
 from altiora.forms import NAME_MAX  # noqa: E402
 from altiora.store import LastAdmin, Taken  # noqa: E402
 from altiora.util import load_json, western  # noqa: E402
@@ -68,8 +69,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if not a.database_url:
         raise SystemExit('Set DATABASE_URL (or --database-url): accounts and database listings live only in the database.')
+    two_step = site.on({'mods': site.load_modules(a.content)[1]}, 'two-step')
+    if a.command == 'two-step-off' and not two_step:
+        raise SystemExit('Two-step sign-in is switched off for everyone (two-step in content/modules.json), so nothing was changed.')
     t = Tool(a.database_url, a.content)
     st = t.store
+    st.two_step = lambda: two_step
     base = (a.base or load_json(os.path.join(a.content, 'site.json')).get('base_url') or '').rstrip('/')
     who = 'command line'
 
@@ -88,12 +93,12 @@ def main(argv=None):
     if a.command == 'accounts':
         accs = st.accounts()
         for acc in accs:
-            print('%-20s %-7s %-10s two-step %-3s password %s' % (acc['id'], acc['role'], acc['status'],
-                                                                  'on' if acc['totp_on'] else 'off',
-                                                                  'set' if acc['has_password'] else 'not set yet'))
-        ready = A.usable_admins(accs)
+            print('%-20s %-7s %-10s %spassword %s' % (acc['id'], acc['role'], acc['status'],
+                                                      'two-step %-3s ' % ('on' if acc['totp_on'] else 'off') if two_step else '',
+                                                      'set' if acc['has_password'] else 'not set yet'))
+        ready = A.usable_admins(accs, two_step)
         print('Admins who can use the admin area now: %s' % (', '.join(ready) if ready else
-                                                             'none. ' + A.LOCKED_OUT))
+                                                             'none. ' + A.locked_out(two_step)))
     elif a.command == 'create':
         aid = one()
         if not api.ID_RE.match(aid):
@@ -131,7 +136,7 @@ def main(argv=None):
         try:
             print('Suspended.' if st.suspend(aid, a.reason, by=who) else 'No such account.')
         except LastAdmin:
-            raise SystemExit(AD.LAST_ADMIN)
+            raise SystemExit(AD.last_admin(two_step))
     elif a.command == 'restore':
         print('Restored.' if st.unsuspend(one(), by=who) else 'No such account.')
     elif a.command == 'role':
@@ -140,7 +145,7 @@ def main(argv=None):
         try:
             print('Done.' if st.set_role(a.args[0], a.args[1], by=who) else 'No such account.')
         except LastAdmin:
-            raise SystemExit(AD.LAST_ADMIN)
+            raise SystemExit(AD.last_admin(two_step))
     elif a.command == 'two-step-off':
         aid = one()
         st.set_totp(aid, None, False, by=who)

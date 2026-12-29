@@ -77,15 +77,19 @@
     });
     typed = JSON.stringify(values());
   }
-  function account(x){
-    var editor = ['editor', 'admin'].indexOf(x.account.role) >= 0, on = x.account.totp_on, box = $('to-do'), list = el('ul'), todo = x.to_do || {}, mine = x.listings || {};
-    $('consent-field').hidden = !!(x.profile || {}).consent_recorded_on;
+  function twoStep(x){
+    var on = x.account.totp_on;
     $('two-step-needed').hidden = !x.needs_two_step;
-    $('editor-link').hidden = !editor;
-    if($('admin-link')) $('admin-link').hidden = !editor;
     $('two-step-state').textContent = on ? 'Two-step sign-in is on. You type a code from your authenticator app each time you sign in.'
       : 'Two-step sign-in is off. Turning it on means a stolen password alone cannot open your account.';
     $('two-step-start').hidden = on || !$('two-step-setup').hidden;
+  }
+  function account(x){
+    var editor = ['editor', 'admin'].indexOf(x.account.role) >= 0, box = $('to-do'), list = el('ul'), todo = x.to_do || {}, mine = x.listings || {};
+    $('consent-field').hidden = !!(x.profile || {}).consent_recorded_on;
+    if($('two-step')) twoStep(x);
+    $('editor-link').hidden = !editor;
+    if($('admin-link')) $('admin-link').hidden = !editor;
     function item(n, text, href, link){ if(!n) return; var li = el('li', text + ' '), a = el('a', link); a.href = href; li.appendChild(a); list.appendChild(li); }
     if(todo.stopped) item(1, 'The site has stopped updating.', 'admin/', 'See why');
     item(todo.answers, K.plural(todo.answers, 'profile change or picture waits', 'profile changes and pictures wait') + ' for an editor.', 'editor/', "Open the Editors' queue");
@@ -163,13 +167,14 @@
     }
   }
 
+  var code = $('code-field');
   signin.addEventListener('submit', function(e){
     e.preventDefault();
     var s = $('signin-summary'), body = {username: signin.elements.username.value.trim(), password: signin.elements.password.value}; clearErrors(signin, s);
-    if(!$('code-field').hidden) body.code = signin.elements.code.value.trim();
+    if(code && !code.hidden) body.code = signin.elements.code.value.trim();
     sending(signin, call('POST', 'account/sign-in', body).then(function(r){
-      if(r.code === 200){ signin.elements.password.value = ''; signin.elements.code.value = ''; $('code-field').hidden = true; return load(); }
-      if(r.j.needs_code){ $('code-field').hidden = false; signin.elements.code.focus(); }
+      if(r.code === 200){ signin.elements.password.value = ''; if(code){ signin.elements.code.value = ''; code.hidden = true; } return load(); }
+      if(code && r.j.needs_code){ code.hidden = false; signin.elements.code.focus(); }
       showErrors(signin, s, r.j);
       return null;
     }));
@@ -210,21 +215,23 @@
     }));
   });
 
-  var msg = $('two-step-msg');
-  $('two-step-start').addEventListener('click', function(){
-    K.hold([this], call('POST', 'account/two-step/start', {}).then(function(r){
-      if(r.code !== 200){ note(msg, K.said(r), 'bad'); return; }
-      msg.hidden = true; $('two-step-key').textContent = r.j.secret.replace(/(.{4})/g, '$1 ').trim();
-      $('two-step-setup').hidden = false; $('two-step-start').hidden = true; $('a-totp').focus();
-    }));
-  });
-  $('two-step-confirm').addEventListener('click', function(){
-    K.hold([this], call('POST', 'account/two-step/confirm', {code: $('a-totp').value.trim()}).then(function(r){
-      if(r.code !== 200){ note(msg, K.said(r), 'bad'); return null; }
-      $('two-step-setup').hidden = true; $('a-totp').value = ''; note(msg, r.j.message, 'ok');
-      return load(true);
-    }));
-  });
+  if($('two-step')){
+    var msg = $('two-step-msg');
+    $('two-step-start').addEventListener('click', function(){
+      K.hold([this], call('POST', 'account/two-step/start', {}).then(function(r){
+        if(r.code !== 200){ note(msg, K.said(r), 'bad'); return; }
+        msg.hidden = true; $('two-step-key').textContent = r.j.secret.replace(/(.{4})/g, '$1 ').trim();
+        $('two-step-setup').hidden = false; $('two-step-start').hidden = true; $('a-totp').focus();
+      }));
+    });
+    $('two-step-confirm').addEventListener('click', function(){
+      K.hold([this], call('POST', 'account/two-step/confirm', {code: $('a-totp').value.trim()}).then(function(r){
+        if(r.code !== 200){ note(msg, K.said(r), 'bad'); return null; }
+        $('two-step-setup').hidden = true; $('a-totp').value = ''; note(msg, r.j.message, 'ok');
+        return load(true);
+      }));
+    });
+  }
   $('sign-out').addEventListener('click', function(){
     var b = this;
     function out(){

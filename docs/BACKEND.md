@@ -22,13 +22,12 @@ missing is shown in the roster under its id until its member writes a profile. T
 - **Guessing:** 5 wrong passwords for one account in 15 minutes lock it for 15 minutes; one connection gets 20
   tries an hour. Counts are kept in the database, so a restart does not reset them. Wrong username and wrong
   password get the same answer. A try is counted before it is checked, so many guesses sent at the same moment cannot
-  pass the limit. The same limit, counted apart, covers the password a signed-in member must type to change it or to
-  switch off two-step sign-in.
+  pass the limit. The same limit, counted apart, covers the password a signed-in member must type to change it.
 - **Sessions:** a random token in a `__Host-` cookie (HttpOnly, Secure, SameSite=Strict), stored only as a
   fingerprint, for 30 days. Changing the password signs out every other session; suspending signs out all.
 - **Forged requests:** every change must carry an Origin header from the site itself.
-- **Two-step sign-in:** six-digit codes from an authenticator app. Optional for members, required for editors and
-  admins (their tools refuse them until it is on, and they cannot switch it off). Each code works once.
+- **Two-step sign-in:** switched off since 29 December 2026, so a password is enough for everyone. See "Two-step
+  sign-in" below.
 - **Digits:** a number can be typed as 0-9, ٠-٩ or ۰-۹ wherever one is typed: codes, usernames, email addresses,
   ages, amounts, dates and times, the Input sheet, the audit log's dates, the finder's age box and search. The server
   turns them into 0-9 (`western` in `altiora/util.py`), and so do the pages (`digits` in `static/desk.js` and
@@ -84,7 +83,7 @@ with the `student-costs` module on also from the four when they have none.
 - **What an editor hides stays off the site** until an editor releases it (`held_by`, `held_on` and `held_reason` on
   `altiora_listings`, change 7). Until then nobody can verify it, its author and editors included; its author can still
   correct it. Releasing puts it back among the waiting listings.
-- Changing a listing someone else added, or one brought in from a file, needs an editor or admin with two-step sign-in on.
+- Changing a listing someone else added, or one brought in from a file, needs an editor or admin.
 - Hiding, archiving, restoring and releasing name the version the editor was looking at. If someone changed the listing
   meanwhile the server answers 409 and changes nothing.
 - An editor can publish a listing the word and link checks flagged by sending back the exact flags they were shown
@@ -116,10 +115,38 @@ The table `altiora_reports` and every stored report stay. Editors can still read
 the Reports part of the queue disappears once none is. The Report button on a contact request (below) is a separate,
 switched-off feature that uses the same table.
 
-**Editors** (signed in, two-step on) see the queue of waiting profile edits and pictures, waiting listings,
+**Editors** (signed in) see the queue of waiting profile edits and pictures, waiting listings,
 archived listings and every earlier version of a listing; approve or reject waiting profile edits; correct a member's
 words, remove their picture, hide the profile or one field (statement, bio, activities, links, email, photo); verify, hide, archive or restore listings. Members never see
 archived listings (except their own, in Your listings) or the history.
+
+## Two-step sign-in
+
+The six-digit code from an authenticator app after the password. The project lead switched it off for everyone on
+29 December 2026: module `two-step` in `content/modules.json`, `two_step` in `.altiora-build.json`. The code stays, and so
+does everything people had set up.
+
+**While it is off**
+
+- A password is enough for members, editors and admins, whether or not they had set up a code. `owes_two_step` in
+  `altiora/account_desk.py` decides that for the whole site, and an active admin with a password counts as one who can use
+  the admin area.
+- Its addresses answer 404, and no page, message or command speaks of it. Site settings in the admin area leaves it out
+  too, because its entry in `content/modules.json` says `unlisted`.
+- Nobody was reset or signed out. The keys people had set up stay in `altiora_accounts` (`totp_secret`, `totp_on`,
+  `totp_last`), untouched. So the privacy page still says that a key is kept, and the audit log still shows when someone
+  had turned it on or off.
+- A stolen password alone opens an account, an admin's included. What still protects one: passwords of at least 12
+  characters, the lock after five wrong tries, 20 tries an hour from one connection, and Suspend.
+
+**To switch it on again** set `enabled` to true and `status` to published. Then it works as it did before: members may turn
+it on on Your account; editors and admins must, their tools refuse them until they have, and they cannot turn it off;
+whoever had set it up is asked for the code from the same entry in their app; each code works once. For a lost phone there
+is **Turn off two-step** in the admin area, under Account (never for your own), and `tools/members.py two-step-off <id>`,
+which also works for the last admin. EDITING.md then needs a sentence about it for editors and admins again.
+
+`tests/test_two_step_off.py` tests the site as it is live. The other account tests run with the module switched on
+(`two_step_on` in `tests/test_server.py`), so the code that is kept stays tested.
 
 ## Database changes
 
@@ -227,16 +254,16 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
 
 - **Choose your password** (`/account/setup/`, the address the setup link opens). The link's key is removed from
   the address bar as soon as the page reads it.
-- **Your account** (`/account/`): sign in (with the code step when two-step sign-in is on), edit your profile
+- **Your account** (`/account/`): sign in, edit your profile
   (name, statement, introduction, activities, email with the "my own address" and "show" boxes, up to 4 links,
   the consent box the first time), send a new picture with the existing picture editor (an editor approves it),
-  change your password, turn on two-step sign-in, sign out.
+  change your password, sign out.
 - **Listings** (`/account/listings/`): your listings, add one, and verify listings waiting for a member. **Read it, then
   verify** fetches `GET /api/listings/<id>/view` (the listing as its public page) and only then shows the tick. Needs you
   also shows the listings of yours the daily check took off the site, and published ones the build left out.
 - **A listing** (`/account/listings/edit/#<id>`): the listing as its public page, each value edited where it appears. See
   "The listing page" below.
-- **Editors' queue** (`/account/editor/`, editors with two-step sign-in only): waiting profile
+- **Editors' queue** (`/account/editor/`, editors and admins only): waiting profile
   changes and pictures (approve or not), waiting listings (closing soonest first; read and verify each exactly as on
   Listings, sent to the same address, `POST /api/listings/<id>/verify`, so the same server code decides; edit it; or archive,
   after a confirmation that names the listing), archived listings (newest first, each with Bring back to waiting and
@@ -250,8 +277,8 @@ Built (behind the `accounts` module, now switched on in `content/modules.json`):
   also gets Show email where the member chose it (the address is fetched one at a time, never written into
   the page). Listing pages link to the corrections page ("Report something out of date") while a contact address is set.
 - **Review page** (`/admin/`, retired on 20 December 2026 when the admin area was switched on): it had an Accounts
-  section to make accounts with their setup link, make a new link, suspend or restore, change a role, and turn off
-  two-step sign-in. All of that is now in the admin area.
+  section to make accounts with their setup link, make a new link, suspend or restore, and change a role. All of that is
+  now in the admin area.
 
 To try them: `ALTIORA_ENABLE=accounts` when building or starting the server. To switch them on for everyone, set
 the module's `enabled` to true and `status` to published.
@@ -403,13 +430,13 @@ into `.altiora-build.json`; with a module off its addresses answer 404 (tested).
 its role table), `altiora/pg_manage.py` (the tables of the admin area), `altiora/tables.py` (reading files, the Google fetch),
 `altiora/importer.py` (columns to fields, plain-word problems), `static/account-admin.js`, `static/account-listings.js`.
 
-**One admin area** (`/account/admin/`). Editors and admins do all their work signed in, with two-step sign-in on. Every
+**One admin area** (`/account/admin/`). Editors and admins do all their work signed in. Every
 address names the lowest role that may use it in `manage.ROUTES`; a test calls each one as nobody, a member, an editor
-without two-step sign-in, an editor and an admin. Editors: waiting answers (with the picture
+and an admin. Editors: waiting answers (with the picture
 editor), decided answers, all listings, the roster, programmes, site statistics, the Input button with a file. Admins also: arrange the
-team page and set its founder, Executives and Heads, add a member, make accounts and setup links, roles, suspend and restore, turn off two-step sign-in, sign-in locks, signing
+team page and set its founder, Executives and Heads, add a member, make accounts and setup links, roles, suspend and restore, sign-in locks, signing
 everyone out, rebuilding the site, the audit log, members waiting from an import, a Google link on the Input button, and bringing the listing files in. An admin cannot suspend
-themselves, change their own role or turn off their own two-step sign-in. The editors' queue (`/account/editor/`) stays
+themselves or change their own role. The editors' queue (`/account/editor/`) stays
 where it is and links to the admin area.
 
 **Switching the admin area on retires** the review page (`/admin/` sends visitors to `/account/admin/`), its password
@@ -418,11 +445,11 @@ invite` refuses too) and existing ones answer "retired". Answers already waiting
 Published profiles are not touched. The first admin is made from the command line:
 `tools/members.py create <id> --role admin` for someone who already has a card, or with `--name "Name"` for someone who
 does not (a card that stays off the team page until they write a profile and tick the consent box); then open the setup
-link and turn on two-step sign-in. `ADMIN_TOKEN` is no longer read once the admin area is on.
+link and choose a password. `ADMIN_TOKEN` is no longer read once the admin area is on.
 
-**Nobody can be locked out for good.** If there is no active admin with a password and two-step sign-in, the server
+**Nobody can be locked out for good.** If there is no active admin with a password, the server
 says so in its start-up log and `tools/members.py accounts` says so too; the existing commands (`create`, `role`,
-`restore`, `link`, `two-step-off`) run against the database from the lead's own computer and get an admin back in with
+`restore`, `link`) run against the database from the lead's own computer and get an admin back in with
 no code change and no deploy (EDITING.md, "If nobody can get into the admin area"; tested in
 `tests/test_switch_on.py`).
 
@@ -430,7 +457,7 @@ no code change and no deploy (EDITING.md, "If nobody can get into the admin area
 three or nothing). The link is shown once and only its fingerprint is stored. The new card (`status: card` in
 `altiora_members`) is not on the team page until the member writes their profile and ticks the consent box.
 Programmes for any card are edited in the browser and kept in the card's record in the database (`focus`). The
-roster shows every card with its profile, picture, account, setup link and two-step state, and its next step.
+roster shows every card with its profile, picture, account and setup link, and its next step.
 
 **Accounts** (`altiora/account_desk.py`, `static/admin-accounts.js`; admins only):
 
@@ -442,9 +469,9 @@ roster shows every card with its profile, picture, account, setup link and two-s
   waiting from an import. If anything changed meanwhile, nothing is made and the answer is 409.
 - `POST /api/manage/accounts/<id>/setup-link` takes `seen`, the newest link the admin saw (`link.ref` in the roster). A second
   press answers 409 and the first link keeps working, so the page never shows a link that is already off.
-- `.../suspend` needs a `reason`; `.../unlock` clears a sign-in lock; `.../role`, `restore`, `two-step-off` as before. A change that
+- `.../suspend` needs a `reason`; `.../unlock` clears a sign-in lock; `.../role` and `restore` as before. A change that
   would leave no usable admin is undone and answers 409 (`_keeping_an_admin` in `pg_accounts.py` holds a lock while it looks,
-  so two admins who act at the same moment cannot do it either). The command line keeps the same rule, except `two-step-off`.
+  so two admins who act at the same moment cannot do it either). The command line keeps the same rule.
 - `POST /api/manage/site/rebuild`, `POST /api/manage/sign-out-everyone` (every session but this one), and
   `POST /api/manage/log` with `kind`, `person`, `from`, `to`, `before`: the audit log as sentences, 50 at a time
   (`altiora/audit.py`).
@@ -558,7 +585,6 @@ payments, orders and prompts have nothing to attack; a draft an AI made can only
   or an editor's note (`PgStore.materialize`, `drafts=False`). So it cannot show one by mistake, and nothing a member
   types in a draft can make the build fail. Before this, a draft with the id `team` would have stopped the site from
   starting again after a restart.
-- **Editors without two-step sign-in** cannot change other members' listings either.
 - **Known and accepted:** anyone who knows a username can lock it for 15 minutes by typing five wrong passwords. The
   other way round, no limit, would be worse. An admin clears the lock in the Roster ("Clear the sign-in lock"). Only the
   last admin has to wait it out.

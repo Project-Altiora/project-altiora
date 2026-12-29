@@ -16,7 +16,7 @@ works as before. The pages that use this API come later (see docs/BACKEND.md, "P
     GET  /api/listings/mine | queue | <id>  POST /api/listings  POST /api/listings/<id>  POST /api/listings/<id>/verify
     GET  /api/listings/<id>/page | view     the listing drawn as its public page, with or without the editing marks
     POST /api/listings/preview              draws and checks a listing without saving it
-  Editors and admins (signed in with two-step sign-in on)
+  Editors and admins (signed in; also with two-step sign-in on while the two-step module is)
     GET  /api/editor/queue                  GET  /api/editor/listings/<id>/history
     GET  /api/editor/profiles/<id> | <id>/history | <id>/picture
     POST /api/editor/profiles/<id>/edit | hide | show | restore | remove-picture
@@ -158,10 +158,11 @@ def signed_in(app, h, editor=False):
     acc = app.store.session_account(session_token(h))
     if not acc:
         raise Stop(401, {'error': 'Please sign in.'})
+    acc['owes_two_step'] = AD.owes_two_step(app, acc)
     if editor:
         if acc['role'] not in ('editor', 'admin'):
             raise Stop(403, {'error': 'Only editors can do this.'})
-        if not acc['totp_on']:
+        if acc['owes_two_step']:
             raise Stop(403, {'error': 'Turn on two-step sign-in first. Editors need it.', 'needs_two_step': True})
     return acc
 
@@ -171,7 +172,7 @@ def by(acc):
 
 
 def is_editor(acc):
-    return acc['role'] in ('editor', 'admin') and bool(acc['totp_on'])
+    return acc['role'] in ('editor', 'admin') and not acc['owes_two_step']
 
 
 # ---------------------------------------------------------------------------------------------- members' routes
@@ -247,7 +248,7 @@ def account(app, h, method, path, body):
                      'contact': {'on': I.contact_on(app),
                                  'requests': ((prof or {}).get('contact') or {}).get('requests') is True,
                                  'consent': st.contact_consented(acc['id'])},
-                     'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, None
+                     'needs_two_step': acc['owes_two_step']}, None
     m = re.match(r'^/api/account/picture/(current|waiting)$', path)
     if m and method == 'GET':
         return show_picture(app, acc['member_id'], m.group(1)) + (None,)
@@ -280,6 +281,8 @@ def account(app, h, method, path, body):
             return 422, {'error': problem, 'fields': {'new': problem}}, None
         st.change_password(acc['id'], A.hash_password(body['new']), keep_session=session_token(h))
         return 200, {'ok': True, 'message': 'Password changed. You were signed out everywhere else.'}, None
+    if path.startswith('/api/account/two-step/') and not AD.two_step_on(app):
+        return 404, {'error': 'Not found.'}, None
     if path == '/api/account/two-step/start':
         if acc['totp_on']:
             return 409, {'error': 'Two-step sign-in is already on.'}, None
@@ -409,7 +412,7 @@ def sign_in(app, h, body):
         st.finish_sign_in(attempt, username, False)
         # one message for every reason, so it does not tell which usernames exist or are suspended
         return 401, {'error': 'That username and password do not match.', '_why': 'wrong'}, None
-    if acc['totp_on']:
+    if acc['totp_on'] and AD.two_step_on(app):
         code = body.get('code')
         if not code:
             st.finish_sign_in(attempt, username, None)
@@ -421,8 +424,7 @@ def sign_in(app, h, body):
     st.finish_sign_in(attempt, username, True)
     token = secrets.token_urlsafe(32)
     st.create_session(acc['id'], token)
-    return 200, {'ok': True, 'account': A.public_account(acc),
-                 'needs_two_step': acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']}, cookie(token)
+    return 200, {'ok': True, 'account': A.public_account(acc), 'needs_two_step': AD.owes_two_step(app, acc)}, cookie(token)
 
 
 # ---------------------------------------------------------------------------------------------- profiles
@@ -902,7 +904,7 @@ def admin(app, h, method, path, body):
     who = 'review password'
     if path == '/api/admin/accounts':
         if method == 'GET':
-            return 200, {'accounts': [A.public_account(a) for a in app.store.accounts()], 'cards': app.cards()}
+            return 200, {'accounts': [A.public_account(a) for a in app.store.accounts()], 'cards': app.cards(), 'two_step': AD.two_step_on(app)}
         return AD.account_create(app, body, who)
     m = re.match(r'^/api/admin/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off)$', path)
     if m and method == 'POST':

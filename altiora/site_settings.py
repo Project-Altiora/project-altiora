@@ -43,5 +43,6 @@ def answer(app):
     owner = {m['id']: m.get('owner', '') for m in modules}
     wording = [{'what': w['what'], 'seen': w['seen'], 'file': w.get('file', ''), 'part': w.get('part', ''), 'place': w.get('place', ''),
                 'decides': w.get('decides') or 'the ' + owner[w['module']]} for w in load_json(os.path.join(content, 'wording.json'))['wording']]
-    return 200, {'modules': [_module(m, built) for m in sorted(modules, key=lambda m: m.get('order', 999))],
+    listed = [m for m in modules if m['id'] in built or not m.get('unlisted')]
+    return 200, {'modules': [_module(m, built) for m in sorted(listed, key=lambda m: m.get('order', 999))],
                  'organisation': _organisation(load_json(os.path.join(content, 'site.json'))), 'wording': wording}

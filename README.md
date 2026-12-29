@@ -70,7 +70,7 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
 ## Status
 
 - The admin area, listing drafts and the Input button are switched on (20 December 2026). Editors and admins work
-  signed in, with two-step sign-in, at `/account/admin/`. It retired the review page, its password and the shared
+  signed in at `/account/admin/`. It retired the review page, its password and the shared
   profile link. Members are added there (or imported with the Input button) and write their own
   profiles from a setup link. If nobody can get into the admin area, `EDITING.md` says how to get back in from the
   command line, with no code change. Details: `docs/BACKEND.md`, "The admin area".

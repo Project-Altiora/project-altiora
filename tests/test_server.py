@@ -47,6 +47,7 @@ def drop_schema(name):
 
 class Server(unittest.TestCase):
     backend = 'folder'
+    two_step_on = False
 
     @classmethod
     def make_app(cls, **kw):
@@ -57,6 +58,7 @@ class Server(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tc = TempContent()
+        cls.tc.two_step(cls.two_step_on)
         f = cls.tc.path('forms', 'suggest-listing.json')
         s = load(f)
         s.update(enabled=True, status='published')

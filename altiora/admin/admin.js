@@ -214,7 +214,7 @@
       j.accounts.forEach(function(a){
         var row = el('div', '', 'box row');
         row.appendChild(el('b', a.id));
-        row.appendChild(el('span', a.role + ', ' + (a.status === 'active' ? 'active' : 'suspended') + ', two-step ' + (a.totp_on ? 'on' : 'off') +
+        row.appendChild(el('span', a.role + ', ' + (a.status === 'active' ? 'active' : 'suspended') + (j.two_step ? ', two-step ' + (a.totp_on ? 'on' : 'off') : '') +
           (a.has_password ? '' : ', no password yet'), 'muted'));
         function btn(text, path, body, then){
           var b = el('button', text, 'ghost'); b.type = 'button';
@@ -225,7 +225,7 @@
         if(a.status === 'active') btn('Suspend', 'suspend', {reason: 'Suspended on the review page'});
         else btn('Restore', 'restore');
         btn(a.role === 'member' ? 'Make editor' : 'Make member', 'role', {role: a.role === 'member' ? 'editor' : 'member'});
-        if(a.totp_on) btn('Turn off two-step', 'two-step-off');
+        if(j.two_step && a.totp_on) btn('Turn off two-step', 'two-step-off');
         list.appendChild(row);
       });
     }).catch(function(){ $('accounts-box').hidden = true; });
