@@ -20,3 +20,6 @@ header.bar .edge, header.bar > .glass { display: none !important }
 }
 .nav a.near { text-decoration: none; opacity: 1 }
 .nav a { -webkit-user-drag: none }
+.tray.glassy { isolation: isolate; background: none !important; box-shadow: none !important }
+.tray.glassy > .glass { display: none !important }
+.tray.glassy > :not(.lens) { opacity: var(--shown, 1) }

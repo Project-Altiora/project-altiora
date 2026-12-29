@@ -11,8 +11,8 @@
 - *Opportunity:* night. The lines have swollen until only the paper between them is left. The Earth lies in the stream like a stone.
 
 **The three moves**
-1. *The wave (2.1 s).* The sea rears up round the sun. Before it can fall, the wind sweeps across and the crest is a forehead, the back of the wave is hair.
-2. *The dive (2 s).* Into the hair, until you can count the lines. One of them is coral. Follow it out again and you are on the flank of a mountain.
+1. *The wave (2.2 s).* The sea rears up round the sun and stands for a breath. Before it can fall, the wind sweeps across: the crest is a forehead, the back of the wave is hair.
+2. *The dive (2.2 s).* Into the hair, until you can count the lines. One of them is coral. Follow it out again and you are on the flank of a mountain.
 3. *The rise (2.2 s).* The mountain shrinks until it stands on a small planet, under a sun that has not moved aside. Then it is the Earth.
 
 There is no crossfade: each line changes over at its own place, from left to right. Every position holds as a still, and backwards too. After landing, one last gust, then rest.

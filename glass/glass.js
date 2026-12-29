@@ -4,7 +4,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
   let echo = null, lens = null, page = null, film = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0;
-  let P = null, one = null, two = null, three = null, open = false, grown = 0, formed = 1, form = 1, onclosed = null, sized = false, forward = true;
+  let P = null, one = null, two = null, three = null, open = false, grown = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
   const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
   const right = (s) => s.x + s.w;
@@ -60,7 +60,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       i.a = (r.left - b.left - P.full.x) / P.full.w * GLASS_COLS;
       i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
     }
-    if (!one) { one = shape(P.parts[0]); if (P.parts[1]) two = shape(P.parts[1]); }
+    if (!one) { one = shape(calm.matches ? P.parts[0] : P.from || P.parts[0]); if (P.parts[1]) two = shape(P.parts[1]); }
     aim();
     sized = true;
     change();
@@ -142,7 +142,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
     calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
     touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
-    form = calm.matches ? formed : Math.abs(formed - form) < .01 ? formed : form + Math.sign(formed - form) * dt / (formed ? 420 : 240);
+    form = calm.matches ? formed : Math.abs(formed - form) < .01 ? formed : form + Math.sign(formed - form) * dt / (formed ? 420 : 260);
     light = calm.matches ? -2.2 : -2.2 + Math.sin(next / 520) * .5 + (where[0] / Math.max(1, P.full.w) - .5) * .5 * touch;
     for (let c = 0; c < GLASS_COLS; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
     Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
@@ -152,6 +152,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
     if (v || Math.abs(speed) > 1) settle = now;
     busy = busy || calmer || form !== formed || touch !== want || !heard;
+    if (!form && !formed && gone) { const f = gone; gone = null; f(); }
     if (film) return busy;
     if (busy || now - settle < 240) wake();
     else early();
@@ -196,8 +197,9 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     attach(filmLens, wakeFilm) { film = { lens: filmLens, wake: wakeFilm }; begin(); },
     release() { film = null; last = 0; begin(); },
     get lens() { return lens; },
+    get shown() { return form; },
     get shapes() { return { one, two, three }; },
-    form(on) { formed = on ? 1 : 0; wake(); },
+    form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
     set(v) { form = formed = v; wake(); },
     split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
     grow(seed, full, show) {
