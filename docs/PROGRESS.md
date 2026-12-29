@@ -1,0 +1,127 @@
+# Progress: the rebuild
+
+This file lets a new session carry on from this branch alone. It is removed in the last commit.
+
+- Branch: started from `351bb64` (pull request 13, the version visitors see). Never continue on `claude/happy-volta-92zawx`; that branch and its commit `250463d` are only a quarry (the first attempt, pull request 16, with its own docs `docs/JOURNEY.md, GLASS.md, DAY.md, PASSAGE.md, FINDER.md, TEAM.md`).
+- Save after every finished piece: update this file, commit, push.
+- Where the rules of the two versions differ, this file decides, and `351bb64` decides the rest.
+
+## Where it stands
+
+| Piece | State |
+|---|---|
+| Main made safe | done: pull request 17, all checks green, waits for the lead's merge. Pull request 18 (two-step sign-in off) contains it. |
+| Two-step sign-in off | done: pull request 18. The same commit is on this branch. |
+| Progress file, both versions running side by side, three browser engines | done (see "Tools") |
+| Why 16 got worse: comparison and measurements | in progress |
+| Study of the best sites, Apple's glass, what browsers allow | in progress |
+| Council: words and designs, critique, vote, moving previews | not started |
+| Scroll engine | not started |
+| Glass | not started |
+| The picked design, the short words | not started |
+| The 13 picks and the live bugs | not started |
+| 11 languages, docs, tests, grid, frame timings | not started |
+| Review rounds | not started |
+| Pull request | not started |
+
+## Tools
+
+- Three engines run here: Chromium (installed), Firefox 155 and WebKit 26.6 from the public Playwright image `mcr.microsoft.com/playwright:v1.63.0-noble` (its layers for Firefox and WebKit unpacked, plus the Ubuntu packages `libgles2 libegl1 libavif16 libenchant-2-2 libevent-2.1-7t64 libgstreamer-plugins-bad1.0-0 libgstreamer-gl1.0-0 libmanette-0.2-0 libwayland-server0`). Start them through Playwright 1.63 with `executablePath`.
+- WebKit here is the engine of Safari 26, not Safari on an iPhone. There is no graphics chip: film timings from here say nothing about a phone.
+
+## The task
+
+The project lead's brief of 28 December 2026, in short. Pull request 16 brought 13 transition ideas and was rolled back: it did things nobody asked for, it was choppy on phones, much of it looked bad, the transitions were rushed until nothing was left of them, and the Liquid Glass was only a blur. The live version is not good enough either: far too much text, and the design is uncreative. The bar is the best sites in the world and everything a modern browser can do. "Good enough" and "works in theory" are failures. Take as many rounds as it needs.
+
+### Hard limits
+
+- Never merge, never deploy, never touch the live Railway service or its database. Open pull requests only.
+- Go wild in the pitch, never in the build. New design and new words come from the council; only what is picked gets built. Everywhere else add nothing that was not asked for. If something obvious is missing, ask.
+- The logo with its star and the facts stay. The founder's copy may be cut and tightened: keep the meaning, invent nothing. The Report feature stays gone. Leave `fix/pre-merge-wording` alone.
+- Only published listings and approved people show in public. Made-up ones belong in tests only.
+- No comments in the code. Reasons go into the docs. Never weaken a test.
+- Nothing comes across from pull request 16 by default. A piece earns its way back only if it is one of the 13 picks or a bug fix listed below, and only once it beats the live site.
+
+### 1. Main is safe first
+
+Done: pull request 17 takes the merge of 16 back out; its tree is the tree of `351bb64`.
+
+### 2. Find out why it got worse
+
+Run both versions side by side in a real browser, every public page, at 390 by 844 and 1440 by 900: scrolling, speed, layout, finish, how easy it is to read. Every place where the old one wins goes on a list. The work is done when the list is empty.
+
+Already found, nobody asked for these, they stay out: heading fonts without hinting; a taller opening and a bigger picture on Start here on phones; the redesigned filter panel and Compare window of the finder (keep only real fixes); the two-column home team list with smaller faces; different framing of the person, the mountain and the Earth on phones and the changed Knowledge shot (the film changes only if a picked design calls for it); a new background and a sunset strip above the footer on every page; page scripts no longer deferred and a wait of up to 0.9 seconds before a new page shows.
+
+Ask with pictures before keeping: the day's colours on other pages than home, the stamp's new artwork, the page heights, the seven new phrases in ten languages.
+
+Likely reasons for choppy phones, each to be proved or dropped: every move squeezed into about 25 frames (the letter jumps up to 50 pixels in a frame); the film redraws while the whole rest of the home page moves as one huge layer, both from the same script; the film lowers its sharpness only above 21 ms on average, so a phone that misses every fifth frame gets no help, and lowering it resizes the picture in mid-move; blurred glass over the scrolling page is worked out again for every frame; page changes slide masked pictures of whole pages while the new page starts up.
+
+### 3. The council
+
+Four main screens: the opening, Health, Knowledge, Opportunity. They are the four stops of the home film, not pages.
+
+- At least three writers and three independent contractors (subagents), each with their own taste. Each works alone first and brings a complete version of all four screens. Then they tear into each other's work, defend it, steal what is better, and vote. A safe version, or three that look alike, means starting again.
+- Words: the opening says what Altiora is in 2 or 3 short sentences. Tone, not final copy: "Project Altiora is a ... project with 3 sectors, led by youth". Never stack adjectives. Home runs to about 580 words today, 320 of them the founder's letter: home becomes a short overview, the full letter stays on About, home keeps enough of it for the Earth to land as its stamp. Health, Knowledge and Opportunity get one idea each, said once. The 15 initiatives (about 880 words) become a name and one plain sentence each, with the detail only for people who open it; a plan never sounds finished.
+- The test: a new subagent looks at each screen for five seconds and says what Altiora is, who runs it and what to do next. If it cannot, the screen fails.
+- Keep every original word in one file on the branch. Show every cut, before and after. After approval all 11 languages match.
+- Design: at least three bold directions for the four screens that have nothing in common. Layout, type, colour and film may be broken. The logo, the 13 picks and the world of sea, dawn, summit, clouds and orbit stay. Show the strongest as moving previews on phone and desktop, and say which one to bet on.
+
+### 4. How it must feel
+
+1. The answer is instant: something visibly moves in the first frame after a scroll, tap or key.
+2. The move takes the time it deserves: weight, a start, a middle, a soft landing. The live film takes 1.15 to 2.2 seconds a stage, pull request 16 took about half a second. Start from the live pacing and tune every move by eye.
+3. Nobody is ever held: the smallest real scroll completes a move; one gesture is one stage, however hard; a new gesture during a move counts at once, either way, and carries on from where the picture is, with its speed.
+4. Nothing is swallowed. In pull request 16 three quick flicks 0.3 to 0.4 seconds apart moved two stages, and a second swipe after 0.25 seconds was missed on phones.
+5. Never slime: nothing sticks halfway, slides back, or hangs on how far somebody scrolled. Below the film the scroll belongs to the browser.
+
+### 5. The same everywhere
+
+The same design and quality on phone, tablet, laptop and big screen, in Safari, Chrome and Firefox. Only the layout adapts. If one browser cannot do an effect, find a way that looks the same in all; a fallback is the last resort and is shown next to the others. Phone-only ideas (22, 23) have a match on bigger screens. Proof: a grid of every main screen and every kind of page at 360x800, 390x844, 768x1024, 1440x900, 1920x1080, 2560x1440 in all three browsers.
+
+Smooth at 60Hz on a mid-range phone with the full look: during every move, page change and scroll 99% of frames on time, never two missed in a row. Measure with the processor slowed 4 times at phone size on the finished build, frame timings before and after. Without a real graphics chip film timings mean nothing: say so, prove that each frame does less work, and give a two-minute test with a frame counter for the lead's own phone. The counter never ships. If an effect cannot hold, make it cheaper; if it still cannot, it goes, everywhere.
+
+### 6. Real Liquid Glass
+
+On the header, the menus and the saved listings bar. Edges behind the rim visibly bend and the light splits into red, green and blue at the rim, like a real lens; the middle stays calm and readable. Highlights follow the shape and move. The glass gets thicker as it grows into a menu, and it forms and melts instead of fading. Words keep 4.5 to 1. More contrast and less transparency still give a solid bar. Over the film our own renderer draws the glass, so it works everywhere. Over page content Chrome can bend the backdrop, Safari and Firefox only blur it (WebKit bug 245510), so Safari decides the design: for example only things we draw ourselves pass behind the bar. If it cannot be done, show the closest match side by side and say what is missing next to Apple's. If glass and smoothness fight, smoothness wins while things move and the glass shows its full quality at rest, in every browser alike.
+
+### 7. The 13 picks
+
+Finish one completely before the next. Each has to be better than the lab (the test page with the first sketches of all 23 ideas), better than pull request 16, better than not having it, and at home in the picked design.
+
+- Home: 21 First light (`first-light`): night to dawn once per visit, faster than 1.6 seconds, never a blink. 7 The planet is the stamp (`earth-post`): the Earth leaves the film and lands as the stamp on the letter. 9 The day goes by (`day-goes-by`): night to day obvious as you go down the page. 22 Thumb on the film (`thumb-film`, phone): the film follows the thumb, and letting go always finishes the move.
+- Getting around: 10 The door (`card-door`): a pressed card opens into its page, Back folds it into the same card. 11 Every page has a height (`altitude`): rise or sink through cloud between pages; never reads as a fact about us. 15 One sun (`quiet-header`): one small sun marks where you are, no ghosting, no stretching. 23 Pocket horizon (`pocket-sheet`, phone): the menu at the bottom with the sun; never covers content.
+- Opportunities: 16 Look up (`star-search`): a real constellation of listings, beautiful and not tiny dots, with a big search, on this page only. 17 Sifted by the tide (`tide-filter`): filters send a wave through the list. 18 It opens where it lies (`unfold-listing`): a listing opens out of its card and folds back.
+- Team: 19 The team in orbit (`orbits`): the real faces, grouped by the groups the Team page already has. 20 The portrait steps out (`portrait-grow`): the portrait travels into the profile; half built in `250463d`.
+
+Never more than one small sun on screen.
+
+Bugs of the live version to fix along the way: the logo on inner pages opens Health, not the top of the home page. With reduced motion, header links stop about 99 pixels early, `/#opportunity` sometimes lands too far down, and nothing marks the current stage. The home team list and the finder's filters catch the scroll wheel.
+
+### 8. Judge it against the best
+
+Study the best sites first (Apple's own pages, this year's award winners such as Oryzo AI, The Renaissance Edition, Floema, Indigo Laboratory): timing, weight, detail, phones. Take the standard, not their design or code. For every main screen and pick put ours next to the best example, in motion, and say which is better and why. While theirs is better it is not done.
+
+### 9. Rounds
+
+Build one pick, look at frames from the middle of the move, make it hold section 5, compare it, polish it. Then subagents that did not write the code attack all of it, old and new: feel, looks, creativity, words, the grid, glass, every page in all 11 languages, keyboard, reduced motion, no WebGL, page weight under 150 KB, the code. Each finding is reproduced, fixed and rechecked by a different subagent. Start again until a full round finds nothing real and the list from section 2 is empty.
+
+### 10. Prove it, in one pull request
+
+Old, 16 and new side by side for every page at both sizes with frames from the middle of each move; the five feel rules and the frame timings before and after; the grid; glass close-ups over the film and over a page in each browser; what the council pitched, what lost and why; every cut word before and after; every pick: what changed, what it was compared with, who won; everything that differs from the live site and which request it answers (no request: take it out); the full test run, all green, and what each round found; what could not be proved, plainly (real phones, Safari, Firefox); questions. Update docs and tests, `tests/new_copy.txt` too once the words are approved. Ask before putting it on the separate test page.
+
+## Standing answers
+
+- Do not stop on a question while any work is left. Take the option you would recommend, write it down here with its reason, carry on, and put all questions together in the pull request.
+- The design pick: show the directions as soon as they are ready, then start building the one the council voted for. Keep the other previews, and build so that switching stays possible.
+- "Nonprofit" is not confirmed: leave the word out, call Altiora a project, list it as an open question.
+- Find the worst parts of the live site yourself, and let the council surprise.
+- Cut copy, and the things to ask about with pictures: go ahead on the branch, show before and after in the pull request.
+- What still waits for the lead: every merge, any deploy, the live service and database, putting it on the test page, and facts only the lead knows.
+
+## Decisions
+
+- 29 December 2026: work on this branch starts from `351bb64` plus the two-step commit. Before the pull request, the branch of pull request 18 (which holds main with 16 taken out) is merged in, so that merging in any order never brings 16 back.
+
+## Questions for the pull request
+
+- Is Altiora registered as a nonprofit? The word is left out until this is confirmed.
