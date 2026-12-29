@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await c.newPage();
+  const cdp = await c.newCDPSession(p);
+  await cdp.send('Preload.enable');
+  for (const n of ['prefetchStatusUpdated', 'ruleSetUpdated', 'preloadingAttemptSourcesUpdated']) cdp.on('Preload.' + n, (e) => console.log(Date.now() % 1e5, n, JSON.stringify(e).slice(0, 300)));
+  p.on('request', (r) => console.log(Date.now() % 1e5, 'request', r.resourceType(), r.url().slice(21), r.headers()['sec-purpose'] || ''));
+  p.on('console', (m) => console.log('console', m.type(), m.text()));
+  await p.goto('http://127.0.0.1:4802/programmes/'); await p.waitForTimeout(800);
+  console.log('--- hover');
+  const box = await p.locator('.programme-link').nth(1).boundingBox();
+  await p.mouse.move(box.x + 100, box.y + 20); await p.waitForTimeout(900);
+  console.log('--- press');
+  await p.mouse.down(); await p.mouse.up();
+  await p.waitForTimeout(1200);
+  console.log(await p.evaluate(() => JSON.stringify({ d: performance.getEntriesByType('navigation')[0].deliveryType, url: location.pathname, fcp: (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime })));
+  await b.close();
+})();

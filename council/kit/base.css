@@ -1,0 +1,9 @@
+@font-face{font-family:Display;font-weight:400;src:url(brand/instrument-serif-regular.woff2) format("woff2")}
+@font-face{font-family:Display;font-style:italic;font-weight:400;src:url(brand/instrument-serif-italic.woff2) format("woff2")}
+@font-face{font-family:Text;font-weight:100 900;src:url(brand/instrument-sans-variable.woff2) format("woff2")}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{touch-action:none;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+.picture{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.logo{display:inline-block;width:56px;aspect-ratio:744/510;background:currentColor;-webkit-mask:url(brand/logo.svg) center/contain no-repeat;mask:url(brand/logo.svg) center/contain no-repeat}

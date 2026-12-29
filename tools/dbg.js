@@ -1,0 +1,14 @@
+const fs = require('fs');
+let src = fs.readFileSync('/home/user/project-altiora/tests/gestures.js', 'utf8').replace(/__dirname/g, "'/home/user/project-altiora/tests'");
+src = src.split('for (const [name, events] of [')[0];
+const ctx = new Function('require', src + '\nreturn { seeded, between, pick, flick, run, createGestures };')(require);
+const seed = +process.argv[2], r = ctx.seeded(seed);
+const a = ctx.flick(r, 0);
+const strokeSrc = fs.readFileSync('/home/user/project-altiora/tests/gestures.js', 'utf8');
+const strokeOf = new Function('between', 'pick', 'return ' + strokeSrc.match(/const stroke = ([\s\S]*?\n\});/)[1])(ctx.between, ctx.pick);
+strokeOf(r, 0);
+const apart = ctx.between(r, 250, 1100), rest = ctx.between(r, 32, 130);
+const first = ctx.flick(r, 0, { stop: apart - rest }), second = ctx.flick(r, apart);
+console.log('apart', apart, 'rest', rest);
+console.log('first end', first.slice(-6).map((e) => [Math.round(e[0]), e[1]]), 'sizes', Math.min(...first.map((e) => e[1])));
+console.log('second', second.slice(0, 6).map((e) => [Math.round(e[0]), e[1]]));
