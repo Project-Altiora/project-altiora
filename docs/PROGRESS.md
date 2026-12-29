@@ -13,7 +13,7 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Main made safe | done: pull request 17, all checks green, waits for the lead's merge. Pull request 18 (two-step sign-in off) contains it. |
 | Two-step sign-in off | done: pull request 18. The same commit is on this branch. |
 | Progress file, both versions running side by side, three browser engines | done (see "Tools") |
-| Why 16 got worse: comparison and measurements | in progress |
+| Why 16 got worse: comparison and measurements | done, see "What made 16 worse" |
 | Study of the best sites, Apple's glass, what browsers allow | in progress |
 | Council: words and designs, critique, vote, moving previews | not started |
 | Scroll engine | not started |
@@ -117,6 +117,34 @@ Old, 16 and new side by side for every page at both sizes with frames from the m
 - Find the worst parts of the live site yourself, and let the council surprise.
 - Cut copy, and the things to ask about with pictures: go ahead on the branch, show before and after in the pull request.
 - What still waits for the lead: every merge, any deploy, the live service and database, putting it on the test page, and facts only the lead knows.
+
+## What made 16 worse
+
+Measured at 390 by 844 with the processor slowed 4 times, the film drawn tiny so that the software graphics here do not count.
+
+| Suspected cause | Result |
+|---|---|
+| Moves squeezed into about 25 frames | Proved. The letter moves at most 25 px (phone) and 27 px (desktop) in one 60 Hz frame live, 43 and 52 px in 16. |
+| The letter slides as one huge layer while the film redraws | Proved. Opportunity to the letter: 1 late frame live, 14 in 16, so nearly the whole slide ran at half speed. |
+| Sharpness lowered only above 21 ms on average, and in the middle of a move | Proved from the code, in both versions (`slow > 21` in `journey.js`). |
+| Glass over the scrolling page worked out for every frame | Not on the processor (100 % of frames in both versions). The graphics cost cannot be measured here. |
+| Page changes slide masked pictures of whole pages | Proved. Tap to the first frame of the new page: 121 to 129 ms live, 200 to 286 ms in 16, then up to 8 late frames of about 26. |
+| Found too: the next stage's pictures are decoded and handed over at the end of a move | 3 or 4 blocks of 60 to 107 ms. Live they fall after the move, in 16 partly inside it. |
+
+Where the live version wins by eye. This list is the work; it is done when it is empty:
+
+1. Every page of 16 changes colour on the way down and ends in 380 to 500 px of empty sunset. Live: calm paper, one band, a crisp footer.
+2. The page colours of 16 look accidental (Privacy blue, Contact orange).
+3. Phone: the Menu button of 16 covers words on nearly every page.
+4. Phone: the top bar of 16 lost its glass; words slide under the bare logo.
+5. Opportunities on desktop: the first listing of 16 stands a whole screen lower.
+6. Team: 16 hides what a person does behind a press; names crowd each other on a phone.
+7. Home on a phone: the picture of 16 touches the words.
+8. Home, team: two columns of small names against one clear list.
+9. The moves of 16 are over before anybody can see them.
+10. Page changes of 16 answer later and drop frames.
+
+Wrong in both: the header over a page that is half dark picture, half light paper (What we do, programme pages at 1440): the words over the dark half are grey on grey.
 
 ## Decisions
 
