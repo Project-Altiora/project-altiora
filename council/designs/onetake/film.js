@@ -232,7 +232,7 @@ void main(){
   vec3 v = ray(gl_FragCoord.xy);
   vec2 p = (gl_FragCoord.xy - sun) / size.y;
   vec4 a = texture(drops, p * 1.15 + vec2(.31, wet.z));
-  float low = wet.x + smoothstep(.62, .84, wet.x) * smoothstep(.24, .14, p.y), drop = smoothstep(low, low + .06, a.z), film1 = wet.y * exp(-w / .16);
+  float low = wet.x + smoothstep(.10, .36, wet.x) * smoothstep(.24, .14, p.y), drop = smoothstep(low, low + .06, a.z), film1 = wet.y * exp(-w / .16);
   if (drop < .004 && wet.y <= 0. && w > .08) discard;
   vec4 b = texture(drops, vec2(p.x * .9, p.y * .22 + wet.z * 2.));
   vec2 n = (a.xy * 2. - 1.), s = vec2((b.w - .5) * 2. * smoothstep(0., .07, w), 0.);

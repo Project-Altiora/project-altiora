@@ -23,17 +23,14 @@ function createMenus(bar) {
   return { open, shut };
 }
 function startHeader(bar, make) {
-  const menus = createMenus(bar), sizes = ['(max-width: 700px)', '(max-width: 1020px), (max-height: 500px)'].map((q) => matchMedia(q));
-  let head = null, key = '';
+  const menus = createMenus(bar), slim = matchMedia('(max-width: 1020px), (max-height: 500px)');
+  let head = null;
   function build() {
-    const now = sizes.map((q) => q.matches).join();
-    if (now === key) return;
-    key = now;
     for (const d of bar.querySelectorAll('.menu, .langs-bar')) menus.shut(d, true);
     if (head) head.end();
     head = make(bar, menus);
   }
-  for (const q of sizes) q.addEventListener('change', build);
+  slim.addEventListener('change', build);
   build();
   return { menus, get head() { return head; } };
 }

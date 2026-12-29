@@ -6,7 +6,7 @@ a{color:inherit;text-decoration:none}
 .turns{cursor:grab}
 .holds,.holds a{cursor:grabbing}
 .top{position:fixed;inset:0 0 auto;height:88px;padding:0 clamp(20px,4vw,72px);display:flex;align-items:center;justify-content:space-between;z-index:2;color:var(--ink,var(--pale));font-weight:560;font-size:clamp(17px,.92vw,24px)}
-.mark{display:flex;align-items:center;gap:12px}
+.mark{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .mark .logo{width:clamp(52px,3.6vw,84px)}
 .menu{display:flex;gap:clamp(18px,2.4vw,40px);font-size:.95em}
 .more{display:none;font:inherit;color:inherit;background:none;border:0;padding:12px 0}
@@ -40,4 +40,7 @@ h2{font-size:clamp(14px,2vw,20px);margin-bottom:1em}
 h2{margin-bottom:.7em}
 .note{top:calc(var(--line) + 14px)}
 .ways{margin-top:10px}
+}
+@media (max-width:640px){
+.menu{display:none}.more{display:block}
 }

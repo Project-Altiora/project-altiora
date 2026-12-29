@@ -85,8 +85,8 @@
   const baked = { dry: bake(DRY), wet: bake(WET, 2.6) };
   let look = 0, then = 0, calm = 1, stage = null;
   const draw = (s) => {
-    const r = Math.min(s.ratio, Math.sqrt(4600000 / (s.width * s.height))), size = kit.size({ width: s.width, height: s.height, ratio: r }), a = s.width / s.height, wide = smooth(a, 0.62, 1.25), high = mix(mix(0.37, 0.44, smooth(s.height, 600, 800)), mix(0.36, 0.46, smooth(s.height, 380, 640)), wide), hand = root.dir === 'rtl' ? -1 : 1, x = quiet.matches ? Math.round(s.x) : s.x, f = S.at(x), dt = clamp(s.t - then, 0, 0.1); then = s.t;
-    if (quiet.matches) canvas.style.opacity = smooth(1 - 2.4 * Math.abs(s.x - x));
+    const r = Math.min(s.ratio, Math.sqrt(4600000 / (s.width * s.height))), size = kit.size({ width: s.width, height: s.height, ratio: r }), a = s.width / s.height, wide = smooth(a, 0.62, 1.25), high = mix(mix(0.37, 0.44, smooth(s.height, 600, 800)), mix(0.36, 0.46, smooth(s.height, 380, 640)), wide), hand = root.dir === 'rtl' ? -1 : 1, raw = quiet.matches ? Math.round(s.x) : s.x, x = S.pace(raw), f = S.at(x), dt = clamp(s.t - then, 0, 0.1); then = s.t;
+    if (quiet.matches) canvas.style.opacity = smooth(1 - 2.4 * Math.abs(s.x - raw));
     const want = s.pointer.on && !quiet.matches ? s.pointer.x * 2 - 1 : 0; look += (want - look) * (1 - Math.exp(-dt / 0.35)); if (stage && Math.abs(want - look) > 0.004) stage.keep(0.1);
     const rest = s.since >= 2 ? 1 : 1 - (1 - s.since / 2) ** 3; calm = s.since > 50 ? 1 : Math.max(rest, calm * Math.exp(-dt / 0.5));
     for (const b of bends) b.setAttribute('d', `M1 6Q14 ${(6 + 10 * bend(x)).toFixed(2)} 27 6`);
@@ -97,7 +97,7 @@
     gl.disable(gl.BLEND);
     if (x < 1.6) {
       if (f.veil < 0.998) {
-        const g = f.gamma * Math.PI / 180, D = mix(0.92, 1, wide), crowd = [D, x > 0.42 && x < 1.24 ? 1 : 0, f.height, x * 7 + calm * 1.2], l = Math.log(Math.max(f.height, 0.9));
+        const g = f.gamma * Math.PI / 180, D = mix(0.92, 1, wide), crowd = [D, x > 0.42 && x < 1.24 ? smooth(x, 0.47, 0.57) : 0, f.height, x * 7 + calm * 1.2], l = Math.log(Math.max(f.height, 0.9));
         const base = { ...lens, air: airLow, roofs, sphere: sphere0, roof: [Math.max(BASE - f.height, 4), ...DRY.slice(1)], env: baked.dry, swell, ripple, folk, breath, drift: f.drift, shift, crowd, line: [f.line, 0.05, x * 9, 0] };
         if (f.line > 1.12) cut(sun[1] - 0.03 * focal);
         kit.set(P.low, { ...base, env: baked.wet, depth: f.depth, index: 1 / Math.sin(g), inner: f.inner, up: [0, Math.sin(g), Math.cos(g)], ahead: [0, -Math.cos(g), Math.sin(g)], fade: [0.17, 0.066, 0.088] }); kit.fill(); open();

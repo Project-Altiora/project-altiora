@@ -313,12 +313,12 @@ in vec2 p; layout(location=1) in vec3 c; out vec2 u; out vec3 tint; uniform floa
 void main(){
   float lon = c.x*2.*PI - PI, lat = c.y*PI - PI*.5, on = clamp((lit*1.3 - (1. - c.x) - .05*fract(c.x*977.+c.y*613.))/.22, 0., 1.);
   vec3 h = vec3(cos(lat)*cos(lon), sin(lat), -cos(lat)*sin(lon)), k = spin(h*globe);
-  float r = (.0021 + .0128*c.z)*(.4+.6*on); vec3 a = normalize(cross(vec3(0.,1.,0.), k)), b = cross(k, a), hp = C + k*1.003 + (a*p.x + b*p.y)*r*1.5; u = p*1.5; tint = vec3(on);
+  float r = (.0021 + .0128*c.z)*(.4+.6*on); vec3 a = normalize(cross(vec3(0.,1.,0.), k)), b = cross(k, a), hc = C + k*1.003, hp = hc + (a*p.x + b*p.y)*r*1.5; u = p*1.5; tint = vec3(on);
   gl_Position = vec4(2.,2.,2.,1.); if(on <= 0.) return;
-  if(onball > .5){ vec3 V = normalize(eye - hp); if(dot(V,k) > .03 && hp.y > .01) gl_Position = project(hp); return; }
-  vec3 d = hp - core, dc = C + k*1.003 - core; float tf = d.y < -1e-4 ? -core.y/d.y : 1e5, tw = d.z < -1e-4 ? (-room.y - core.z)/d.z : 1e5, tfc = dc.y < -1e-4 ? -core.y/dc.y : 1e5, twc = dc.z < -1e-4 ? (-room.y - core.z)/dc.z : 1e5;
-  bool fl = tfc < twc; float t = fl ? tf : tw; vec3 P = core + d*t, Pc = core + dc*min(tfc,twc);
-  if(min(tfc,twc) > 1e4 || t > 1e4 || Pc.z > 8. || (fl && Pc.z < -room.x) || (!fl && Pc.y < 0.)) return;
+  if(onball > .5){ if(dot(normalize(eye - hc),k) > .03 && hc.y > .01) gl_Position = project(hp); return; }
+  vec3 d = hp - core, dc = hc - core; float tf = d.y < -1e-4 ? -core.y/d.y : 1e5, tw = d.z < -1e-4 ? (-room.y - core.z)/d.z : 1e5, tfc = dc.y < -1e-4 ? -core.y/dc.y : 1e5, twc = dc.z < -1e-4 ? (-room.y - core.z)/dc.z : 1e5;
+  bool fl = tfc < twc; float tc = min(tfc,twc), t = min(fl ? tf : tw, tc*1.6); vec3 P = core + d*t, Pc = core + dc*tc;
+  if(tc > 1e4 || Pc.z > 4. || (fl && Pc.z < -room.x) || (!fl && Pc.y < 0.)) return;
   vec3 n = fl ? vec3(0.,1.,0.) : vec3(0.,0.,1.); tint = ember(Pc, n)*on; vec4 at = project(Pc); vec2 s = (at.xy/at.w*.5 + .5)*size, m = max(quiet.xy - s, s - quiet.zw); tint *= smoothstep(-.012, .030, max(m.x,m.y)/size.y)*smoothstep(0., .035, (size.y - s.y - brow)/size.y);
   P += n*.004; gl_Position = project(P);
 }`;

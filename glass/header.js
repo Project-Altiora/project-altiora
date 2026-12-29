@@ -1,11 +1,11 @@
 function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   const off = new AbortController(), { signal } = off;
   const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const low = matchMedia('(max-width: 700px)').matches, slim = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
+  const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
   const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
-  const host = low ? dock : bar, links = [...(slim ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim());
+  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim());
   const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i'), home = place ? place.textContent : '';
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i'), home = place.textContent;
   sky.className = 'sky';
   sky.setAttribute('aria-hidden', 'true');
   sky.append(sun);
@@ -15,16 +15,15 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
     const start = (to) => (rtl ? { x: W - to - PAD, y, w: to + PAD, h: tight } : { x: 0, y, w: to + PAD, h: tight }), finish = (from) => (rtl ? { x: 0, y, w: from + PAD, h: tight } : { x: from - PAD, y, w: W - from + PAD, h: tight });
-    const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : slim ? $('summary', menu) : nav), lead = rect(brand), tail = finish(near(first)), part = small && !drag ? tail : full;
-    word = place && rect(place);
+    const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), lead = rect(brand), tail = finish(near(first)), part = small && !drag ? tail : full;
+    word = low && rect(place);
     stops = links.map((a, i) => {
-      if (!slim) { const r = rect(a); return r.x + r.w / 2; }
+      if (!low) { const r = rect(a); return r.x + r.w / 2; }
       const f = i / (links.length - 1), a0 = part.x + 34, a1 = part.x + part.w - 34;
       return rtl ? a1 - (a1 - a0) * f : a0 + (a1 - a0) * f;
     });
-    const opens = low ? { y: -500, h: 560 } : { y: 0, h: H + 440 };
-    if (low) return { full, parts: [part], opens, reach: 620 };
-    return { full, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens, reach: H + 440 };
+    if (low) return { full, parts: [part], opens: { y: -500, h: 560 }, reach: 620 };
+    return { full, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
   }
   function step(dt, { one, lens }) {
     let busy = false;
@@ -41,15 +40,15 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
     sky.style.transform = `translateY(${(floor - SUN - 1.2).toFixed(2)}px)`;
     sun.style.transform = `translate(${(at - SUN / 2).toFixed(2)}px,${(SUN * (1 - .48 * up)).toFixed(2)}px)`;
     lens.look.sunny = [at, floor, up];
-    if (place) { const cut = rtl ? word.x + word.w - one.x - one.w + 16 : one.x + 16 - word.x; place.style.clipPath = cut > 0 ? (rtl ? `inset(0 ${cut.toFixed(1)}px 0 0)` : `inset(0 0 0 ${cut.toFixed(1)}px)`) : ''; }
+    if (low) { const cut = rtl ? word.x + word.w - one.x - one.w + 16 : one.x + 16 - word.x; place.style.clipPath = cut > 0 ? (rtl ? `inset(0 ${cut.toFixed(1)}px 0 0)` : `inset(0 0 0 ${cut.toFixed(1)}px)`) : ''; }
     if (drag) light(nearest(at));
     return busy;
   }
   const nearest = (x) => stops.reduce((best, s, i) => (Math.abs(s - x) < Math.abs(stops[best] - x) ? i : best), 0);
   function light(i) {
     if (i === lit) return;
-    if (!slim) links.forEach((a, n) => a.classList.toggle('near', n === i));
-    else if (place) place.textContent = i < 0 ? names[goal] || home : names[i];
+    if (!low) links.forEach((a, n) => a.classList.toggle('near', n === i));
+    else place.textContent = i < 0 ? names[goal] || home : names[i];
     lit = i;
   }
 
@@ -104,7 +103,8 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   function unfold(d) {
     if (!glass.lens) return false;
     const { panel, button } = parts(d), s = rect($('.word', button) || button), fresh = !d.open;
-    plainly(d);
+    d.classList.remove('going');
+    panel.inert = false;
     d.open = true;
     if (fresh) panel.style.opacity = 0;
     glass.grow({ x: s.x + 2, y: s.y + 2, w: s.w - 4, h: s.h - 4 }, rect(panel), show(panel));
@@ -119,7 +119,7 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   }
   bar.addEventListener('unfold', (e) => { if (unfold(e.target)) e.preventDefault(); }, { signal });
   bar.addEventListener('fold', (e) => { if (fold(e.target)) e.preventDefault(); }, { signal });
-  bar.addEventListener('drop', (e) => { glass.drop(); plainly(e.target); }, { signal });
+  bar.addEventListener('drop', (e) => { glass.clear(); plainly(e.target); }, { signal });
   bar.addEventListener('toggle', (e) => {
     const d = e.target, outer = d.closest('.menu, .langs-bar');
     if (!outer || !outer.open || outer.classList.contains('going')) return;
@@ -129,5 +129,5 @@ function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
-  return { glass, end() { off.abort(); glass.end(); sky.remove(); if (place) { place.style.clipPath = ''; place.textContent = home; } }, at(i) { goal = i; light(-1); if (place) place.textContent = names[i] || home; glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
+  return { glass, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; place.textContent = home; }, at(i) { goal = i; light(-1); place.textContent = names[i] || home; glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
 }

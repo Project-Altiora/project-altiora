@@ -211,7 +211,8 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
   }
   function walk(el, line, fade) {
     const b = el.getBoundingClientRect();
-    if (b.bottom + y0 < top - 40 || b.top + y0 > bottom + 40 || (!b.width && !b.height && !el.children.length)) return;
+    const away = b.bottom + y0 < top - 40 || b.top + y0 > bottom + 40, hollow = !b.width && !b.height;
+    if ((away && (b.height > 60 || !el.children.length)) || (hollow && !el.children.length)) return;
     if (el.matches(skip)) return;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;

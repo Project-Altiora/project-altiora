@@ -3,7 +3,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const off = new AbortController(), { signal } = off, PAGE = 'main,footer,.foot', KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
-  let echo = null, lens = null, page = null, film = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0;
+  let echo = null, lens = null, page = null, film = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
   let P = null, one = null, two = null, three = null, open = false, grown = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
   const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
@@ -23,11 +23,11 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   }
 
   function begin() {
-    if (plain.matches) return;
+    if (plain.matches || signal.aborted) return;
     if (!film && !page) {
       echo = createEcho({ ready: change });
       page = createLens({ host, echo, reach: plan().reach || 0 });
-      if (page) page.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); drop(); });
+      if (page) page.canvas.addEventListener('webglcontextlost', () => { lost++; drop(); setTimeout(back, 1200); });
     }
     use(film ? film.lens : page);
   }
@@ -38,8 +38,24 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     host.classList.toggle('glassy', !!lens);
     if (lens) place();
   }
+  function back() {
+    if (!page && !film && !document.hidden && lost < 4) begin();
+  }
+  function finish() {
+    if (!three) return;
+    const s = three, done = onclosed;
+    clear();
+    if (done) done();
+    else if (s.show) s.show(1, true, { ...s.full, full: s.full });
+  }
+  function clear() {
+    three = onclosed = null;
+    grown = 0;
+    sized = true;
+  }
   function drop() {
     if (!page) return;
+    finish();
     page.canvas.remove();
     echo.canvas.remove();
     if (lens === page) use(null);
@@ -140,7 +156,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   function tick(now) {
     frame = 0;
     if (!lens) return false;
-    const dt = Math.min(50, now - last || 16), next = scrollY, v = (next - y) / dt * 1000;
+    const dt = Math.min(100, Math.max(1, now - last)), next = scrollY, v = (next - y) / dt * 1000;
     last = now;
     speed = toward(speed, v, Math.exp(-dt / 60));
     y = next;
@@ -194,6 +210,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const eyes = [eye, new ResizeObserver(place), new ResizeObserver(change)];
   eyes[1].observe(host);
   eyes[2].observe(document.body);
+  document.addEventListener('visibilitychange', back, { signal });
   plain.addEventListener('change', () => { plain.matches ? rest() : begin(); }, { signal });
   document.fonts.ready.then(place);
   const point = (e) => { const b = host.getBoundingClientRect(); where = [e.clientX - b.left, e.clientY - b.top]; };
@@ -222,13 +239,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       wake();
       return true;
     },
-    drop() {
-      three = null;
-      grown = 0;
-      onclosed = null;
-      sized = true;
-      wake();
-    },
+    clear() { clear(); wake(); },
     fold(done) {
       if (!lens || !three) return false;
       open = false;
