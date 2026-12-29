@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{page.title}}</title>
 <meta name="description" content="{{page.description}}">
-<meta name="theme-color" content="#efe0d2">
+<meta name="theme-color" content="#ffc49c">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{page.title}}">
 <meta property="og:description" content="{{page.share}}">
@@ -21,182 +21,76 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
-  <a class="brand" href="./" data-scene="hero"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="">{{site.name}}</a>
+  <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span>{{site.name}}</a>
   <nav class="nav" aria-label="Main">{{nav}}</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu{{icon.menu}}</summary>
     <nav class="menu-box" aria-label="Menu">{{menu}}<!--LANGS:box--></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
-<div class="reel">
-  <div class="stage">
-    <section class="scene hero" aria-labelledby="hero-title">
-      <!--STILL:hero-->
-      <div class="words">
-        <h1 id="hero-title">{{hero.title}}</h1>
-        <p>{{hero.text}}</p>
-        <p class="by">{{hero.line}}</p>
-      </div>
-      <a class="onward" href="#health" data-scene="health" aria-label="{{name.health}}"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
-    </section>
-    <section class="scene health" id="health" aria-labelledby="health-title">
-      <!--STILL:health-->
-      <div class="words">
-        <h2 id="health-title">{{name.health}}</h2>
-        <p class="ask">{{health.question}}</p>
-        <p class="more">{{health.text}}</p>
-        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{health.list}}</ul></div>
-        <div class="ways"><a class="button" href="programmes/#health">{{health.button}}</a>{{if help}}<a class="link" href="{{page:help}}">{{health.link}}</a>{{end}}</div>
-      </div>
-    </section>
-    <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
-      <!--STILL:knowledge-->
-      <div class="words">
-        <h2 id="knowledge-title">{{name.knowledge}}</h2>
-        <p class="ask">{{knowledge.question}}</p>
-        <p class="more">{{knowledge.text}}</p>
-        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{knowledge.list}}</ul></div>
-        <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">{{knowledge.button}}</a></div>
-      </div>
-    </section>
-    <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-      <!--STILL:opportunity-->
-      <div class="words">
-        <h2 id="opportunity-title">{{name.opportunity}}</h2>
-        <p class="ask">{{opportunity.question}}</p>
-        <p class="more">{{opportunity.text}}</p>
-        <div class="doing"><h3>{{pillars.list_title}}</h3><ul role="list">{{opportunity.list}}</ul></div>
-        <div class="ways">{{if opportunities}}<a class="button" href="{{page:opportunities}}">{{opportunity.button}}</a>{{end}}<a class="link" href="programmes/youth-innovation-entrepreneurship/">{{opportunity.link}}</a></div>
-      </div>
-    </section>
-    <canvas class="picture" aria-hidden="true"></canvas>
-  </div>
+<div class="stage">
+  <canvas class="picture" aria-hidden="true"></canvas>
+  <section class="scene hero" aria-labelledby="hero-title">
+    <!--STILL:hero-->
+    <div class="words" data-stage="0">
+      <h1 id="hero-title">{{hero.lines}}</h1>
+      <p class="plain">{{hero.text}}</p>
+      <ul class="sectors" role="list"><li><a href="#health" data-scene="health">{{name.health}}</a></li><li><a href="#knowledge" data-scene="knowledge">{{name.knowledge}}</a></li><li><a href="#opportunity" data-scene="opportunity">{{name.opportunity}}</a></li></ul>
+    </div>
+  </section>
+  <section class="scene health" id="health" aria-labelledby="health-title">
+    <!--STILL:health-->
+    <div class="words" data-stage="1">
+      <h2 id="health-title"><small>{{name.health}}</small> {{health.lines}}</h2>
+      <p class="answer">{{health.answer}}</p>
+      <p class="ways"><a class="way" href="programmes/#health">{{health.button}}</a>{{if help}} <a class="way" href="{{page:help}}">{{health.link}}</a>{{end}}</p>
+    </div>
+  </section>
+  <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
+    <!--STILL:knowledge-->
+    <div class="words" data-stage="2">
+      <h2 id="knowledge-title"><small>{{name.knowledge}}</small> {{knowledge.lines}}</h2>
+      <p class="answer">{{knowledge.answer}}</p>
+      <p class="ways"><a class="way" href="programmes/financial-digital-literacy/">{{knowledge.button}}</a></p>
+    </div>
+  </section>
+  <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
+    <!--STILL:opportunity-->
+    <div class="words" data-stage="3">
+      <h2 id="opportunity-title"><small>{{name.opportunity}}</small> {{opportunity.lines}}</h2>
+      <p class="plain">{{opportunity.answer}}</p>
+      {{if opportunities}}<p class="ways"><a class="solid" href="{{page:opportunities}}">{{opportunity.button}}</a></p>{{end}}
+    </div>
+  </section>
 </div>
 <div class="page">
   {{letter}}
-  <section class="work" data-part="programmes" aria-labelledby="work-title">
+  <section class="work" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">{{work.title}}</a></h2>
-    <ul class="cards">{{cards}}</ul>
-    <div class="rows">
-      {{if opportunities}}<a class="row" href="{{page:opportunities}}"><h3>{{work.opportunities.title}}</h3>{{icon.out}}<p>{{work.opportunities.text}}</p></a>{{end}}
-      {{if help}}<a class="row" href="{{page:help}}"><h3>{{work.help.title}}</h3>{{icon.out}}<p>{{work.help.text}}</p></a>{{end}}
-    </div>
+    <p class="lead">{{work.text}}</p>
+    <ul class="cards" role="list">{{cards}}</ul>
   </section>
-  <section class="reach" aria-labelledby="reach-title">
-    <h2 id="reach-title">{{reach.title}}</h2>
-    <!--GLOBE-->
+  <section class="tools">
+    {{if opportunities}}<a class="tool" href="{{page:opportunities}}"><h2>{{work.opportunities.title}}</h2>{{icon.out}}<p>{{work.opportunities.text}}</p></a>{{end}}
+    {{if help}}<a class="tool" href="{{page:help}}"><h2>{{work.help.title}}</h2>{{icon.out}}<p>{{help.text}}</p></a>{{end}}
   </section>
-  {{if team}}<section class="team" data-part="team" aria-labelledby="team-title">
-    <div class="about"><h2 id="team-title"><a href="{{page:team}}">{{team.title}}</a></h2>
-    <p>{{team.text}}</p></div>
+  {{if team}}<section class="team" aria-labelledby="team-title">
+    <h2 id="team-title"><a href="{{page:team}}">{{team.title}}</a></h2>
+    <p class="lead">{{team.text}}</p>
     {{team.people}}
   </section>{{end}}
 </div>
+<!--FILM--><script><!--LID--></script>
 </main>
 <footer class="foot">
-  <div class="foot-top"><p class="foot-brand"><img src="/*LOGO:full-mark*/" width="263" height="180" alt="" loading="lazy">{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
+  <div class="foot-top"><p class="foot-brand"><span class="logo" aria-hidden="true"></span>{{site.name}}</p><p class="motto">{{site.motto}}</p></div>
   <p class="disc">{{site.disclaimer}}</p>
   <nav class="foot-links" aria-label="Site information">{{foot.links}}</nav><!--AI-NOTE-->
 </footer>
-<!--FILM-->
 </body>
 <!-- Font notices
 
-Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
-
-
-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font creation
-efforts of academic and linguistic communities, and to provide a free and
-open framework in which fonts may be shared and improved in partnership
-with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply
-to any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software components as
-distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting - - in part or in whole - - any of the components of the
-Original Version, by changing formats or by porting the Font Software to a
-new environment.
-
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
-
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components,
-in Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the corresponding
-Copyright Holder. This restriction only applies to the primary font name as
-presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
-
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created
-using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
-
-
+Copyright 2012 Google Inc. All Rights Reserved. (Noto Serif Display, https://github.com/notofonts/latin-greek-cyrillic; here one weight and width of it, cut to the characters the site needs)
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -290,6 +184,5 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
  -->
 </html>

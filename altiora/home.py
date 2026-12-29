@@ -46,6 +46,25 @@ def letter(ctx, picture, spare=''):
 </section>''' % (rich(copy['title']), photo(ctx, copy, picture), sheets)
 
 
+def short_letter(ctx, picture):
+    copy = words(ctx)['letter']
+    few = copy['home']
+    return '''<section class="letter" aria-labelledby="letter-title">
+<h2 id="letter-title">%s</h2>
+<div class="sheet">
+<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
+<p class="opening">%s</p>
+<p>%s</p>
+<p class="large">%s</p>
+<p class="farewell">%s</p>
+<p class="sign"><b>%s</b> <span>%s</span></p>
+%s
+</div>
+</section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), rich(few['opening']), rich(few['text']), rich(few['large']),
+                rich(copy['close']), rich(copy['name']), rich(copy['role']),
+                '<p class="ways"><a class="way" href="%s">%s</a></p>' % (h(ctx['mods']['about']['route']), rich(few['link'])) if on(ctx, 'about') else '')
+
+
 def lines(title):
     return ' '.join('<span>%s</span>' % rich(x) for x in title)
 
@@ -101,12 +120,11 @@ def render(ctx, template, art, asset):
                     flat.update({'%s.%s.%s' % (part, k, n): rich(t) for n, t in v.items()})
                 elif isinstance(v, str):
                     flat['%s.%s' % (part, k)] = rich(v)
-                elif k in ('title', 'question'):
+                elif k == 'lines':
                     flat['%s.%s' % (part, k)] = lines(v)
-                elif k == 'list':
-                    flat['%s.%s' % (part, k)] = ''.join('<li>%s</li>' % rich(x) for x in v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
-    flat.update({'letter': letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
+    flat['help.text'] = flat['work.help.listed' if ctx['help'] else 'work.help.text']
+    flat.update({'letter': short_letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 

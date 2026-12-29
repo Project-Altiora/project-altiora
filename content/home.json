@@ -1,38 +1,50 @@
 {
- "_about": "Every word that only the home page shows. Put *asterisks* round the words set in italics. Each entry of a title or a question is one line. The hero's text is also what search results and shared links say (description and share under page). list holds the initiatives of Health, Knowledge and Opportunity, and pillars.list_title the line above each list. The big word over each scene (Health, Knowledge, Opportunity) is the header's own name for it. The letter is on the About page too, on sheets of paper: each sheet has an opening in larger type and, under text, its paragraphs. To fill the empty frame beside it, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. The questions and texts of Health, Knowledge and Opportunity also head their sections on What we do. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
+ "_about": "Every word that only the home page shows. Put *asterisks* round words that stand out. Each entry of lines is one sentence of a screen's large type. The words of the opening are also what search results and shared links say (description and share under page). The names Health, Knowledge and Opportunity come from the header. The large lines and the answer of each of the three also head its part of What we do. The letter has two shapes: letter.home is the short one on the home page, letter.sheets the whole letter on the About page, on sheets of paper, each with an opening in larger type and, under text, its paragraphs. To fill the empty frame beside the whole letter, put the picture in src/media/home/, write its file name in photo and say what it shows in photo_description. work.help.text is shown while no local service is published, work.help.listed as soon as one is. docs/WORDS.md keeps the words that stood here before. Four things on the home page are shared with other pages and change in one place for all of them: the programme names (src/data/programmes.json), the names in the header (content/modules.json, and SECTOR_LABEL and nav_items in altiora/site.py), and the organisation's name, motto and safety line (content/site.json).",
  "page": {
-  "title": "Project Altiora · From morning to night",
-  "description": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.",
-  "share": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide."
+  "title": "Project Altiora · Run by young people",
+  "description": "Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity.",
+  "share": "Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity."
  },
  "hero": {
-  "title": ["Project *Altiora*"],
-  "text": "A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.",
-  "line": "Ad Altiora, Towards higher"
+  "lines": [
+   "Young people run",
+   "Project Altiora."
+  ],
+  "text": "It is an education project with three sectors:"
  },
- "pillars": {"list_title": "Our initiatives"},
  "health": {
-  "question": ["Should the same illness", "mean *different futures?*"],
-  "text": "We develop community-based cancer education programmes, making medical information more accessible, connecting patients with survivors and individuals with shared experiences, and advancing mental health advocacy.",
-  "list": ["Cancer education & community workshops", "Accessible brain cancer platform", "Mental health campaigns & resources"],
-  "button": "Explore our programmes",
-  "link": "Find local help"
+  "lines": [
+   "Brain cancer comes with hard words.",
+   "Anxiety comes with silence."
+  ],
+  "answer": "Young people are putting both into plain words.",
+  "button": "Read the plans",
+  "link": "Need help now?"
  },
  "knowledge": {
-  "question": ["What if knowledge", "*knew no borders?*"],
-  "text": "We’re creating free, accessible courses and interactive learning resources that teach individuals how to manage their finances, navigate technology and explore the global ethical, legal and societal implications of artificial intelligence.",
-  "list": ["Financial Education & Economic Literacy", "Digital & Artificial Intelligence Education", "Global AI Policy, Ethics & Governance"],
-  "button": "Explore the programme"
+  "lines": [
+   "Money comes without instructions.",
+   "So does AI."
+  ],
+  "answer": "Young people are writing them.",
+  "button": "Read the course plan"
  },
  "opportunity": {
-  "question": ["What could *you become?*"],
-  "text": "We’re building a global platform that connects young people with scholarships, competitions, research programmes and educational opportunities, regardless of their circumstances.",
-  "list": ["Global Youth Opportunity Platform", "Conversations with changemakers interview series", "International Youth Literary Magazine"],
-  "button": "Discover your next opportunity",
-  "link": "Our programme"
+  "lines": [
+   "“Free” comes with small print.",
+   "Young people print it large."
+  ],
+  "answer": "Scholarships, competitions, internships: one at a time.",
+  "button": "Open the list"
  },
  "letter": {
   "title": "Letter from the *founder*",
+  "home": {
+   "opening": "Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?",
+   "text": "Our name, derived from Latin, reflects a pursuit of higher things.",
+   "large": "We do not need to wait until we are older to begin contributing to the world we want to live in.",
+   "link": "Read the whole letter"
+  },
   "photo": "",
   "photo_description": "",
   "sheets": [
@@ -59,10 +71,23 @@
  },
  "work": {
   "title": "What we do",
-  "keep_together": ["Digital Literacy", "& Entrepreneurship"],
-  "opportunities": {"title": "Discover your next opportunity", "text": "Programmes, scholarships, competitions, internships, courses and volunteering, with costs spelled out."},
-  "help": {"title": "Find local help", "text": "Checked services and official directories by country. Nothing you pick is saved or sent."}
+  "text": "Fifteen initiatives in four programmes. One is open. We are building the rest.",
+  "keep_together": [
+   "Digital Literacy",
+   "& Entrepreneurship"
+  ],
+  "opportunities": {
+   "title": "The list",
+   "text": "Scholarships, competitions, internships, courses, volunteering. We never guess that something is free."
+  },
+  "help": {
+   "title": "Local help",
+   "text": "What to do if you need help now. We are still checking local services.",
+   "listed": "Checked services and official directories by country. Nothing you pick is saved or sent."
+  }
  },
- "reach": {"title": "Our global reach"},
- "team": {"title": "Team", "text": "The scholars and what each one works on."}
+ "team": {
+  "title": "Team",
+  "text": "The young people who run it. Each wrote their own introduction."
+ }
 }

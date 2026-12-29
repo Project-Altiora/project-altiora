@@ -3,28 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Project Altiora · From morning to night</title>
-<meta name="description" content="A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.">
-<meta name="theme-color" content="#efe0d2">
+<title>Project Altiora · Run by young people</title>
+<meta name="description" content="Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity.">
+<meta name="theme-color" content="#ffc49c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Altiora · From morning to night">
-<meta property="og:description" content="A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.">
+<meta property="og:title" content="Project Altiora · Run by young people">
+<meta property="og:description" content="Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity.">
 <link rel="icon" type="image/png" sizes="48x48" href="assets/icon-48.028c97168a.png">
 <link rel="apple-touch-icon" href="assets/icon.4a3d8f016a.png">
-<link rel="preload" href="assets/still-hero-wide.65aab60573.webp" as="image" type="image/webp" fetchpriority="high" media="(min-aspect-ratio: 9/10)">
-<link rel="preload" href="assets/still-hero-tall.72ccfb488b.webp" as="image" type="image/webp" fetchpriority="high" media="not all and (min-aspect-ratio: 9/10)">
-<link rel="preload" href="assets/instrument-serif-regular.6aeacd9ea3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/noto-serif-display-latin.6422f3f870.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/instrument-sans-variable.90d9a4d0ec.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/instrument-serif-italic.257e5e1f42.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Display;src:url(assets/instrument-serif-regular.6aeacd9ea3.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Display;src:url(assets/instrument-serif-italic.257e5e1f42.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:Display;src:url(assets/noto-serif-display-latin.6422f3f870.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Display;src:url(assets/noto-serif-display-cyrillic.8e55c7e33a.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Text;src:url(assets/instrument-sans-variable.90d9a4d0ec.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
 :root{
- --ink:#371a26;--accent:#6f2a3a;--cream:#fff5e6;--wine:#421c2c;--paper:#faf1e6;
- --u:min(100vw/1920,100svh/1080);
- --edge:calc(146*var(--w));--gap:clamp(64px,104*var(--w),142px);--stage:max(430px,min(100svh,100vw/1.5));--start:max(12.4svh,var(--bar-y) + var(--bar-h) + 9px);
+ --night:#0b0a2a;--ink:#1d155c;--peach:#ffc49c;--skin:#ffd9c6;--sky:#cfd9fb;--cream:#f6ecdc;--white:#fffaf0;--coral:#e8452f;--ember:#ff7446;
+ --side:max(24px,5.5vw);--gap:clamp(72px,9vw,190px);
  --display:Display,Georgia,'Times New Roman',serif;--text:Text,Arial,sans-serif;
 }
 [data-sector="health"]{--dot:#2679db}
@@ -33,20 +29,19 @@
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--bar-y) + var(--bar-h) + 16px)}
-.film .scene{scroll-margin-top:calc(-1*(var(--bar-y) + var(--bar-h) + 16px))}
-.film{overscroll-behavior-y:none}
-body{margin:0;background:var(--paper);color:var(--ink);font:450 16px/1.5 var(--text)}
+body{margin:0;background:var(--night);color:var(--ink);font:450 17px/1.5 var(--text);-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p,ul{margin:0;padding:0}
-h1,h2,h3{font-family:var(--display);font-weight:400}
-.page h2,h3,.button,.brand,.foot-brand,.motto{overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.012em}
 ul{list-style:none}
+em{font-style:normal}
 a{color:inherit;text-decoration:none}
 svg{display:block;fill:none;stroke:currentColor}
-i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(--dot)}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:3px}
 #main:focus{outline:none}
-.skip{position:fixed;left:12px;top:-90px;z-index:60;background:var(--wine);color:#fff6f1;padding:12px 18px;border-radius:8px;font-weight:540}
+.skip{position:fixed;left:12px;top:-90px;z-index:60;background:var(--night);color:var(--cream);padding:12px 18px;border-radius:8px;font-weight:540}
 .skip:focus{top:12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.logo{display:block;flex:none;background:currentColor;-webkit-mask:url(assets/logo-mask.579912ebd2.svg) center/contain no-repeat;mask:url(assets/logo-mask.579912ebd2.svg) center/contain no-repeat}
 
 :root{--w:calc(100vw/1920);--bar-x:calc(79*var(--w));--bar-y:calc(28*var(--w));--bar-h:clamp(52px,82*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(38px,60*var(--w),78px);--inset:calc((var(--bar-h) - max(44px,50*var(--w)))/2)}
 .bar,.tray{--tint:255 248 240;--base:.3;--core:.42;--rim:88 48 60;--beam:255 255 255;--fall:50 20 34}
@@ -152,263 +147,65 @@ i[data-sector]{display:inline-block;flex:none;border-radius:50%;background:var(-
 }
 @media print{.glass,.edge{display:none}}
 .bar{position:fixed;left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
-.nav i{opacity:.5}
-.nav a.here i{opacity:1;box-shadow:0 0 0 clamp(2px,3*var(--w),4px) color-mix(in srgb,var(--dot) 34%,transparent),0 0 clamp(9px,14*var(--w),18px) var(--dot)}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-.ai-note{margin-top:clamp(18px,26*var(--w),36px);font-size:14px;line-height:1.55;opacity:.86}
-.ai-note a{text-decoration:underline;text-underline-offset:.2em}
 
 .stage{position:relative}
+.scene{position:relative;display:grid;color:var(--ink);background:var(--peach)}
+.health{background:var(--skin)}.knowledge{background:var(--sky)}.opportunity{background:var(--night);color:var(--cream)}
 .picture{display:none}
-.scene{position:relative;display:block;min-height:var(--stage);overflow:hidden;background:var(--sky,#f8d2b2)}
-.opportunity{--sky:#020207}
-.still{display:block;position:absolute;inset:0}
-.still img{display:block;width:100%;height:100%;object-fit:cover}
-.hero .still img{object-position:64.27% 50%}
-.health .still img,.opportunity .still img{object-position:100% 50%}
-.knowledge .still img{object-position:40% 50%}
-.words{position:relative;z-index:3;width:calc(880*var(--w));margin:var(--start) auto 40px calc(151*var(--w))}
-.knowledge .words{width:calc(740*var(--w));margin-left:calc(1098*var(--w))}
-.hero .words{width:auto;margin:calc(.278*var(--stage)) 24px calc(.032*var(--stage) + max(52px,7.2svh) + 8px);text-align:center}
-.hero h1{font-size:clamp(44px,212*var(--u),300px);line-height:1;letter-spacing:-.0255em;word-spacing:.095em}
-h1 span,.ask span{display:block}
-em{font-style:italic;color:var(--accent)}
-.words h2{font-size:calc(var(--long,1)*clamp(56px,176*var(--u),248px));line-height:.94;letter-spacing:-.03em;margin-left:-.035em}
-.knowledge .words h2{display:flex;justify-content:flex-end;white-space:nowrap}
-.knowledge .words h2::after{content:"";flex:1 1 0}
-.words p{font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em;text-wrap:pretty}
-.words .ask{margin-top:calc(22*var(--u));font:400 clamp(27px,61*var(--u),86px)/1.06 var(--display);letter-spacing:-.018em;word-spacing:.07em}
-.ways{display:flex;flex-wrap:wrap;align-items:center;gap:12px calc(39*var(--u));margin-top:calc(22*var(--u))}
-.words .more{margin-top:calc(17*var(--u));max-width:26em}
-.doing{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(30*var(--u));align-items:baseline;margin-top:calc(20*var(--u))}
-.words h3{font:600 clamp(15px,21.4*var(--u),28px)/1.5 var(--text);letter-spacing:-.006em}
-.doing li{position:relative;padding-inline-start:.95em;font-size:clamp(15.5px,25.4*var(--u),34px);line-height:1.5;letter-spacing:-.006em;text-wrap:pretty}
-.doing li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:.42em;height:.42em;border-radius:50%;background:#2f6fd0}
-.knowledge .doing li::before{background:#b5475c}
-.opportunity .doing li::before{background:#f4c95d}
-.hero .words p{font-size:clamp(17px,31*var(--u),42px);line-height:1.42;margin:calc(38*var(--u)) auto 0;max-width:40em;text-wrap:balance}
-.hero .words .by{font-size:clamp(13.5px,19.2*var(--u),25px);font-weight:520;letter-spacing:.008em;margin-top:calc(32*var(--u));color:#5f3a42}
-.button,.link{font-size:clamp(15px,21.4*var(--u),28px);letter-spacing:-.014em}
-.button{display:inline-flex;align-items:center;min-height:max(46px,68*var(--u));padding:0 max(20px,34*var(--u));border-radius:99px;font-weight:600;color:#fff6f1;
- background:linear-gradient(100deg,#3c1828,#572233);box-shadow:inset 0 0 0 1px rgb(255 214 214/.12);transition:background-color .2s,box-shadow .2s}
-.button:hover{background:linear-gradient(100deg,#542338,#702c42)}
-.button:focus-visible{outline-color:var(--ink)}
-.link{position:relative;display:inline-flex;align-items:center;min-height:44px;font-weight:540;white-space:nowrap}
-.link::after{content:"";position:absolute;left:0;right:0;bottom:calc(50% - .95em);height:1.5px;background:currentColor;opacity:.75}
-.link:hover::after{height:2.5px;opacity:1}
-.opportunity{color:var(--cream)}
-.opportunity em{color:#ffe0a6}
-.opportunity .button{background:linear-gradient(100deg,#4a1c30,#5c2438);box-shadow:inset 0 0 0 1px rgb(255 226 220/.3)}
-.opportunity .button:focus-visible{outline-color:var(--cream)}
-.onward{position:absolute;z-index:3;left:calc(50% - 24px);bottom:3.2%;width:48px;height:max(52px,7.2svh);display:grid;place-items:center;color:#7d2f36}
-.onward svg{height:max(34px,5svh);width:auto;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.still{display:block;grid-area:1/1;overflow:hidden}
+.still img{display:block;width:100%;height:auto}
+.words{--s:1;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) 14vh}
+.words>*{flex:none;max-width:100%}
+.hero .words{width:min(56vw,80em);justify-content:flex-start;padding-top:4.5vh}
+.knowledge .words{justify-content:flex-start;padding-top:3vh}
+.scene :is(h1,h2) span{display:block}
+.scene :is(h1,h2,.answer,.plain){text-wrap:balance}
+h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6vh),190px)*var(--s)));line-height:.98}
+.scene h2{font-size:max(26px,calc(clamp(34px,min(4.35vw,7.2vh),112px)*var(--s)));line-height:1.02}
+.scene h2 small{display:block;margin-bottom:.9em;font:650 max(15px,calc(clamp(16px,1.25vw,24px)*var(--s)))/1.3 var(--text);letter-spacing:0}
+.answer{max-width:13.5em;margin-top:.75em;font:600 max(19px,calc(clamp(22px,min(2.15vw,3.6vh),54px)*var(--s)))/1.16 var(--display)}
+.plain{max-width:23em;margin-top:1.3em;font-size:max(16px,calc(clamp(17px,min(1.45vw,2.4vh),34px)*var(--s)));line-height:1.4}
+.sectors{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.55em;font:600 max(19px,calc(clamp(23px,min(2.15vw,3.6vh),54px)*var(--s)))/1.2 var(--display)}
+.ways{display:flex;flex-wrap:wrap;gap:.8em 1.8em;margin-top:1.8em;font-weight:600;font-size:max(16px,calc(clamp(17px,min(1.3vw,2.2vh),28px)*var(--s,1)))}
+.sectors a,.way{position:relative;display:inline-block;padding-bottom:.12em;border-bottom:1.5px solid currentColor}
+.sectors a::before,.way::before{content:"";position:absolute;inset:-9px -6px}
+.sectors a:hover,.way:hover{border-bottom-width:3px;margin-bottom:-1.5px}
+.opportunity h2 span:first-of-type{margin-bottom:.7em;font-size:.42em;line-height:1.2;letter-spacing:0}
+.opportunity h2 span+span{font-size:1.36em;line-height:.96}
+.solid{display:inline-flex;align-items:center;min-height:52px;padding:.7em 1.5em .75em;border-radius:99px;background:var(--cream);color:var(--night)}
+.solid:hover{background:var(--white);box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--cream)}
 
-.film .reel{position:relative;height:calc(825*1lvh)}
-.film .stage{position:sticky;top:0;height:100lvh;overflow:hidden;overflow:clip;background:#f6d9bd}
-.film[data-scene="opportunity"] .stage{background:#020207}
-.film .scene{position:static;height:100svh;min-height:0;margin-bottom:-100svh;background:none;overflow:visible}
+.film .stage{position:fixed;inset:0;height:100lvh;z-index:5;overflow:clip;background:var(--peach);touch-action:pinch-zoom}
+.film.zoomed .stage{touch-action:auto}
 .film .still{display:none}
-.film[data-scene="hero"] .hero .still,.film[data-scene="health"] .health .still,.film[data-scene="knowledge"] .knowledge .still,.film[data-scene="opportunity"] .opportunity .still{display:block}
-.film .picture{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
-.film .picture.shown{display:block}
-.film .words{position:absolute;left:calc(151*var(--w));top:var(--start);margin:0}
-.film .knowledge .words{left:calc(1098*var(--w))}
-.film .hero .words{left:24px;right:24px;top:27.8svh}
-.film .onward{bottom:auto;top:calc(96.2svh - max(52px,7.2svh))}
-.film .words,.film .onward{opacity:0;pointer-events:none;will-change:opacity}
-.film[data-scene="hero"]:not(.playing) .hero :is(.words,.onward),.film[data-scene="health"]:not(.playing) .health .words,.film[data-scene="knowledge"]:not(.playing) .knowledge .words,.film[data-scene="opportunity"]:not(.playing) .opportunity .words{opacity:1;pointer-events:auto}
-.film .scene.on :is(.words,.onward){pointer-events:auto}
-.film .page{margin-top:-100lvh}
+.film .picture{display:block;position:absolute;inset:0;width:100%;height:100%}
+.film .scene{position:absolute;inset:0;height:100svh;background:none;opacity:0;pointer-events:none}
+.film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
+.film .scene.on .words{pointer-events:auto}
+.film .words{position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14vh}
+.film.lifted .picture{display:none}
+.film.lifted .stage{pointer-events:none!important;background:none!important}
+.inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:0}
+.inscription+.inscription{opacity:1}
 
-.page{position:relative;z-index:5;background:var(--paper);padding:max(172*var(--w),var(--bar-y) + var(--bar-h) + 44px) var(--edge) var(--gap)}
-.page h2{font-size:calc(var(--long,1)*clamp(46px,89.5*var(--w),124px));line-height:1.05;letter-spacing:-.022em}
-.page h2 a:hover{text-decoration:underline;text-decoration-thickness:.03em;text-underline-offset:.14em}
-.letter{--l:clamp(29px,38*var(--w),52px);--hand:clamp(18.5px,25.6*var(--w),35px);--large:clamp(25px,41*var(--w),57px);--turn:1;
- display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));color:#371a26}
-.letter h2{margin:0;font:400 calc(var(--long,1)*clamp(46px,89.5*var(--w),124px))/1.05 var(--display);letter-spacing:-.022em}
-.letter h2 em{color:#6f2a3a}
-.photo{position:sticky;top:calc(var(--bar-y) + var(--bar-h) + 52*var(--w));width:min(100%,calc(470*var(--w)));margin-top:calc(64*var(--w));margin-inline-start:calc(20*var(--w));padding:calc(20*var(--w)) calc(20*var(--w)) calc(86*var(--w));background:#fffdf8;transform:rotate(-3.2deg);box-shadow:0 1px 2px rgb(66 28 44/.16),0 calc(14*var(--w)) calc(38*var(--w)) rgb(66 28 44/.16)}
-.photo img,.blank{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
-.blank{background:radial-gradient(circle at 62% 66%,#fff3c4 0 5%,#ffe2a3 9%,transparent 34%),linear-gradient(#f1d9cf,#f8cfae 52%,#ef9f7e 73%,#a75a63 73.4%,#6f3448)}
-.photo::before,.leaf:first-child::after{content:"";position:absolute;z-index:1;top:calc(-19*var(--w));left:50%;width:calc(150*var(--w));height:calc(40*var(--w));margin-left:calc(-75*var(--w));background:repeating-linear-gradient(90deg,rgb(255 255 255/.42) 0 calc(7*var(--w)),transparent 0 calc(14*var(--w))),rgb(233 163 160/.72);transform:rotate(2.4deg);clip-path:polygon(0 0,100% 0,98.4% 17%,100% 34%,98.4% 50%,100% 67%,98.4% 84%,100% 100%,0 100%,1.6% 84%,0 67%,1.6% 50%,0 34%,1.6% 17%)}
-.leaf:first-child::after{left:13%;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,rgb(255 255 255/.45) 0 calc(6*var(--w)),transparent 0 calc(15*var(--w))),rgb(242 196 103/.72)}
-.leaf{position:relative;z-index:1;padding:calc(96*var(--w)) calc(96*var(--w)) calc(84*var(--w))}
-.leaf::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:#fffbf2;box-shadow:0 1px 2px rgb(66 28 44/.12),0 calc(18*var(--w)) calc(54*var(--w)) rgb(66 28 44/.13)}
-.leaf+.leaf{z-index:0;margin-top:calc(-40*var(--w));margin-inline:calc(-54*var(--w)) calc(54*var(--w));padding-top:calc(126*var(--w))}
-.leaf+.leaf::before{transform:rotate(calc(-.9deg*var(--turn)))}
-.stamp{float:right;position:relative;width:calc(142*var(--w));margin:calc(-34*var(--w)) calc(-34*var(--w)) calc(18*var(--w)) calc(34*var(--w));padding:calc(15*var(--w));transform:rotate(4deg);filter:drop-shadow(0 2px 5px rgb(66 28 44/.2))}
-.stamp::before{content:"";position:absolute;inset:0;--d:calc(14.2*var(--w));background:radial-gradient(circle,transparent 32%,#fff 34%) calc(var(--d)/-2) calc(var(--d)/-2)/var(--d) var(--d),#fff0;-webkit-mask:none}
-.stamp img{position:relative;display:block;width:100%;height:auto;background:#f8dfcf}
-.opening{font:400 var(--large)/1.2 var(--display);letter-spacing:-.012em;text-wrap:pretty}
-.ruled{margin-top:var(--l);font:400 var(--hand)/var(--l) var(--display);letter-spacing:.002em;text-wrap:pretty;background:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#eedfce calc(var(--l) - 1px) var(--l))}
-.ruled p+p{margin-top:var(--l)}
-.farewell{margin-top:calc(var(--l)*1.5);font:400 var(--large)/1.15 var(--display);letter-spacing:-.004em;color:#6f2a3a}
-.sign{margin-top:calc(var(--l)*.8);font:400 var(--hand)/1.2 var(--display);letter-spacing:-.004em}
-.sign b{display:block;font-weight:400;font-size:clamp(36px,60*var(--w),83px);line-height:1.05}
-.sign svg{display:block;width:min(100%,6.2em);height:auto;margin-top:calc(var(--l)*.1);fill:none;stroke:#8c2841;stroke-width:1.7;stroke-linecap:round}
-.sign>span{display:block;margin-top:calc(var(--l)*.22);color:#62414a}
-@media (max-width:760px){
- .letter{--w:.72px;--hand:19px;--large:26px;grid-template-columns:1fr;gap:44px}
- .letter h2{font-size:calc(var(--long,1)*52px)}
- .photo{position:relative;top:0;width:min(76%,300px);margin:44px auto 0}
- .leaf{margin:0 -6px;padding:46px 22px 34px}
- .leaf+.leaf{margin:-22px 0 0;margin-inline:-10px -2px;padding-top:62px}
- .leaf+.leaf::before{transform:rotate(calc(-.7deg*var(--turn)))}
- .stamp{margin:-22px -8px 10px 14px}
- .sign b{font-size:min(38px,10vw)}
+@media (max-aspect-ratio:95/100){
+ .words,.hero .words,.knowledge .words{width:auto;margin:92px var(--side) 58vw;padding-top:0;justify-content:flex-start}
+ .film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}
+ h1{font-size:max(30px,calc(clamp(34px,min(11.5vw,6.8vh),112px)*var(--s)))}
+ .scene h2{font-size:max(25px,calc(clamp(32px,min(10.2vw,5.6vh),88px)*var(--s)))}
+ .scene h2 small{margin-bottom:.6em}
+ .answer{margin-top:.6em;font-size:max(18px,calc(clamp(20px,min(6vw,3.2vh),44px)*var(--s)))}
+ .plain{margin-top:1em;font-size:max(16px,calc(clamp(16px,min(4.6vw,2.3vh),30px)*var(--s)))}
+ .sectors{gap:.2em .85em;font-size:max(18px,calc(clamp(19px,min(5.5vw,3vh),44px)*var(--s)))}
+ .scene .ways{margin-top:1.3em;font-size:max(16px,calc(clamp(16px,min(4.5vw,2.2vh),28px)*var(--s)))}
 }
-[dir="rtl"] .letter{--turn:-1}
-[dir="rtl"] .leaf:first-child::after{left:auto;right:13%;margin:0 calc(-75*var(--w)) 0 0;transform:rotate(4deg)}
-[dir="rtl"] .stamp{float:left;margin:calc(-34*var(--w)) calc(34*var(--w)) calc(18*var(--w)) calc(-34*var(--w))}
-@media (forced-colors:active){.photo,.leaf::before{border:1px solid}}
-.letter{padding-bottom:calc(var(--gap)*1.4)}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(21.5*var(--w));margin-top:calc(54*var(--w))}
-.card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(188px,305*var(--w),420px);height:100%;overflow:hidden;
- padding:calc(31*var(--w)) calc(28*var(--w)) calc(31*var(--w));border-radius:clamp(16px,24*var(--w),32px);background:#fef7f0;
- box-shadow:inset 0 0 0 1px #e9dccf,0 calc(4*var(--w)) calc(16*var(--w)) rgb(66 28 44/.05);transition:box-shadow .2s}
-.card:hover{box-shadow:inset 0 0 0 1.5px #a7707c,0 calc(6*var(--w)) calc(24*var(--w)) rgb(66 28 44/.12)}
-.card img{position:absolute;right:1px;top:1px;width:83.9%;max-width:calc(328px/var(--density,1));height:auto;mix-blend-mode:multiply}
-.card i{width:clamp(11px,17*var(--w),23px);height:clamp(11px,17*var(--w),23px)}
-.card h3{position:relative;max-width:6.95em;font-size:clamp(20px,40.8*var(--w),56px);line-height:1.09;letter-spacing:-.014em}
-.rows{display:grid;grid-template-columns:1fr 1fr;gap:calc(68*var(--w));margin-top:calc(var(--gap)*.7);padding-bottom:var(--gap);border-bottom:1px solid #dccfc3}
-.row{display:grid;grid-template-columns:1fr auto;align-items:center;align-content:start;border-top:1.5px solid #97797f;padding-top:calc(30*var(--w))}
-.row h3{font-size:clamp(31px,52.4*var(--w),72px);line-height:1.15;letter-spacing:-.016em}
-.row svg{width:clamp(24px,36*var(--w),48px);height:clamp(24px,36*var(--w),48px);margin-right:calc(2*var(--w));stroke-width:1.4}
-.row p{grid-column:1/-1;max-width:30.8em;margin-top:calc(10*var(--w));font-size:clamp(15.5px,22*var(--w),30px);line-height:1.55;letter-spacing:-.006em;color:#62414a}
-.row:hover h3{text-decoration:underline;text-decoration-thickness:.035em;text-underline-offset:.16em}
-.reach{display:flex;align-items:center;justify-content:space-between;padding:var(--gap) calc(148*var(--w)) var(--gap) 0;border-bottom:1px solid #dccfc3}
-.globe{width:calc(544*var(--w));height:auto;overflow:visible;color:var(--ink);stroke:#4a2a37;stroke-width:2.9;stroke-linejoin:round;stroke-linecap:round}
-.globe .grid{stroke:#cfc3b9;stroke-width:1.9}
-.team{padding-top:var(--gap)}
-.team p{margin-top:calc(20*var(--w));font-size:clamp(15.5px,22.6*var(--w),31px);letter-spacing:-.006em;color:#62414a}
-.team:has(.roster){display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:calc(96*var(--w));align-items:start}
-.roster{--face:clamp(58px,100*var(--w),134px);--pad:clamp(11px,20*var(--w),27px);max-height:min(76svh,calc(5.5*(var(--face) + 2*var(--pad) + 1px)));overflow:auto;border-top:1.5px solid #97797f;scrollbar-width:thin;scrollbar-color:#c39688 transparent;
- background:linear-gradient(var(--paper) 45%,#faf1e600) 0 0/100% 34px no-repeat local,linear-gradient(#faf1e600,var(--paper) 55%) 0 100%/100% 34px no-repeat local,linear-gradient(rgb(66 28 44/.13),transparent) 0 0/100% 11px no-repeat,linear-gradient(transparent,rgb(66 28 44/.13)) 0 100%/100% 11px no-repeat}
-.roster a{display:flex;align-items:center;gap:clamp(16px,32*var(--w),43px);padding:var(--pad) clamp(12px,24*var(--w),32px) var(--pad) 0}
-.roster li+li a{border-top:1px solid #dccfc3}
-.roster img{flex:none;width:var(--face);height:var(--face);border-radius:50%;object-fit:cover;object-position:50% 40%}
-.roster span{flex:1;min-width:0;font:400 clamp(27px,54*var(--w),74px)/1.06 var(--display);letter-spacing:-.018em;overflow-wrap:anywhere}
-.roster svg{flex:none;width:clamp(21px,34*var(--w),46px);height:auto;stroke-width:1.4;transition:transform .17s}
-.roster a:hover span{color:#8c2841}
-.roster a:hover svg{transform:translateX(3px)}
-.roster a:focus-visible{outline-offset:-3px}
-.orbs{display:flex;justify-content:space-between;margin-top:calc(46*var(--w))}
-.orbs img{display:block;width:calc(192*var(--w));height:auto}
 
-.foot{position:relative;z-index:5;background:var(--wine);color:#fff3e4;padding:clamp(40px,62*var(--w),86px) var(--edge) clamp(40px,72*var(--w),100px)}
-.foot-top{display:flex;align-items:center;justify-content:space-between;gap:24px}
-.foot-brand{display:flex;align-items:center;gap:calc(22*var(--w));font:400 clamp(38px,75.6*var(--w),104px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
-.foot-brand img{width:auto;height:clamp(50px,81*var(--w),110px)}
-.motto{font:italic 400 clamp(26px,56*var(--w),76px)/1 var(--display);letter-spacing:-.014em;white-space:nowrap}
-.disc{margin-top:clamp(30px,60*var(--w),82px);padding-top:clamp(22px,34*var(--w),46px);border-top:1px solid rgb(255 236 220/.24);font-size:clamp(14px,20*var(--w),27px);line-height:1.6}
-.foot-links{display:flex;flex-wrap:wrap;gap:0 clamp(22px,34*var(--w),46px);margin-top:clamp(14px,22*var(--w),30px);font-size:clamp(14.5px,20*var(--w),27px);font-weight:500}
-.foot-links a{display:inline-flex;align-items:center;min-width:24px;min-height:44px;text-decoration:none}
-.foot-links a:hover{text-decoration:underline;text-underline-offset:.32em}
-
-@media (min-resolution:1.01dppx){:root{--density:1.25}}
-@media (min-resolution:1.26dppx){:root{--density:1.5}}
-@media (min-resolution:1.51dppx){:root{--density:2}}
-@media (min-resolution:2.01dppx){:root{--density:2.6}}
-@media (min-resolution:2.61dppx){:root{--density:3}}
-
-@media (max-aspect-ratio:3/2){
- .doing{display:block}
- .opportunity .words{width:calc(790*var(--w))}
-}
-@media (min-aspect-ratio:3/2){
- .health .words{width:calc(1010*var(--w))}
- .health .more{max-width:min(36.5em,930*var(--w))}
- .health .doing{max-width:calc(930*var(--w))}
- .opportunity .doing{max-width:calc(100vw - 151*var(--w) - 79.5svh)}
- .scene .ask span{display:inline-block}
-}
-@media (max-aspect-ratio:6/5){
- :root{--stage:max(790px,100svh);--start:calc(var(--bar-y) + var(--bar-h) + 2.8svh)}
- .words,.knowledge .words,.opportunity .words{width:auto;margin:var(--start) max(22px,5.6vw) max(200px,36.5vw + 16px)}
- .film .words,.film .knowledge .words{left:max(22px,5.6vw);right:max(22px,5.6vw);margin:0}
- .film .health .words{padding-bottom:1.2svh}
- .words h2{font-size:calc(var(--long,1)*clamp(46px,min(18vw,9.4svh),150px));overflow-wrap:break-word}
- .knowledge .words h2{display:block;white-space:normal}
- .words p{font-size:clamp(16px,min(4.2vw,2.3svh),26px)}
- .scene .words .ask{font-size:calc(var(--ask,1)*clamp(25px,min(7.6vw,4.1svh),62px));margin-top:max(14px,1.8svh)}
- .scene .words .more{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42;margin-top:max(10px,1.4svh);max-width:27em}
- .scene .ways{margin-top:max(16px,2.3svh);gap:6px 24px}
- .doing{margin-top:max(12px,1.7svh)}
- .words h3{font-size:clamp(15px,min(4vw,2.1svh),24px);line-height:1.4}
- .doing li{font-size:clamp(16px,min(4.2vw,2.2svh),26px);line-height:1.42}
- .button,.link{font-size:clamp(15px,min(4vw,2.1svh),24px)}
- .button{min-height:max(48px,5.6svh);padding:0 max(22px,2.8svh)}
- .hero .words{margin:20svh 18px calc(.032*var(--stage) + max(52px,7.2svh) + 8px)}
- .film .hero .words{left:18px;right:18px;top:20svh;margin:0}
- .hero h1{font-size:clamp(50px,min(17.2vw,10.6svh),150px);line-height:.98;text-wrap:balance}
- .hero .words p{font-size:clamp(17px,min(4.7vw,2.5svh),29px);margin:max(18px,2.6svh) auto 0;max-width:23em}
- :is(:lang(en),:lang(fr),:lang(pt)) .hero .words p{text-wrap:pretty}
- .hero .words .by{font-size:clamp(13px,min(3.4vw,1.9svh),21px);letter-spacing:-.002em;max-width:none;margin-top:max(14px,2svh)}
- .scene:not(.hero) .still img{object-position:50% 100%}
- .film[data-scene]:not([data-lost]) .scene:not(.hero) .still{display:none}
- .film[data-scene]:not([data-scene="hero"]) .picture.shown{animation:arrive .3s linear}
-}
-@keyframes arrive{from{opacity:0}}
-@media (max-height:500px) and (max-width:1000px) and (min-aspect-ratio:6/5){
- :root{--stage:100svh;--start:64px}
- .scene:not(.hero) .words{width:auto;max-width:640px;margin:var(--start) auto calc(36.5vw + 16px);padding:0 24px}
- .hero .words{max-width:none;margin:70px 0 calc(.032*var(--stage) + 60px)}
- .words h2{font-size:calc(var(--long,1)*clamp(34px,13svh,56px))}
- .knowledge .words h2{display:block}
- .words .ask{font-size:clamp(20px,6svh,28px);margin-top:5px}
- .words .more,.health .more{max-width:none;margin-top:7px;font-size:15px;line-height:1.45}
- .doing,.health .doing{max-width:none;margin-top:9px;column-gap:22px}
- .words h3,.doing li{font-size:15px;line-height:1.45}
- .ways{margin-top:12px;gap:4px 20px}
- .button{min-height:44px;padding:0 18px}
- .hero .words p{font-size:17px;margin-top:12px}.hero .words .by{margin-top:10px}
- .scene:not(.hero) .still img{object-position:50% 100%}
-}
-@media (max-width:760px){
- :root{--edge:20px}
- .page{padding:108px 20px var(--gap)}
- .page h2{font-size:calc(var(--long,1)*52px)}
- .cards{grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
- .card{min-height:178px;padding:16px 14px 16px;border-radius:18px}
- .card h3{font-size:min(23px,5.7vw);line-height:1.1;margin-top:74px;max-width:none;overflow-wrap:anywhere}
- .cards li:nth-child(2n){min-width:calc(min(150.2px,37.2vw) + 28px)}
- .card i{width:11px;height:11px}
- .rows{grid-template-columns:1fr;gap:34px;margin-top:44px}
- .row{padding-top:18px}.row p{margin-top:8px;font-size:16px}
- .reach{flex-direction:column;align-items:flex-start;gap:32px;padding:var(--gap) 0}
- .globe{width:min(100%,360px);align-self:center;stroke-width:3.4}.globe .grid{stroke-width:2.2}
- .team p{margin-top:10px;font-size:16px}
- .team:has(.roster){grid-template-columns:1fr;gap:26px}
- .roster{max-height:min(66svh,calc(5.5*(var(--face) + 2*var(--pad) + 1px)))}
- .orbs{flex-wrap:wrap;justify-content:center;gap:16px 20px;margin-top:30px}
- .orbs img{width:min(64px,17vw)}
- .foot{padding:40px 20px calc(36px + env(safe-area-inset-bottom))}
- .foot-top{flex-wrap:wrap;gap:14px}.foot-brand{gap:12px}.foot-brand,.motto{white-space:normal}
- .disc{margin-top:28px;padding-top:22px}
-}
-/* other writing systems and right-to-left: see static/site.css, "languages" */
-:root:lang(zh){--display:Display,'Songti SC','STSong','Noto Serif CJK SC','Noto Serif SC',SimSun,serif;--text:Text,'PingFang SC','Microsoft YaHei','Noto Sans CJK SC','Noto Sans SC',sans-serif}
-:root:lang(hi){--display:Display,'Kohinoor Devanagari','Noto Serif Devanagari','Nirmala UI',serif;--text:Text,'Kohinoor Devanagari','Noto Sans Devanagari','Nirmala UI',sans-serif}
-:root:lang(bn){--display:Display,'Kohinoor Bangla','Noto Serif Bengali','Nirmala UI',serif;--text:Text,'Kohinoor Bangla','Noto Sans Bengali','Nirmala UI',sans-serif}
-:root:lang(ar){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Geeza Pro','Noto Sans Arabic','Segoe UI',sans-serif}
-:root:lang(ur){--display:Display,'Geeza Pro','Noto Naskh Arabic','Segoe UI',serif;--text:Text,'Noto Naskh Arabic','Geeza Pro','Segoe UI',sans-serif}
-:root:lang(ru){--long:.74;--ask:.84}
-:root:not(:lang(en)) .scene .button{white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px}
-:root:not(:lang(en)) .scene .link{white-space:normal;text-decoration:underline color-mix(in srgb,currentColor 75%,transparent) 1.5px;text-underline-offset:.32em;text-decoration-skip-ink:none}
-:root:not(:lang(en)) .scene .link:hover{text-decoration:underline currentColor 2.5px}
-:root:not(:lang(en)) .scene .link::after{content:none}
-:root:not(:lang(en)) .page h2{overflow-wrap:anywhere}
-:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur),:lang(ru)) body *:not(:lang(en),.brand,.foot-brand,.hero h1,.hero h1 *){letter-spacing:0}
-:root:is(:lang(zh),:lang(hi),:lang(bn),:lang(ar),:lang(ur)) :is(em,.motto):not(.hero h1 em){font-style:normal}
-@media (min-aspect-ratio:6/5){[dir="rtl"] .health .words{width:calc(880*var(--w))}[dir="rtl"] .opportunity .words{width:calc(770*var(--w))}}
-[dir="rtl"] :is(.menu-box,.row,.roster) svg{transform:scaleX(-1)}
-[dir="rtl"] .langs svg{transform:none}
-[dir="rtl"] .card img{right:auto;left:1px;transform:scaleX(-1)}
-[dir="rtl"] .reach{padding-right:0;padding-left:calc(148*var(--w))}
-[dir="rtl"] .roster a{padding-right:0;padding-left:clamp(12px,24*var(--w),32px)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-@media (forced-colors:active){.card i,.doing li::before{forced-color-adjust:none}}
-@media print{.bar{position:static}.film .reel{height:auto}.film .stage{position:static;height:auto}.film .scene{height:auto;margin:0;padding:20px}.film .words{position:static;opacity:1}.film .page{margin:0}.film .picture,.film .still{display:none}}
+.page{position:relative;background:var(--night);color:var(--cream)}
+.page section{padding:var(--gap) var(--side) 0}
+.page h2{font-size:clamp(46px,7vw,150px);line-height:.98;text-wrap:balance}
+.page h2 a:hover{text-decoration:underline;text-decoration-thickness:.04em;text-underline-offset:.12em}
+.lead{max-width:24em;margin-top:.8em;font-size:clamp(18px,1.6vw,34px);line-height:1.4;text-wrap:balance}
+.foot{position:relative;padding:var(--gap) var(--side) 40px;background:var(--ink);color:var(--cream)}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -416,13 +213,9 @@ em{font-style:italic;color:var(--accent)}
   if (moved) return l.replace(moved + l.search + rest);
   if (/^(health|knowledge|opportunity)\//.test(key)) return l.replace('programmes/' + l.search + l.hash);
   var still = w.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData;
-  if (still || !w.WebGL2RenderingContext || !w.CSS || !CSS.supports('height', '1lvh')) return;
-  d.setAttribute('data-film', '');
-  if (w.matchMedia('(max-height:500px) and (max-width:1000px)').matches) return;
+  if (still || !w.WebGL2RenderingContext || !w.ResizeObserver || !w.CSS || !CSS.supports('height', '1lvh')) return;
   d.classList.add('film');
-  var first = /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero';
-  d.setAttribute('data-scene', first);
-  if (first === 'opportunity') d.setAttribute('data-tone', 'dark');
+  d.setAttribute('data-at', /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero');
 })(document.documentElement, window, location);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
@@ -441,198 +234,465 @@ em{font-style:italic;color:var(--accent)}
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
-  <a class="brand" href="./" data-scene="hero"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="">Project Altiora</a>
+  <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main"><a href="#health" data-scene="health"><i data-sector="health"></i>Health</a><a href="#knowledge" data-scene="knowledge"><i data-sector="knowledge"></i>Knowledge</a><a href="#opportunity" data-scene="opportunity"><i data-sector="opportunity"></i>Opportunity</a><a href="programmes/" data-page="programmes">What we do</a><a href="team/" data-page="team">Team</a><a href="start/" data-page="start">Start here</a></nav><details class="langs langs-bar"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">Language: </span><span lang="en">English</span></summary><span class="glass" aria-hidden="true"><i></i></span><ul><li><a href="./" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="es/" lang="es" hreflang="es">Español</a></li><li><a href="ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details>
   <details class="menu"><summary>Menu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></summary>
     <nav class="menu-box" aria-label="Menu"><a href="#health" data-scene="health"><span><i data-sector="health"></i>Health</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span><i data-sector="knowledge"></i>Knowledge</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span><i data-sector="opportunity"></i>Opportunity</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>What we do</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>Team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>Start here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><details class="langs langs-box"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">Language: </span><span lang="en">English</span></summary><ul><li><a href="./" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="es/" lang="es" hreflang="es">Español</a></li><li><a href="ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="ur/" lang="ur" hreflang="ur">اردو</a></li><li><a href="ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details></nav>
   </details>
 </header>
 <main id="main" tabindex="-1">
-<div class="reel">
-  <div class="stage">
-    <section class="scene hero" aria-labelledby="hero-title">
-      <picture class="still"><source media="(min-aspect-ratio: 9/10)" srcset="assets/still-hero-wide.65aab60573.webp"><img src="assets/still-hero-tall.72ccfb488b.webp" alt="" fetchpriority="high"></picture>
-      <div class="words">
-        <h1 id="hero-title"><span>Project <em>Altiora</em></span></h1>
-        <p>A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.</p>
-        <p class="by">Ad Altiora, Towards higher</p>
-      </div>
-      <a class="onward" href="#health" data-scene="health" aria-label="Health"><svg viewBox="0 0 24 60" aria-hidden="true"><path d="M12 2v54M3 47l9 9 9-9"/></svg></a>
-    </section>
-    <section class="scene health" id="health" aria-labelledby="health-title">
-      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="assets/still-health-tall.aa053cd26b.webp"><img src="assets/still-health-wide.d56726304e.webp" alt="" loading="lazy" decoding="async"></picture>
-      <div class="words">
-        <h2 id="health-title">Health</h2>
-        <p class="ask"><span>Should the same illness</span> <span>mean <em>different futures?</em></span></p>
-        <p class="more">We develop community-based cancer education programmes, making medical information more accessible, connecting patients with survivors and individuals with shared experiences, and advancing mental health advocacy.</p>
-        <div class="doing"><h3>Our initiatives</h3><ul role="list"><li>Cancer education &amp; community workshops</li><li>Accessible brain cancer platform</li><li>Mental health campaigns &amp; resources</li></ul></div>
-        <div class="ways"><a class="button" href="programmes/#health">Explore our programmes</a><a class="link" href="help/">Find local help</a></div>
-      </div>
-    </section>
-    <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
-      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="assets/still-knowledge-tall.fe925a38bb.webp"><img src="assets/still-knowledge-wide.9770aec371.webp" alt="" loading="lazy" decoding="async"></picture>
-      <div class="words">
-        <h2 id="knowledge-title">Knowledge</h2>
-        <p class="ask"><span>What if knowledge</span> <span><em>knew no borders?</em></span></p>
-        <p class="more">We’re creating free, accessible courses and interactive learning resources that teach individuals how to manage their finances, navigate technology and explore the global ethical, legal and societal implications of artificial intelligence.</p>
-        <div class="doing"><h3>Our initiatives</h3><ul role="list"><li>Financial Education &amp; Economic Literacy</li><li>Digital &amp; Artificial Intelligence Education</li><li>Global AI Policy, Ethics &amp; Governance</li></ul></div>
-        <div class="ways"><a class="button" href="programmes/financial-digital-literacy/">Explore the programme</a></div>
-      </div>
-    </section>
-    <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-      <picture class="still"><source media="(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)" srcset="assets/still-opportunity-tall.7ec2c8a1d6.webp"><img src="assets/still-opportunity-wide.55360df311.webp" alt="" loading="lazy" decoding="async"></picture>
-      <div class="words">
-        <h2 id="opportunity-title">Opportunity</h2>
-        <p class="ask"><span>What could <em>you become?</em></span></p>
-        <p class="more">We’re building a global platform that connects young people with scholarships, competitions, research programmes and educational opportunities, regardless of their circumstances.</p>
-        <div class="doing"><h3>Our initiatives</h3><ul role="list"><li>Global Youth Opportunity Platform</li><li>Conversations with changemakers interview series</li><li>International Youth Literary Magazine</li></ul></div>
-        <div class="ways"><a class="button" href="opportunities/">Discover your next opportunity</a><a class="link" href="programmes/youth-innovation-entrepreneurship/">Our programme</a></div>
-      </div>
-    </section>
-    <canvas class="picture" aria-hidden="true"></canvas>
-  </div>
+<div class="stage">
+  <canvas class="picture" aria-hidden="true"></canvas>
+  <section class="scene hero" aria-labelledby="hero-title">
+    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="assets/still-hero-tall.72ccfb488b.webp"><img src="assets/still-hero-wide.65aab60573.webp" alt="" loading="lazy" decoding="async"></picture>
+    <div class="words" data-stage="0">
+      <h1 id="hero-title"><span>Young people run</span> <span>Project Altiora.</span></h1>
+      <p class="plain">It is an education project with three sectors:</p>
+      <ul class="sectors" role="list"><li><a href="#health" data-scene="health">Health</a></li><li><a href="#knowledge" data-scene="knowledge">Knowledge</a></li><li><a href="#opportunity" data-scene="opportunity">Opportunity</a></li></ul>
+    </div>
+  </section>
+  <section class="scene health" id="health" aria-labelledby="health-title">
+    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="assets/still-health-tall.aa053cd26b.webp"><img src="assets/still-health-wide.d56726304e.webp" alt="" loading="lazy" decoding="async"></picture>
+    <div class="words" data-stage="1">
+      <h2 id="health-title"><small>Health</small> <span>Brain cancer comes with hard words.</span> <span>Anxiety comes with silence.</span></h2>
+      <p class="answer">Young people are putting both into plain words.</p>
+      <p class="ways"><a class="way" href="programmes/#health">Read the plans</a> <a class="way" href="help/">Need help now?</a></p>
+    </div>
+  </section>
+  <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
+    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="assets/still-knowledge-tall.fe925a38bb.webp"><img src="assets/still-knowledge-wide.9770aec371.webp" alt="" loading="lazy" decoding="async"></picture>
+    <div class="words" data-stage="2">
+      <h2 id="knowledge-title"><small>Knowledge</small> <span>Money comes without instructions.</span> <span>So does AI.</span></h2>
+      <p class="answer">Young people are writing them.</p>
+      <p class="ways"><a class="way" href="programmes/financial-digital-literacy/">Read the course plan</a></p>
+    </div>
+  </section>
+  <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
+    <picture class="still"><source media="(max-aspect-ratio: 95/100)" srcset="assets/still-opportunity-tall.7ec2c8a1d6.webp"><img src="assets/still-opportunity-wide.55360df311.webp" alt="" loading="lazy" decoding="async"></picture>
+    <div class="words" data-stage="3">
+      <h2 id="opportunity-title"><small>Opportunity</small> <span>“Free” comes with small print.</span> <span>Young people print it large.</span></h2>
+      <p class="plain">Scholarships, competitions, internships: one at a time.</p>
+      <p class="ways"><a class="solid" href="opportunities/">Open the list</a></p>
+    </div>
+  </section>
 </div>
 <div class="page">
   <section class="letter" aria-labelledby="letter-title">
-<div class="cover"><h2 id="letter-title">Letter from the <em>founder</em></h2>
-<div class="photo"><span class="blank" aria-hidden="true"></span></div></div>
-<div class="sheets">
-<div class="leaf">
+<h2 id="letter-title">Letter from the <em>founder</em></h2>
+<div class="sheet">
 <div class="stamp" aria-hidden="true"><img src="assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
-<p class="opening">Project Altiora began with a question I found myself continuously returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</p>
-<div class="ruled"><p>Along the way, I had the privilege of meeting an extraordinary group of young people from around the world. Despite our vastly different backgrounds, we shared an innate curiosity about the world and a desire to contribute something meaningful to it. Our conversations made me increasingly aware of how profoundly our circumstances shape the opportunities available to us.</p><p>What began as an idea gradually developed into Project Altiora, a global, youth-led organisation working to address these disparities through education, innovation and community engagement.</p><p>One of the things I find most meaningful about Altiora is that we each bring an understanding of the communities we come from. I hope that, by learning from one another, we can take what we build together and make a difference in our own corners of the world.</p></div>
-</div>
-<div class="leaf">
-<p class="opening">Although our programmes address different issues, they are united by a fundamental belief: that a person’s circumstances should not determine what they are able to understand, access or become.</p>
-<div class="ruled"><p>Altiora is as much a reflection of the people who have helped build it as it is of the idea that began it. Every conversation and every new perspective has shaped what this organisation is becoming, and I could not have brought it to life without them.</p><p>Our name, derived from Latin, reflects a pursuit of higher things. To us, this means recognising that there is always more to learn, more to question and more to discover.</p><p>Perhaps what makes that pursuit so meaningful, however, is knowing that none of us has to undertake it alone. We do not need to wait until we are older to begin contributing to the world we want to live in.</p></div>
+<p class="opening">Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</p>
+<p>Our name, derived from Latin, reflects a pursuit of higher things.</p>
+<p class="large">We do not need to wait until we are older to begin contributing to the world we want to live in.</p>
 <p class="farewell">Towards higher, always.</p>
-<p class="sign"><b>Neyhandah Weekes<svg viewBox="0 0 290 16" aria-hidden="true"><path d="M3 10.5C52 4.6 121 2.9 178 4.4c39 1 71 2.3 105-1.6-41 3.6-86 5-121 10.4"/></svg></b> <span>Founder, Project Altiora</span></p>
-</div>
+<p class="sign"><b>Neyhandah Weekes</b> <span>Founder, Project Altiora</span></p>
+<p class="ways"><a class="way" href="about/">Read the whole letter</a></p>
 </div>
 </section>
-  <section class="work" data-part="programmes" aria-labelledby="work-title">
+  <section class="work" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">What we do</a></h2>
-    <ul class="cards"><li><a class="card" href="programmes/global-health-literacy/"><img src="assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Global Health Literacy &amp; Engagement</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Mental Health &amp; Psychological Wellbeing</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>Financial &amp; Digital&nbsp;Literacy</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>Youth Innovation &amp;&nbsp;Entrepreneurship</h3></a></li></ul>
-    <div class="rows">
-      <a class="row" href="opportunities/"><h3>Discover your next opportunity</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Programmes, scholarships, competitions, internships, courses and volunteering, with costs spelled out.</p></a>
-      <a class="row" href="help/"><h3>Find local help</h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Checked services and official directories by country. Nothing you pick is saved or sent.</p></a>
-    </div>
+    <p class="lead">Fifteen initiatives in four programmes. One is open. We are building the rest.</p>
+    <ul class="cards" role="list"><li><a class="card" href="programmes/global-health-literacy/"><img src="assets/card-wave.d475e9b99a.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Global Health Literacy &amp; Engagement</h3></a></li><li><a class="card" href="programmes/mental-health-wellbeing/"><img src="assets/card-ring.0f36887042.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="health"></i><h3>Mental Health &amp; Psychological Wellbeing</h3></a></li><li><a class="card" href="programmes/financial-digital-literacy/"><img src="assets/card-leaf.549b031510.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="knowledge"></i><h3>Financial &amp; Digital&nbsp;Literacy</h3></a></li><li><a class="card" href="programmes/youth-innovation-entrepreneurship/"><img src="assets/card-rosette.f26d9e3629.webp" width="328" height="144" alt="" loading="lazy" decoding="async"><i data-sector="opportunity"></i><h3>Youth Innovation &amp;&nbsp;Entrepreneurship</h3></a></li></ul>
   </section>
-  <section class="reach" aria-labelledby="reach-title">
-    <h2 id="reach-title">Our global reach</h2>
-    <svg class="globe" viewBox="-504 -504 1008 1008" aria-hidden="true"><path class="grid" d="M-197 460l11 4l12 5l13 4l14 3l15 4l15 3l15 2l16 3l17 1l17 2l17 1l18 1l17 0l17 0l18-1l17-1l17-2l17-1l16-3l15-2l15-3l15-4l14-3l13-4l12-5l11-4M-328 378l10 7l12 8l13 7l14 7l16 7l17 6l19 6l19 5l21 5l21 4l22 4l23 3l24 2l23 2l25 2l24 1l25 0l25 0l24-1l25-2l23-2l24-2l23-3l22-4l21-4l21-5l19-5l19-6l17-6l16-7l14-7l13-7l12-8l10-7M-420 271l8 10l11 10l12 9l14 10l16 8l18 9l19 8l21 7l23 7l23 7l26 6l26 5l27 5l28 4l29 3l29 2l30 2l30 1l30 1l30-1l30-1l30-2l29-2l29-3l28-4l27-5l26-5l26-6l23-7l23-7l21-7l19-8l18-9l16-8l14-10l12-9l11-10l8-10M-480 139l4 11l7 12l10 11l11 11l14 11l16 10l18 10l19 9l22 9l24 9l25 8l26 7l28 6l29 6l31 5l31 5l32 3l33 3l33 2l33 1l34 1l34-1l33-1l33-2l33-3l32-3l31-5l31-5l29-6l28-6l26-7l25-8l24-9l22-9l19-9l18-10l16-10l14-11l11-11l10-11l7-12l4-11M-500 6l3 12l5 12l7 12l9 12l12 11l15 11l16 11l18 10l21 10l22 9l25 9l26 8l27 7l29 7l30 6l32 5l32 5l33 4l34 3l34 2l35 1l35 0l35 0l35-1l34-2l34-3l33-4l32-5l32-5l30-6l29-7l27-7l26-8l25-9l22-9l21-10l18-10l16-11l15-11l12-11l9-12l7-12l5-12l3-12M-480-139l-3 12l0 11l3 12l4 12l7 11l10 11l11 11l14 11l16 10l18 10l19 10l22 9l24 8l25 8l26 7l28 7l29 5l31 6l31 4l32 4l33 2l33 2l33 2l34 0l34 0l33-2l33-2l33-2l32-4l31-4l31-6l29-5l28-7l26-7l25-8l24-8l22-9l19-10l18-10l16-10l14-11l11-11l10-11l7-11l4-12l3-12l0-11l-3-12M-426-261l-5 11l-2 10l0 11l2 10l5 11l6 10l8 10l11 10l12 9l14 10l16 8l18 9l19 8l21 7l23 7l23 7l26 6l26 5l27 5l28 4l29 3l29 2l30 2l30 1l30 1l30-1l30-1l30-2l29-2l29-3l28-4l27-5l26-5l26-6l23-7l23-7l21-7l19-8l18-9l16-8l14-10l12-9l11-10l8-10l6-10l5-11l2-10l0-11l-2-10l-5-11M-328-378l-8 8l-7 9l-5 8l-4 9l-1 8l0 9l1 8l4 9l5 8l7 8l8 8l10 8l12 8l13 7l14 7l16 6l17 7l19 5l19 5l21 5l21 5l22 3l23 4l24 2l23 2l25 2l24 1l25 0l25 0l24-1l25-2l23-2l24-2l23-4l22-3l21-5l21-5l19-5l19-5l17-7l16-6l14-7l13-7l12-8l10-8l8-8l7-8l5-8l4-9l1-8l0-9l-1-8l-4-9l-5-8l-7-9l-8-8M-197-460l-10 5l-10 6l-8 5l-7 5l-6 6l-5 6l-3 6l-3 6l-1 6l0 6l1 6l3 6l3 6l5 6l6 5l7 6l8 5l10 5l10 5l11 5l12 4l13 4l14 4l15 3l15 3l15 3l16 2l17 2l17 2l17 1l18 0l17 0l17 0l18 0l17-1l17-2l17-2l16-2l15-3l15-3l15-3l14-4l13-4l12-4l11-5l10-5l10-5l8-5l7-6l6-5l5-6l3-6l3-6l1-6l0-6l-1-6l-3-6l-3-6l-5-6l-6-6l-7-5l-8-5l-10-6l-10-5M0-498l-9 0l-9 1l-9 0l-9 1l-8 1l-9 1l-8 1l-8 2l-7 2l-7 2l-7 2l-6 2l-6 2l-5 3l-5 3l-4 2l-4 3l-3 3l-3 3l-1 3l-2 3l0 3l0 4l0 3l2 3l1 3l3 3l3 3l4 3l4 2l5 3l5 3l6 2l6 2l7 2l7 2l7 2l8 2l8 1l9 1l8 1l9 1l9 0l9 1l9 0l9 0l9-1l9 0l9-1l8-1l9-1l8-1l8-2l7-2l7-2l7-2l6-2l6-2l5-3l5-3l4-2l4-3l3-3l3-3l1-3l2-3l0-3l0-4l0-3l-2-3l-1-3l-3-3l-3-3l-4-3l-4-2l-5-3l-5-3l-6-2l-6-2l-7-2l-7-2l-7-2l-8-2l-8-1l-9-1l-8-1l-9-1l-9 0l-9-1l-9 0M23 499l4-1l4-3l4-6l4-9l4-10l3-13l3-16l3-17l3-19l2-22l3-23l2-25l1-27l1-28l1-29l1-31l0-32l0-33l0-33l-1-34l-1-35l-1-35l-1-34l-2-35l-3-35l-2-34l-3-33l-3-33l-3-32l-3-31l-4-29l-4-29l-4-26l-4-26l-4-23l-5-21l-4-20l-5-18l-4-15l-5-13M78 494l12-5l12-6l11-10l11-11l10-14l9-15l9-18l7-20l8-22l6-24l5-25l5-27l4-28l2-30l2-31l1-32l0-33l-1-33l-2-34l-2-34l-4-35l-5-34l-5-35l-6-34l-8-34l-7-33l-9-32l-9-31l-10-30l-11-29l-11-28l-12-26l-12-24l-12-23l-13-21l-13-19l-13-16l-14-15l-13-12M143 479l19-9l17-10l17-12l16-15l15-17l14-19l12-21l11-23l10-24l9-26l7-28l6-28l5-30l3-31l1-32l0-33l-1-34l-3-33l-5-34l-6-34l-7-34l-9-34l-10-34l-11-32l-12-33l-14-31l-15-30l-16-29l-17-28l-17-26l-19-25l-19-23l-20-21l-20-19l-21-17l-21-15l-21-13l-21-11M211 453l23-12l21-14l21-17l19-18l18-20l16-23l15-23l13-26l11-27l10-28l8-29l5-31l4-31l2-33l0-32l-2-33l-4-34l-5-33l-8-34l-10-33l-11-33l-13-32l-15-32l-16-31l-18-30l-19-28l-21-28l-21-26l-23-24l-24-23l-25-21l-26-19l-26-17l-27-15l-28-13l-27-11l-28-8M321 383l23-20l20-22l19-24l17-25l16-27l13-28l11-29l9-31l6-31l5-31l2-33l0-32l-2-33l-5-33l-6-33l-9-33l-11-33l-13-31l-16-31l-17-31l-19-29l-20-28l-23-27l-24-25l-25-24l-27-22l-28-20l-29-19l-30-16l-31-15l-31-12l-32-10l-32-8l-32-6M472 166l9-31l7-32l5-32l3-32l0-33l-3-33l-5-33l-7-32l-9-32l-12-31l-14-31l-17-29l-18-29l-20-27l-23-26l-24-25l-25-23l-28-21l-28-20l-30-18l-31-15l-32-14l-33-12l-34-9l-34-7l-34-5l-35-3M471-167l-12-30l-14-29l-16-28l-18-27l-20-26l-23-24l-24-22l-25-21l-28-19l-28-17l-30-15l-31-13l-33-11l-32-8l-34-7l-34-4l-34-1l-35 0M321-384l-24-18l-26-17l-26-14l-28-12l-29-11l-30-8l-31-5l-31-4l-32-1l-32 1l-32 4M210-454l-24-10l-25-7l-26-6l-26-3l-27-1l-27 2l-27 4l-28 6M123-484l-19-4l-20-1l-21 2l-21 3l-21 7l-21 8M65-496l-13 1l-12 3l-14 5l-13 8l-13 10M22-500l-4 2l-5 4l-4 6l-5 8l-4 11M-23-499l5 1l4 4l5 6l4 8l5 11M-66-495l13 0l13 3l13 5l14 8l13 10M-124-484l20-4l20-1l21 2l21 3l21 7l21 8M-211-453l24-10l25-8l26-6l26-3l27-1l28 2l27 4l28 6M-321-383l24-19l25-16l27-15l28-12l29-10l30-8l31-6l31-3l32-2l32 2l32 3M-472-166l12-30l14-30l17-28l18-27l20-25l23-24l24-23l25-21l28-19l28-17l30-15l31-13l32-10l33-9l34-6l34-5l34-1l35 0M-471 167l-10-31l-7-32l-5-32l-2-33l0-32l2-33l5-33l7-32l10-32l12-31l14-31l16-30l18-28l20-28l23-26l24-24l25-24l28-21l28-20l30-17l31-16l33-14l32-12l34-9l34-7l34-5l35-3M-321 384l-22-21l-21-22l-19-23l-17-26l-15-26l-13-28l-11-30l-9-30l-7-31l-4-32l-2-32l0-33l2-33l4-33l7-33l9-33l11-32l13-32l15-31l17-30l19-29l21-28l22-27l24-25l26-24l26-22l28-21l29-18l30-17l31-14l31-13l32-10l32-8l32-6M-210 454l-23-12l-22-15l-20-16l-19-19l-18-20l-16-22l-15-24l-13-25l-11-27l-10-28l-7-30l-6-30l-4-32l-2-32l0-33l2-33l4-33l6-34l7-33l10-34l11-33l13-32l15-32l16-30l18-30l19-29l20-27l22-26l23-25l24-22l25-21l26-20l26-17l27-15l27-13l27-10l28-9M-142 479l-19-8l-17-11l-17-12l-16-15l-15-17l-13-19l-13-21l-11-22l-10-25l-8-26l-8-27l-5-29l-5-30l-3-31l-1-32l0-33l1-33l3-34l5-34l5-34l8-34l8-34l10-33l11-33l13-32l13-31l15-31l16-29l17-27l17-27l19-24l19-23l19-22l20-19l21-17l21-15l21-13l21-11M-77 494l-12-5l-12-6l-11-9l-10-12l-10-13l-9-16l-9-18l-8-20l-7-22l-6-23l-5-26l-5-27l-4-28l-2-30l-2-31l-1-31l0-33l1-34l2-34l2-34l4-35l5-34l5-35l6-34l7-33l8-33l9-33l9-31l10-30l10-29l11-28l12-26l12-24l12-23l13-21l12-18l14-17l13-15l13-12M-22 500l-4-2l-4-3l-4-6l-4-9l-3-10l-4-13l-3-15l-3-18l-2-19l-3-22l-2-23l-2-25l-1-27l-1-28l-1-29l-1-31l0-32l0-33l0-33l1-34l1-35l1-34l1-35l2-35l2-35l3-34l2-33l3-33l3-32l4-31l3-29l4-29l4-26l4-26l4-23l4-21l5-20l4-18l5-15l4-13"/><path d="M-76-474l-1 2l-3 1l-4-3M-113-263l-6 2l-4-1l-13 0l-4 1l-6-2M-210-440l-3 0l-1 1M189-201l-3-1l-2-6l-8-3l-6-7l-1-2l2-1l0-6l6-1l1-1l-1-7l-2-3l-2-1l-9 1l-8 6l-2 5l-5 4l-2 7l7 7l2 6l20 17M462-88l-2 2l0 7l-2 1l-2 0l-2-11l-4-8l-5-8l-5-5l-7-11l-1-1l-2 0M-43-156l2-1l1-2M-100-474l11 1l5-1M-99-479l0 2l-1 3M-75-474l9 0l6 4l1 2l-2 3l-5 3M487 11l2-1l1-1M-186-447l2-2l4-3M146-463l-2-4l-4-3l-12-2l-4-3M147-394l2 5M-331-314l1-3M-329-353l-3 0l-8 4M-115-472l-3 3l0 4M-3-426l-3 1l-4 7l-2 1l-3-2l-3-7l-1-3l2-2l13-1M-47-293l0 3M7-150l3 0l1-3l-5-6l-1-4l-2-4l0-3M-172-452l-4 0l-1 1M490 8l-2-5l-2-15l-2-7l0-4M412 18l-1-3l1-5l2-3l0-2l-2-10l0-12l-4-15l-1-6l5-9l1-3l0-5l4-15l1-10l4-11l0-5l-1-7l4-6l1-3l3-3l0-6M416 19l-4-1M-116-313l1-5M-128-463l4 0l6-2M-231-423l0-4M-320-352l-1-1l-1-3M-169-423l-3 3l-11 2l-12 6l-7 6l-11 7l-15 16l0 2l0 3l-1 4l1 2l1 0l3 0l11-6l5-5l9-2l13-7l5-1l10 1l6-1l12-4l14 2l14-3l2-2l1-1M-40-159l-2-2M-40-159l3-1l1-3l0-2l-3-3l2-3l2-1l5 0l0-1l-2-3l-7-4l-4-5l-4-1l-6-7l-3-6l-5-5l-1-5l1-4l4-3l3 0l2 4l5 1l4 9l2 3l18 11l4 5l-1 7l0 5l3 2l8 14l3 10l2 2l4 3l4 1l0-1l0-5l2-5M491 8l2-4l-1-16l-2-5l-2-4l-4-2M465-157l-1-3l0-7l-2-7M465-157l3 2l1 4l-1 3M465-157l-1 1l1 6l1 2M-319-352l0-1l0-3l-1 0l-2 0M86-67l0 4l6 9l12 16l0 8l12 10l2 6l0 6l1 5l5 12l8 6l4 7l3 7l4 5l14 8l11 10l5 2M108-476l4 1l1 2M97-230l-5 2M479-35l-1 2l1 6l1 2l3 1M-186-444l-8 6l-11 2l-5-4M-136-269l-4 0M85-135l-3 2M-488-76l1 8l-3 16l1 13l0 18l1 6l4 6l4 12l2 13l1 15l1 10l0 4l-1 3l0 3l4 6l2 7M490 65l-1-19l-4-19l-2-4l-2-5l-5-8l0-4l2-3l3 0l5 8M-259-400l-4 1M40-180l-3-4l-3-7l5-10l1-7l1-1l3 0l7-14l4 0l3 2l7 1l1 2l-3 3l0 1l4 2l1 4l1 1l5-1l6-4l1-2M-359-320l10 1l3-1l2-2l0-3M-247-403l-8 4M-219-418l-5 2l-2-1M461-92l1 4M-68-487l-8 3M-343-326l5-2M488-61l1-3l-1-15M41-179l2 0M-171-452l-2 3l-4 1M477-70l-1 6l-1 1M84-453l14 0l3 2l5-1l4 0M-128-464l1-7M-352-327l-4 1M-233-420l4 4M128-419l5 1M151-391l2 3l0 3l-3-1l-1-3M-139-467l-1 4l-1 4l-6 2l-3 3l-7 3l-13 10l-6 3l-6 1l-7 7l-5 3l-2 3l-3 1l-6 1l-2-1M43-178l0 2l-1 3l-3 0l-6 0M141-452l0-8M490-49l-2-12M110-393l2-1l11 1l2-1M-309-345l10-3l7-6l3-6l5-5l2-5l6-10l6-3l13-12l2-4M491 16l1-6M-140-269l-5 3l-1 3M-210-440l2-4l8-4l4-2l5 0l4 3M3-422l-2 0l-2 0l-1-5M63-364l-1-5l-4-3l-13-5l-9-1l-6-3l-4 0l-5-5l-4-1l-10 0l-5 4l-5 1l-6 2l-15 11l-20 19l-8 5l-12 5l-6 5l-4 13l-1 8l3 3l4 1l6-1l7-5l2 0l2 3l4 19M-43-161l-3-8l-5-6l-6-5l-5-1l-2-2l-11-12l-1-8l-8-4l-15 8l-12-3l-8 1l-2 2l-3 8l-6 4l-8 1l-7 8l-3 4l-1 6l-3 3l-3 4l-5 2l-4 4l-3 1l-14-2l-3 2l-5 3M-89-462l-1 2l-3 0l-4-1l-1-2M124-410l3 1l8 8l7 3l5 4M479-36l-4-26M193-194l6 0l1-3l-7-6l-2 0l-2 2M-66-454l1-3M127-418l-3 4M113-473l3 0l7-1M81-215l7 0M-171-452l1-3M468-140l3-2M93-72l0-4l1-6M93-72l4 1l3 3l14 18l2 6l3 3l4 2l4 4l5 7l1 8l2 5l5 6l4 3l6 5l3 7l4 5l5 4l4 5l2 7l0 7l5 12l1 8M93-72l-4 3l-3 1M483-24l1-3l-1-5l0-2l-3-1M-352-328l-1-1l-3 1M-159-428l3-2l4-4l6-2l24-12l2-2l1-5l1-2l5-2l5 0l5-4M76-85l5 11l5 6M-315-338l-2 11l-5 7l-5 2l-3 1M-127-472l-6 1l-3 2M176-187l-1 3l0 8l-1 5l4 6l2 2l4 0l7 3l10 0l6-4l1-1l-1-3l-2-4l-2-7l-1-1l-4-2l-1-4l-3-2l-1-1l-1-4M-305-388l6-3l15-11l2-1M-112-474l11 0M462-88l2 1l6 17l3 5l2 2M-86-182l0-2M-207-423l2-3l3-2M123-413l1 2M10-130l6 1M-359-320l0-3l3-3M-48-154l-1-1l-17 0l-1 1l0 2l0 2l4 2l12 5l1-1l1-6l1-3M-126-472l1-1l10-1M146-463l-5 2M-328-353l3 4M-86-483l0 4l2 2M-86-181l-5 1l-1 1l-1 12l1 2l5-1l2-1l2-9l-2-5M-139-468l-2 0l-7 1l-12 4l-6 3l-4 5M-227-418l0-1l0-1M-83-477l1 0l3-1M-51-447l-2-2l-1-1M-56-292l2 4l2 2M-67-462l-16-1l-6 1M-120-402l3 1l3-1l2-2l2-5l5-1l2-3l6-1l3-2l4-1l3-3l5-2l2-5l6-1l8-6l7-4l2-1l11-2l1-2l-1-3M93-144l-7-1l-4 4l-8 2l-4 0l-6-4l-5 1l-4 3l-3 1l-8-4l-7 0l-5-8l-4-4l1-6l-2-5l2-5M121-478l2 3M107-476l-5-4M53-349l0-3l2-2l7 1l2 0l-1-5l1-5M53-349l-3 0l-3-1l-3-8l-3-4M-234-412l1-1l4-3M-351-327l6 0M-76-484l-4-2l-4 1l-2 1M-47-447l-4 0M-116-313l4 1l0 1l-1 4l-5 5M-115-318l-5-2l-5 5l-5 6l-1 13l0 2l4 3l1 4l-2 3l-6 0l-2 1l-1 2l-1 4l-3 2l-1 1l2 4M-138-468l2-1M-102-483l-6 1l-5 7M487-61l-2-1l-1-1l-3-7l-4-1M466-147l0 6l1 1M-113-464l-5-1M-423 255l-2-3l1-3l8 0M-44-154l-3 0M376-320l12 15l5 5M-214-438l-7 0l-4 2l-2 4l-4 4M-416 249l1-2l-1-6l-1-10l-2-6l0-6l-3-15l-4-13l0-2l3-7l1-6l5-8l1-4l0-10l-4-17l-1-3l-8-7l-7-13l-5-9l-6-5l-8-9l-4-2l-1-6l-1-5l-7-12l-3-1M-322-356l-4 0l-2 2M214-63l1-5l2-1l2 1l1 5l1 6l3 3l14-3l2-1l8-16l2-1M-234-420l-6 4l-3 4l-14 8l-2 4M-344-327l1-5l4-6l6-6l8-4M-46-447l2-2l1-3l-4-3l-7-2l-11 0M-103-464l-3-1l-6 1M91-396l-1-2l-3-1l-5-5l-2-12l1-4l3-4l0-2l-1-2l-3 0l-3 3l-3 3l-3 5l4 15l3 5l4 1l3 2l6-1M114-453l-3 1M-309-345l-2-2l-6 1l-3-3M172 63l2-3l0-5M-98-463l-4 0M-98-463l2-1l3-1l4 3M-281-403l1-3l9-7M76-454l1 2l4 0l2-1M-384-311l6-5l4-2l4-2l5-6l3-2l6 0M74-369l-2 0l-2-2l-1-5M108-475l1 2l4 0M-325-344l1-3l-1-1M8-316l-3 2l-1 2l1 2l4 3l-1 7l-1 1l-2 0l-4-4l-4 1l-3 5l0 11l-5 2l-3 3l-3 0l-4-2l-3-1l-18 7l-8-5M-315-338l4-4l2-3M-112-263l0-5l3-3l1-3l-4-4l-1-9l-2-4l-1-7l-2-3M-180-452l0-2l2-2l5-1l3 2M81-215l-5-3l0-2l0-2l5-3l4-1l5-2l2 0M-43-161l-1 5M-223-424l-4 3M471-142l-1-4l-2-2M-330-318l-1-5l-2-5l1-2l6-5l7-3l3 0M243 429l-2 1l-8 4M63-363l-8 2l-10-2l-3 1M-281-403l4-1l5-2l19-12l7-2l6-4l9-3M-120-402l2-5M3-170l4 1l4 0l0-1l0-5l4-1l8 0l3 4l2 1M-177-451l0 3M476-74l1 3M-219-418l-3-3M147-463l5 2l3 0M-125-402l0-1l3 2M468-139l1 5l9 16l6 18M-321-349l-3 0M487 11l1 4l2 1M493 34l0-10l-2-8M125-394l-1-2l-10-7l-5-10l0-1l2-1l6 1M250-75l0-4M250-75l4 8l4 5l3 1l10 1l10 9l0 3l-2 6l-2 4l-1 4l-3 3l-1 2l0 4l1 6l-6 5l-2 6l-4 2l-2 2l0 4l-1 2l-5 1l-13 9l-1 6l-2 3l-5 3l-11 5l-6 8l-6 1l-5 5l-10 3l-7 6l-6 2l-6 1M43-179l15 0l10-7l4-2l10 0l13 4l9 2l7-1l5-1l6-3l1-3l-1-5l-3-2l-8-4l-11-7l-8-3l-4-4M-226-418l4-3M-51-286l1 4M65-363l4-2l5 0l0-1l0-2M-65-457l-1-2l-1-2M-79-478l3 3M-79-478l3-5M214-63l-4-3l-2-7l-5-3l-2-3l-4-2l-6-10l-2-4l-1-4l3-1l2-2l9 0l13 16l7 2l8 5l8 1l2-1l8-6l3-1l2 1l4 8l2 1l24-1l3 0l19-8l6-3l4 0l5 4l4 5l5 2l8 4l1 2l1 5l7 6l3 1l2-1l5-5l1-1l2 1l2 5l2 8l10 24l8 12l6 16l7 11l6 15l4 5l2 0l1-1l2-6l3-5M67-377l2 1M76-455l2-1l3 0l2 2M214-63l2 4M-48-293l-4 0M9-316l15 0l3-2l1-2l-2-2l-3-1l-7 1l-8 3M416 19l0 9l2 8l2 4l2 1l2-1l2-4l0-9l-3-8l-4-6l-1 0l-2 1l0 4M-3-427l-1-4M133-391l-8-3M29-171l3-2M-230-423l3 2M123-410l-4-1l-2-3M-57-294l-3 1l-2 2l0 7l5 4l5-1l2-1M-136-468l4 3l4 2M-2-427l2-2l5 0l1-2l0-1l-3-2l-3 0l-3 1l-1 1M88-215l3-2l2-4l0-2l-1-5M40-179l-5 2l-2 3M81-133l-5 0l-4 3l0 3l3 1l4-2l3-2l0-2M17-129l1-2l2 0l2 1l1 1M147-394l3 1l1 2M140-451l-3 2l-3-1l-6-3l-6-3l-5 0l-2 3M-177-447l-3 2l-6 1M-99-480l5-2l7-1M172 64l4 3l5 5l2 1l2 0l17-6l13-7l7-2l7-3l4-4l1 0l1 2l0 9l-5 23l-5 14l-9 19l-12 17l-26 24l-10 11l-3 6l-6 5l-3 3l-2 2l-6 14l-4 4l-4 8l0 5l5 4l0 2l-1 4l-1 6l5 10l3 4l1 2l-1 23l1 6l-1 3l-5 7l-5 5l-16 7l-10 8l-14 10l-1 2l0 3l3 4l2 6l-2 12l-3 2l-18 9l-1 1l-1 7l-4 9l-2 2l-7 5l-7 7l-4 3l-16 10l-16 5l-24 0l-18 4l-9-3l-3-2l-1-12l-13-15l-7-5l-4-5l-8-19l-2-12l-8-9l-7-12l-6-7l-2-4l-1-5l0-6l4-12l3-7l7-8l1-7l0-3l-7-12l0-2l2-2l0-4l-4-10l-4-6l-4-10l-6-8l-14-15l-6-10l4-12l1-8l3-10l0-3l-2-5l-5-3l-3-5l-2-2l-10 1l-4 1l-6-1l-5-5l-2-7l-7-6l-10-1l-14 1l-25 6l-19-6l-11-1l-13 3l-6-1l-6-5l-12-13l-4-6l-8-9l-4-5l0-8l-4-8l-4-6l-2-7l-8-8l-2-6l0-8l1-4l-3-11l3-2l4-5l1-7l3-4l1-5l4-21l-1-4l-2-4l2-6l5-6l2-5l3-4l9-7l3-7l3-4l3-2l3-1l6-7l3-2l8-1l14-9l3-3l1-10l7-11l6-5l13-5l9-11l2-1M-223-424l1 3M-112-262l-1 3l-2 3l-13 3l-4 0l-3 4l-9-2l-4 1l-2 1l0 4l5 5l3 3l3 10l-6 15l-3 4l-2 0l-12-1l-20-7l-7 2l-3 2l0 5l-2 6l-1 4l-1 4l-4 7l-4 3l-2 4l0 3l2 2l0 2l-2 8l1 1l2 1l5-1l3 2l2 2l0 3l2 5M189-201l1 4l2 3M-47-289l6 0l4-5l5 1l1-1l2-4l4-12l5-3l3-4l0-3l-5-9l4-8l11-8l3-3l0-3l2-3l2-2l3-1l5 1l2 1l1 2l-11 9l-5 6l1 13l1 1l5 5l6 0M-51-286l4-3M110-392l0 4M-54-445l3-1M-219-418l6-3l6-2M471-142l2 4M-82-145l-2-1l-1-3l-3-1l-11 3l-8-3l-4 0l-6 2l-8-2l-19 0l-6 2l-6 3l-7 1l-7 2l-14-3l-5-6M-472-146l-2 8M-231-423l-2 2M76-369l0-6l-3-2l-3 1M-102-483l3 3M-255-399l-4-1M-214-438l0 5l-1 2l-5 4l-2 1l-1 1M93-144l3 6l-1 4l1 7l-4 14l-3 12l-3 5l-4 0l-7-1l-4 1l-3-3l-5 0l-5 1l-7 4l-3 0l-16-4l-10 0l-4-3l-6-1l-5-2l-4-3l-10-2l-4 2l-6 4l-2 4l1 7l-3 3l-4 1l-12-5l-11-4l-2-2l-2-5l-3-2l-11-4l-7-1l-8-4l-2-4l-3-1l-1-3l0-2l4-3l1-3l1-4l-1-5l1-5M-52-293l-3 1M-52-293l-2-3l-2 0M17-129l2 2l3 0l1-1M32-436l4-1l1-1M77-369l6 0l1-5l9-9l2 0l2 2l2-1l11-5M-86-185l-2-1l0-5l2-3l3-1l1 1l0 3l-1 3l-2 3M117-415l4 0l2 1M-114-472l1 2l0 5M-112-263l6 0l7-2l9-11l5-2l5 0l3-1l4 0l3 0l1-2l0-5l0-8l2-5l2-3l9-2l-1 7M-169-424l3-4l5-1l2 1M110-451l1 2l3 3l1 3l0 4l1 4l6 6l-1 5l6 5M176 304l1 3l-1 4l-6 8l-3 3l-2 7l1 7l0 4l0 3l2 1l7 2l3-1l12-5l4-6l20-38l4-10l2-4l1-5l5-5l-1-15l-3-6l-1 0l-2 0l-1 2l-2 5l-2 3l-4 2l-3 6l-11 10l-16 7l-5 9M-134-376l4 1l5-1l3 1l0 1l-1 4l-1 4l-7 3l-14 2l-3-1l-5-4l0-1l2-3l0-3l3-1l-1-4l2-1l4-1l2 1l2 3M-159-276l10-2l6-5l2-5l4-5l-1-3l-1-2l-4 0l-13 6l-2 8l-4 4l-1 1l1 2"/><circle r="500"/></svg>
+  <section class="tools">
+    <a class="tool" href="opportunities/"><h2>The list</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>Scholarships, competitions, internships, courses, volunteering. We never guess that something is free.</p></a>
+    <a class="tool" href="help/"><h2>Local help</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>What to do if you need help now. We are still checking local services.</p></a>
   </section>
-  <section class="team" data-part="team" aria-labelledby="team-title">
-    <div class="about"><h2 id="team-title"><a href="team/">Team</a></h2>
-    <p>The scholars and what each one works on.</p></div>
+  <section class="team" aria-labelledby="team-title">
+    <h2 id="team-title"><a href="team/">Team</a></h2>
+    <p class="lead">The young people who run it. Each wrote their own introduction.</p>
     <div class="orbs" aria-hidden="true"><img src="assets/orb1.6aa715f7ca.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb2.408523e56d.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb3.f798a7a8c4.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb4.63b0bfb25c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb5.d73ce05fed.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb6.5d9148538c.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><img src="assets/orb7.41a3cb50e5.webp" width="192" height="192" alt="" loading="lazy" decoding="async"></div>
   </section>
 </div>
+<template class="film-script"><script src="assets/film.532de977cd.js"></script></template><script>(()=>{'use strict';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
+
+function createMotion({ last = 3, time = () => 1.6, kick = 0.42, from = 0 } = {}) {
+  const m = { x: from, v: 0, a: 0, to: from, held: false };
+  const pace = () => {
+    const away = Math.abs(m.to - m.x), leg = clamp(Math.floor(Math.min(m.x, m.to) + (m.to > m.x ? 0.02 : 0)), 0, last - 1);
+    return 8.4 / (time(leg, Math.sign(m.to - m.x)) * (1 + 0.3 * Math.max(0, away - 1)));
+  };
+  let w = pace();
+  m.go = (to) => {
+    to = clamp(to, 0, last);
+    const way = Math.sign(to - m.x);
+    m.held = false;
+    m.to = to;
+    w = pace();
+    if (!way) return;
+    if (m.v * way < 0) { m.v *= 0.3; m.a = 0; }
+    if (m.v * way < kick) m.v = way * kick;
+  };
+  m.push = (way) => {
+    const heading = Math.sign(m.to - m.x) || way, next = heading === way ? m.to + way : way > 0 ? Math.ceil(m.x) : Math.floor(m.x);
+    if (next < 0 || next > last) return false;
+    m.go(next);
+    return true;
+  };
+  m.hold = (x, v) => { m.held = true; m.x = x; m.v = v; m.a = 0; };
+  m.step = (dt) => {
+    if (m.held) return true;
+    const e = m.x - m.to;
+    if (Math.abs(e) < 2e-4 && Math.abs(m.v) < 2e-3) { m.x = m.to; m.v = m.a = 0; return false; }
+    const A = e, B = m.v + w * e, C = (m.a + 2 * w * m.v + w * w * e) / 2, f = Math.exp(-w * dt);
+    const y = A + B * dt + C * dt * dt, y1 = B + 2 * C * dt, y2 = 2 * C;
+    m.x = m.to + y * f;
+    m.v = (y1 - w * y) * f;
+    m.a = (y2 - 2 * w * y1 + w * w * y) * f;
+    if (m.x < 0 || m.x > last) { m.x = clamp(m.x, 0, last); m.v = m.a = 0; }
+    return true;
+  };
+  return m;
+}
+
+function createWheel(push) {
+  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0 };
+  return (e, state = {}) => {
+    const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
+    if (!by) return w.id;
+    const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way;
+    const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0));
+    if (turned && w.way && gap < 90 && w.back + size < 6) { w.back += size; return w.id; }
+    w.back = 0;
+    let fresh = turned || gap > (notched ? 170 : Math.max(110, 2.6 * w.gap));
+    w.flow = (fresh ? 0 : w.flow * Math.exp(-gap / LAG)) + size;
+    if (!fresh && !notched && gap >= 6) {
+      const raw = size / clamp(gap, 8, 40);
+      if (++w.n > 4 && gap > Math.max(26, 2.4 * w.gap)) Object.assign(w, { broke: t, first: size, level: w.raw * w.gap });
+      const lift = w.spent && t > w.broke && t - w.broke < 60 && size > 1.4 * w.first + 1 && (w.first < 0.75 * w.level || size > 1.5 * w.level);
+      w.drop = raw < 0.5 * w.raw ? w.drop + 1 : 0;
+      if (w.drop > 1 && w.spent) { w.flow = w.floor = Math.min(w.floor, size / (1 - Math.exp(-gap / LAG))); w.up = 0; w.drop = 0; w.raw = raw; }
+      else if (!w.drop) w.raw = mix(w.raw, raw, 0.5);
+      w.up = w.spent && w.flow > 1.42 * w.floor + 5 ? w.up + 1 : 0;
+      fresh = w.floor < 0.78 * w.peak && (w.up > 1 || w.flow > 2.1 * w.floor + 9 || (w.up > 0 && gap > Math.max(44, 2.2 * w.gap)));
+      if (lift) fresh = true;
+      if (!fresh) {
+        if (w.flow > w.peak && w.t - w.since < 260) w.peak = w.floor = w.flow;
+        w.floor = Math.min(w.floor, w.flow);
+      }
+    }
+    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0, broke: -1e6, n: 0 });
+    else if (gap >= 6) w.gap = mix(w.gap, Math.min(gap, 120), 0.3);
+    Object.assign(w, { t, way });
+    w.sum += size;
+    if (!w.spent && w.sum >= 3) { w.spent = true; push(way, w.id); return w.id; }
+    if (w.spent && state.settled && w.sum > 380 && w.flow > 0.55 * w.peak && t - w.since > 700) { w.sum = 3; w.since = t; push(way, w.id); }
+    return w.id;
+  };
+}
+
+function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake = () => {} } = {}) {
+  let f = null;
+  const speed = () => {
+    const now = f.log[f.log.length - 1], old = f.log.find((p) => now[0] - p[0] < 90) || f.log[0];
+    return now[0] > old[0] ? (now[1] - old[1]) / (now[0] - old[0]) * 1000 : 0;
+  };
+  return {
+    down(x, y, t) { f = { x, y, t, ours: undefined, log: [[t, y]], from: 0, to: motion.to }; },
+    move(x, y, t) {
+      if (!f || f.ours === false) return false;
+      const dy = f.y - y, dx = Math.abs(f.x - x);
+      if (f.ours === undefined) {
+        if (Math.abs(dy) < 5 && dx < 5) return false;
+        f.ours = Math.abs(dy) >= dx;
+        if (!f.ours) return false;
+        f.y = y; f.from = motion.x; f.log = [[t, y]];
+        return true;
+      }
+      f.log.push([t, y]);
+      if (f.log.length > 12) f.log.shift();
+      const heading = Math.sign(f.to - f.from), low = Math.max(0, Math.min(f.from, f.to, Math.round(f.from) - 1)), high = Math.min(last, Math.max(f.from, f.to + (heading > 0 ? 1 : 0), Math.round(f.from) + 1));
+      const want = f.from + dy / reach(), spot = clamp(want, low, high);
+      f.low = low; f.high = high;
+      motion.hold(spot, spot === want ? -speed() / reach() : 0);
+      wake();
+      return true;
+    },
+    up(t) {
+      if (!f) return;
+      const g = f;
+      f = null;
+      if (!g.ours) return;
+      if (g.low === undefined) { g.low = Math.max(0, Math.round(g.from) - 1); g.high = Math.min(last, Math.round(g.from) + 1); }
+      g.log.push([t, g.log[g.log.length - 1][1]]);
+      f = g; const v = -speed(); f = null;
+      const net = g.y - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
+      const heading = Math.sign(g.to - g.from);
+      let to = way > 0 ? Math.floor(motion.x + 1e-6) + 1 : way < 0 ? Math.ceil(motion.x - 1e-6) - 1 : g.to;
+      if (way && way === heading && way * (to - g.to) <= 0) to = g.to + way;
+      const keep = clamp(v / reach(), -3.2, 3.2);
+      motion.go(clamp(to, g.low, g.high));
+      if (keep * Math.sign(motion.to - motion.x) > Math.abs(motion.v)) motion.v = keep;
+      wake();
+    },
+    get on() { return !!f && f.ours === true; },
+  };
+}
+
+function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kick = 0.42, fits = () => true, arrive = () => {}, plainly = () => {} }) {
+  const root = document.documentElement, LAST = scenes.length, off = new AbortController(), { signal } = off;
+  const motion = createMotion({ last: LAST, time, kick });
+  const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, ratio: 1, stamp: null, light: 1 };
+  const look = { alpha: [], at: -1, open: false, guard: null, ground: '' };
+  let film = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+
+  const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
+  const below = () => motion.to === LAST;
+  const top = () => scrollY <= 1;
+  const scrolls = (el) => { for (; el && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
+  const typing = (el) => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
+
+  function light(x) {
+    scenes.forEach((el, n) => {
+      const a = Math.round((1 - smooth(Math.abs(x - n) / room)) * 1000) / 1000;
+      if (look.alpha[n] === a) return;
+      look.alpha[n] = a;
+      el.style.opacity = a;
+      el.classList.toggle('on', a > 0.5);
+    });
+    const at = Math.round(x);
+    if (at !== look.at) { look.at = at; root.dataset.at = names[at] || 'page'; arrive(at); }
+  }
+  function ground(x) {
+    const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST);
+    const colour = film ? '' : `rgb(${grounds[i].map((c, k) => Math.round(mix(c, grounds[i + 1][k], f))).join(' ')}/${a.toFixed(3)})`;
+    if (colour !== look.ground) stage.style.background = look.ground = colour;
+  }
+  function open(on) {
+    if (on === look.open) return;
+    look.open = on;
+    root.classList.toggle('opened', on);
+    if (!on && scrollY) scrollTo({ top: 0, behavior: 'instant' });
+  }
+  function paint() {
+    state.x = motion.x;
+    state.v = motion.v;
+    light(motion.x);
+    open(motion.x > LAST - 1);
+    const done = motion.x === LAST;
+    root.classList.toggle('lifted', done);
+    ground(motion.x);
+    if (!done && film) film.draw(state);
+  }
+  function tick(now) {
+    frame = 0;
+    if (frozen) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - (before || now - 16.7)) / 1000));
+    before = now;
+    if (!start) start = now;
+    state.t = (now - start) / 1000;
+    const moving = motion.step(dt);
+    if (moving) landed = now;
+    state.since = moving ? 0 : (now - landed) / 1000;
+    paint();
+    guard();
+    if (Math.abs(motion.x - motion.to) < 0.02) address();
+    if (moving || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
+    else before = 0;
+  }
+  const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
+  const keep = (seconds) => { busy = Math.max(busy, performance.now() + seconds * 1000); wake(); };
+
+  function go(n) {
+    if (lifting) return;
+    motion.go(n);
+    guard();
+    wake();
+  }
+  function push(way, id = -1) {
+    if (lifting) return false;
+    if (below() && (way > 0 || !top())) return false;
+    if (!motion.push(way)) return false;
+    mine = id;
+    guard();
+    wake();
+    return true;
+  }
+  function lift() {
+    if (lifting || motion.x === LAST) { motion.go(LAST); return wake(); }
+    lifting = 1;
+    stage.style.transition = 'opacity .28s';
+    stage.style.opacity = 0;
+    stage.style.pointerEvents = 'none';
+    setTimeout(() => {
+      if (signal.aborted) return;
+      motion.x = motion.to = LAST;
+      motion.v = motion.a = 0;
+      lifting = 0;
+      look.open = true;
+      root.classList.add('opened');
+      stage.style.transition = stage.style.opacity = '';
+      guard();
+      wake();
+    }, 290);
+  }
+
+  function guard() {
+    const kind = !below() ? 'film' : motion.x < LAST ? 'last' : top() ? 'top' : 'page';
+    if (kind === look.guard) return;
+    look.guard = kind;
+    removeEventListener('wheel', wheel);
+    addEventListener('wheel', wheel, { passive: kind !== 'film' && kind !== 'last', signal });
+    if (kind === 'top') page.addEventListener('touchmove', drag, { passive: false, signal });
+    else if (!pull) page.removeEventListener('touchmove', drag);
+    stage.style.pointerEvents = below() ? 'none' : '';
+  }
+
+  const hear = createWheel(push);
+  function wheel(e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || zoomed() || Math.abs(e.deltaX) > Math.abs(e.deltaY) || scrolls(e.target)) return;
+    const id = hear(e, { settled: !below() && Math.abs(motion.x - motion.to) < 0.03 });
+    if (e.cancelable && (!below() || id === mine)) e.preventDefault();
+  }
+
+  const thumb = createThumb(motion, { last: LAST, wake: () => { guard(); wake(); } });
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || zoomed() || lifting) return;
+    if (finger !== null) { finger = null; thumb.up(e.timeStamp); return guard(); }
+    finger = e.pointerId;
+    thumb.down(e.clientX, e.clientY, e.timeStamp);
+  }, { signal });
+  addEventListener('pointermove', (e) => { if (e.pointerId === finger) thumb.move(e.clientX, e.clientY, e.timeStamp); }, { passive: true, signal });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId === finger) { finger = null; thumb.up(e.timeStamp); guard(); } }, { signal });
+  page.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    pull = e.touches.length === 1 && below() && top() && !zoomed() ? { x: t.clientX, y: t.clientY, t: e.timeStamp, ours: undefined } : null;
+  }, { passive: true, signal });
+  function drag(e) {
+    if (!pull) return;
+    const t = e.touches[0];
+    if (pull.ours === undefined) {
+      const dy = t.clientY - pull.y, dx = Math.abs(t.clientX - pull.x);
+      if (!dy && !dx) return;
+      pull.ours = e.cancelable && dy > 0 && dy >= dx;
+      if (!pull.ours) { pull = null; return; }
+      thumb.down(pull.x, pull.y, pull.t);
+    }
+    e.preventDefault();
+    thumb.move(t.clientX, t.clientY, e.timeStamp);
+  }
+  for (const type of ['touchend', 'touchcancel']) page.addEventListener(type, (e) => {
+    if (pull && pull.ours) thumb.up(e.timeStamp);
+    pull = null;
+    guard();
+  }, { signal });
+
+  addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || zoomed() || typing(e.target)) return;
+    const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] || (e.key === ' ' && !e.target.closest('a,button,summary') ? (e.shiftKey ? -1 : 1) : 0);
+    if (e.key === 'Home') { e.preventDefault(); return go(0); }
+    if (e.key === 'End' && !below()) return go(LAST);
+    if (!way || (below() && (way > 0 || !top()))) return;
+    e.preventDefault();
+    if (!e.repeat || Math.abs(motion.x - motion.to) < 0.03) push(way);
+  }, { signal });
+  document.addEventListener('focusin', (e) => {
+    const n = scenes.findIndex((s) => s.contains(e.target));
+    if (n >= 0) { if (motion.to !== n) go(n); } else if (page.contains(e.target) && !below()) lift();
+  }, { signal });
+  addEventListener('scroll', () => { if (!below() && !lifting && scrollY > 2 && !zoomed()) lift(); else guard(); }, { passive: true, signal });
+  if (self.visualViewport) visualViewport.addEventListener('resize', () => {
+    root.classList.toggle('zoomed', zoomed());
+    if (!zoomed() && !below() && scrollY) scrollTo({ top: 0, behavior: 'instant' });
+  }, { signal });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-scene]'), n = a ? names.indexOf(a.dataset.scene) : -1;
+    if (n < 0 || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash !== (n ? '#' + names[n] : '')) history.pushState({ lid: n }, '', n ? '#' + names[n] : location.pathname + location.search);
+    go(n);
+  }, { signal });
+  const wish = () => { const n = names.indexOf(location.hash.replace(/^#\/?/, '')); return n > 0 ? n : history.state && history.state.lid === LAST ? LAST : 0; };
+  addEventListener('popstate', () => { const n = wish(); if (n === LAST) lift(); else go(n); }, { signal });
+  function address() {
+    const n = motion.to, want = n > 0 && n < LAST ? '#' + names[n] : '';
+    if (location.hash === want && history.state && history.state.lid === n) return;
+    history.replaceState({ ...history.state, lid: n }, '', want || location.pathname + location.search);
+  }
+  function fit() {
+    if (signal.aborted) return;
+    const width = stage.offsetWidth, height = stage.offsetHeight;
+    Object.assign(state, { width, height, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
+    if (!fits(state)) return end();
+    if (film && film.fit) film.fit(state);
+    wake();
+  }
+  const eye = new ResizeObserver(fit);
+  document.fonts.ready.then(fit);
+
+  function end() {
+    if (signal.aborted) return;
+    const at = scenes[motion.to];
+    off.abort();
+    eye.disconnect();
+    cancelAnimationFrame(frame);
+    removeEventListener('wheel', wheel);
+    page.removeEventListener('touchmove', drag);
+    for (const el of [stage, ...scenes]) el.style.cssText = '';
+    for (const el of scenes) el.classList.remove('on');
+    root.classList.remove('film', 'opened', 'lifted', 'zoomed');
+    delete root.dataset.at;
+    plainly();
+    if (at && motion.to) at.scrollIntoView({ behavior: 'instant' });
+  }
+
+  const first = scrollY > 2 ? LAST : wish();
+  motion.x = motion.to = first;
+  look.open = first === LAST;
+  root.classList.toggle('opened', look.open);
+  fit();
+  if (!signal.aborted) { paint(); guard(); eye.observe(stage); }
+  return {
+    motion, state, wake, keep, push, go, lift, end, signal,
+    play(next, rest = 0) { film = next; settle = rest; start = before = 0; fit(); },
+    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(); return true; },
+    free() { frozen = false; motion.v = 0; wake(); },
+  };
+}
+
+const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
+const FORWARD = [2, 2.2, 2.2, 1.9], BACK = [1.5, 1.7, 1.7, 1.5];
+const GROUNDS = [[255, 196, 156], [255, 217, 198], [207, 217, 251], [11, 10, 42]];
+function fitWords({ width, height }) {
+  const tall = width < height * 0.95, most = Math.min(height * (tall ? 0.43 : 0.68), innerHeight * 0.8);
+  return [...document.querySelectorAll('.words')].every((el) => {
+    for (let s = 1; s > 0.5; s *= 0.95) {
+      el.style.setProperty('--s', s.toFixed(3));
+      const parts = [...el.children], high = parts[parts.length - 1].getBoundingClientRect().bottom - parts[0].getBoundingClientRect().top;
+      if (high < most && el.scrollWidth <= el.clientWidth + 1) return true;
+    }
+    return false;
+  });
+}
+function startStage() {
+  const links = [...document.querySelectorAll('.bar a[data-scene]')], quiet = matchMedia('(prefers-reduced-motion: reduce)');
+  const lid = createLid({
+    stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), names: NAMES, grounds: GROUNDS,
+    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords,
+    arrive: (n) => links.forEach((a) => a.classList.toggle('here', a.dataset.scene === NAMES[n])),
+  });
+  quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
+  return lid;
+}
+if (document.documentElement.classList.contains('film')) {
+  const lid = window.altioraStage = startStage(), film = document.querySelector('.film-script').content.cloneNode(true).firstElementChild;
+  film.onerror = () => lid.end();
+  if (!lid.signal.aborted) document.body.append(film);
+}
+})();</script>
 </main>
 <footer class="foot">
-  <div class="foot-top"><p class="foot-brand"><img src="assets/full-mark.f2f7cba588.png" width="263" height="180" alt="" loading="lazy">Project Altiora</p><p class="motto">Ad Altiora, Towards higher</p></div>
+  <div class="foot-top"><p class="foot-brand"><span class="logo" aria-hidden="true"></span>Project Altiora</p><p class="motto">Ad Altiora, Towards higher</p></div>
   <p class="disc">Altiora is an education project, not a crisis or medical service. If you or someone else is in immediate danger, contact your local emergency services.</p>
   <nav class="foot-links" aria-label="Site information"><a href="contact/">Contact</a><a href="accessibility/">Accessibility</a><a href="privacy/">Privacy</a><a href="terms/">Terms &amp; conditions</a><a href="cookies/">Cookies</a></nav>
 </footer>
-<script src="assets/film.1a0e4f7351.js" defer onerror="document.documentElement.classList.remove('film')"></script>
 </body>
 <!-- Font notices
 
-Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
-
-
-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font creation
-efforts of academic and linguistic communities, and to provide a free and
-open framework in which fonts may be shared and improved in partnership
-with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply
-to any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software components as
-distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting - - in part or in whole - - any of the components of the
-Original Version, by changing formats or by porting the Font Software to a
-new environment.
-
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
-
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components,
-in Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the corresponding
-Copyright Holder. This restriction only applies to the primary font name as
-presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
-
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created
-using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
-
-
+Copyright 2012 Google Inc. All Rights Reserved. (Noto Serif Display, https://github.com/notofonts/latin-greek-cyrillic; here one weight and width of it, cut to the characters the site needs)
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -726,6 +786,5 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
  -->
 </html>

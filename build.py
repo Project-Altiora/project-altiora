@@ -7,10 +7,10 @@
                                   only accept a single file (the other pages are not included)
     python3 build.py --out DIR    write the site into DIR instead of beside this file
 
-src/home.html       the home page (V7): the layout of the scroll-led film and the page under it. Its words
+src/home.html       the home page: four screens drawn as an engraving, and the page under them. Its words
                     are in content/home.json, its styles and film code in src/journey/
 src/data/           the four programmes (programmes.json)
-src/media/          fonts, the logo, the film's picture layers and settled frames (home/film/) and the
+src/media/          fonts, the logo, the film's plates, line fields and settled frames (home/film/) and the
                     pictures the other pages use (pages/)
 altiora/, static/   every other page, in the same design: What we do and the programme pages
                     (programmes/), Start here, Team, About, the finders and the forms
@@ -28,7 +28,7 @@ SRC = os.path.join(HERE, 'src')
 SECTORS = ['health', 'knowledge', 'opportunity']
 MIME = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
         '.avif': 'image/avif', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
-        '.css': 'text/css', '.js': 'text/javascript', '.vtt': 'text/vtt'}
+        '.css': 'text/css', '.js': 'text/javascript', '.vtt': 'text/vtt', '.bin': 'application/octet-stream'}
 
 
 def read(*p):
@@ -80,55 +80,50 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-FILM = ('sky', 'sea', 'person', 'mountain', 'ranges', 'deck', 'clouda', 'cloudb', 'sky-narrow', 'sea-narrow', 'deck-narrow') + tuple('earth%d' % i for i in range(7))
+FILM = ('wave-lines.bin', 'wave-tone.webp', 'wave-clear.webp', 'wave-warm.webp', 'wave-white.webp', 'person-lines.bin', 'person-tone.webp', 'person-clear.webp', 'person-warm.webp',
+        'mountain-lines.bin', 'mountain-tone.webp', 'mountain-clear.webp', 'mountain-warm.webp', 'earth-land.webp', 'earth-light.webp')
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
-WIDE, TALL = '(min-aspect-ratio: 9/10)', '(max-aspect-ratio: 6/5),(max-height: 500px) and (max-width: 1000px)'
+TALL = '(max-aspect-ratio: 95/100)'
 
 
 def still(asset, media, name):
-    """One settled frame of the film: the first picture people see, and the whole home page for anyone who
-    asks for reduced motion, saves data or has no WebGL2."""
+    """One settled frame of the film: the home page for anyone who asks for reduced motion, saves data, or
+    has no WebGL 2 or no JavaScript. While the film plays, the browser never fetches it."""
     wide, tall = (asset(media('home', 'film', 'still-%s-%s.webp' % (name, shape))) for shape in ('wide', 'tall'))
-    when = 'fetchpriority="high"' if name == 'hero' else 'loading="lazy" decoding="async"'
-    return ('<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" %s></picture>'
-            % ((WIDE, wide, tall, when) if name == 'hero' else (TALL, tall, wide, when)))
+    return '<picture class="still"><source media="%s" srcset="%s"><img src="%s" alt="" loading="lazy" decoding="async"></picture>' % (TALL, tall, wide)
 
 
 def build_home(asset, ctx):
-    """The home page (V7): src/home.html filled with the words in content/home.json, and the scroll-led film.
+    """The home page: src/home.html filled with the words in content/home.json, and the film.
 
-    The film's code and pictures load after the first picture and text are on screen. docs/JOURNEY.md
-    explains how it is directed."""
+    The scroll engine stands inside the page, so the first gesture already counts. The film's code and
+    plates load after the first words are on screen. docs/JOURNEY.md explains how it is directed."""
     from altiora import home
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
-    page = page.replace('/*HEADER*/', read('header', 'header.css').strip()).replace('/*LETTER*/', read('letter.css').strip())
-    art = lambda n: asset(media('home', 'film', n + '.webp'))
-    lost = [n for n in FILM + tuple('still-%s-%s' % (n, s) for n in STILLS for s in ('wide', 'tall'))
-            if not os.path.exists(media('home', 'film', n + '.webp'))]
+    page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
+    lost = [n for n in FILM + tuple('still-%s-%s.webp' % (n, s) for n in STILLS for s in ('wide', 'tall'))
+            if not os.path.exists(media('home', 'film', n))]
     if lost:
-        raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(n + '.webp' for n in lost))
-    page = home.render(ctx, page, art, asset)
-    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
+        raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(lost))
+    page = home.render(ctx, page, lambda n: asset(media('home', 'film', n + '.webp')), asset)
+    for n in ('noto-serif-display-latin', 'noto-serif-display-cyrillic', 'instrument-sans-variable'):
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
     page = re.sub(r'/\*LOGO:([a-z0-9-]+)\*/', lambda m: asset(media('logo', m[1] + '.png')), page)
+    page = page.replace('/*LOGO*/', asset(media('home', 'logo-mask.svg')))
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
-    page = page.replace('<!--GLOBE-->', read('media', 'home', 'film', 'globe.svg').strip())
-    plates = json.loads(read('journey', 'plates.json'))
-    tidy = lambda x: json.dumps(x, separators=(',', ':'))
-    code = "(()=>{'use strict';\nconst PLATES=%s,STARS=%s,MEDIA=%s;\n%s})();\n" % (
-        tidy(plates['earth']), tidy(plates['stars']), FILM_FILES % tidy({n: art(n) for n in FILM}),
-        '\n'.join([read('header', 'glass.js')] + [read('journey', n) for n in ('story.js', 'film.js', 'loading.js', 'journey.js')]))
-    page = page.replace('<!--FILM-->', '<script src="%s" defer onerror="document.documentElement.classList.remove(\'film\')"></script>'
-                        % asset.add_bytes('film.js', code.encode('utf-8')))
+    part = lambda *names: "(()=>{'use strict';\n%s})();" % '\n'.join(read('journey', n + '.js') for n in names)
+    page = page.replace('<!--LID-->', part('maths', 'motion', 'lid', 'start'))
+    files = json.dumps({n.rsplit('.', 1)[0]: asset(media('home', 'film', n)) for n in FILM}, separators=(',', ':'))
+    code = "(()=>{'use strict';\nconst MEDIA=%s;\n%splayFilm(window.altioraStage);\n})();\n" % (
+        FILM_FILES % files, '\n'.join(read('journey', n + '.js') for n in ('maths', 'gl', 'shader', 'engraving')))
+    page = page.replace('<!--FILM-->', '<template class="film-script"><script src="%s"></script></template>' % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []
     if not asset.inline:
-        preload = ['<link rel="preload" href="%s" as="image" type="image/webp" fetchpriority="high" media="%s">' % (art('still-hero-' + shape), when)
-                   for shape, when in (('wide', WIDE), ('tall', 'not all and ' + WIDE))]
-        preload += ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
-                    for n in ('instrument-serif-regular', 'instrument-sans-variable', 'instrument-serif-italic')]
+        preload = ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
+                   for n in ('noto-serif-display-latin', 'instrument-sans-variable')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     if sitegen_on(ctx, 'analytics') and not asset.inline:
         page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset(os.path.join(HERE, 'static', 'stats.js')), 1)

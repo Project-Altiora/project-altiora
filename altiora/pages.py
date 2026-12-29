@@ -982,7 +982,7 @@ def programmes_index(ctx, assets):
 <p class="lede" style="font-size:clamp(17px,1.2vw,21px);margin-top:12px">%(words)s</p>%(tools)s</div>
 <div class="programmes">%(entries)s</div></div></section>''' % {
             'k': k, 'label': h(label), 'n': len(sector_programmes(ctx, k)), 's': '' if len(sector_programmes(ctx, k)) == 1 else 's',
-            'ask': home.rich(' '.join(words['question'])), 'words': home.rich(words['text']), 'entries': entries,
+            'ask': home.rich(' '.join(words['lines'])), 'words': home.rich(words['answer']), 'entries': entries,
             'tools': '<div class="btns">%s</div>' % tools if tools else ''}
     body = '''<div class="prog-hero"><div class="art">%(art)s</div><div class="text">%(crumb)s
 <h1 class="page-title">What we <em>do</em></h1>
