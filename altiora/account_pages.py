@@ -4,7 +4,7 @@ Written only when the accounts module is on (content/modules.json, id "accounts"
 with a database; the API they use is altiora/api.py."""
 from .extras import field_html, picture_editor
 from .forms import NAME_MAX
-from .site import admin_area_on, contact_requests_on, drafts_on, head, inbox_on, input_on, layout, on, optional_script_on
+from .site import admin_area_on, contact_requests_on, drafts_on, head, inbox_on, input_on, layout, on, optional_script_on, two_step_on
 from .util import h
 
 WARNING = ('Anyone can see what you switch on here, and it stays visible until you switch it off. '
@@ -12,6 +12,23 @@ WARNING = ('Anyone can see what you switch on here, and it stays visible until y
            'are never allowed.')
 CONSENT = ('I agree that my name, statement, introduction, activities and what I switch on below can appear on '
            'the Project Altiora website. If I am under 18, a parent or guardian agrees too.')
+CODE_FIELD = ' <div id="code-field" hidden>%s</div>\n'
+TWO_STEP_NEEDED = (' <div id="two-step-needed" class="notice warn" hidden><b>Turn on two-step sign-in below.</b> Editors need it before they can use the '
+                   'editors\' tools.</div>\n')
+TWO_STEP_CARD = ''' <div class="form-card" style="margin-top:28px" id="two-step">
+  <h2>Two-step sign-in</h2>
+  <p id="two-step-state"></p>
+  <div id="two-step-setup" hidden>
+   <p>In your authenticator app, add an account by typing this key:</p>
+   <p><code id="two-step-key" style="font-size:18px;word-break:break-all"></code></p>
+   %s
+   <div class="btns" style="margin-top:0"><button type="button" class="btn solid" id="two-step-confirm">Turn on</button></div>
+  </div>
+  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="two-step-start" hidden>Set up two-step sign-in</button></div>
+  <div id="two-step-msg" class="notice" role="status" hidden></div>
+ </div>
+
+'''
 
 
 def text_field(name, label, kind='text', hint='', maxlength=None, rows=None, autocomplete='off', optional=False):
@@ -71,15 +88,13 @@ def account_page(ctx, assets):
  <div id="signin-summary" class="notice bad" tabindex="-1" hidden></div>
  %(user)s
  %(pw)s
- <div id="code-field" hidden>%(code)s</div>
- <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Sign in</button></div>
+%(code)s <div class="btns" style="margin-top:0"><button type="submit" class="btn solid">Sign in</button></div>
  <p class="small muted">No password yet, or forgot it? Ask the team for a setup link. It works once.</p>
  <p class="small muted">Signing in stores one cookie, which keeps you signed in for up to 30 days and tracks nothing. <a href="../cookies/">About cookies</a></p>
 </form>
 
 <div id="me" hidden>
- <div id="two-step-needed" class="notice warn" hidden><b>Turn on two-step sign-in below.</b> Editors need it before they can use the editors' tools.</div>
- <div id="to-do" class="notice" style="margin-bottom:28px" hidden></div>
+%(needed)s <div id="to-do" class="notice" style="margin-bottom:28px" hidden></div>
  <section id="card" class="form-card" aria-labelledby="card-h" style="margin-bottom:28px"><h2 id="card-h">Your card</h2><div id="card-state"></div></section>
  <form id="profile" class="form-card" novalidate>
   <h2>Your profile</h2>
@@ -123,20 +138,7 @@ def account_page(ctx, assets):
   <div id="password-done" class="notice ok" tabindex="-1" hidden></div>
  </form>
 
- <div class="form-card" style="margin-top:28px" id="two-step">
-  <h2>Two-step sign-in</h2>
-  <p id="two-step-state"></p>
-  <div id="two-step-setup" hidden>
-   <p>In your authenticator app, add an account by typing this key:</p>
-   <p><code id="two-step-key" style="font-size:18px;word-break:break-all"></code></p>
-   %(newcode)s
-   <div class="btns" style="margin-top:0"><button type="button" class="btn solid" id="two-step-confirm">Turn on</button></div>
-  </div>
-  <div class="btns" style="margin-top:0"><button type="button" class="btn" id="two-step-start" hidden>Set up two-step sign-in</button></div>
-  <div id="two-step-msg" class="notice" role="status" hidden></div>
- </div>
-
- %(more)s
+%(two_step)s %(more)s
  <div class="btns"><a class="btn" href="listings/">Listings</a>%(inbox)s<a class="btn" href="editor/" id="editor-link" hidden>Editors' queue</a>%(admin)s<button type="button" class="btn" id="sign-out">Sign out</button></div>
 </div>
 </div>''' % {
@@ -145,7 +147,9 @@ def account_page(ctx, assets):
         'inbox': '<a class="btn" href="inbox/" id="inbox-link">Inbox <span class="badge review" id="unread" hidden></span></a>' if inbox_on(ctx) else '',
         'user': text_field('username', 'Username', autocomplete='username'),
         'pw': text_field('password', 'Password', 'password', '', 200, autocomplete='current-password'),
-        'code': text_field('code', 'Six-digit code from your authenticator app', 'text', '', 6, autocomplete='one-time-code'),
+        'code': CODE_FIELD % text_field('code', 'Six-digit code from your authenticator app', 'text', '', 6, autocomplete='one-time-code') if two_step_on(ctx) else '',
+        'needed': TWO_STEP_NEEDED if two_step_on(ctx) else '',
+        'two_step': TWO_STEP_CARD % text_field('totp', 'The six-digit code your app shows now', 'text', '', 6, autocomplete='one-time-code') if two_step_on(ctx) else '',
         'name': text_field('name', 'Name to show', maxlength=NAME_MAX),
         'statement': text_field('statement', 'Your statement', hint='One or two sentences on why this work matters to you.',
                                 maxlength=280, rows=3),
@@ -157,7 +161,6 @@ def account_page(ctx, assets):
         'new': text_field('new', 'New password', 'password', 'At least 12 characters.', 200, autocomplete='new-password'),
         'picture': field_html({'name': 'photo', 'type': 'image', 'label': 'New picture', 'required': False,
                                'help': 'A clear picture of you, or anything that represents you. Location and camera details are removed.'}),
-        'newcode': text_field('totp', 'The six-digit code your app shows now', 'text', '', 6, autocomplete='one-time-code'),
     }
     return route + 'index.html', layout(ctx, assets, route, 'Your account', body, scripts=['desk.js', 'account.js', 'avatar.js'] + more_script(ctx), head_extra=extra_css(assets, 1),
                                          data={'page': 'account', 'root': '../api/', 'api': '../api/account/'}, noindex=True)
@@ -492,7 +495,7 @@ def admin_page(ctx, assets):
   <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="stats-csv">Download daily totals (CSV)</button></div>
   <div id="stats-box"></div>
  </section>''' if on(ctx, 'analytics') else ''
-    body = head('Admin area', 'Members, accounts, waiting answers and imports, for editors and admins with two-step sign-in.',
+    body = head('Admin area', 'Members, accounts, waiting answers and imports, for editors and admins%s.' % (' with two-step sign-in' if two_step_on(ctx) else ''),
                 crumbs=(('Home', '../../'), ('Your account', '../'), ('Admin area', '')), eyebrow='Editors and admins') + '''
 <div class="wrap">
 <div id="state" class="notice" role="status">Loading&hellip;</div>
@@ -521,7 +524,7 @@ def admin_page(ctx, assets):
   <div id="new-link" class="notice ok" tabindex="-1" hidden></div>
   <div id="pending-box" hidden><h3>Members waiting from an import</h3><p class="small muted">Edit a row first if a name or a programme is wrong. Approve makes the card, the account and a setup link, as Add a member does. You can check the username first.</p><div id="approve-all" class="btns" style="margin-top:0" hidden><button type="button" class="btn small solid">Approve all of them</button></div><div id="pending" class="listing-rows"></div></div>
   <h3>Roster</h3>
-  <p class="small muted">Every member card and every account, whether it has a profile, a picture, an active account and two-step sign-in, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back. The member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
+  <p class="small muted">Every member card and every account, whether it has %(has)s, and what comes next. Edit the card corrects a member's words, removes a picture, hides a part or brings earlier words back. The member sees each change on their account page. For admins, Account shows the setup link, the role and every change to the account.</p>
   <div id="everyone" hidden></div>
   <div class="table-wrap"><table class="compare roster" id="roster"><caption class="sr-only">Every card and its next step</caption></table></div>
   <div id="card-desk" hidden></div>
@@ -618,9 +621,10 @@ def admin_page(ctx, assets):
   <div class="btns" style="margin-top:0"><button type="button" class="btn small" id="log-more" hidden>Show older entries</button></div>
  </section>
 </div>
-</div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html}
+</div>''' % {'tabs': tabs, 'progs': progs, 'input': input_html, 'stats': stats_html, 'has': 'a profile, a picture, an active account and two-step sign-in' if two_step_on(ctx) else 'a profile, a picture and an active account'}
     return route + 'index.html', layout(ctx, assets, route, 'Admin area', body + picture_template(), scripts=['desk.js', 'listing-tools.js', 'picture-desk.js', 'member-desk.js', 'admin-accounts.js', 'admin-site.js', 'account-admin.js', 'admin-listings.js'], head_extra=extra_css(assets, 2),
                                          data={'api': '../../api/', 'input': input_on(ctx), 'stats': on(ctx, 'analytics'), 'contact_requests': contact_requests_on(ctx),
+                                               'two_step': two_step_on(ctx),
                                                'picture_tool': '../../' + assets['avatar.js']}, noindex=True)
 
 

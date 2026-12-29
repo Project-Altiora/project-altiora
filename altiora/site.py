@@ -356,6 +356,10 @@ def input_on(ctx):
     return on(ctx, 'input') and admin_area_on(ctx)
 
 
+def two_step_on(ctx):
+    return on(ctx, 'two-step') and on(ctx, 'accounts')
+
+
 OPTIONAL_SCRIPTS = {'account-admin.js': admin_area_on, 'admin-listings.js': admin_area_on, 'admin-accounts.js': admin_area_on,
                     'admin-site.js': admin_area_on, 'desk.js': lambda ctx: on(ctx, 'accounts'), 'password.js': lambda ctx: on(ctx, 'accounts'),
                     'listing-tools.js': lambda ctx: on(ctx, 'accounts'), 'listing-editor.js': lambda ctx: on(ctx, 'accounts'),
@@ -474,7 +478,7 @@ def build_pages(ctx, out, asset, extra=(), home=None):
     with open(man, 'w') as f:
         json.dump({'files': sorted(written), 'preview': ctx['preview'], 'analytics': on(ctx, 'analytics'),
                    'inbox': inbox_on(ctx), 'contact_requests': contact_requests_on(ctx),
-                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx),
+                   'admin_area': admin_area_on(ctx), 'listing_drafts': drafts_on(ctx), 'input': input_on(ctx), 'two_step': two_step_on(ctx),
                    'modules': [m['id'] for m in ctx['modules'] if m['on']]}, f, indent=0)
     return written
 

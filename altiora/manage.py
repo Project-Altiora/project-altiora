@@ -1,8 +1,8 @@
 """The admin area under Your account, listing drafts with the "needs you" list, and the Input button: the JSON API.
 
-Every address needs a signed-in account. Editors' and admins' addresses also need two-step sign-in, and each one
-names the lowest role that may use it in ROUTES, so the role limits can be listed and tested one by one. Each part
-answers only while its module is on (content/modules.json): admin-area, listing-drafts and input.
+Every address needs a signed-in account, and editors' and admins' addresses also need two-step sign-in while that module
+is on. Each one names the lowest role that may use it in ROUTES, so the role limits can be listed and tested one by one.
+Each part answers only while its module is on (content/modules.json): admin-area, listing-drafts, input and two-step.
 
   Editors and admins                     Admins only
     GET  /api/manage/answers               POST /api/manage/members                     (one-step add)
@@ -73,6 +73,10 @@ def drafts_on(app):
 
 def input_on(app):
     return admin_area_on(app) and flag(app, 'input')
+
+
+def two_step_on(app):
+    return admin_area_on(app) and AD.two_step_on(app)
 
 
 def by(acc):
@@ -687,8 +691,9 @@ ROUTES = [
     ('POST', r'^/api/manage/members/username$', 'admin', 'admin_area', lambda app, acc, h, m, b: username_for(app, b)),
     ('POST', r'^/api/manage/accounts$', 'admin', 'admin_area', lambda app, acc, h, m, b: AD.account_create(app, b, by(acc))),
     ('POST', r'^/api/manage/accounts/everyone$', 'admin', 'admin_area', lambda app, acc, h, m, b: AD.everyone_without(app, b, by(acc))),
-    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|two-step-off|unlock)$', 'admin', 'admin_area',
-     lambda app, acc, h, m, b: own_account_guard(acc, m.group(1), m.group(2)) or AD.account_action(app, m.group(1), m.group(2), b, by(acc))),
+    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(setup-link|suspend|restore|role|unlock)$', 'admin', 'admin_area',
+     lambda app, acc, h, m, b: change_account(app, acc, m, b)),
+    ('POST', r'^/api/manage/accounts/([a-z0-9-]+)/(two-step-off)$', 'admin', 'two_step', lambda app, acc, h, m, b: change_account(app, acc, m, b)),
     ('POST', r'^/api/manage/sign-out-everyone$', 'admin', 'admin_area', lambda app, acc, h, m, b: sign_out_everyone(app, acc, h)),
     ('POST', r'^/api/manage/site/rebuild$', 'admin', 'admin_area', lambda app, acc, h, m, b: rebuild_now(app, acc)),
     ('POST', r'^/api/manage/log$', 'admin', 'admin_area', lambda app, acc, h, m, b: audit.answer(app, b)),
@@ -721,10 +726,11 @@ def rebuild_now(app, acc):
         ' %s left out or shown without a part: see the note at the top.' % ('1 record was' if left == 1 else '%d records were' % left) if left else '')}
 
 
-def own_account_guard(acc, aid, act):
+def change_account(app, acc, m, body):
+    aid, act = m.groups()
     if aid == acc['id'] and act in ('suspend', 'role', 'two-step-off'):
         return 409, {'error': 'Ask another admin to change your own account.'}
-    return None
+    return AD.account_action(app, aid, act, body, by(acc))
 
 
 def stats_csv(app):
@@ -734,7 +740,7 @@ def stats_csv(app):
     raise api.Raw('text/csv; charset=utf-8', data, 'altiora-statistics.csv')
 
 
-ON = {'admin_area': admin_area_on, 'input': input_on}
+ON = {'admin_area': admin_area_on, 'input': input_on, 'two_step': two_step_on}
 
 
 def route(app, h, method, path, body):

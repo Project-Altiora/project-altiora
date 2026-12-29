@@ -220,6 +220,7 @@
 "admin_area": true,
 "listing_drafts": true,
 "input": true,
+"two_step": false,
 "modules": [
 "start",
 "opportunities",

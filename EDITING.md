@@ -89,8 +89,8 @@ and press **Open**. Members press **Edit** beside their own listings. The page s
 the lists and the site; it asks first and names the listing, and nothing changes until you press the button with its name.
 **Archived listings**, further down the Editors' queue, shows every archived listing with **Bring back to waiting**, and
 **Earlier versions** shows every version kept, each with **Bring back version** and the number. Whatever you bring back
-waits: a member opens the provider's page and verifies it before it goes live again. Only editors and admins with
-two-step sign-in see archived listings and earlier versions.
+waits: a member opens the provider's page and verifies it before it goes live again. Only editors and admins see
+archived listings and earlier versions.
 
 To add one, paste the provider's page address into **Start a listing** on the Listings page and fill the five sections.
 **See it as it will appear** shows the finished listing, and the tick that publishes it is under it. Or import a table
@@ -361,15 +361,15 @@ keeping something, changes these words in the same commit. Set `updated` to the 
 
 ## Members, accounts and the admin area
 
-Editors and admins do their work in the admin area: sign in on Your account (`/account/`) with two-step sign-in on,
-then press **Admin area** (`/account/admin/`). Every action needs an editor or admin account. Editors look after what the
+Editors and admins do their work in the admin area: sign in on Your account (`/account/`), then press **Admin area**
+(`/account/admin/`). Every action needs an editor or admin account. Editors look after what the
 site says; admins also decide who can sign in and who appears:
 
 | Who | Can | Why |
 |---|---|---|
 | Members | Their own card, and listings: start one, edit their own, verify any that waits | Their own words, and a second pair of eyes on every listing |
-| Editors, with two-step sign-in | Everything about the words and pictures: any listing (edit, publish, hold, archive, bring back), any member's card (correct, hide, crop or remove a picture, bring words back), programmes, waiting answers, importing new rows, reading the Roster and Site settings | Correcting a page needs no power over people's accounts |
-| Admins, with two-step sign-in | All of that, and: add members, accounts, setup links, roles, suspend and restore, sign-in locks and two-step sign-in; who is on the Team page, in which order, and who is the founder, an Executive or a Head; approving members from an import; correcting listings from a sheet; bringing the listing files in; a Google link; Rebuild, Sign everyone out and the Audit log | These decide who gets in and who appears, change many records at once, or show who did what |
+| Editors | Everything about the words and pictures: any listing (edit, publish, hold, archive, bring back), any member's card (correct, hide, crop or remove a picture, bring words back), programmes, waiting answers, importing new rows, reading the Roster and Site settings | Correcting a page needs no power over people's accounts |
+| Admins | All of that, and: add members, accounts, setup links, roles, suspend and restore, and sign-in locks; who is on the Team page, in which order, and who is the founder, an Executive or a Head; approving members from an import; correcting listings from a sheet; bringing the listing files in; a Google link; Rebuild, Sign everyone out and the Audit log | These decide who gets in and who appears, change many records at once, or show who did what |
 
 **Adding a member.** In the admin area, Members, **Add a member**: their name to show, a username and, if you know them,
 their programmes. The page suggests a username from the name; you can change it, and it cannot be changed later. They sign
@@ -446,12 +446,10 @@ first and says what it does:
   on the page until you leave it; a link that no longer works is taken away.
 - **Change role**, **Suspend** (asks for a reason, which only admins see, and signs them out everywhere; their card stays, so
   hide it too if it should come off the site), **Restore**.
-- **Turn off two-step**, for a lost phone. Be sure that it is them who asks.
 - **Clear the sign-in lock**, shown when five wrong passwords locked the account for 15 minutes.
 
-An admin cannot suspend themselves, change their own role or turn off their own two-step sign-in, so another admin does it,
-or you use the command line below. No change, there or here, may leave the site without an admin who can get in; the one
-exception is `two-step-off` on the command line, which is the way back in after a lost phone.
+An admin cannot suspend themselves or change their own role, so another admin does it, or you use the command line below.
+No change, there or here, may leave the site without an admin who can get in.
 
 **Site and Audit log** (admins). **Rebuild site now** makes every page again from the newest records. **Sign everyone out**
 ends every session except the one in your own browser. **Audit log** says who changed what and when: choose what to show, a
@@ -481,8 +479,7 @@ line on to whoever looks after the code. **Rebuild site now** tries such a recor
 
 ### If nobody can get into the admin area
 
-If there is no active admin with a password and two-step sign-in (everyone lost their phone, the only admin was
-suspended, or no admin was ever made), the server's start-up log on Railway says "Nobody can use the admin area".
+If there is no active admin with a password (the only admin was suspended, or no admin was ever made), the server's start-up log on Railway says "Nobody can use the admin area".
 Getting back in needs no code change and no deploy. From your own computer, with the database's public address
 (`DATABASE_PUBLIC_URL`, "Running it on Railway", step 7; treat it like a password):
 
@@ -494,11 +491,10 @@ shows every account and ends with "Admins who can use the admin area now". Then,
 
 | What happened | Command | Then |
 |---|---|---|
-| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password, sign in, turn on two-step sign-in. The card it makes stays off the team page until you write a profile and tick the consent box. |
-| An admin lost their phone | `python3 tools/members.py two-step-off <id>` | They sign in with their password and turn two-step sign-in on again. |
+| No admin at all, or you have no card yet | `python3 tools/members.py create <id> --role admin --name "Your name"` | Open the setup link it prints, choose a password and sign in. The card it makes stays off the team page until you write a profile and tick the consent box. |
 | An admin forgot their password | `python3 tools/members.py link <id>` | They open the new setup link and choose a new password. |
 | The admin was suspended | `python3 tools/members.py restore <id>` | They sign in as before. (The last admin who can get in cannot be suspended or lose the role: make another one first.) |
-| An account should be an admin | `python3 tools/members.py role <id> admin` | They sign in; two-step sign-in must be on. |
+| An account should be an admin | `python3 tools/members.py role <id> admin` | They sign in. |
 
 Each command needs `DATABASE_URL='<the public address>'` in front, as above. Run `accounts` again to check.
 
@@ -590,8 +586,7 @@ What to set up, once, in the Railway project that runs the site:
    admin area. Addresses such as `/content/site.json` and `/src/home.html` should show the "page not found" page.
 6. **The first admin.** Make it from your own computer (step 7) before anyone needs the admin area:
    `DATABASE_URL='<the public address>' python3 tools/members.py create <id> --role admin --name "Your name"`,
-   open the setup link it prints, choose a password, sign in and turn on two-step sign-in. Everyone else is added
-   in the admin area.
+   open the setup link it prints, choose a password and sign in. Everyone else is added in the admin area.
 7. **From your own computer.** `tools/members.py` and `tools/forms.py` work on the same database. In the
    database service's **Variables**, copy `DATABASE_PUBLIC_URL` (this one reaches the database over
    the internet: treat it like a password), install the package once with

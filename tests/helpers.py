@@ -73,6 +73,12 @@ class TempContent:
                 m.update(enabled=on, status='published' if on else 'review')
         save(path, config)
 
+    def two_step(self, on):
+        path = self.path('modules.json')
+        config = load(path)
+        next(m for m in config['modules'] if m['id'] == 'two-step').update(enabled=on, status='published' if on else 'review')
+        save(path, config)
+
     def path(self, *p):
         return os.path.join(self.content, *p)
 

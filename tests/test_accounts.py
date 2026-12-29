@@ -195,13 +195,13 @@ class Accounts(People, TA.RoleLimits.__bases__[0]):
     def test_no_change_leaves_the_site_without_a_usable_admin(self):
         self.card('bob', 'Synthetic Bob')
         for act, body in (('suspend', {'reason': 'x'}), ('role', {'role': 'member'}), ('two-step-off', {})):
-            for a in A.usable_admins(self.app.store.accounts()):
+            for a in A.usable_admins(self.app.store.accounts(), True):
                 self.app.store.unsuspend(a)
             self.app.store.unsuspend('ada'), self.app.store.unsuspend('bob')
             self.db('delete from altiora_login_attempts')
             one, two = self.make('ada', 'admin'), self.make('bob', 'admin')
             got = self.at_once(lambda: self.post('/api/manage/accounts/bob/' + act, body, one), lambda: self.post('/api/manage/accounts/ada/' + act, body, two))
-            self.assertEqual(len(A.usable_admins(self.app.store.accounts())), 1, (act, got))
+            self.assertEqual(len(A.usable_admins(self.app.store.accounts(), True)), 1, (act, got))
             self.assertLessEqual([c for c, _ in got].count(200), 1, got)
 
     def test_an_admin_clears_a_lock_and_signs_everyone_out(self):

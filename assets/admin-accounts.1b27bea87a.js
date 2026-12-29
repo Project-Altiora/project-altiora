@@ -1,9 +1,10 @@
 (function(){
   var K = window.AltioraDesk, $ = K.$, el = K.el, own = K.own, button = K.button, made = [], openId = null;
   var ROLE = {member: 'Member', editor: 'Editor', admin: 'Admin'}, A_ROLE = {member: 'a member', editor: 'an editor', admin: 'an admin'};
+  var TWO_STEP = K.data.two_step, FIRST = TWO_STEP ? ' They need two-step sign-in first.' : '';
   var MEANS = {member: 'They lose the tools of editors and admins at once.',
-    editor: 'Editors can correct and publish listings and members\u2019 cards. They need two-step sign-in first.',
-    admin: 'Admins can do everything here: accounts, roles, who is on the Team page and every edit. They need two-step sign-in first.'};
+    editor: 'Editors can correct and publish listings and members\u2019 cards.' + FIRST,
+    admin: 'Admins can do everything here: accounts, roles, who is on the Team page and every edit.' + FIRST};
 
   function copyRow(id, name, about, value){
     var row = el('div', null, 'link-row'), lab = el('label'), inp = el('input'), b;
@@ -42,7 +43,7 @@
     add('Username', a.id); add('Role', ROLE[a.role]);
     add('Account', a.status === 'active' ? 'Active' : 'Suspended on ' + K.day(a.suspended_on) + (a.suspended_reason ? ': ' + a.suspended_reason : ''));
     add('Password', a.has_password ? 'Chosen' : 'Not chosen yet');
-    add('Setup link', c.link_text); add('Two-step sign-in', a.totp_on ? 'On' : 'Off');
+    add('Setup link', c.link_text); if(TWO_STEP) add('Two-step sign-in', a.totp_on ? 'On' : 'Off');
     if(c.locked_until) add('Sign-in lock', 'Too many wrong passwords. Locked until ' + K.when(c.locked_until));
     return dl;
   }
@@ -80,7 +81,7 @@
     if(c.locked_until) row.appendChild(button('Clear the sign-in lock', function(){
       ask({title: 'Let ' + c.name + ' try to sign in again now?', text: 'Their account was locked after too many wrong passwords. Check with them first that it was them.', yes: 'Clear the lock'}, 'unlock');
     }));
-    if(!own_ && a.totp_on) row.appendChild(button('Turn off two-step', function(){
+    if(TWO_STEP && !own_ && a.totp_on) row.appendChild(button('Turn off two-step', function(){
       ask({title: 'Turn off two-step sign-in for ' + c.name + '?', text: 'They are signed out everywhere, and their password alone is enough to sign in until they turn it on again. Do this only when you are sure that they asked for it.', yes: 'Turn it off'}, 'two-step-off');
     }));
     if(!own_ && a.status === 'active') row.appendChild(button('Suspend', function(){
@@ -91,7 +92,7 @@
       ask({title: 'Restore the account of ' + c.name + '?', text: a.has_password ? 'They can sign in again with the password they had.' : 'They need a new setup link afterwards.', yes: 'Restore'}, 'restore');
     }));
     row.appendChild(button('Close', function(){ box.hidden = true; openId = null; if(o.closed) o.closed(c.id); }));
-    if(own_) box.appendChild(el('p', 'This is your own account. Ask another admin to change your role, suspend it or turn off your two-step sign-in.', 'small muted'));
+    if(own_) box.appendChild(el('p', 'This is your own account. Ask another admin to change your role' + (TWO_STEP ? ', suspend it or turn off your two-step sign-in.' : ' or suspend it.'), 'small muted'));
     box.appendChild(row); h.focus();
   }
 

@@ -18,6 +18,7 @@ T_DB = T.TEST_DB
 @unittest.skipUnless(T_DB, 'set ALTIORA_TEST_DATABASE_URL to run the member account tests')
 class Base(T.Server):
     backend = 'database'
+    two_step_on = True
 
     def setUp(self):
         super().setUp()
@@ -59,6 +60,8 @@ class Base(T.Server):
         self.account(member_id, role)
         st, j, s, _ = self.sign_in(member_id)
         self.assertEqual(st, 200, j)
+        if not self.two_step_on:
+            return s, None
         st, j, _ = self.call('POST', '/api/account/two-step/start', session=s)
         secret = j['secret']
         st, j, _ = self.call('POST', '/api/account/two-step/confirm', {'code': A.totp(secret)}, session=s)

@@ -301,7 +301,7 @@ class AreaBase(Base):
         self.assertEqual(self.call('POST', '/api/account/setup', {'password': PASSWORD}, token=token)[0], 200)
         st_, j, s, _ = self.sign_in(member_id)
         self.assertEqual(st_, 200, j)
-        if two_step and role != 'member':
+        if two_step and self.two_step_on and role != 'member':
             j = self.call('POST', '/api/account/two-step/start', session=s)[1]
             self.assertEqual(self.call('POST', '/api/account/two-step/confirm', {'code': A.totp(j['secret'])}, session=s)[0], 200)
         return s
