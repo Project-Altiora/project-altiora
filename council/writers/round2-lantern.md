@@ -4,7 +4,7 @@
 
 ### Desk
 
-**1. "Young people will."** English lets you drop the verb. Arabic has no "will" that can stand without one, so your own note to the translators puts it back, and then the screen says: young people will explain brain cancer. The founder's page says "we hope to make this knowledge more accessible". You made a promise out of a hope. The first two words a patient reads here are the name of the illness, in the largest type. And the button below, "See the lesson plan", opens a page with eight names on it and no lesson plan.
+**1. "Young people will."** English lets you drop the verb. Arabic has no "will" that can stand without one, so your own note to the translators puts it back, and then the screen says: young people will explain brain cancer. The programme's own page says "we hope to make this knowledge more accessible". You made a promise out of a hope. The first two words a patient reads here are the name of the illness, in the largest type. And the button below, "See the lesson plan", opens a page that lists eight initiatives and no lesson plan.
 
 **2. "Young people read the small print." and "every cost written out."** Take the label away and the first line hangs at an optician's: the young can still see small letters. "Small letters" is what this site calls small print in Bengali, so that is what a 16-year-old in Dhaka reads. Nobody says whose print it is or why it matters. The second line is untrue today. The internship on the live list says "Costs not fully stated", and all six of its cost rows say "Not stated by the provider". You found the true sentence yourself, "We never guess that something is free", and put it in the overview.
 

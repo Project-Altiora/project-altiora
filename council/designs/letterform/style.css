@@ -1,0 +1,32 @@
+:root{--ink:#2C0A2A;--edge:5vw;--big:clamp(40px,min(6.7vw,11vh),150px);--small:clamp(16px,min(1.45vw,2.5vh),26px)}
+body{background:#F7A8A4;color:var(--ink);font:450 var(--small)/1.42 Text,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+.top{position:fixed;inset:0 0 auto;height:88px;padding:0 max(24px,2.4vw);display:flex;align-items:center;gap:32px;z-index:2;color:var(--ink);font-size:16px;font-weight:500}
+.top .home{display:flex;align-items:center;gap:12px;font:400 25px/1 Display,Georgia,serif;margin-inline-end:auto}
+.top nav{position:absolute;inset-inline-start:var(--axis);display:flex;gap:clamp(16px,1.9vw,40px)}
+.top .menu{display:none}
+.top .logo{width:58px}
+.words{position:fixed;z-index:1;inset-inline-start:var(--edge);width:50vw;top:15.5vh}
+.words h1,.words h2{font:400 var(--big)/.94 Display,Georgia,serif;letter-spacing:-.018em;text-wrap:balance}
+.words h2 span{display:block}
+.words .name{font:600 var(--small)/1.2 Text,Arial,sans-serif;letter-spacing:0;margin-bottom:.9em}
+.words p{max-width:25em;margin-top:1.15em;font-weight:500}
+.words .do{display:flex;flex-wrap:wrap;gap:.8em 1.6em;align-items:center;margin-top:1.5em}
+.words .do a{font-weight:600;border-bottom:.12em solid;padding-bottom:.16em}
+.words .do .press{border:0;padding:.78em 1.35em;background:var(--ink);color:#FFF3DC}
+[data-stage="0"]{inset-inline-start:var(--axis);top:auto;bottom:calc(100vh - var(--line) + 2.2vh);width:calc(97.6vw - var(--axis))}
+[data-stage="0"] h1{font-size:clamp(36px,min(5.6vw,9vh),124px)}
+[data-stage="0"] p{margin-top:.6em;max-width:none;text-wrap:balance}
+[data-stage="3"]{color:#FFF3DC}
+[data-stage="3"] .do .press{background:#FFF3DC;color:#170A2E}
+@media (max-aspect-ratio:1/1){
+:root{--edge:max(22px,6vw);--big:clamp(34px,min(11vw,5.6vh),92px);--small:clamp(15.5px,min(4.35vw,2.15vh),30px)}
+.top{height:76px;padding:0 18px}
+.top nav{display:none}
+.top .menu{display:block}
+.words{top:max(92px,12.2vh);width:auto;inset-inline-end:var(--edge)}
+.words p{margin-top:.8em}
+.words .do{margin-top:1.1em}
+[data-stage="0"]{inset-inline-start:var(--edge);width:auto;top:auto;bottom:4.6vh;color:#FFF3DC}
+[data-stage="0"] h1{font-size:var(--big)}
+}

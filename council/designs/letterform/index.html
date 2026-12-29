@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Project Altiora</title>
+<link rel="stylesheet" href="../../kit/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas class="picture" aria-hidden="true"></canvas>
+<header class="top"><a class="home" href="#" data-go="0"><span class="logo"></span><span>Project Altiora</span></a><nav><a href="#" data-go="1">Health</a><a href="#" data-go="2">Knowledge</a><a href="#" data-go="3">Opportunity</a><a href="#">What we do</a><a href="#">Team</a><a href="#">English</a></nav><a class="menu" href="#">Menu</a></header>
+<section class="words" data-stage="0"><h1>Young people run Project Altiora.</h1><p>It is an education project with three sectors: health, knowledge, opportunity.</p></section>
+<section class="words" data-stage="1"><p class="name">Health</p><h2><span>Did you understand?</span><span>Are you all right?</span><span>You nod.</span></h2><p>Young people are putting brain cancer and mental health into plain words.</p><div class="do"><a class="press" href="#">Read the plans</a><a href="#">Need help now?</a></div></section>
+<section class="words" data-stage="2"><p class="name">Knowledge</p><h2><span>Money comes without instructions.</span><span>So does AI.</span></h2><p>Young people are writing them.</p><div class="do"><a class="press" href="#">See the plan for free courses</a></div></section>
+<section class="words" data-stage="3"><p class="name">Opportunity</p><h2><span>What does it cost?</span></h2><p>Young people are reading the small print. Scholarships, competitions, internships, one at a time.</p><div class="do"><a class="press" href="#">Open the list</a></div></section>
+<script src="../../kit/motion.js"></script>
+<script src="../../kit/gl.js"></script>
+<script src="../../kit/stage.js"></script>
+<script src="letters.js"></script>
+<script src="world.js"></script>
+<script src="scene.js"></script>
+<script>
+const scene = createScene(document.querySelector('.picture'));
+createStage({ draw: scene.paint, settle: 1.6, time: (leg, way) => (way > 0 ? TIME[leg] : TIME[leg] * 0.75) });
+document.fonts.ready.then(() => { window.__ready = true; });
+</script>
+</body>
+</html>

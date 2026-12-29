@@ -1,0 +1,5 @@
+header.bar .edge, header.bar > .glass { display: none !important }
+header.bar.glassy { background: none !important; box-shadow: none !important; isolation: isolate }
+header.bar.glassy .brand, header.bar.glassy .nav a, header.bar.glassy summary { transition: color .2s }
+header.bar.glassy [data-night] { color: #fff4e6 !important }
+header.bar.glassy [data-night] { --mark: #ffddb7 }
