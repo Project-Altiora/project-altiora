@@ -26,7 +26,7 @@ vec3 glass(vec2 p, vec3 f, float night) {
     if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
   }
   float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid), veil = share * thick;
-  float lit = max(mix(.05, .22 + .46 * veil, mid), clamp((.57 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float lit = max(mix(.05, .22 + .46 * veil, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
   float sunk = max(mix(.06, .24 + .46 * veil, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
   vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
   float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
