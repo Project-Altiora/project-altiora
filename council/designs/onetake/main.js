@@ -58,9 +58,9 @@
     return { emax: Math.exp(mix(Math.log(a.emax), Math.log(b.emax), t)), sun: mix(a.sun, b.sun, t) };
   };
   const sphere0 = [slices[0].dip, slices[0].emax, 1.5, 0], BASE = 520, TOP = 1150, DRY = [BASE, 900, -2100, 4300], WET = [BASE, 900, -2100, 950];
-  const bake = (roof) => {
+  const bake = (roof, cells = 0) => {
     const n = 512, env = store(n, n, null, { wrap: gl.CLAMP_TO_EDGE }); env.frame = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, env.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, env.texture, 0);
-    gl.disable(gl.BLEND); kit.set(P.env, { air: airLow, roofs, sphere: sphere0, roof }); kit.fill(env); gl.bindTexture(gl.TEXTURE_2D, env.texture); finish(gl.CLAMP_TO_EDGE, true); gl.deleteFramebuffer(env.frame); return env;
+    gl.disable(gl.BLEND); kit.set(P.env, { air: airLow, roofs, sphere: sphere0, roof, cells }); kit.fill(env); gl.bindTexture(gl.TEXTURE_2D, env.texture); finish(gl.CLAMP_TO_EDGE, true); gl.deleteFramebuffer(env.frame); return env;
   };
   const cols = 180, rows = 320, grid = new Float32Array((cols + 1) * (rows + 1) * 2), index = new Uint32Array(cols * rows * 6);
   for (let j = 0, k = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { grid[k++] = i / cols; grid[k++] = 1 - j / rows; }
@@ -70,14 +70,14 @@
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
   const mesh = () => { gl.bindBuffer(gl.ARRAY_BUFFER, gridBuffer); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_INT, 0); };
   const S = createShot(), bends = [...document.querySelectorAll('.bend')], bend = track([0, 1], [0.35, 0.8], [0.6, 0], [2.2, 0], [2.6, -0.7], [3, -1]);
-  const baked = { dry: bake(DRY), wet: bake(WET) };
+  const baked = { dry: bake(DRY), wet: bake(WET, 2.6) };
   let look = 0, then = 0, calm = 1, stage = null;
   const draw = (s) => {
-    const size = kit.size(s), r = s.ratio, a = s.width / s.height, wide = smooth(a, 0.62, 1.25), x = s.x, f = S.at(x), dt = clamp(s.t - then, 0, 0.1); then = s.t;
+    const size = kit.size(s), r = s.ratio, a = s.width / s.height, wide = smooth(a, 0.62, 1.25), high = mix(mix(0.37, 0.44, smooth(s.height, 600, 800)), mix(0.36, 0.46, smooth(s.height, 380, 640)), wide), x = s.x, f = S.at(x), dt = clamp(s.t - then, 0, 0.1); then = s.t;
     const want = s.pointer.on ? s.pointer.x * 2 - 1 : 0; look += (want - look) * (1 - Math.exp(-dt / 0.35)); if (stage && Math.abs(want - look) > 0.004) stage.keep(0.1);
     const rest = s.since >= 2 ? 1 : 1 - (1 - s.since / 2) ** 3; calm = s.since > 50 ? 1 : Math.max(rest, calm * Math.exp(-dt / 0.5));
     for (const b of bends) b.setAttribute('d', `M1 6Q14 ${(6 + 10 * bend(x)).toFixed(2)} 27 6`);
-    const sun = [mix(0.5, 0.66, wide) * size[0], (1 - mix(0.44, 0.46, wide)) * size[1]], focal = (0.42 * s.width + 0.195 * s.height) * r, shift = [look * f.sway, 0];
+    const sun = [mix(0.5, 0.66, wide) * size[0], (1 - high) * size[1]], focal = (0.42 * s.width + 0.195 * s.height) * r, shift = [look * f.sway, 0];
     const lens = { size, sun, focal, gain: 2 ** f.ev, grad: f.grad, look: f.look, star: [0, f.flare, 0, f.halo] };
     const rush = (over) => { if (f.shred < 1.04) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); kit.set(P.rush, { ...lens, ...over, scud: T.scud, gate: [f.veil, f.shred, f.level, f.fall] }); kit.fill(); } };
     gl.disable(gl.BLEND);

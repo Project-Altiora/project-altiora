@@ -64,13 +64,15 @@ const QUADS = {
 out vec4 o;
 uniform sampler2D a, b, c, d;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(texelFetch(a, p, 0).r, texelFetch(b, p, 0).r, texelFetch(c, p, 0).r, texelFetch(d, p, 0).r); }`,
-  env: HEAD + AIR + ROOF + `
+  env: HEAD + AIR.replace(/vec3 heaven[^\n]*\n/, `vec3 heaven(vec3 d){ vec2 a = around(d); vec3 c = vec3(0.); float v = pow(clamp(a.y / sphere.y, 0., 1.), .333333); for (int i = 0; i < 16; i++) c += texture(air, vec2(a.x, clamp(v + (float(i) - 7.5) * .0019, .0, 1.) * .4921875 + .50390625)).rgb; return c / 16.; }\n`) + ROOF + `
 in vec2 uv; out vec4 o;
+uniform float cells;
 void main(){
   vec2 p = uv * 2. - 1.; float q = min(dot(p, p), 1.);
   float s = (-6. * q + sqrt(max(0., 36. * q * q - 4. * (1. + 9. * q) * (q - 1.)))) / (2. * (1. + 9. * q));
   vec2 w = p / max(length(p), 1e-4) * sqrt(max(0., 1. - s * s));
   vec3 d = normalize(vec3(w.x, s, w.y)), c = under(d);
+  c *= exp2(cells * (texture(roofs, d.xz / max(d.y, .05) * roof.x / 1500. + .3).g - .5) * smoothstep(.08, .35, d.y));
   o = vec4(c, 1.);
 }`,
   low: HEAD + LENS + AIR + ROOF + OUT + LAP + `
@@ -82,14 +84,14 @@ uniform vec4 drift;
 uniform vec2 shift;
 vec3 water(vec3 d){
   float f = max(0., dot(d, vec3(0., up.z, up.y)));
-  return vec3(.13, .52, .47) * inner * (.05 + .95 * exp(3. * (d.y - .55)) + 2.4 * pow(f, 12.));
+  return vec3(.13, .52, .47) * inner * (.05 + .95 * exp(3. * (d.y - .55)) + 4. * pow(f, 14.));
 }
 vec3 below(vec3 v){
   vec3 d = vec3(v.x, dot(v, up), dot(v, ahead)), c = water(d);
   if (d.y > .002) {
     float t = depth / d.y; vec2 p = d.xz * t + shift;
-    vec3 a = texture(swell, p / 25.6 + drift.xy, 1.1).xyz, b = texture(ripple, p / 1.6 + drift.zw).xyz;
-    vec3 n = normalize(vec3(-(a.x * 1.15 + b.x * .7), 1., -(a.y * 1.15 + b.y * .7))), back = reflect(d, n);
+    vec3 a = texture(swell, p.yx / 6.4 + drift.xy).yxz * .72 + texture(swell, p / 25.6 + drift.xy).xyz * .38, b = texture(ripple, p / 1.6 + drift.zw).xyz;
+    vec3 n = normalize(vec3(-(a.x + b.x), 1., -(a.y + b.y))), back = reflect(d, n);
     float ci = dot(d, n), k = 1. - index * index * (1. - ci * ci);
     back.y = -abs(back.y);
     vec3 seen = water(back);
@@ -131,8 +133,8 @@ void main(){
   for (int i = 0; i < 4; i++) {
     float n = float(i);
     vec2 w = texture(scud, vec2(p.x * K[i].x + .37 * n + .11, p.y * K[i].y + gate.w * K[i].z + .29 * n)).rg;
-    float m = smoothstep(gate.y, gate.y + .5, w.r) * (.90 - .08 * n);
-    c = c * (1. - m) + m * mix(shade * (1.1 - .22 * n), light, w.g * w.g * (.16 + .84 * high));
+    float m = smoothstep(gate.y - .1, gate.y + .62, w.r + .30 * (w.g - .5)) * (.90 - .08 * n);
+    c = c * (1. - m) + m * mix(shade * (1.1 - .22 * n), light, (.14 + .86 * high) * pow(w.g, 1.5) * (1.7 - .25 * n));
     a += (1. - a) * m;
   }
   o = vec4(film(c / max(a, 1e-4) + flare(gl_FragCoord.xy) * (1. - gate.x)), a);
@@ -158,7 +160,7 @@ void main(){
     float cloud = smoothstep(.10, .86, a.r + near.z + f2 * 1.1 * (.5 + .5 * near.x) * (.3 + a.r) + f1 * .9 * near.x * (.35 + a.r)), land = a.b * a.b * .4, g = pow(a.g, 2.4) * 14. * near.y;
     float day = .05 + .95 * max(0., dot(n, MOON)), sea = smoothstep(.06, .012, land);
     float spark = pow(max(dot(reflect(d, n), MOON), 0.), 26.) * sea * (.55 + .9 * f);
-    vec3 base = vec3(.030, .055, .095) + land * vec3(1.02, .86, .70) + vec3(.34, .38, .43) * spark;
+    vec3 base = vec3(.030, .055, .095) + land * vec3(1.02, .86, .70) + vec3(.25, .28, .32) * spark;
     vec3 moon = vec3(.0021, .0026, .0033) * day * mix(base, vec3(.80) * (.62 + .4 * f), cloud);
     vec3 sky = vec3(.0013, .0018, .0027) * near.x * (.35 + .65 * cloud);
     vec4 h = haze(d);
@@ -194,21 +196,21 @@ uniform sampler2D folk, breath;
 uniform vec4 crowd, puff;
 uniform vec2 shift;
 void main(){
-  vec2 q = (gl_FragCoord.xy - sun) / focal, p = q * crowd.x + vec2(shift.x, crowd.z), m = vec2(p.x / 1.28 + .5, p.y / .44);
+  vec2 q = (gl_FragCoord.xy - sun) / focal, p = q * crowd.x + vec2(shift.x, crowd.z), m = vec2(p.x / 1.28 + .5, (p.y + .028) / .44);
   if (p.y < -.008 || abs(p.x) > .635 || m.y > 1.12 || lap(gl_FragCoord.xy) < 0.) discard;
   vec4 a = texture(folk, m);
-  float edge = .0030 * sin(p.x * 61. + crowd.w) + .0022 * sin(p.x * 143. - crowd.w * 2.);
+  float edge = .0042 * sin(p.x * 47. + crowd.w) + .0026 * sin(p.x * 131. - crowd.w * 2.);
   float body = a.w * step(m.y, .995) * smoothstep(edge - .0012, edge + .0012, p.y);
   vec3 n = vec3(a.xy * 2. - 1., 0.); n.z = -sqrt(max(0., 1. - dot(n.xy, n.xy)));
   vec3 d = normalize(vec3(q, 1.)), r = reflect(d, n);
   float skin = smoothstep(.46, .56, a.z), ao = mix(clamp(a.z * 2., 0., 1.), clamp(a.z * 2. - 1., 0., 1.), skin), ci = clamp(-dot(d, n), 0., 1.);
-  vec3 tone = mix(vec3(.018, .015, .014), p.x < 0. ? vec3(.17, .10, .068) : vec3(.36, .235, .165), skin);
+  vec3 tone = mix(vec3(.018, .015, .014), p.x < 0. ? vec3(.20, .098, .055) : vec3(.42, .245, .150), skin);
   vec3 c = outside(normalize(vec3(n.x, abs(n.y) + .35, n.z)), 6.) * tone * ao * 3.2 * (.72 + .28 * n.y);
   c += outside(normalize(vec3(r.x, abs(r.y), r.z)), mix(3.4, 4.6, skin)) * ao * (.028 + mix(.26, .40, skin) * pow(1. - ci, 4.)) * (r.y < 0. ? .45 : 1.);
-  c += outside(vec3(0., .06, .998), 3.) * .16 * exp(-max(p.y - edge, 0.) / .0035);
-  vec2 g = (p - vec2(-.232, .137)) / puff.x + vec2(-.232, .137), w = (g - vec2(-.32, .03)) / vec2(.64, .45);
+  vec2 g = (p - vec2(-.232, .109)) / puff.x + vec2(-.232, .137), w = (g - vec2(-.32, .03)) / vec2(.64, .45);
   float v = texture(breath, clamp(w, 0., 1.)).r * puff.y * smoothstep(0., .12, w.x) * smoothstep(1., .85, w.x) * smoothstep(1., .75, w.y) * smoothstep(0., .1, w.y);
-  vec3 air = vec3(dot(outside(normalize(vec3(p.x * .8, .06, 1.)), 3.5), vec3(.2, .6, .2))) * vec3(.50, .47, .44) + outside(vec3(0., 1., 0.), 6.);
+  float near = dot(outside(normalize(vec3(q.x * .6, .05, 1.)), 3.5), vec3(.25, .6, .15));
+  vec3 air = outside(normalize(vec3(q.x, max(q.y, .03), 1.)), 3.) * .6 + near * vec3(.60, .56, .52) * (.35 + .65 * exp(-q.y * q.y / .05));
   float t = 1. - (1. - body) * (1. - v);
   o = vec4(film((air * v + c * body * (1. - v)) / max(t, 1e-4)), t * crowd.y);
 }`,
@@ -264,14 +266,15 @@ void main(){
   vec3 a = texture(swell, q / 25.6 + drift.xy).xyz, b = texture(ripple, q / 1.6 + drift.zw).xyz, e = texture(swell, q.yx / scale.x + .3).xyz;
   vec2 s = a.xy * scale.y + b.xy * scale.z + e.yx * scale.w;
   s.y += (.0231 * cos(dot(q, vec2(.05, .42)) + phase.x) + .0248 * cos(dot(q, vec2(-.16, .71)) + phase.y)) * scale.y;
-  if (crowd.y > 0.) s += (ring(q, vec2(-.36, crowd.x), crowd.w) + ring(q, vec2(.36, crowd.x), crowd.w * 1.3 + 2.)) * crowd.y;
+  s *= mix(.42, 1., smoothstep(.22, .95, at.z));
+  if (crowd.y > 0.) s += smoothstep(.2, .8, at.z) * (ring(q, vec2(-.36, crowd.x), crowd.w) + ring(q, vec2(.36, crowd.x), crowd.w * 1.3 + 2.)) * crowd.y;
   vec3 n = normalize(vec3(-s.x, 1., -s.y)), d = normalize(vec3(at.x, at.y - height, at.z));
   float c = max(-dot(d, n), .02);
   vec3 r = reflect(d, n); r.y = abs(r.y);
   float f = .02 + .98 * pow(1. - c, 5.);
   vec3 sky = outside(normalize(r), 1.);
   if (crowd.y > 0. && at.z < crowd.x && r.z > .05) {
-    float t = (crowd.x - at.z) / r.z; vec2 m = vec2((at.x + r.x * t + shift.x) / 1.28 + .5, (at.y + r.y * t) / .44);
+    float t = (crowd.x - at.z) / r.z; vec2 m = vec2((at.x + r.x * t + shift.x) / 1.28 + .5, (at.y + r.y * t + .028) / .44);
     if (m.x > 0. && m.x < 1. && m.y < 1.) sky = mix(sky, vec3(.00012, .00013, .00014), textureLod(folk, m, 1.).w * crowd.y);
   }
   vec3 col = mix(vec3(.00003, .00012, .00013), sky, f);
@@ -304,6 +307,7 @@ void main(){
   lit += (vec3(.0135, .0088, .0060) * side * side + vec3(.005, .0034, .0025) * edge * edge) * (1. - dusk);
   float low = smoothstep(25., -75., at.y / max(plunge, .12));
   lit = mix(lit, vec3(.0021, .0028, .0040) * (1. - .35 * dusk), low * .6);
+  lit *= mix(.66, 1., smoothstep(500., 2600., far));
   vec4 h = haze(normalize(vec3(at.x, -(height + far * far / 12746000.), at.z)));
   o = vec4(film(lit * exp(-h.w) + h.rgb + flare(gl_FragCoord.xy)), thaw.x * smoothstep(0., thaw.y, far) * (1. - thaw.z * smoothstep(.12, -.22, (b.w - 1.04) + .4 * (a.w - 1.04) + .2 * (e.w - 1.) + .20)));
 }`],

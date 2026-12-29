@@ -217,20 +217,20 @@ const draw = (s) => {
   root.style.setProperty('--ink', x > 2.46 ? '#f6ecdc' : '#1d155c');
 };
 const feel = (x, y, on, up = 0) => { hand.tx = x; hand.ty = y; if (on) hand.up = up; if (hand.w < 0.03) { hand.x = x; hand.y = y; } hand.goal = on ? 1 : 0; if (stage) stage.keep(0.9); };
-const press = { id: null, x: 0, y: 0, timer: 0, held: false };
+const grip = { id: null, x: 0, y: 0, timer: 0, held: false };
 const lift = 92;
 addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') return;
-  clearTimeout(press.timer);
-  Object.assign(press, { id: e.pointerId, x: e.clientX, y: e.clientY, held: false });
-  if (!e.target.closest('a,button')) press.timer = setTimeout(() => { press.held = true; feel(press.x, press.y, true, lift); }, 220);
+  clearTimeout(grip.timer);
+  Object.assign(grip, { id: e.pointerId, x: e.clientX, y: e.clientY, held: false });
+  if (!e.target.closest('a,button')) grip.timer = setTimeout(() => { grip.held = true; feel(grip.x, grip.y, true, lift); }, 220);
 }, true);
 addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') { feel(e.clientX, e.clientY, !e.target.closest('a,button')); return; }
-  if (e.pointerId !== press.id) return;
-  if (press.held) { feel(e.clientX, e.clientY, true, lift); e.stopImmediatePropagation(); } else if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) clearTimeout(press.timer);
+  if (e.pointerId !== grip.id) return;
+  if (grip.held) { feel(e.clientX, e.clientY, true, lift); e.stopImmediatePropagation(); } else if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) > 7) clearTimeout(grip.timer);
 }, true);
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId !== press.id) return; clearTimeout(press.timer); if (press.held) feel(hand.tx, hand.ty, false); press.id = null; press.held = false; }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId !== grip.id) return; clearTimeout(grip.timer); if (grip.held) feel(hand.tx, hand.ty, false); grip.id = null; grip.held = false; }, true);
 root.addEventListener('pointerleave', () => feel(hand.tx, hand.ty, false));
 window.__again = () => { edition++; if (stage) stage.wake(); };
 (async () => {

@@ -2,7 +2,7 @@
 
 **The idea.** One wind crosses the whole site as engraved lines, and one sun climbs one vertical line through all four screens, each time coming up behind something else: the sea, a person, a summit, the Earth.
 
-**Why only Altiora.** The name means "towards higher", so the sun does it: same column of the screen, four heights. And the words speak of hard words, missing instructions and small print, all of them printed things. So the site is printed: ink, coral, bare paper. Light is only how thick a line is. Nothing is blurred, nothing glows.
+**Why only Altiora.** The name means "towards higher", so the sun does it: same column of the screen, four heights. And the texts are about hard words, missing instructions and small print, so the site itself is printed: ink, coral, bare paper. Light is only how thick a line is. Nothing is blurred, nothing glows.
 
 **The four screens**
 - *Opening:* dawn at sea. The sun is the one place where nothing was cut.
@@ -23,11 +23,12 @@ There is no crossfade: each line changes over at its own place, from left to rig
 
 **How it carries on.** *Glass header:* fine lines show a lens better than any photograph can. *Founder's letter:* the Earth is its stamp, the sea lines are its postmark. *Inner pages:* one strip of lines on top, then calm paper. *List:* every cost is a ruled line; where the provider says nothing, the line is broken. *Team:* each person's own photograph, cut by the same tool.
 
-**What a frame costs a phone.** One layer, one draw. 2 to 4 texture reads per pixel at rest, 7 at most in a move, about 200 vector operations (350 if every number is counted), no loops. A net of 5,300 points bends the lines. The loupe draws only its own circle a second time. About 730 KB in all, typefaces included.
+**What a frame costs a phone.** One layer, one draw. 2 to 4 texture reads per pixel at rest, 7 at most in a move, roughly 200 vector operations (350 if every number is counted), no loops. A net of 5,300 points bends the lines. The loupe draws only its own circle a second time. About 730 KB in all, typefaces included.
 
 **What is still weak.**
-- Counted, not measured: no real phone has run it.
+- The cost is counted by hand, not measured: no real phone has run it.
 - Shrunken screenshots show moiré that the page itself does not have.
-- The mountain's shadows come from a photograph, and one can feel it. The foam should be cut again by hand.
+- Person, summit and Earth are cut after the layers of the present film; only the wave is drawn from nothing. In the mountain's shadows one still feels the photograph.
+- The foam should be cut again by hand.
 - On a laptop the face is small: an eye is three lines.
 - Very small phones lose the neck and shoulders.

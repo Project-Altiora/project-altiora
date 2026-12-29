@@ -1,5 +1,22 @@
 header.bar .edge, header.bar > .glass { display: none !important }
-header.bar.glassy { background: none !important; box-shadow: none !important; isolation: isolate }
-header.bar.glassy .brand, header.bar.glassy .nav a, header.bar.glassy summary { transition: color .2s }
-header.bar.glassy [data-night] { color: #fff4e6 !important }
-header.bar.glassy [data-night] { --mark: #ffddb7 }
+.glassy { background: none !important; box-shadow: none !important; isolation: isolate }
+.glassy .brand, .glassy .nav a, .glassy summary > * { transition: color .2s }
+.glassy [data-night] { color: #fff4e6 !important; --mark: #ffddb7 }
+.sky { position: absolute; left: 0; right: 0; top: 0; height: 18px; overflow: hidden; pointer-events: none }
+.sky i { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: #f0592f }
+.menu-box, .langs-bar ul { background: none !important; box-shadow: none !important; color: #371a26 !important }
+.bar .langs-bar .glass { display: none !important }
+.nav i { display: none }
+.nav a::after { display: none !important }
+.nav a[data-page="start"] { box-shadow: none !important; padding: 0 !important; margin-inline-start: calc(46.4*var(--w)) !important }
+@media (max-width: 700px) {
+  header.bar { position: absolute !important; background: none !important; box-shadow: none !important; top: 10px !important; padding: 0 !important }
+  .dock { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 56px }
+  .dock { touch-action: none; user-select: none; -webkit-user-select: none }
+  .dock .menu > summary { display: flex; justify-content: space-between; align-items: center; height: 56px; margin: 0 !important; padding: 0 22px !important; -webkit-tap-highlight-color: transparent }
+  .dock .word { display: flex; align-items: center; gap: 9px }
+  .dock .place { font: 400 22px/1 var(--display); transition: color .2s; white-space: nowrap }
+  .dock .menu-box { top: auto !important; bottom: calc(100% + 8px); left: 0; right: 0; border-radius: 27px !important }
+}
+.nav a.near { text-decoration: none; opacity: 1 }
+.nav a { -webkit-user-drag: none }

@@ -33,6 +33,10 @@ vec3 glass(vec2 p, vec3 f, float night) {
   float spark = front * front * front + .6 * rear * rear * rear * rear;
   col *= 1. - glow * (1. - min(spark, 1.)) * mix(.10, .16, night);
   col += glow * spark * mix(.10, .12, night);
+  vec2 s = p - sunny.xy;
+  s.y *= 1.5;
+  float near = sunny.z * (exp(-dot(s, s) / 420.) * .5 + exp(-dot(s, s) / 3200.) * .32);
+  col = mix(col, warm, near * mix(.62, .5, night));
   vec2 z = p - touch.xy;
   col += touch.z * exp(-dot(z, z) / 2600.) * mix(.10, .16, night);
   return clamp(mix(col, mix(vec3(1., .995, .98), vec3(1., .95, .9), night), line * mix(.22 + .78 * spark, .16 + .7 * spark, night)), 0., 1.);
@@ -46,7 +50,7 @@ function bendTable(rise, split, thick, size = 128) {
   }
   return out;
 }
-const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], calmer: 0, light: -2.2, touch: [0, 0, 0], form: 1, thicker: 1, heavy: 0, second: 0, shade: [.12, 7, 10], most: 2 };
+const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], calmer: 0, light: -2.2, touch: [0, 0, 0], sunny: [0, 0, 0], warm: [1, .62, .36], form: 1, thicker: 1, heavy: 0, second: 0, shade: [.12, 7, 10], most: 2 };
 const GLASS_COLS = 24, GLASS_ROOM = 52;
 
 function createPane(gl, L, unit = 0) {
@@ -70,12 +74,18 @@ function createPane(gl, L, unit = 0) {
 const float K[5] = float[5](.2270, .1946, .1216, .0541, .0162);
 void main() { vec2 at = from.xy + gl_FragCoord.xy / size * from.zw; vec3 c = textureLod(s, at, lod).rgb * K[0];
   for (int i = 1; i < 5; i++) { vec2 d = along * float(i) * .5; c += (textureLod(s, at + d, lod).rgb + textureLod(s, at - d, lod).rgb) * K[i]; } o = vec4(c, 1.); }`);
-  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 corner, area, sun, rims; uniform vec4 from, one, two; uniform vec3 shape, day, dusk, touch, round_, shade; uniform float ratio, calmer, form, second, thick; uniform float tones[${COLS}];
+  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 corner, area, sun, rims; uniform vec4 from, frame, one, two, three; uniform vec2 joins; uniform vec3 shape, day, dusk, touch, sunny, warm, round_, shade; uniform float ratio, calmer, form, second, thick; uniform float tones[${COLS}];
 vec3 crisp(vec2 p, float lod) { return textureLod(ring, from.xy + clamp(p / area, .001, .999) * from.zw, lod).rgb; }
 vec3 calm(vec2 p) { return textureLod(soft, clamp(p / area, .001, .999), 0.).rgb; }
-float tone(float x) { float f = clamp((x - one.x) / one.z * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
+float tone(float x) { float f = clamp((x - frame.x) / frame.z * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
 ${GLASS_LIGHT}
-vec3 field(vec2 p) { vec3 a = slab(p, one, round_.x); share = 0.; return two.z > 0. ? melt(a, slab(p, two, round_.y), round_.z) : a; }
+vec3 field(vec2 p) {
+  vec3 a = slab(p, one, round_.x);
+  share = 0.;
+  if (two.z > 0.) a = melt(a, slab(p, two, round_.y), joins.x);
+  share = 0.;
+  return three.z > 0. ? melt(a, slab(p, three, round_.z), joins.y) : a;
+}
 void main() {
   vec2 p = vec2(gl_FragCoord.x - corner.x, corner.y - gl_FragCoord.y) / ratio;
   vec3 f = field(p);
@@ -128,7 +138,7 @@ void main() {
   }
   return {
     tex, drop,
-    draw(source, { from, fine, area, view, corner, ratio, blend }, one, two, ask) {
+    draw(source, { from, fine, area, view, corner, ratio, blend }, frame, [one, two, three], ask) {
       const [W, H] = area, w = Math.max(1, Math.round(W / 2)), h = Math.max(1, Math.round(H / 2)), u = pane.at;
       gl.bindVertexArray(mesh);
       gl.disable(gl.BLEND);
@@ -139,7 +149,7 @@ void main() {
       pass(z, [0, L.soft / H], 0, [0, 0, 1, 1]);
       if (ask && !fence) {
         look(0, z.t);
-        pass(probe, [0, one.h * .19 / H], 0, [one.x / W, (one.y + one.h / 2) / H, one.w / W, 0]);
+        pass(probe, [0, frame.h * .19 / H], 0, [frame.x / W, (frame.y + frame.h / 2) / H, frame.w / W, 0]);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
         gl.readPixels(0, 0, COLS, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
@@ -159,9 +169,9 @@ void main() {
       gl.uniform2f(u.area, W, H);
       gl.uniform2f(u.corner, ...corner);
       gl.uniform1f(u.ratio, ratio);
-      gl.uniform4f(u.one, one.x, one.y, one.w, one.h);
-      gl.uniform4f(u.two, ...(two ? [two.x, two.y, two.w, two.h] : [0, 0, 0, 0]));
-      gl.uniform3f(u.round_, one.r, two ? two.r : 0, two ? two.join : 0);
+      for (const [at, s] of [[u.frame, frame], [u.one, one], [u.two, two], [u.three, three]]) gl.uniform4f(at, ...(s ? [s.x, s.y, s.w, s.h] : [0, 0, 0, 0]));
+      gl.uniform3f(u.round_, one.r, two ? two.r : 0, three ? three.r : 0);
+      gl.uniform2f(u.joins, two ? two.join : 0, three ? three.join : 0);
       gl.uniform3f(u.shape, L.band * L.thicker, L.band * L.thicker, 0);
       gl.uniform1fv(u.tones, L.tones);
       gl.uniform1f(u.second, L.second);
@@ -173,6 +183,8 @@ void main() {
       gl.uniform3f(u.day, ...L.day);
       gl.uniform3f(u.dusk, ...L.dusk);
       gl.uniform3f(u.touch, ...L.touch);
+      gl.uniform3f(u.sunny, ...L.sunny);
+      gl.uniform3f(u.warm, ...L.warm);
       gl.uniform3f(u.shade, L.shade[0], L.shade[1] * L.thicker, L.shade[2] * L.thicker * L.thicker);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (blend) gl.disable(gl.BLEND);
@@ -209,16 +221,20 @@ function createLens({ host, echo, reach = 0, look = {} }) {
   let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0;
   canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
   host.prepend(canvas);
+  function at() {
+    const b = host.getBoundingClientRect();
+    x0 = b.left + left;
+    y0 = b.top + top;
+  }
   function measure(area) {
-    const b = host.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, L.most), w = Math.ceil(area.w), h = Math.ceil(area.h);
-    x0 = b.left + area.x;
-    y0 = b.top + area.y;
+    const k = Math.min(devicePixelRatio || 1, L.most), w = Math.ceil(area.w), h = Math.ceil(area.h);
     if (area.x !== left || area.y !== top || !W) {
       canvas.style.left = area.x - ROOM + 'px';
       canvas.style.top = area.y - ROOM + 'px';
       left = area.x;
       top = area.y;
     }
+    at();
     if (w === W && h === H && k === ratio) return;
     const wide = w !== W || k !== ratio;
     W = w; H = h; ratio = k; fine = Math.min(k, 2, TOP / W);
@@ -260,12 +276,13 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     return false;
   }
   return {
-    gl, canvas, measure, fill, ahead, look: L, sense: pane.sense, forget: () => have.clear(),
-    draw(one, two, ask) {
-      const touch = L.touch;
+    gl, canvas, measure, at, fill, ahead, look: L, sense: pane.sense, forget: () => have.clear(),
+    draw(frame, shapes, ask) {
+      const { touch, sunny } = L;
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
-      pane.draw(ring, { from: [0, (scrollY + y0) / RING, 1, H / RING], fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(one, left, top), shifted(two, left, top), ask);
-      L.touch = touch;
+      L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
+      pane.draw(ring, { from: [0, (scrollY + y0) / RING, 1, H / RING], fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      Object.assign(L, { touch, sunny });
     },
   };
 }
@@ -275,11 +292,12 @@ function createFilmLens(gl, host, look = {}) {
   let strip = null, sw = 0, sh = 0, area = { x: 0, y: 0, w: 1, h: 1 };
   return {
     look: L, sense: pane.sense, fill: () => 0, ahead: () => false, forget() {}, canvas,
+    at() {},
     measure(a) { area = a; },
-    draw(one, two, ask) {
+    draw(frame, shapes, ask) {
       const b = host.getBoundingClientRect(), s = canvas.getBoundingClientRect(), k = canvas.width / s.width;
       const left = area.x - EDGE, top = area.y - EDGE, W = area.w + 2 * EDGE, H = area.h + 2 * EDGE, px = b.left - s.left + left, py = b.top - s.top + top;
-      const w = Math.round(W * k), h = Math.round(H * k), x = Math.round(px * k), y = Math.round(canvas.height - (py + H) * k), touch = L.touch;
+      const w = Math.round(W * k), h = Math.round(H * k), x = Math.round(px * k), y = Math.round(canvas.height - (py + H) * k), { touch, sunny } = L;
       if (w !== sw || h !== sh) { if (strip) gl.deleteTexture(strip); sw = w; sh = h; strip = pane.tex(w, h, 5, false, clear ? gl.RGBA8 : gl.RGB8); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.activeTexture(gl.TEXTURE12);
@@ -288,9 +306,10 @@ function createFilmLens(gl, host, look = {}) {
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x1 - x, y1 - y, x1, y1, x2 - x1, y2 - y1);
       gl.generateMipmap(gl.TEXTURE_2D);
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
+      L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
       const pad = Math.round((ROOM - EDGE) * k);
-      pane.draw(strip, { from: [0, 1, 1, -1], fine: k, area: [W, H], view: [x - pad, y - pad, w + 2 * pad, h + 2 * pad], corner: [x, y + h], ratio: k, blend: true }, shifted(one, left, top), shifted(two, left, top), ask);
-      L.touch = touch;
+      pane.draw(strip, { from: [0, 1, 1, -1], fine: k, area: [W, H], view: [x - pad, y - pad, w + 2 * pad, h + 2 * pad], corner: [x, y + h], ratio: k, blend: true }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      Object.assign(L, { touch, sunny });
     },
   };
 }

@@ -2,8 +2,6 @@
   const root = document.documentElement, ball = await makeBall(document.querySelector('.picture'));
   const hand = { turn: 0, lean: [0, 0], poke: [0, 1, 0, 0], breath: 0 };
   let last = 0, fast = 0, grab = null, view = null, line = 0, touch = null, bruise = 0, stage = null, quiet = null, shown = false;
-  const query = new URLSearchParams(location.search);
-  if ([...query].length) window.__tune = Object.fromEntries([...query].map(([k, v]) => [k, v.includes(',') ? v.split(',').map(Number) : +v]));
   const fit = () => {
     const v = ball.view({ width: innerWidth, height: innerHeight });
     root.style.setProperty('--line', v.line.toFixed(1) + 'px');
@@ -19,7 +17,7 @@
     last = s.t; view = ball.view(s);
     root.style.setProperty('--ink', ink(s.x));
     if (view.line !== line) { line = view.line; root.style.setProperty('--line', line.toFixed(1) + 'px'); }
-    if (!grab) { hand.turn += fast * dt; fast *= Math.exp(-dt * 2.1); }
+    if (!grab) { hand.turn += fast * dt; fast *= Math.exp(-dt * 2.6); }
     if (away > .02 && !grab) { hand.turn = ((hand.turn + 180) % 360 + 360) % 360 - 180; hand.turn *= Math.exp(-dt * 4.5); fast *= Math.exp(-dt * 8); }
     const p = s.pointer, to = p.on ? [p.x - .5, p.y - .5] : [0, 0], ease = 1 - Math.exp(-dt * 5);
     hand.lean = hand.lean.map((v, i) => v + (to[i] - v) * ease);
@@ -40,7 +38,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   stage = createStage({ draw, settle: 1.8, time: (leg, way) => (still ? .5 : (way > 0 ? [2.0, 2.1, 2.2] : [1.5, 1.6, 1.7])[leg]) });
   stage.state.follows = true;
-  addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: e.pointerType === 'mouse' }; const f = view && feel(e); if (f) { touch = true; hand.poke = [...f, hand.poke[3]]; } fast = 0; stage.keep(.2); });
+  addEventListener('pointerdown', (e) => { if (e.target.closest('a,button')) return; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: e.pointerType === 'mouse' }; const f = view && feel(e); if (e.pointerType === 'mouse' && f) root.classList.add('holds'); if (f) { touch = true; hand.poke = [...f, hand.poke[3]]; } fast = 0; stage.keep(.2); });
   addEventListener('pointermove', (e) => {
     const f = view && feel(e);
     if (f && (e.pointerType === 'mouse' || touch)) { hand.poke = [...f, hand.poke[3]]; touch = true; stage.keep(.2); } else if (e.pointerType === 'mouse') touch = null;
@@ -52,7 +50,7 @@
     hand.turn += by; fast = fast * .6 + by / dt * .4; Object.assign(grab, { x: e.clientX, y: e.clientY, t: e.timeStamp }); stage.keep(.2);
   });
   addEventListener('keydown', (e) => { const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (way) { fast = clamp(fast + way * 70, -160, 160); stage.keep(.2); } });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (grab && e.pointerId === grab.id) { if (e.timeStamp - grab.t > 80) fast = 0; grab = null; } if (e.pointerType !== 'mouse') touch = null; stage.keep(.2); });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { root.classList.remove('holds'); if (grab && e.pointerId === grab.id) { if (e.timeStamp - grab.t > 80) fast = 0; grab = null; } if (e.pointerType !== 'mouse') touch = null; stage.keep(.2); });
   await document.fonts.ready;
   fit();
   addEventListener('resize', fit);
