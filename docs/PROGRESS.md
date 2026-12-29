@@ -15,12 +15,12 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Progress file, both versions running side by side, three browser engines | done (see "Tools") |
 | Why 16 got worse: comparison and measurements | done, see "What made 16 worse" |
 | Live bugs: the logo of inner pages opens Health; the filter panel catches the wheel | done, tested (`tests/test_build.py`, `tests/filters_browser.js`) |
-| Study of the best sites, Apple's glass, what browsers allow | in progress |
+| Study of the best sites, Apple's glass, what browsers allow | what browsers allow: checked again on 29 December, see "The glass"; the comparison per screen and pick is still to do |
 | Council, words | done: three writers, two rounds, a vote. The winning words are under "The council's words" |
-| Council, designs | in progress: four designers at work, then critique, vote, moving previews |
-| Scroll engine | prototype runs in all three engines, not yet in the site |
+| Council, designs | done: four designs, a round of attack and defence, a vote. The engraving won, see "The council's designs". The lead has all four as moving previews on a private page. Version two of the engraving is being drawn |
+| Scroll engine | prototype fine in all three engines, now being built into the site |
 | Glass | prototype bends and splits light in all three engines, not yet in the site |
-| The picked design, the short words | not started |
+| The picked design, the short words | started: the new home page with the engraving |
 | The 13 picks and the live bugs | not started |
 | 11 languages, docs, tests, grid, frame timings | not started |
 | Review rounds | not started |
@@ -161,6 +161,29 @@ Three writers worked alone, then on each other's text, then voted (nobody for th
 
 The extract of the letter for the home page, the overview lines and the 15 initiatives in one sentence each are in `council/writers/desk.md` on the workshop branch.
 
+## The council's designs
+
+Four designers built all four screens alone, with the same words. Then each attacked the other three, answered the attacks on their own, named what they would steal, and put all four in order. Nobody could put themselves first. Sum of the places, lower is better:
+
+| Design | Idea | Places | Sum |
+|---|---|---|---|
+| **The engraving** | Everything is cut in lines, like a banknote. One sun climbs through all four screens; the wave rears up and becomes the person, one coral line leads through the dive into the mountain, the mountain shrinks onto a small planet that becomes the Earth | 1, 1, 1, and 2 from its own maker | **5** |
+| The right place to stand | Seven huge letters in the sea read "Altiora" only from the first screen | 1, 2, 2, 2 | 7 |
+| One take | Photographic; the sun never moves, the horizon bends round it | 3, 3, 4, 4 | 14 |
+| The paperweight | One ball on one table that is sea, coral, stone with a summit, and the Earth with a lamp inside | 3, 3, 4, 4 | 14 |
+
+The engraving is built. The film stands behind a small interface (`draw(state)`, `fit(state)`), so another design can still take its place.
+
+What the round asked of the engraving, to be checked before it counts as finished:
+
+- **The dive from Health to Knowledge must never be a screen full of stripes.** Strong stripes over most of the screen can set off seizures in people with photosensitive epilepsy, and this screen is about the brain. Broadcasters allow clearly visible stripes on about a quarter of the screen when they swing or turn round, 40 % when they drift. Rule here: **never more than 25 % of the screen strongly striped, at any position of the film, at any size, and no large area going dark, light, dark within a move.** Measured with `tools/pattern.py` on the workshop branch (stripes of 1.2 to 9 lines per degree, strong contrast): the first version had up to 94 % in the dive, a new tone curve brought it to 8 to 29 %. This is a measurement, not a clinical test.
+- A headscarf cut from the same wave in place of the long hair, because many patients lose theirs. Open eyes, a clean cheek, no block of coral at the neck, the shoulders inside the picture on small phones.
+- The same person, small, on the summit. One bank of clouds with a body, for rising through (pick 11).
+- A third fewer lines in sky and sea, so that shrunken pictures do not ripple.
+- With reduced motion no dive at all.
+- Photographs of the team stay whole photographs. Only what surrounds them is engraved.
+- The sky behind the constellation (pick 16) has no lines behind its stars.
+
 ## The scroll engine
 
 A position on the film follows a target like a heavy thing on a spring that never swings past it. Every push moves the target by one stage at once, and the spring carries on from where the picture is with the speed it has. One stage takes 1.6 seconds (Opportunity 2.2), half of the way is done after 0.47, 90 % after 0.98; the first frame after a push already moves. Wheel, trackpad, touch and keys only turn gestures into pushes. In the kit's test page (`kit/tools/try.js` on the workshop branch) one notch moves one stage, two notches 0.32 seconds apart two, a hard spin one, a 30 px swipe one, two swipes 0.25 seconds apart two, one huge swipe one.
@@ -168,6 +191,8 @@ A position on the film follows a target like a heavy thing on a spring that neve
 In the real page the film lies over the page like a lid (`kit/lid.js` on the workshop branch, 29 cases with real gestures in `kit/try-lid.js`: all fine in Chromium, all that can be driven there fine in WebKit and Firefox). It is a fixed layer and takes no room in the page. Positions 0 to 3 are the four screens, 4 is the page: the letter lies in its place underneath while the film dissolves over it, so no large layer is pushed about. After that the browser scrolls, and nothing listens in. A new gesture up at the top of the page brings the film back. Anything that wants something in the page while the film lies on it (search in the page, a link, the keyboard, a screen reader) lifts the lid at once. Without WebGL, without JavaScript, with reduced motion and where the words do not fit, the four screens are an ordinary page with still pictures.
 
 Do not use `overscroll-behavior` on the page: WebKit then stops scrolling with the wheel.
+
+Flicks of a trackpad, played 1,500 times each with the finger resting 30 to 90 ms between them: two to four flicks 240 to 300 ms apart are counted right in 99.9 % of the runs with smooth events, 95.4 % when the events come in pairs, 90.7 % with a page that stutters by 33 ms; 300 to 400 ms apart 99.9, 97.3 and 95.5 %. One flick of any shape is always one stage (22,000 of 22,000). No real trackpad has been tried.
 
 ## The glass
 
@@ -187,7 +212,13 @@ Contrast, worked out for 1,331 colours behind the glass: never under 4.68 to 1 f
 - On phones the logo stands at the top of the page and the bar at the bottom of the screen. It names the place and holds the menu, which grows upwards out of it. Going down, the glass draws together around the word Menu, which stays where it is.
 - Without the script the bar is a plain one and the menu a plain sheet.
 
-Still open: the saved bar, the glass that loads only when there is something to bend (it weighs 14.8 KB compressed), right to left, tablets, tests, and the move into the site.
+- Tablets and phones held sideways use the phone's bar at the bottom. Lines in the open menu near the bending rim keep at least 5.9 to 1.
+- The saved bar forms out of a drop in 0.42 seconds and melts in 0.26.
+- An open menu keeps its glass when the window changes its size.
+
+What browsers allow, checked again on 29 December: WebKit's bug 245510 is still open (patches are under review). Chrome 157 can draw live page content into a canvas, Safari and Firefox cannot. So the page's own painter stays the way that looks the same everywhere.
+
+Still open: the logo of the phone layout over dark pictures, the sun beside the current entry in the open menu, the saved bar standing above the phone's bar, room for the bar at the end of a page, the solid bar for more contrast, tests, and the move into the site. The glass must not count in the first load of an inner page (17 to 18 KB compressed against 8.5 KB of the live one).
 
 ## Decisions
 
@@ -198,4 +229,8 @@ Still open: the saved bar, the glass that loads only when there is something to 
 - Is Altiora registered as a nonprofit? The word is left out until this is confirmed.
 - On 29 December the public list held two listings, one closing on 31 December and one on 4 January. From 5 January nothing on it may be open while the Opportunity screen speaks of scholarships, competitions and internships. The button then says "How we check"; are new listings on the way?
 - "Money doesn't come with instructions" stands in a newspaper column of 2022. "Money comes without instructions" is close to it. Keep it?
+- Which of the four directions? The engraving is built because the council voted for it.
+- The engraving has a loupe: press and hold on the last screen and the fine lines turn out to be tiny writing. On a phone it competes with the thumb on the film (pick 22). Keep it?
+- The initiatives keep their own names. A writer proposed plainer ones for 14 of the 15; they are on the workshop branch if wanted.
+- The help page lists no services yet, and the volunteer page says Altiora takes no volunteers. Both are linked from the new screens only where that is said openly.
 - Today's Opportunity screen names an interview series and a literary magazine that are not among the 15 initiatives. The new words leave them out.
