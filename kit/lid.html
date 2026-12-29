@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lid</title>
+<style>
+*{box-sizing:border-box}
+
+body{margin:0;background:#f7efe2;color:#371a26;font:450 18px/1.6 Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.stage{position:fixed;inset:0;height:100lvh;z-index:5;touch-action:pinch-zoom}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lifted .stage canvas{display:none}
+.lifted .stage{pointer-events:none!important}
+.scene{position:absolute;inset:auto 24px 18svh;color:#fff;pointer-events:none}
+.scene.on{pointer-events:auto}
+.scene h2{font:400 60px/1 Georgia,serif;margin:0}
+.scene a{color:inherit}
+.bar{position:fixed;inset:12px 12px auto;height:54px;z-index:9;background:#fff8;border-radius:27px;display:flex;gap:16px;align-items:center;padding:0 20px}
+.page{padding:110px 24px 40px;max-width:760px;margin:auto}
+.sheet{background:#fffaf0;padding:28px;min-height:70svh;box-shadow:0 10px 40px #0002;position:relative}
+.stamp{position:absolute;right:20px;top:20px;width:80px;height:96px;background:#355}
+</style>
+</head>
+<body>
+<header class="bar"><a href="#" data-scene="hero">Altiora</a><a href="#health" data-scene="health">Health</a><a href="#knowledge" data-scene="knowledge">Knowledge</a><a href="#opportunity" data-scene="opportunity">Opportunity</a></header>
+<main>
+<div class="stage"><canvas></canvas>
+<section class="scene"><h2>Opening</h2><p><a href="x">A link</a></p></section>
+<section class="scene"><h2>Health</h2><p><a href="x">A link</a></p></section>
+<section class="scene"><h2>Knowledge</h2><p><a href="x">A link</a></p></section>
+<section class="scene"><h2>Opportunity</h2><p><a href="x">A link</a></p></section>
+</div>
+<div class="page"><div class="sheet"><div class="stamp"></div><h2>The letter</h2></div></div>
+</main>
+<script>document.querySelector('.page').insertAdjacentHTML('beforeend', Array.from({ length: 40 }, (_, i) => `<p id="p${i}">Paragraph ${i}. Some words that fill the page so that it can be scrolled. <a href="#p${i}">Link ${i}</a></p>`).join(''));</script>
+<script src="motion.js"></script>
+<script src="../council/kit/gl.js"></script>
+<script src="lid.js"></script>
+<script>
+const canvas = document.querySelector('.stage canvas'), gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
+const make = (t, s) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); return h; }, prog = gl.createProgram();
+gl.attachShader(prog, make(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(prog, make(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; uniform float x; uniform vec2 size; out vec4 o;
+void main(){ vec2 uv = gl_FragCoord.xy / size, p = (uv - .5) * size / size.y; float f = min(x, 3.);
+float sun = smoothstep(.13, .127, length(p - vec2(0., mix(-.2, .3, f / 3.))));
+vec3 c = mix(mix(vec3(.98,.62,.42), vec3(.05,.05,.12), clamp(uv.y * .5 + f / 4., 0., 1.)), vec3(1.,.93,.8), sun);
+float a = 1. - smoothstep(3., 4., x); o = vec4(c * a, a); }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const film = { fit(s) { canvas.width = s.width / 4; canvas.height = s.height / 4; gl.viewport(0, 0, canvas.width, canvas.height); }, draw(s) { gl.uniform1f(gl.getUniformLocation(prog, 'x'), s.x); gl.uniform2f(gl.getUniformLocation(prog, 'size'), canvas.width, canvas.height); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+window.lid = createLid({ stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), film, names: ['hero', 'health', 'knowledge', 'opportunity'], time: (leg, way) => (way > 0 ? [1.5, 1.8, 2.2, 1.9] : [1.1, 1.3, 1.5, 1.4])[leg] });
+</script>
+</body>
+</html>

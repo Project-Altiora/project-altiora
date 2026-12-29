@@ -5,17 +5,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Project Altiora</title>
 <link rel="stylesheet" href="../../kit/base.css">
-<style>
-body{background:#05090a;color:#f3eee4;font:450 17px/1.5 Text,Arial,sans-serif}
-.top{position:fixed;inset:18px 24px auto;display:flex;align-items:center;gap:12px;z-index:2}
-</style>
+<link rel="stylesheet" href="onetake.css">
 </head>
 <body>
-<canvas class="picture"></canvas>
-<header class="top"><span class="logo"></span><span>Project Altiora</span></header>
+<canvas class="picture" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="brand" href="#start" data-go="0"><span class="logo"></span><span>Project Altiora</span></a>
+  <nav class="menu" aria-label="Menu">
+    <a href="#health" data-go="1">Health</a><a href="#knowledge" data-go="2">Knowledge</a><a href="#opportunity" data-go="3">Opportunity</a><a href="#work">What we do</a><a href="#team">Team</a>
+  </nav>
+  <button class="more" type="button">Menu<svg viewBox="0 0 28 18" aria-hidden="true"><path class="bend" d="M1 6Q14 16 27 6"/></svg></button>
+</header>
+<main>
+  <section class="words title" data-stage="0">
+    <h1 class="big">Young people run Project Altiora.</h1>
+    <p class="next">It is an education project with three sectors:</p>
+    <p class="ways"><a href="#health" data-go="1">Health</a><a href="#knowledge" data-go="2">Knowledge</a><a href="#opportunity" data-go="3">Opportunity</a></p>
+  </section>
+  <section class="words" data-stage="1">
+    <p class="label">Health</p>
+    <h2 class="big">Brain cancer comes with hard words.</h2>
+    <p class="big">Anxiety comes with silence.</p>
+    <p class="next">Young people are putting both into plain words.</p>
+    <p class="ways"><a href="#plans">Read the plans</a><a href="#help">Need help now?</a></p>
+  </section>
+  <section class="words" data-stage="2">
+    <p class="label">Knowledge</p>
+    <h2 class="big">Money comes without instructions.</h2>
+    <p class="big">So does AI.</p>
+    <p class="next">Young people are writing them.</p>
+    <p class="ways"><a href="#course">Read the course plan</a></p>
+  </section>
+  <section class="words over" data-stage="3">
+    <p class="label">Opportunity</p>
+    <h2 class="small">“Free” comes with small print.</h2>
+    <p class="large">Young people print it large.</p>
+    <p class="next">Scholarships, competitions, internships: one at a time.</p>
+    <p class="ways"><button class="solid" type="button">Open the list</button></p>
+  </section>
+</main>
 <script src="../../kit/motion.js"></script>
 <script src="../../kit/gl.js"></script>
 <script src="../../kit/stage.js"></script>
+<script src="air.js"></script>
 <script src="waves.js"></script>
 <script src="shot.js"></script>
 <script src="film.js"></script>

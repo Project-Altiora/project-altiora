@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7A8A4">
 <title>Project Altiora</title>
 <link rel="stylesheet" href="../../kit/base.css">
 <link rel="stylesheet" href="style.css">
@@ -25,11 +26,13 @@ const scene = createScene(document.querySelector('.picture'));
 let stage = null;
 stage = createStage({ draw: (s) => { if (scene.paint(s) && stage) stage.keep(0.1); }, room: 0.11, settle: 1.6, time: (leg, way) => (way > 0 ? TIME[leg] : TIME[leg] * 0.75) });
 stage.keep(2);
-const watch = (a, b) => { scene.watch(a, b); stage.keep(0.1); };
+let rest = 0;
+const watch = (a, b) => { clearTimeout(rest); scene.watch(a, b); stage.keep(0.1); if (a !== 0.5 || b !== 0.5) rest = setTimeout(watch, 900, 0.5, 0.5); };
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.movementX || e.movementY) watch(e.clientX / innerWidth, e.clientY / innerHeight); });
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerType !== 'mouse') watch(0.5, 0.5); });
 document.documentElement.addEventListener('pointerleave', () => watch(0.5, 0.5));
 const settle = () => {
+  scene.layout(innerWidth, innerHeight, document.documentElement.dir === 'rtl');
   const tall = innerHeight > innerWidth, head = document.querySelector('.top').offsetHeight;
   for (const el of document.querySelectorAll('.words')) {
     const n = +el.dataset.stage, box = el.getBoundingClientRect(), room = n ? innerHeight * (tall ? 0.51 : [0, 0.84, 0.92, 0.92][n]) - box.top : box.bottom - (tall ? innerHeight * 0.715 : head);

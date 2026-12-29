@@ -71,24 +71,25 @@ void main(){ vec2 g = vec2(0.); float h = 0.;
     const s = Math.sqrt(D * D - 1.9) / 1.38, a = D - 1.38, b = D + 14;
     return times(new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, -(b + a) / (b - a), -1, 0, 0, -2 * b * a / (b - a), 0]), new Float32Array([X[0], Y[0], -z[0], 0, X[1], Y[1], -z[1], 0, X[2], Y[2], -z[2], 0, -dot(X), -dot(Y), dot(z), 1]));
   };
+  const num = (k, d) => (window.__tune && k in window.__tune ? window.__tune[k] : d);
   const H = 2.28, D = 9, EDGE = 9, WALL = 13;
   const reflectTarget = (w, h) => { if (mirror && mirror.width === w && mirror.height === h) return mirror; if (mirror) { gl.deleteTexture(mirror.texture); gl.deleteFramebuffer(mirror.frame); gl.deleteRenderbuffer(mirror.deep); } mirror = kit.target(w, h, { half: true }); mirror.deep = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, mirror.deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, mirror.deep); return mirror; };
   return {
     gl, kit, rest, get whole() { return later; },
     view(s) {
       const w = s.width, h = s.height, wide = w / h > 1.05, k = Math.sqrt(D * D + (H - .933) ** 2 - 1) * ((H - .933) / D - H / (D + EDGE));
-      const R = wide ? Math.min(h * .345, w * .22) : Math.min(w * .40, h * .205), cx = wide ? w * .702 : w / 2, cy = wide ? h * .5 + k * R : h - Math.max(h * .085, 52) - R * .933;
-      return { wide, R, cx, cy, line: cy - k * R };
+      const R = wide ? Math.min(h * .345, w * .22) : Math.min(w * .40, h * .205), side = document.dir === 'rtl' ? -1 : 1, cx = wide ? w * (.5 + .202 * side) : w / 2, cy = wide ? h * .5 + k * R : h - Math.max(h * .085, 52) - R * .933;
+      return { wide, side, R, cx, cy, line: cy - k * R };
     },
     draw(s, f, hand = {}) {
       const x = later ? s.x : Math.min(s.x, 1), size = kit.size(s), [w, h] = size, r = s.ratio, R = f.R * r, fo = R * Math.sqrt(D * D + (H - .933) ** 2 - 1), cy = h - f.cy * r, d = {};
       for (const k in DAY) if (k !== 'wide' && k !== 'tall') d[k] = DAY[k](x);
-      const lamp = (f.wide ? DAY.wide : DAY.tall)(x), lean = hand.lean || [0, 0], reach = 1 - smooth(x, 2, 2.5), a = (d.turn + (hand.turn || 0)) * Math.PI / 180;
-      lamp[0] += lean[0] * .5 * reach; lamp[1] += lean[1] * -.22 * reach * smooth(x, .1, 1);
+      const lamp = (f.wide ? DAY.wide : DAY.tall)(x), lean = hand.lean || [0, 0], reach = 1 - smooth(x, 2, 2.5), a = (num('yaw', d.turn) + (hand.turn || 0)) * Math.PI / 180;
+      lamp[0] = lamp[0] * f.side + lean[0] * .5 * reach; lamp[1] += lean[1] * -.22 * reach * smooth(x, .1, 1);
       const v = {
         ...maps, ...d, size, cam: [H, D], room: [EDGE, WALL], turn: [Math.cos(a), Math.sin(a)], place: [f.cx * r, cy + fo * (H - .933) / D, R, fo], eye: [0, H, D], lamp, soft: .10, expo: 1,
-        core: [0, .933 - .55 * (1 - smooth(x, 2.4, 2.8)), 0], corec: [1, .80, .55].map((c) => c * 5.4 * d.glow), seac: [.10, .36, 1], cityc: [1, .66, .30], tablec: [.60, .585, .57], wallc: [.78, .775, .77],
-        ior: 1.52, calm: 1, choppy: 1.7, cloudy: 1, abso: [2.2, .62, .42], deepa: [.006, .060, .075], deepb: [.001, .009, .020], poke: hand.poke || [0, 1, 0, 0], amp: d.amp * (1 + (hand.breath || 0)), lampon: x < 2.74 ? 1 : 0, solid: x > 1 ? 2 : x > .97 ? 1 : 0, flip: 1, grain: [1, 1], onball: 0,
+        core: [0, .933 - .55 * (1 - smooth(x, 2.4, 2.8)), 0], corec: [1, .80, .55].map((c) => c * 5.4 * d.glow), seac: [.11, .39, .90], globe: globeOf(num('front', 69), num('roll', -23.4), DAY.turn(3)), cityc: [1, .66, .30], tablec: [.60, .585, .57], wallc: [.78, .775, .77],
+        ior: 1.52, calm: 1, choppy: 1.7, cloudy: 1, abso: [2.2, .62, .42], deepa: [.006, .060, .075], deepb: [.001, .009, .020], poke: hand.poke || [0, 1, 0, 0], quiet: hand.quiet || [-9e3, -9e3, -9e3, -9e3], amp: d.amp * (1 + (hand.breath || 0)), lampon: x < 2.7 ? 1 : 0, solid: x > 1 ? 2 : x > .97 ? 1 : 0, flip: 1, grain: [1, 1], onball: 0,
       };
       Object.assign(v, window.__tune);
       const force = v.force * (lamp[0] ** 2 + (lamp[1] - .933) ** 2 + lamp[2] ** 2); v.lampc = v.tint.map((c) => c * force);

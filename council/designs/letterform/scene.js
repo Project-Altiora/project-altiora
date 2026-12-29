@@ -1,4 +1,4 @@
-const HUE = { pink: '#F7A8A4', ember: '#FF6B3D', brick: '#F96233', glow: '#FF7C50', cream: '#FFF3DC', sand: '#FFD39B', honey: '#FFB56B', wine: '#5B0F38', rose: '#A02450', plum: '#2C0A2A', night: '#170A2E', deep: '#0D0620', blue: '#2433C4', navy: '#171C70', cloud: '#F9C4B4', blush: '#F08E88', dusk: '#6B1746', swell: '#701846', tide: '#24114A' };
+const HUE = { pink: '#F7A8A4', ember: '#FF6B3D', brick: '#F96233', glow: '#FF7C50', cream: '#FFF3DC', sand: '#FFD39B', honey: '#FFB56B', wine: '#5B0F38', rose: '#A02450', plum: '#2C0A2A', night: '#170A2E', deep: '#0D0620', blue: '#2433C4', navy: '#171C70', cloud: '#F9C4B4', blush: '#F08E88', dusk: '#6B1746', swell: '#701846', tide: '#2D1560', violet: '#2A1450', indigo: '#21103F' };
 for (const k of Object.keys(HUE)) HUE[k] = hex(HUE[k]);
 const blend = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 const chance = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -103,6 +103,11 @@ function createScene(canvas) {
     const clouds = tall
       ? { back: [cloud(0.96, 0.71, 9, 0.6, 0.034, 'cloud'), cloud(0.02, 0.86, 13, 0.5, 0.02, 'cloud')], front: [cloud(1.02, 0.9, 5, 0.6, 0.045, 'pink'), pass(2, -0.2, 0.17, 0.4, 0.06, 'cloud'), pass(1.72, 0.26, 0.1, 0.36, 0.05, 'pink'), pass(1.45, 0.13, 0.05, 0.2, 0.03, 'cloud'), pass(1.62, -0.1, 0.21, 0.34, 0.045, 'pink'), pass(1.85, 0.16, 0.36, 0.5, 0.07, 'cloud')] }
       : { back: [cloud(0.92, 0.47, 9, 0.4, 0.056, 'cloud'), cloud(0.12, 0.885, 14, 0.2, 0.024, 'cloud')], front: [cloud(1.04, 0.778, 4.9, 0.44, 0.07, 'pink'), pass(1.95, -0.52, 0.13, 0.5, 0.07, 'pink'), pass(1.7, 0.5, 0.2, 0.6, 0.075, 'pink'), pass(1.5, 0.42, 0.07, 0.36, 0.042, 'cloud')] };
+    const V3 = view(rests[3]), late = (sx, sy, z, len, high, tone) => { const p = aim(V3, side(sx), sy * h, z), k = V3.project(p)[2] / V3.f; return { c: p, s: high * h * k / 200, len: len * w * k, tone, slip: 0 }; };
+    const race = (z, dx, dy, len, high, tone) => { const G = gates[2], e = rests[3].C, u = (z - G[2]) / (e[2] - G[2]), k = u * u * (3 - 2 * u); return { c: [lerp(G[0], e[0], k) + dx * dir, lerp(G[1], e[1], k) + dy, z], s: high / 200, len, tone, slip: 0 }; };
+    const dark = tall
+      ? { back: [late(0.98, 0.635, 70, 0.5, 0.03, 'violet'), late(0.02, 0.76, 60, 0.42, 0.024, 'violet')], front: [race(19, 1.7, 4.2, 2.4, 0.5, 'indigo'), race(13.5, -1.6, 3.4, 2.2, 0.42, 'violet'), race(10.4, 1.1, 1.7, 1.5, 0.28, 'violet')] }
+      : { back: [late(1, 0.3, 70, 0.34, 0.05, 'violet'), late(0.54, 0.66, 60, 0.17, 0.03, 'violet')], front: [race(18, 6.2, 4.4, 5, 0.75, 'indigo'), race(12.6, 3.4, 2.1, 3, 0.45, 'violet'), race(10.2, -2.7, 1.5, 2.2, 0.36, 'violet')] };
     {
       const eye = view(rests[1]), orb = eye.project(glow), R = 131 * one.s * eye.f / orb[2] * 1.04;
       for (const c of [...clouds.back, ...clouds.front]) {
@@ -113,7 +118,7 @@ function createScene(canvas) {
     const rows = (from, k, count, each, mid, wide) => { const list = []; let n = 1; for (let j = 0; j < count; j++) { const z = from * Math.pow(k, j); for (let e = 0; e < each; e++) { const x = mid + (chance(n++) - 0.5) * 2 * wide * z, half = z * (0.01 + 0.045 * chance(n++) * chance(n++)), dz = z * 0.017 * (0.6 + chance(n++)); list.push([[x - half, 0, z], [x + half, 0, z], [x - half, 0, z + dz], [x + half, 0, z + dz]]); } } return list; };
     meshes.sea = world.lay(rows(1.3, 1.1, 28, 6, 0, 1.2)); own.push('sea');
     meshes.deep = world.lay(rows(7.6, 1.062, 28, 6, put.moon.cx * 0.5, 0.8)); own.push('deep');
-    L = { w, h, rtl, tall, dir, type, mesh: meshes, own, put, rests, gates, clouds, lean, marks: [null, point('A', summit.ax, 1190), [put.moon.cx, 0, 40]], base, q0, f0, left };
+    L = { w, h, rtl, tall, dir, type, mesh: meshes, own, put, rests, gates, clouds, dark, lean, marks: [null, point('A', summit.ax, 1190), [put.moon.cx, 0, 40]], base, q0, f0, left };
     const root = document.documentElement.style;
     root.setProperty('--axis', (left + (type.at.o[0] + 345) * q0).toFixed(1) + 'px');
     root.setProperty('--rise', (h - base + (type.X + 14) * q0).toFixed(1) + 'px');
@@ -143,11 +148,11 @@ function createScene(canvas) {
     return view({ C, f, px, py: at('py'), yaw, pitch: at('pitch'), w: L.w, h: L.h });
   };
 
-  let V = null, x = 0, shown = '', bow = 0, last = 0, want = [0, 0];
+  let V = null, x = 0, shown = '', air = '', bow = 0, last = 0, want = [0, 0], birth = null, before = 0, pace = 14, grade = 0;
   const look = { x: 0, y: 0 }, STILL = [1, 0, 0, 0];
   const values = (k, pal, extra) => {
     const p = L.put[k], lean = p.lean || 0;
-    return { cam: V.m, at: [p.x, p.y, p.z], size: [p.s, p.deep, k === 'A' ? ease((x - 1) / 0.9) : k === 'i' || k === 'pal' ? ease(x / 0.85) : 0], mirror: 1, dry: -9, pose: [Math.cos(lean), Math.sin(lean), 0, -40 * bow], lamp: pal.lamp || [L.put.i.u + 115 - p.u, 900], face: pal.face, lit: pal.lit, shade: pal.shade, sun: pal.sun, ...extra };
+    return { cam: V.m, at: [p.x, p.y, p.z], size: [p.s, p.deep, k === 'A' ? ease((x - 1) / 0.9) : k === 'i' || k === 'pal' ? ease(x / 0.85) : 0], mirror: 1, dry: pal.dry === undefined ? -9 : pal.dry, pose: [Math.cos(lean), Math.sin(lean), 0, -40 * bow], lamp: pal.lamp || [L.put.i.u + 115 - p.u, 900], face: pal.face, lit: pal.lit, shade: pal.shade, sun: pal.sun, ...extra };
   };
   const tone = (pal, k) => (pal.own && pal.own[k] ? { ...pal, ...pal.own[k] } : pal);
   const shape = (k) => L.mesh[k === 'top' ? 'high' : k === 'gate' ? 'small' : k];
@@ -174,7 +179,7 @@ function createScene(canvas) {
   const drift = (list) => {
     gl.disable(gl.DEPTH_TEST);
     for (const c of list) {
-      const form = (c.len / c.s - 200) / 4000, off = c.slip * (1 - ease((x - 1) / 0.62));
+      const form = (c.len / c.s - 200) / 4000, off = c.slip * (1 - ease((x - 1.14) / 0.5));
       if (c.c[2] > V.C[2]) world.draw(P.face, L.mesh.cloud.face, { cam: V.m, at: [c.c[0] + off - c.len / 2, c.c[1] - 100 * c.s, c.c[2]], size: [c.s, 0, form], mirror: 1, dry: -9, pose: STILL, face: HUE[c.tone], sun: HUE[c.tone] });
     }
   };
@@ -198,12 +203,15 @@ function createScene(canvas) {
   };
 
   const paint = (s) => {
-    const [W, H] = world.fit(s);
     layout(s.width, s.height, document.documentElement.dir === 'rtl');
-    const dt = clamp(s.t - last, 0, 0.05), soft = 1 - Math.exp(-7 * dt), hello = s.t < 1.9 ? 1 - swell(s.t, 0.1, 1.9, 2, 4) : 0;
+    const now = performance.now(), dt = clamp(s.t - last, 0, 0.05), soft = 1 - Math.exp(-7 * dt), hello = s.t < 1.9 ? 1 - swell(s.t, 0.1, 1.9, 2, 4) : 0;
+    if (birth === null) birth = now / 1000 - s.t;
     last = s.t; x = s.x;
-        look.x += (want[0] - look.x) * soft; look.y += (want[1] - look.y) * soft;
-    const busy = Math.abs(want[0] - look.x) + Math.abs(want[1] - look.y) > 0.004 || hello > 0, held = look.x;
+    look.x += (want[0] - look.x) * soft; look.y += (want[1] - look.y) * soft;
+    const busy = Math.abs(want[0] - look.x) + Math.abs(want[1] - look.y) > 0.004 || hello > 0, held = look.x, live = Math.abs(now / 1000 - s.t - birth) < 1, moving = live && (busy || Math.abs(s.v) > 0.01);
+    if (moving && now - before < 250) { pace = lerp(pace, now - before, 0.12); if (pace > 23 && grade < 2) { grade++; pace = 14; } }
+    before = now;
+    const [W, H] = world.fit(s, moving ? grade : 0);
     if (hello && x < 1) look.x -= hello * 3.4 * (1 - x);
     V = camera(x);
     look.x = held;
@@ -218,7 +226,7 @@ function createScene(canvas) {
       top.lean = Math.atan2(to[0] - from[0], from[1] - to[1]);
     }
     const z = V.C[2], inNoon = z > p.i.z - 0.004, inNight = z > p.A.z + p.A.deep, hazeA = ease(x / 0.95), hazeO = ease(x / 0.62), here = WORD.filter((k) => (k !== 'o' || hazeO < 1) && (k !== 'pal' || step > 0) && p[k].z + p[k].deep > z);
-    const veil = L.tall && L.rtl ? [HUE.ember, HUE.ember] : [HUE.brick, HUE.glow], dawn = { sky: HUE.pink, low: HUE.ember, sea: HUE.wine, tide: HUE.swell, face: HUE.plum, lit: HUE.sand, shade: HUE.rose, sun: HUE.cream, echo: HUE.night, edge: [lerp(0.022, 1.6, clamp(x)), clamp(x * 4)], own: { pal: { face: HUE.rose, sun: HUE.sand, lit: HUE.honey, shade: HUE.wine }, A: { face: blend(HUE.plum, veil[0], hazeA), lit: blend(HUE.sand, veil[1], hazeA), shade: blend(HUE.rose, veil[0], hazeA), echo: blend(HUE.night, HUE.dusk, hazeA) }, o: { face: blend(HUE.plum, HUE.ember, hazeO), lit: blend(HUE.sand, HUE.ember, hazeO), shade: blend(HUE.rose, HUE.ember, hazeO), echo: blend(HUE.night, HUE.wine, hazeO) } } };
+    const veil = L.tall && L.rtl ? [HUE.ember, HUE.ember] : [HUE.brick, HUE.glow], dawn = { sky: HUE.pink, low: HUE.ember, sea: HUE.wine, tide: HUE.swell, face: HUE.plum, lit: HUE.sand, shade: HUE.rose, sun: HUE.cream, echo: HUE.night, edge: [lerp(0.022, 1.6, clamp(x)), clamp(x * 4)], own: { pal: { face: HUE.rose, sun: HUE.sand, lit: HUE.honey, shade: HUE.wine }, A: { face: blend(HUE.plum, veil[0], hazeA), lit: blend(HUE.sand, veil[1], hazeA), shade: blend(HUE.rose, veil[0], hazeA), echo: blend(HUE.night, HUE.dusk, hazeA) }, o: { face: blend(HUE.plum, HUE.ember, hazeO), lit: blend(HUE.sand, HUE.ember, hazeO), shade: blend(HUE.rose, HUE.ember, hazeO), echo: blend(HUE.night, HUE.wine, hazeO), dry: lerp(-20 * p.o.s, V.C[1], hazeO) } } };
     const noon = { sky: HUE.cream, sea: HUE.cloud, tide: HUE.cream, face: HUE.blue, lit: HUE.ember, shade: HUE.navy, sun: HUE.ember, echo: HUE.blush, own: { top: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose } } };
     const night = { sky: HUE.night, sea: HUE.deep, tide: HUE.tide, face: HUE.ember, lit: HUE.honey, shade: HUE.rose, sun: HUE.cream, echo: HUE.dusk, path: HUE.honey, lamp: [-L.dir * 700 + 394, 1250], own: { gate: { face: HUE.plum, sun: HUE.ember, lit: HUE.rose, shade: HUE.rose, echo: HUE.plum } } };
     gl.viewport(0, 0, W, H);
@@ -240,14 +248,16 @@ function createScene(canvas) {
     }
     if (x > 1.3) {
       gl.stencilFunc(gl.EQUAL, inNight ? 0 : ref + 1, 255);
-      ground(night, 'deep'); echo(['moon'], night, [40, 1.02, 0.03, 40]); path(night); solid(['moon'], night);
+      ground(night, 'deep'); drift(L.dark.back); gl.disable(gl.DEPTH_TEST); echo(['moon'], night, [40, 1.02, 0.03, 40]); path(night); solid(['moon'], night);
       world.draw(P.face, L.mesh.eye.face, values('moon', { ...night, face: HUE.cream }, { at: [p.moon.x, p.moon.y, p.moon.z + p.moon.deep] }));
-      solid(['gate'], night);
+      solid(['gate'], night); drift(L.dark.front);
     }
     if (x > 1 && !inNight) { gl.stencilFunc(gl.LEQUAL, ref, 255); drift(L.clouds.front); }
     gl.disable(gl.STENCIL_TEST);
     const ink = z > p.A.z - 0.25 * p.A.deep ? '#FFF3DC' : '#2C0A2A';
     if (ink !== shown) { shown = ink; document.documentElement.style.setProperty('--ink', ink); }
+    const tint = inNight ? '#170A2E' : inNoon ? '#FFF3DC' : x > 0.3 ? '#FF6B3D' : '#F7A8A4';
+    if (tint !== air) { air = tint; document.body.style.background = air; document.querySelector('meta[name=theme-color]').content = air; }
     return busy;
   };
   return { paint, layout, place, watch: (a, b) => { want = [clamp(a) * 2 - 1, clamp(b) * 2 - 1]; }, get L() { return L; } };

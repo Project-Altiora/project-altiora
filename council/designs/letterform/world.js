@@ -95,8 +95,8 @@ function createWorld(canvas, quality) {
     gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 16, 0); gl.bindVertexArray(null);
     return { flat: { vao, buffer, count: n } };
   };
-  const fit = (s) => {
-    const ratio = Math.min(2, Math.max(1, Math.min(Math.sqrt(4.4e6 / (s.width * s.height)), Math.max(s.ratio, 1.75))));
+  const fit = (s, grade) => {
+    const full = Math.min(2, Math.max(1, Math.min(Math.sqrt(4.4e6 / (s.width * s.height)), Math.max(s.ratio, 1.75)))), ratio = Math.max(1, full * [1, 0.72, 0.54][grade]);
     return kit.size({ width: s.width, height: s.height, ratio });
   };
   return { kit, gl, P, upload, drop, draw, quads, lay, fit };

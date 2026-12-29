@@ -4,7 +4,7 @@ precision highp int;
 `;
 const LENS = `
 uniform vec2 size, sun;
-uniform float focal, gain;
+uniform float focal, gain, grad;
 uniform vec4 star;
 vec3 ray(vec2 p){ return normalize(vec3((p - sun) / focal, 1.)); }
 vec3 flare(vec2 p){
@@ -13,7 +13,7 @@ vec3 flare(vec2 p){
   return star.y * vec3(1., .80, .56) * (.9 / pow(1. + a / .00006, 1.6) + .010 / pow(1. + a / .0035, 1.3));
 }
 vec3 film(vec3 c){
-  c = mat3(.842479062, .0423282422, .0423756549, .0784336, .878468636, .0784336, .0792237451, .0791661274, .879142973) * max(c * gain, 1e-9);
+  c = mat3(.842479062, .0423282422, .0423756549, .0784336, .878468636, .0784336, .0792237451, .0791661274, .879142973) * max(c * gain * exp2(-grad * smoothstep(0., .55, (gl_FragCoord.y - sun.y) / focal)), 1e-9);
   vec3 v = clamp((log2(c) + 12.47393) / 16.5, 0., 1.), w = v * v, z = w * w;
   v = 15.5 * z * w - 40.14 * z * v + 31.96 * z - 6.868 * w * v + .4298 * w + .1191 * v - .00232;
   v = pow(clamp(v, 0., 1.), vec3(1.3));
@@ -39,17 +39,9 @@ vec3 under(vec3 d){
   float thick = a.r * .62 + b.r * .5, edge = roof.w * (1. + .55 * smoothstep(.95, -.2, side.y) + (b.b - .5) * .9 + (a.b - .5) * .28);
   float cover = smoothstep(edge * 1.1, edge * .84, far);
   vec3 sky = heaven(vec3(d.x, max(d.y, 0.), d.z)), glow = heaven(normalize(vec3(side.x, .035, side.y)));
-  vec3 grey = vec3(.00050, .00064, .00082) * exp(-2.1 * (thick - .35)) * (1. + .5 * side.y);
-  grey += glow * (.02 + .12 * exp(-max(edge - far, 0.) / (roof.w * .3)) * (.35 + a.g));
+  vec3 grey = vec3(.00054, .00066, .00082) * exp(-2.5 * (thick - .35)) * (1. + .5 * side.y);
+  grey += glow * (.02 + .13 * exp(-max(edge - far, 0.) / (roof.w * .3)) * (.35 + a.g));
   return mix(sky, grey, cover * .985);
-}
-`;
-const MURK = `
-uniform vec4 murk;
-vec3 mist(vec3 v, float t){
-  float k = murk.z * murk.z;
-  vec3 c = mix(vec3(.00052, .00066, .00084), vec3(.0030, .0040, .0056), k) * (.86 + .34 * v.y) * (.72 + .56 * t);
-  return c + vec3(.034, .019, .0105) * k * murk.z * (.16 * pow(max(v.z, 0.), 3.) + .84 * pow(max(v.z, 0.), 40.));
 }
 `;
 const OUT = `
@@ -63,7 +55,15 @@ float lap(vec2 p){
   return line.x + line.y * (sin(x * 2.3 + line.z) * .6 + sin(x * 5.1 - line.z * 1.7) * .28 + sin(x * 12.7 + line.z * 2.9) * .09) - 1. + p.y / size.y;
 }
 `;
+const PILE = `
+uniform sampler2D deck;
+vec4 pile(vec4 a){ return vec4((a.xy - .5) * 2.8, (a.z - .59) * 200., a.w * 2.2); }
+`;
 const QUADS = {
+  pack: HEAD + `
+out vec4 o;
+uniform sampler2D a, b, c, d;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(texelFetch(a, p, 0).r, texelFetch(b, p, 0).r, texelFetch(c, p, 0).r, texelFetch(d, p, 0).r); }`,
   env: HEAD + AIR + ROOF + `
 in vec2 uv; out vec4 o;
 uniform sampler2D foot; uniform vec4 stand;
@@ -74,11 +74,11 @@ void main(){
   vec3 d = normalize(vec3(w.x, s, w.y)), c = under(d);
   if (d.z > .1) {
     vec2 at = vec2(d.x, d.y) / d.z * stand.x - vec2(stand.y, 0.), m = vec2(at.x / 3200. + .5, (at.y + 10.) / 650.);
-    if (m.x > 0. && m.x < 1. && m.y < 1.) c = mix(c, vec3(.00016, .00021, .00027), texture(foot, m).b * smoothstep(540., 440., at.y));
+    if (m.x > 0. && m.x < 1. && m.y < 1.) c = mix(c, mix(heaven(normalize(vec3(d.x, .01, d.z))), vec3(.00016, .00021, .00027), .55), texture(foot, m).b * smoothstep(520., 330., at.y));
   }
   o = vec4(c, 1.);
 }`,
-  low: HEAD + LENS + AIR + ROOF + MURK + OUT + LAP + `
+  low: HEAD + LENS + AIR + ROOF + OUT + LAP + `
 in vec2 uv; out vec4 o;
 uniform sampler2D swell, ripple;
 uniform float depth, index, inner;
@@ -87,14 +87,14 @@ uniform vec4 drift;
 uniform vec2 shift;
 vec3 water(vec3 d){
   float f = max(0., dot(d, vec3(0., up.z, up.y)));
-  return vec3(.09, .60, .52) * inner * (.10 + .9 * exp(2.4 * (d.y - .55)) + 2.6 * pow(f, 14.));
+  return vec3(.13, .52, .47) * inner * (.05 + .95 * exp(3. * (d.y - .55)) + 2.4 * pow(f, 12.));
 }
 vec3 below(vec3 v){
   vec3 d = vec3(v.x, dot(v, up), dot(v, ahead)), c = water(d);
   if (d.y > .002) {
     float t = depth / d.y; vec2 p = d.xz * t + shift;
     vec3 a = texture(swell, p / 25.6 + drift.xy).xyz, b = texture(ripple, p / 1.6 + drift.zw).xyz;
-    vec3 n = normalize(vec3(-(a.x + b.x), 1., -(a.y + b.y))), back = reflect(d, n);
+    vec3 n = normalize(vec3(-(a.x + b.x * 2.4), 1., -(a.y + b.y * 2.4))), back = reflect(d, n);
     float ci = dot(d, n), k = 1. - index * index * (1. - ci * ci);
     back.y = -abs(back.y);
     vec3 seen = water(back);
@@ -108,38 +108,44 @@ vec3 below(vec3 v){
   return c;
 }
 void main(){
-  vec3 v = ray(gl_FragCoord.xy), c;
-  float w = lap(gl_FragCoord.xy);
-  if (w < 0.) c = below(v);
-  else {
-    float t = texture(roofs, v.xy * .22 + vec2(.1, murk.w * .11)).r * .6 + texture(roofs, v.yx * .5 + vec2(murk.w * .23, .4)).b * .4;
-    vec3 d = vec3(v.x, abs(v.y), v.z);
-    c = under(d);
-    vec3 m = mist(v, t);
-    float a = v.y > 0. ? murk.x : murk.y;
-    c = mix(m, c, exp(-a / max(abs(v.y), .02)));
-  }
-  o = vec4(film(c + flare(gl_FragCoord.xy)), 1.);
+  vec3 v = ray(gl_FragCoord.xy);
+  o = vec4(film(lap(gl_FragCoord.xy) < 0. ? below(v) : under(vec3(v.x, abs(v.y), v.z))), 1.);
 }`,
-  open: HEAD + LENS + AIR + MURK + `
+  open: HEAD + LENS + AIR + `
 in vec2 uv; out vec4 o;
-uniform sampler2D roofs;
 uniform vec3 up, ahead;
 void main(){
   vec3 v = ray(gl_FragCoord.xy), d = vec3(v.x, dot(v, up), dot(v, ahead));
-  float t = texture(roofs, v.xy * .22 + vec2(.1, murk.w * .11)).r * .6 + texture(roofs, v.yx * .5 + vec2(murk.w * .23, .4)).b * .4;
-  float e = asin(clamp(d.y, -1., 1.)) + sphere.x;
-  vec3 c = heaven(d) + vec3(1., .78, .5) * 50. * star.z * smoothstep(.00490, .00445, length((gl_FragCoord.xy - sun) / focal - vec2(0., star.x)));
-  float a = e > 0. ? murk.x / max(e + .4 * (t - .5) * murk.x, .012) : 9.;
-  c = mix(mist(v, t), c, exp(-a));
+  vec3 c = heaven(d) + vec3(1., .78, .5) * 50. * smoothstep(.00490, .00445, length((gl_FragCoord.xy - sun) / focal - vec2(0., star.x)));
   o = vec4(film(c + flare(gl_FragCoord.xy)), 1.);
 }`,
-  globe: HEAD + LENS + AIR + `
+  rush: HEAD + LENS + `
 in vec2 uv; out vec4 o;
-uniform sampler2D planet, deck;
+uniform sampler2D wisps;
+uniform vec4 gate;
+const vec3 K[4] = vec3[4](vec3(1.3, .85, .9), vec3(.85, .42, .95), vec3(.5, .2, .85), vec3(.28, .09, .6));
+void main(){
+  vec2 p = (gl_FragCoord.xy - sun) / focal;
+  float j = gate.z * gate.z, high = smoothstep(-.75, .55, p.y);
+  vec3 shade = mix(vec3(.00030, .00039, .00052), vec3(.0016, .0023, .0035), j);
+  vec3 light = mix(vec3(.00095, .00115, .00140), vec3(.021, .0158, .0118), j * gate.z);
+  vec3 c = mix(shade, light, .10 + .42 * high) * gate.x; float a = gate.x;
+  for (int i = 0; i < 4; i++) {
+    float n = float(i);
+    vec2 w = texture(wisps, vec2(p.x * K[i].x + .37 * n + .11, p.y * K[i].y + gate.w * K[i].z + .29 * n)).rg;
+    float m = smoothstep(gate.y, gate.y + .4, w.r) * (.94 - .08 * n);
+    c = c * (1. - m) + m * mix(shade * (1.1 - .22 * n), light, w.g * w.g * (.12 + .8 * high));
+    a += (1. - a) * m;
+  }
+  o = vec4(film(c / max(a, 1e-4) + flare(gl_FragCoord.xy) * (1. - gate.x)), a);
+}`,
+  globe: HEAD + LENS + AIR + PILE + `
+in vec2 uv; out vec4 o;
+uniform sampler2D planet;
 uniform vec3 up, ahead;
 uniform vec2 shift, near;
 uniform float rise;
+const vec3 MOON = vec3(.12, .742, .660);
 void main(){
   vec3 v = ray(gl_FragCoord.xy), d = vec3(v.x, dot(v, up), dot(v, ahead));
   float k = 1. + rise, q = rise * (2. + rise), b = -d.y * k, disc = b * b - q;
@@ -149,20 +155,23 @@ void main(){
     vec3 n = vec3(d.x * t, k + d.y * t, d.z * t);
     vec2 m = n.xz * sqrt(2. / (1. + n.y));
     vec4 a = texture(planet, (m + shift) / 1.6 + .5);
-    float f = texture(deck, m * 6371. / 49.).w * .5 + texture(deck, m.yx * 6371. / 330.).w * .5;
-    float cloud = mix(a.r, a.r * .7 + .3 * f, near.x), g = pow(a.g, 2.4) * 14. * near.y;
-    vec3 moon = vec3(.00020, .00029, .00042) * (.10 + cloud) * (.4 + .6 * max(0., dot(n, vec3(-.53, .82, .21))));
+    float f = texture(deck, m * 6371. / 49.).w + texture(deck, m.yx * 6371. / 330.).w;
+    float cloud = clamp(a.r * (.55 + .95 * f), 0., 1.1), land = a.b * a.b * .4, g = pow(a.g, 2.4) * 14. * near.y;
+    float day = .05 + .95 * max(0., dot(n, MOON)), sea = smoothstep(.06, .012, land);
+    float spark = pow(max(dot(reflect(d, n), MOON), 0.), 26.) * sea * (.55 + .9 * f);
+    vec3 base = vec3(.030, .055, .095) + land * vec3(1.02, .86, .70) + vec3(.55, .60, .66) * spark;
+    vec3 moon = vec3(.0021, .0026, .0033) * day * mix(base, vec3(.80), min(cloud, 1.));
     vec3 sky = vec3(.0013, .0018, .0027) * near.x * (.35 + .65 * cloud);
     vec4 h = haze(d);
-    c = (moon + sky + vec3(1., .55, .21) * g * .022 * (1. - .75 * a.r)) * exp(-h.w) + h.rgb;
+    c = (moon + sky + vec3(1., .55, .21) * g * .0125 * (1. - .75 * a.r)) * exp(-h.w) + h.rgb;
   } else {
     float e = asin(clamp(d.y, -1., 1.)) + sphere.x;
     c = heaven(d) * smoothstep(1.02 * sphere.y, .8 * sphere.y, e);
-    c += vec3(1., .9, .76) * 50. * star.z * smoothstep(.00490, .00445, length((gl_FragCoord.xy - sun) / focal - vec2(0., star.x)));
+    c += vec3(1., .9, .76) * 50. * smoothstep(.00490, .00445, length((gl_FragCoord.xy - sun) / focal - vec2(0., star.x)));
   }
   o = vec4(film(c + flare(gl_FragCoord.xy)), 1.);
 }`,
-  rock: HEAD + LENS + AIR + MURK + `
+  rock: HEAD + LENS + AIR + `
 in vec2 uv; out vec4 o;
 uniform sampler2D cliff, roofs;
 uniform vec3 up, ahead, dim, lit;
@@ -173,15 +182,36 @@ void main(){
   float t = stand.x / d.z; vec2 at = vec2(d.x * t - stand.y + shift.x, stand.z + d.y * t), m = (at - part.xy) / part.zw;
   if (d.z < .1 || m.x < 0. || m.x > 1. || m.y < 0. || m.y > 1.) discard;
   vec4 a = texture(cliff, m);
-  float n = texture(roofs, at / 1900. + .2).b - .5;
-  float cover = a.b * smoothstep(veil.x, veil.y, at.y + n * 150.);
+  float n = texture(roofs, at / veil.z + .2).r - .5;
+  float cover = a.b * smoothstep(veil.x, veil.y, at.y + n * veil.w);
   if (cover < .004) discard;
   vec3 c = dim * a.r * a.r + lit * a.g * a.g;
   vec3 thick = veil.y > veil.x ? haze(normalize(vec3(d.x, -.06, d.z))).rgb : heaven(normalize(vec3(d.x, .01, d.z)));
-  c = mix(thick, c, exp(-t / stand.w));
-  float s = v.y > 0. ? murk.x : murk.y;
-  c = mix(mist(v, .5), c, exp(-s * t / 90.));
-  o = vec4(film(c + flare(gl_FragCoord.xy)), cover);
+  o = vec4(film(mix(thick, c, exp(-t / stand.w)) + flare(gl_FragCoord.xy)), cover);
+}`,
+  folk: HEAD + LENS + OUT + LAP + `
+in vec2 uv; out vec4 o;
+uniform sampler2D folk, breath;
+uniform vec4 crowd, puff;
+uniform vec2 shift;
+void main(){
+  vec2 q = (gl_FragCoord.xy - sun) / focal, p = q * crowd.x + vec2(shift.x, crowd.z), m = vec2(p.x / 1.28 + .5, p.y / .44);
+  if (p.y < -.008 || abs(p.x) > .635 || m.y > 1.12 || lap(gl_FragCoord.xy) < 0.) discard;
+  vec4 a = texture(folk, m);
+  float edge = .0030 * sin(p.x * 61. + crowd.w) + .0022 * sin(p.x * 143. - crowd.w * 2.);
+  float body = a.w * step(m.y, .995) * smoothstep(edge - .0012, edge + .0012, p.y);
+  vec3 n = vec3(a.xy * 2. - 1., 0.); n.z = -sqrt(max(0., 1. - dot(n.xy, n.xy)));
+  vec3 d = normalize(vec3(q, 1.)), r = reflect(d, n);
+  float skin = smoothstep(.46, .56, a.z), ao = mix(clamp(a.z * 2., 0., 1.), clamp(a.z * 2. - 1., 0., 1.), skin), ci = clamp(-dot(d, n), 0., 1.);
+  vec3 tone = mix(vec3(.018, .015, .014), p.x < 0. ? vec3(.17, .10, .068) : vec3(.36, .235, .165), skin);
+  vec3 c = outside(normalize(vec3(n.x, abs(n.y) + .35, n.z)), 6.) * tone * ao * 1.9 * (.72 + .28 * n.y);
+  c += outside(normalize(vec3(r.x, abs(r.y), r.z)), mix(3.4, 4.6, skin)) * ao * (.028 + mix(.26, .40, skin) * pow(1. - ci, 4.)) * (r.y < 0. ? .45 : 1.);
+  c += outside(vec3(0., .06, .998), 3.) * .16 * exp(-max(p.y - edge, 0.) / .0035);
+  vec2 g = (p - vec2(-.232, .137)) / puff.x + vec2(-.232, .137), w = (g - vec2(-.32, .03)) / vec2(.64, .45);
+  float v = texture(breath, clamp(w, 0., 1.)).r * puff.y * smoothstep(0., .12, w.x) * smoothstep(1., .85, w.x) * smoothstep(1., .75, w.y) * smoothstep(0., .1, w.y);
+  vec3 air = outside(normalize(vec3(p.x * .8, .06, 1.)), 3.5) * .34 + outside(vec3(0., 1., 0.), 6.);
+  float t = 1. - (1. - body) * (1. - v);
+  o = vec4(film((air * v + c * body * (1. - v)) / max(t, 1e-4)), t * crowd.y);
 }`,
   glass: HEAD + LENS + OUT + LAP + `
 in vec2 uv; out vec4 o;
@@ -224,50 +254,58 @@ void main(){
   h *= smoothstep(.2, 3.5, z) * plunge;
   at = vec3(w, h, z); far = length(vec2(w, z));
   gl_Position = vec4((vec2(w, h - height) / z * focal + sun) / size * 2. - 1., 0., 1.);
-}`, HEAD + LENS + AIR + MURK + OUT + LAP + `
+}`, HEAD + LENS + AIR + OUT + LAP + `
 in vec3 at; in float far; out vec4 o;
-uniform sampler2D swell, ripple;
-uniform float height, plunge; uniform vec4 drift, phase, scale; uniform vec2 shift;
+uniform sampler2D swell, ripple, folk;
+uniform float height, plunge; uniform vec4 drift, phase, scale, crowd; uniform vec2 shift;
+vec2 ring(vec2 q, vec2 c, float p){ vec2 e = q - c; float r = length(e) + .02; return e / r * cos(r * 74. - p) * .17 * exp(-r * 2.6) * smoothstep(.02, .16, r); }
 void main(){
   if (lap(gl_FragCoord.xy) < 0.) discard;
   vec2 q = at.xz + shift;
   vec3 a = texture(swell, q / 25.6 + drift.xy).xyz, b = texture(ripple, q / 1.6 + drift.zw).xyz, e = texture(swell, q.yx / scale.x + .3).xyz;
   vec2 s = a.xy * scale.y + b.xy * scale.z + e.yx * scale.w;
   s.y += (.0231 * cos(dot(q, vec2(.05, .42)) + phase.x) + .0248 * cos(dot(q, vec2(-.16, .71)) + phase.y)) * scale.y;
+  if (crowd.y > 0.) s += (ring(q, vec2(-.36, crowd.x), crowd.w) + ring(q, vec2(.36, crowd.x), crowd.w * 1.3 + 2.)) * crowd.y;
   vec3 n = normalize(vec3(-s.x, 1., -s.y)), d = normalize(vec3(at.x, at.y - height, at.z));
   float c = max(-dot(d, n), .02);
   vec3 r = reflect(d, n); r.y = abs(r.y);
   float f = .02 + .98 * pow(1. - c, 5.);
-  vec3 col = mix(vec3(.00002, .00009, .00010), outside(normalize(r), 1.), f);
+  vec3 sky = outside(normalize(r), 1.);
+  if (crowd.y > 0. && at.z < crowd.x && r.z > .05) {
+    float t = (crowd.x - at.z) / r.z; vec2 m = vec2((at.x + r.x * t + shift.x) / 1.28 + .5, (at.y + r.y * t) / .44);
+    if (m.x > 0. && m.x < 1. && m.y < 1.) sky = mix(sky, vec3(.00012, .00013, .00014), textureLod(folk, m, 1.).w * crowd.y);
+  }
+  vec3 col = mix(vec3(.00003, .00012, .00013), sky, f);
   col = mix(heaven(normalize(vec3(at.x, 0., at.z))), col, exp(-far / 11000.));
-  vec3 v = ray(gl_FragCoord.xy);
-  col = mix(mist(v, .5), col, exp(-murk.y / max(-d.y, .02)));
-  o = vec4(film(col + flare(gl_FragCoord.xy)), 1.);
+  o = vec4(film(col), 1.);
 }`],
-  deck: [HEAD + GRID + `
+  deck: [HEAD + GRID + PILE + `
 out vec3 at; out float far;
-uniform sampler2D deck; uniform vec2 shift; uniform float height, dip, plunge; uniform vec3 up, ahead;
+uniform vec2 shift; uniform float height, dip, plunge; uniform vec3 up, ahead;
 void main(){
   float line = tan(dip), low = -sun.y / focal * 1.15, y = low * pow(1. - p.y, 1.6) - .0002;
   vec3 v = normalize(vec3((mix(-.08, 1.08, p.x) * size.x - sun.x) / focal, y, 1.)), d = vec3(v.x, dot(v, up), dot(v, ahead));
   float g = length(d.xz), t = max(-d.y / g, line * 1.00002), s = 6373000. * (t - sqrt(max(t * t - line * line, 0.)));
   vec2 q = d.xz / g * s;
   float gap = max(1.6 * pow(1. - p.y, .6) * -low / 320. * s / t, s * size.x / focal / 180.);
-  float h = textureLod(deck, (q + shift) / 6144., clamp(log2(gap / 6.), 0., 10.)).z * plunge * smoothstep(0., 700., s);
+  float h = pile(textureLod(deck, (q + shift) / 6144., clamp(log2(gap / 6.), 0., 10.))).z * plunge * smoothstep(0., 700., s);
   at = vec3(q.x, h, q.y); far = s;
   vec3 c = vec3(q.x, 0., 0.) + (h - height - s * s / 12746000.) * up + q.y * ahead;
   gl_Position = c.z < 1. ? vec4(2., 2., 0., 1.) : vec4((c.xy / c.z * focal + sun) / size * 2. - 1., 0., 1.);
-}`, HEAD + LENS + AIR + MURK + `
+}`, HEAD + LENS + AIR + PILE + `
 in vec3 at; in float far; out vec4 o;
-uniform sampler2D deck; uniform vec2 shift, thaw; uniform float height;
+uniform vec2 shift, thaw; uniform float height, plunge; uniform vec4 shade;
 void main(){
-  vec4 a = texture(deck, (at.xz + shift) / 6144.), b = texture(deck, (at.zx + shift.yx) / 41000. + .31);
-  vec3 n = normalize(vec3(-a.x - b.x * .8, 1., -a.y - b.y * .8)), d = normalize(vec3(at.x, at.y - height, at.z));
+  vec2 q = at.xz + shift;
+  vec4 a = pile(texture(deck, q / 6144.)), b = pile(texture(deck, mat2(.8, .6, -.6, .8) * q / 41000. + .31)), e = pile(texture(deck, mat2(.6, -.8, .8, .6) * q / 1730. + .13));
+  vec3 n = normalize(vec3(-a.x - b.x * .8 - e.x * .35, 1., -a.y - b.y * .8 - e.y * .35)), d = normalize(vec3(at.x, at.y - height, at.z));
   float side = max(0., n.z * .8 + .12), edge = 1. - clamp(-dot(d, n) * 3.2, 0., 1.);
-  vec3 lit = vec3(.0016, .0022, .0032) * (.45 + .55 * n.y) * mix(.55, 1.25, clamp(a.w * .6, 0., 1.)) * (.75 + .35 * b.w);
-  lit += vec3(.0135, .0088, .0060) * side * side + vec3(.005, .0034, .0025) * edge * edge;
+  float dusk = shade.w * smoothstep(1.2, .85, abs(at.x - shade.x) / shade.y) * smoothstep(shade.z + 120., shade.z - 60., at.z);
+  vec3 lit = vec3(.0015, .0021, .0031) * (.45 + .55 * n.y) * mix(.5, 1.2, clamp(a.w * .6, 0., 1.)) * (.6 + .25 * b.w + .25 * e.w);
+  lit += (vec3(.0135, .0088, .0060) * side * side + vec3(.005, .0034, .0025) * edge * edge) * (1. - dusk);
+  float low = smoothstep(25., -75., at.y / max(plunge, .12));
+  lit = mix(lit, vec3(.0021, .0028, .0040) * (1. - .35 * dusk), low * .6);
   vec4 h = haze(normalize(vec3(at.x, -(height + far * far / 12746000.), at.z)));
-  vec3 c = lit * exp(-h.w) + h.rgb;
-  o = vec4(film(c + flare(gl_FragCoord.xy)), thaw.x * smoothstep(0., thaw.y, far));
+  o = vec4(film(lit * exp(-h.w) + h.rgb + flare(gl_FragCoord.xy)), thaw.x * smoothstep(0., thaw.y, far));
 }`],
 };

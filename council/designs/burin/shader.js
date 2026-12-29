@@ -2,9 +2,9 @@ const VERTEX = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 in vec2 p;
-uniform vec2 size, zero, mountShift, drift;
+uniform vec2 size, zero, mountShift, drift, breath;
 uniform sampler2D personField, waveField, mountField, personMap, waveMap, mountMap;
-uniform vec4 person, wave, mountTurn, lensA, lensB, sun, sea, touch, globe;
+uniform vec4 person, wave, mountTurn, lensA, lensB, sun, sea, glass, globe;
 uniform float waveOn, mountOn, mountScale, dry, face, cliff, silk;
 out float phase, swell;
 out vec2 slope, pos;
@@ -33,16 +33,16 @@ vec2 ocean(vec2 q){
   vec2 h=wavelet(vec2(.5,1.7),.50,w,t,sea.z+1.)+wavelet(vec2(-.9,2.9),.34,w,t,sea.z*1.3+2.1)+wavelet(vec2(1.6,4.3),.20,w,t,sea.z*1.7+.4)+wavelet(vec2(-2.4,6.7),.12,w,t,sea.z*2.1+4.)+wavelet(vec2(3.4,10.),.07,w,t,sea.z*2.6+1.7);
   return vec2(h.x*sea.y*t*sea.w, h.y);
 }
-float stone(vec2 q, vec4 s){ vec2 d=q-s.xy; float r=s.z*s.z; return -d.y*r/max(dot(d,d),r)*s.w; }
+float stone(vec2 q, vec4 s){ vec2 d=q-s.xy; float r=s.z*s.z, l=dot(d,d); return -d.y*r/max(l,r)*s.w*(1.-.8*smoothstep(1.4,3.4,sqrt(l)/s.z)); }
 float open(vec2 q){
   float m=0.;
   vec2 w=q*lensA.z+lensA.xy;
-  if(lensA.w>0.&&person.w>0.) m+=person.w*lensA.w*textureLod(personMap,((w-person.xy)/person.z+vec2(40.,60.))/1080.,5.).g;
-  if(lensA.w>0.&&waveOn>0.) m+=waveOn*lensA.w*textureLod(waveMap,(w-wave.xy)/wave.zw/vec2(1500.,1000.),5.).g;
-  if(lensB.w>0.&&mountOn>0.) m+=mountOn*lensB.w*textureLod(mountMap,(mat2(mountTurn)*(q*lensB.z+lensB.xy)+mountShift)/vec2(1420.,737.),4.).g;
-  return 1.-clamp(m*1.15,0.,1.);
+  if(lensA.w>0.&&person.w>0.) m+=person.w*lensA.w*textureLod(personMap,((w-person.xy)/person.z+vec2(40.,60.))/1080.,7.).g;
+  if(lensA.w>0.&&waveOn>0.) m+=waveOn*lensA.w*textureLod(waveMap,(w-wave.xy)/wave.zw/vec2(1500.,1000.),7.).g;
+  if(lensB.w>0.&&mountOn>0.) m+=mountOn*lensB.w*textureLod(mountMap,(mat2(mountTurn)*(q*lensB.z+lensB.xy)+mountShift)/vec2(1420.,737.),6.).g;
+  return 1.-smoothstep(.0,.85,m);
 }
-float stones(vec2 q){ return stone(q,sun)*(1.-dry*smoothstep(-26.,20.,q.y-sea.x))*open(q)+stone(q,touch); }
+float stones(vec2 q){ return stone(q,sun)*(1.-dry*smoothstep(-26.,20.,q.y-sea.x))*open(q); }
 float stream(vec2 q){ vec2 d=q-globe.xy; float r=globe.z*globe.z; return d.y*(1.-r/max(dot(d,d),r))*drift.x+drift.y; }
 vec3 before(vec2 w){
   vec3 r=vec3(w.y,0.,1.);
@@ -56,16 +56,23 @@ vec3 before(vec2 w){
 vec3 after(vec2 w){
   vec3 r=vec3(w.y,0.,1.);
   if(globe.w>0.){ float a=stream(w); r=mix(r,vec3(a,(stream(w+vec2(1.,0.))-a),(stream(w+vec2(0.,1.))-a)),globe.w); }
-  if(mountOn>0.){ mat2 m=mat2(mountTurn); vec2 q=m*w+mountShift; vec3 f=field(mountField,q,vec3(-440.,-420.,8.),max(cliff,smoothstep(30.,-70.,q.y))); r+=mountOn*mountScale*vec3(f.x,transpose(m)*f.yz); }
+  if(mountOn>0.){ mat2 m=mat2(mountTurn); vec2 q=m*w+mountShift; vec3 f=field(mountField,q,vec3(-440.,-420.,8.),max(cliff,1.-smoothstep(-70.,30.,q.y))); r+=mountOn*mountScale*vec3(f.x,transpose(m)*f.yz); }
   return r;
 }
 void main(){
   pos=vec2(face<0.?1.-p.x:p.x,p.y)*size;
+  if(glass.w>0.) pos=glass.xy+(pos-glass.xy)/glass.w;
   swell=0.;
   phase=0.; slope=vec2(0.);
   if(lensA.w>0.){ vec3 a=before(pos*lensA.z+lensA.xy); phase+=lensA.w*(a.x-zero.x); slope+=lensA.w*lensA.z*a.yz; }
   if(lensB.w>0.){ vec3 b=after(pos*lensB.z+lensB.xy); phase+=lensB.w*(b.x-zero.y); slope+=lensB.w*lensB.z*b.yz; }
   float near=lensA.w*lensA.z+lensB.w*lensB.z, s=stones(pos);
+  if(breath.x>0.){
+    vec3 o=vec3(5.8,2.1,0.)/size.y;
+    float r=dot(pos,o.xy)-breath.y;
+    phase+=near*breath.x*sin(r);
+    slope+=near*breath.x*cos(r)*o.xy;
+  }
   phase+=near*s;
   slope+=near*vec2(stones(pos+vec2(1.,0.))-s, stones(pos+vec2(0.,1.))-s);
   gl_Position=vec4(p.x*2.-1., 1.-p.y*2., 0., 1.);
@@ -78,9 +85,9 @@ in vec2 slope, pos;
 out vec4 color;
 uniform vec2 size, mountShift, axis, spin;
 uniform vec2 sweep;
-uniform float waveInk, face, cloud, gust, deep, reach, bar, fine, gap, waveOn, mountOn, fall, streams, blank, cliff;
+uniform float bank, waveInk, dawn, face, cloud, gust, deep, reach, bar, fine, gap, waveOn, mountOn, fall, streams, blank, cliff;
 uniform sampler2D personMap, waveMap, mountMap, earthMap, grain, quiet;
-uniform vec4 person, wave, mountTurn, lensA, lensB, sun, sea, touch, ball, skyA, skyB, talk, water;
+uniform vec4 person, wave, mountTurn, lensA, lensB, sun, sea, glass, ball, skyA, skyB, talk, water;
 uniform vec3 paper, white, ink, warm, day;
 float comb(float a, float id, float amp){
   float h=fract(sin(id*12.9898)*43758.5453)-.5;
@@ -134,6 +141,14 @@ vec4 before(vec2 q, vec2 w, float id, inout vec2 top, inout float rim){
 }
 vec4 after(vec2 q, vec2 w, inout vec2 top){
   vec4 a=sky(q,skyB);
+  if(bank>0.){
+    vec2 e=q/size.y;
+    float n=texture(grain,vec2(e.x*.105+.52+gust,e.y*1.02+.11)).r;
+    float s=smoothstep(.565,.585,n)*bank;
+    top=vec2(0.,s);
+    a.x=mix(a.x,.05+.26*smoothstep(.60,.72,n),s);
+    a.y=mix(a.y,min(a.y,.15),s);
+  }
   a.x=mix(a.x,1.,fall);
   if(mountOn>0.){
     vec2 k=vec2(1420.,737.), u=mat2(mountTurn)*w+mountShift, v=mat2(mountTurn)*(pos*lensB.z+lensB.xy)+mountShift;
@@ -148,6 +163,7 @@ vec4 after(vec2 q, vec2 w, inout vec2 top){
   return a;
 }
 void main(){
+  if(glass.w>0.&&distance(pos,glass.xy)*glass.w>glass.z+2.) discard;
   float ph=phase;
   vec2 g=slope, v=(pos-ball.xy)/ball.z;
   float rr=dot(v,v);
@@ -170,6 +186,7 @@ void main(){
     float z=sqrt(max(1.-dot(e,e),0.));
     vec2 m=vec2(dot(e,spin),dot(e,vec2(-spin.y,spin.x)));
     vec4 t=texture(earthMap,m*vec2(face,1.)/2.04+.5);
+    t.rg*=1.-smoothstep(.88,.93,m.y);
     float L=smoothstep(-.6,.6,(t.r-.5)*40.), D=dot(vec3(e,z),day), lit=smoothstep(-.10,.50,D);
     float dark=mix(.965-.09*t.g,.80-.36*t.g,L), light=mix(.60-.42*t.g,.13,L);
     T=mix(dark,light,lit);
@@ -186,23 +203,22 @@ void main(){
     T=mix(a.x,b.x,turn);
     T=mix(T,.10+.78*smoothstep(.24,.92,T),deep);
     C=comb(mix(a.y,b.y,turn),id,.42);
-    if(deep>0.) C=max(C,step(abs(id),1.2)*step(abs(pos.x-size.x*.5),size.x*(1.1*deep*deep-.13*abs(id)-.05)));
+    if(deep>0.){ float y=step(abs(id),1.2)*step(abs(pos.x-size.x*.5),size.x*(1.1*deep*deep-.13*abs(id)-.05)); C=max(C,y); T=max(T,y*min(.62,deep)); }
     top=mix(h,j,turn);
-    W=top.y;
   }
-  float hand=smoothstep(touch.z*.7,touch.z*1.9,length(c-touch.xy));
-  if(!on) T=mix(T,mix(T*hand,T,fall),min(touch.w*1.6,1.));
   vec4 z=texture(quiet,vec2(face<0.?1.-pos.x/size.x:pos.x/size.x,pos.y/size.y));
   float still=pos.y<bar?z.r:dot(z.rgb,talk.rgb), rest=pos.y<bar?0.:z.a*talk.a, hush=rag(still,id), dusk=rag(rest,id);
+  if(dawn<9e5) T*=gone(c.x,dawn,id);
   if(!on||pos.y<bar) T=mix(T,blank,hush);
   if(!on) T=mix(T,1.,dusk);
+  W=on?0.:top.y*(1.-max(hush,dusk));
   float h=G*fine*1.1;
   vec3 w=vec3(1.+f,1.-f,1.+f)*P*T, at=u-vec3(0.,P,2.*P)+w*.5;
   vec3 o=clamp(at+h*.5,vec3(0.),w)-clamp(at-h*.5,vec3(0.),w);
   float cov=min((o.x+o.y+o.z)/h,1.);
   if(streams>0.&&!on){
     float Q=gap*4., no=floor(ph/Q+.5), s=abs(ph/Q-no)*Q/G;
-    float edge=streams*(1.-rag(max(still,rest),no+.37))*mix(1.,hand,touch.w)*(ball.w>0.?smoothstep(5.,13.,(sqrt(rr)-1.)*ball.z):1.);
+    float edge=streams*(1.-rag(max(still,rest),no+.37))*(ball.w>0.?smoothstep(5.,13.,(sqrt(rr)-1.)*ball.z):1.);
     cov*=1.-clamp((edge*.5-s)/fine+.5,0.,1.)*min(edge*1.4,1.);
   }
   vec3 bright=mix(mix(paper,white,W),warm,B), dark=mix(ink,warm,C);
@@ -219,7 +235,13 @@ void main(){
     float line=clamp((.45+.9*lit-abs(r))/fine+.5,0.,1.);
     col=mix(col,mix(paper,white,lit),line*(.35+.65*lit));
   }
-  color=vec4(col,1.);
+  float seen=1.;
+  if(glass.w>0.){
+    float e=length(pos-glass.xy)*glass.w-glass.z, px=fine*glass.w;
+    seen=clamp(.5-e/px,0.,1.);
+    col=mix(col,mix(ink,paper,blank),clamp((1.3-abs(e+1.6))/px+.5,0.,1.));
+  }
+  color=vec4(col,seen);
 }`;
 const MERGE = `#version 300 es
 precision highp float;

@@ -44,10 +44,10 @@ PW.roomF = PW.head + PW.common + PW.pixel + PW.room + PW.shadow + `
 in vec2 uv; out vec4 o;
 uniform sampler2D ground, caustic, mirror, land, waves; uniform vec4 field; uniform float wetlight, solid, gloss, lampon; uniform vec3 bounce;
 vec3 lantern(vec3 p, vec3 n){
-  vec3 oc = core - C, v = p - core; float D = length(v); vec3 d = v/D; float b = dot(oc,d); vec3 q = unspin(oc + d*(-b + sqrt(max(b*b - dot(oc,oc) + 1., 0.)))); vec2 u = disc(q);
-  float sea = 1. - smoothstep(.455, .545, textureLod(land, u, 0.).r);
-  float a = textureLod(waves, u*4.3, 1.).z, c = textureLod(waves, u.yx*5.9 + .31, 1.).z, web = sq(sq(1. - min(abs(a-c)*3.2, 1.)));
-  return corec*seac*sea*(.55 + .75*web)*max(-dot(n,d),0.)/(D*D+1.1)*(1.+.055*D*D);
+  vec3 oc = core - C, v = p - core; float D = length(v); vec3 d = v/D; float b = dot(oc,d); vec3 q = unspin(oc + d*(-b + sqrt(max(b*b - dot(oc,oc) + 1., 0.)))); vec2 u = chart(q);
+  float sea = 1. - smoothstep(.470, .530, textureLod(land, u, 0.).r);
+  float a = textureLod(waves, u*4.3, 1.).z, c = textureLod(waves, u.yx*5.9 + .31, 1.).z, web = sq(sq(1. - min(abs(a-c)*3.2, 1.)))*smoothstep(5.,1.5,D);
+  return corec*seac*(sea*(.62 + .60*web) + .035)*max(-dot(n,d),0.)/(D*D+1.1)*(1.+.055*D*D);
 }
 vec3 stone(vec3 p, vec3 v, float t, vec2 px){
   float lod = clamp(abs(t - cam.y)*.16, 0., 2.5);
@@ -154,9 +154,10 @@ vec3 glass(vec3 K, vec3 d, float t0, vec2 px){
     if(ts < len){ vec3 g = swell(unspin(Q-C).xz, 1.); vec3 w = normalize(vec3(g.x, -1.7, g.y)); r = reflect(r, w); r.y = min(r.y, -.01); r = normalize(r); float te = through(Q, r); Q += r*te; wet += te; }
     vec3 m = Q - C, e = refract(r, -m, ior); if(dot(e,e) < .5) e = r; float lb = dot(lamp - Q, e), lr = lb > 0. ? length(Q + e*lb - lamp) : 9.;
     vec3 back = mix(tableLite(vec3(m.x*3., 0., -5.)), wallLite(vec3(m.x*3., 1.4, -room.y)), smoothstep(-.42, .42, e.y));
-    vec3 lamplit = lampc*(mix(5., .0, smoothstep(lampr*.7, lampr*1.25, lr)) + .16*exp(-lr*2.6) + .035*exp(-lr*.9))*exp(-abso*wet*.42);
+    vec3 lamplit = lampc*(mix(5., .0, smoothstep(lampr*.7, lampr*1.25, lr)) + .15*exp(-lr*3.2) + .012*exp(-lr*.9))*exp(-abso*wet*.42);
+    float sinkd = mix(.05, 1.12, exp(y0*1.9)); back *= sinkd; lamplit *= mix(sinkd, 1., .5);
     float ang = atan(P.x - lamp.x*.2, .35 - y0), shaft = textureLod(waves, vec2(ang*.42, .21), 2.).z;
-    col = back*exp(-abso*wet) + lamplit + body(-y0, P + r*wet*.4)*(1.-exp(-wet*1.9))*(1. + (shaft-.5)*1.1*exp(y0*1.6));
+    col = back*exp(-abso*wet) + lamplit + body(-y0, P + r*wet*.4)*(1.-exp(-wet*1.9))*(1. + (shaft-.5)*2.4*exp(y0*.9)*smoothstep(0.,-.12,y0))*mix(.38,1.08,sinkd);
     col += exp(-sq(y0/.012))*(lampc*.016 + ambw*.30);
   }
   return mix(col, refl, F*skin);
@@ -188,7 +189,7 @@ float radius(vec3 w, float c, float t){ float a = reefR(w); if(c > .5) return a;
   C: `uniform sampler2D rock, land; uniform float sink, flood, emerge;
 float radius(vec3 w, float c, float t){
   float r = c > .5 ? 1. : mix(textureLod(rock, disc(w), 0.).r, .93, sink), y = smoothstep(-.02, .02, flood - w.y);
-  float s = textureLod(land, disc(w), 0.).r; return mix(r, max(r, 1. - .010*(1.-smoothstep(emerge-.07, emerge+.07, s))), y);
+  float s = textureLod(land, chart(w), 0.).r; return mix(r, max(r, 1. - .010*(1.-smoothstep(emerge-.07, emerge+.07, s))), y);
 }`,
 };
 PW.matterV = (k, depth) => PW.head + (depth ? '#define DEPTH\n' : '') + PW.common + PW.project + PW.radius[k] + `
@@ -213,7 +214,7 @@ PW.coralF = PW.head + PW.common + PW.pixel + PW.room + PW.water + PW.fold + PW.r
 in vec3 w, q; in vec2 e; out vec4 o; uniform float skin;
 void main(){
   vec2 px = gl_FragCoord.xy*grain; vec3 d = normalize(look(px)), W = normalize(w), V = normalize(eye - q), l = lamp - q; float d2 = dot(l,l); l /= sqrt(d2);
-  Reef R = reef(W, unspin(l)); vec3 col = flesh(R, W, q, skin > 0. ? -d : V, l, lampc/(d2+soft), 1.); float a = 1.;
+  Reef R = reef(W, unspin(l)); vec3 col = flesh(R, W, q, skin > 0. ? -d : V, l, lampc/(d2+soft), 1.-.92*skin); float a = 1.;
   if(skin > 0.){
     vec3 oc = eye - C; float b = dot(oc,d), h = b*b - dot(oc,oc) + 1.; vec3 P = eye + d*(-b - sqrt(max(h,0.))), n = P - C; float c0 = max(-dot(d,n),0.), y0 = P.y - CY - level;
     vec3 r = refract(d, n, 1./ior); float wet = max(dot(q - P, r), 0.)*skin;
@@ -232,16 +233,16 @@ vec3 rockNormal(vec4 m, vec3 P){ vec2 g = m.xy*2.-1.; vec3 n = vec3(g.x, sqrt(ma
 vec3 rockShade(vec3 P, vec4 m, vec3 n0, vec3 q, vec3 l, vec3 E, float sh, float k){
   vec3 n = spin(n0); float gr = texture(ground, P.xz*1.35 + P.y*.7).z, gv = texture(ground, P.zy*3.1 + .2).z, st = P.y + .16*P.x + .06*P.z;
   float band = texture(waves, vec2(st*1.15, .37 + P.x*.02)).z, fine = texture(waves, vec2(st*4.7, .11 + P.z*.04)).z;
-  vec3 a = mix(vec3(.150,.132,.120), vec3(.42,.375,.325), clamp(band*1.15 - .12 + (fine-.5)*.7, 0., 1.)); a = mix(a, vec3(.55,.40,.22), smoothstep(.055,.02,abs(st-.80))*.55); a *= .62 + .50*gr + .28*gv;
-  float w = smoothstep(.0,.13, n0.y + (gr-.5)*.42 + (P.y-.70)*.42 + m.a*.20 + (m.b-.6)*.15 - mix(1.75,.62,snow))*smoothstep(.0,.03,snow);
+  vec3 a = mix(vec3(.150,.132,.120), vec3(.42,.375,.325), clamp(band*1.15 - .12 + (fine-.5)*.7, 0., 1.)); a = mix(a, vec3(.55,.40,.22), smoothstep(.055,.02,abs(st-.80))*.55); a *= (.55 + .50*gr + .28*gv)*mix(.45,1.,smoothstep(.15,.85,m.b))*mix(.72,1.,smoothstep(.6,1.05,P.y));
+  float w = smoothstep(.0,.13, n0.y + (gr-.5)*.46 + (P.y-1.0)*1.05 + m.a*.22 + (m.b-.6)*.20 - mix(1.75,.66,snow))*smoothstep(.0,.03,snow);
   a = mix(a, vec3(.90,.925,.955), w);
   vec3 nn = normalize(mix(n, spin(normalize(n0 + vec3(0.,.55,0.))), w*.6)); float nl = max(dot(nn,l),0.);
   return a*(E*nl*sh + skylight(q,nn)*mix(.25,1.15,m.b)*mix(vec3(1.),vec3(.92,1.,1.14),w) + E*w*.05*smoothstep(-.3,.3,dot(n,l))*sh);
 }
 vec3 fossil(vec3 W, float lab, float s, vec3 q, vec3 n, vec3 V, vec3 l, vec3 E, float sh, float wet){
-  float gr = texture(ground, W.xy*1.1 + W.z*.4).z; vec3 a = mix(vec3(.060,.056,.056), mix(vec3(.24,.20,.165), vec3(.47,.42,.35), s), lab)*(.72+.56*gr);
-  float F = .045 + .80*schlick(dot(n,V)); vec3 h = normalize(l+V), r = reflect(-V,n);
-  return a*(E*max(dot(n,l),0.)*sh + skylight(q,n)) + wet*(around(q,r)*F*mix(1.,.45,smoothstep(.2,-.7,W.y)) + E*sh*max(dot(n,l),0.)*ggx(max(dot(n,h),0.),.075)*.05);
+  float gr = texture(ground, W.xy*1.1 + W.z*.4).z; vec3 a = mix(vec3(.034,.033,.036), mix(vec3(.12,.098,.080), vec3(.285,.245,.200), s), lab)*(.72+.56*gr);
+  float F = .055 + .85*schlick(dot(n,V)); vec3 h = normalize(l+V), r = reflect(-V,n);
+  return a*(E*max(dot(n,l),0.)*sh + skylight(q,n)) + wet*(around(q,r)*F*mix(1.,.45,smoothstep(.2,-.7,W.y)) + E*sh*max(dot(n,l),0.)*ggx(max(dot(n,h),0.),.062)*.024);
 }
 `;
 
@@ -257,7 +258,11 @@ void main(){
     if(s < 1.) col = flesh(R, W, q, V, l, E*sh, 1.);
     if(s > 0.) col = mix(col, fossil(W, mix(smoothstep(.1,.75,R.v), R.lab, polish), R.s, q, n, V, l, E, sh*mix(R.sh,1.,polish), .25 + .75*polish), s);
   }
-  if(k > 0.){ vec4 m = rockMap(P); vec3 n0 = rockNormal(m, P); col = mix(col, rockShade(P, m, n0, q, l, E, sh, k), k); }
+  if(k > 0.){
+    float nz = texture(ground, W.xz*.50 + .13).z*.62 + texture(ground, W.zx*1.7).z*.38, br = k*1.45 - nz*1.15 - .08, open = smoothstep(-.012,.030,br);
+    if(open > 0.){ vec4 m = rockMap(P); vec3 n0 = rockNormal(m, P); col = mix(col, rockShade(P, m, n0, q, l, E, sh, k), open); }
+    col *= 1. - .80*exp(-sq(br/.045))*(1.-smoothstep(.75,1.,k));
+  }
   float face = smoothstep(.02,.2,e.y)*smoothstep(.98,.8,e.y);
   if(face > 0.){ vec3 n = normalize(cross(dFdx(q), dFdy(q))); if(dot(n,V) < 0.) n = -n; vec3 a = vec3(.44,.39,.33)*(.6+.8*texture(ground, vec2(atan(W.z,W.x)*2.4, P.y*2.)).z); col = mix(col, a*(E*max(dot(n,l),0.)*sh + skylight(q,n)*.8), face); }
   col *= 1. - .88*crack*(1.-smoothstep(0.,.3,rise))*exp(-sq(e.x/.0075));
@@ -277,18 +282,18 @@ void main(){
     else col = fossil(W, smoothstep(.40,.60,texture(coral,u).b), texture(septa,u).r, q, N, V, l, E, sh, 1.);
   }
   if(fl > 0.){
-    vec2 u = disc(W); float ee = 1.3/1024., s = texture(land,u).r, ld = smoothstep(emerge-.022, emerge+.022, s);
+    vec3 M = globe*W; vec2 u = disc(M); float ee = 1.3/1024., s = texture(land,u).r, ld = smoothstep(emerge-.022, emerge+.022, s);
     vec2 g = vec2(texture(land,u+vec2(ee,0.)).r - texture(land,u-vec2(ee,0.)).r, texture(land,u+vec2(0.,ee)).r - texture(land,u-vec2(0.,ee)).r)*smoothstep(.16,.0,abs(s-emerge));
     vec2 p = u*2.-1.; float rho = length(p), th = rho*TMAX; vec2 dr = p/max(rho,1e-5), pr = vec2(-dr.y,dr.x);
-    vec3 et = vec3(dr.x*cos(th), -sin(th), dr.y*cos(th)), ep = vec3(pr.x,0.,pr.y), n = spin(normalize(W - (et*dot(g,dr) + ep*dot(g,pr))*1.15));
-    vec3 d = -V; float b = -2.*dot(N,d); vec3 Q = q + d*b, wb = unspin((Q - C)), gl = mix(vec3(.02,.10,.20), seac, .5);
-    vec3 thru = around(Q, d)*gl*gl*.8;
+    vec3 et = vec3(dr.x*cos(th), -sin(th), dr.y*cos(th)), ep = vec3(pr.x,0.,pr.y), n = spin(normalize(M - (et*dot(g,dr) + ep*dot(g,pr))*1.15)*globe);
+    vec3 d = -V; float b = -2.*dot(N,d); vec3 Q = q + d*b, wb = unspin((Q - C)), ink = vec3(.045,.235,.52), two = vec3(.014,.085,.180);
+    vec3 thru = around(Q, d)*two;
     if(glow > 0.){
-      float s2 = textureLod(land, disc(wb), 0.).r, l2 = smoothstep(.46,.54,s2); vec3 inn = normalize(Q-C);
+      float s2 = textureLod(land, chart(wb), 0.).r, l2 = smoothstep(.46,.54,s2); vec3 inn = normalize(Q-C);
       thru = mix(thru, corec*seac*vec3(.055,.050,.050)*.30, l2*glow);
-      vec3 toC = core - eye; float al = dot(toC,d), off = length(toC - d*al); thru += corec*(mix(seac,vec3(1.),.45)*3.*(1.-smoothstep(.040,.052,off)) + seac*seac*(.0016/(off*off+.010) + .008));
+      vec3 toC = core - eye; float al = dot(toC,d), off = length(toC - d*al); thru += corec*(mix(seac,vec3(1.),.45)*3.*smoothstep(.12,.6,glow)*(1.-smoothstep(.034,.046,off)) + ink*(.0022/(off*off+.012) + .012));
     }
-    float c = max(dot(N,V),0.); vec3 sea = thru*mix(vec3(.05,.12,.3), vec3(1.), smoothstep(.0,.55,c)) + shallow(P)*vec3(.004,.020,.050)*(skylight(q,N) + E*max(dot(N,l),0.)*sh)*6.;
+    float c = max(dot(N,V),0.); vec3 sea = thru*mix(vec3(.05,.12,.3), vec3(1.), smoothstep(.0,.55,c)) + shallow(P)*vec3(.005,.026,.046)*(skylight(q,N) + E*max(dot(N,l),0.)*sh)*6.;
     vec4 rk = texture(ground, W.xy*1.3 + W.z*.6); vec3 ground_ = vec3(.17,.145,.125)*(.55+.9*rk.z)*(E*max(dot(n,l),0.)*sh + skylight(q,n) + corec*seac*.010*(1.-c));
     vec3 pl = mix(sea, ground_, ld); float F = .04 + .90*schlick(dot(n,V)); vec3 h = normalize(l+V);
     pl += around(q, reflect(-V,n))*F*mix(1.,.25,ld) + E*sh*max(dot(n,l),0.)*ggx(max(dot(n,h),0.),.07)*.05*(1.-ld*.8);
@@ -299,17 +304,18 @@ void main(){
 }`;
 
 PW.cityV = PW.head + PW.common + PW.project + `
-in vec2 p; layout(location=1) in vec3 c; out vec2 u; out vec3 tint; uniform float onball, lit;
+in vec2 p; layout(location=1) in vec3 c; out vec2 u; out vec3 tint; uniform float onball, lit; uniform vec4 quiet;
 void main(){
   float lon = c.x*2.*PI - PI, lat = c.y*PI - PI*.5, on = clamp((lit*1.3 - (1. - c.x) - .05*fract(c.x*977.+c.y*613.))/.22, 0., 1.);
-  vec3 h = vec3(cos(lat)*cos(lon), sin(lat), -cos(lat)*sin(lon)), k = spin(h);
-  float r = (.0026 + .0125*c.z)*(.4+.6*on); vec3 a = normalize(cross(vec3(0.,1.,0.), k)), b = cross(k, a), hp = C + k*1.003 + (a*p.x + b*p.y)*r*1.5; u = p*1.5; tint = vec3(on);
+  vec3 h = vec3(cos(lat)*cos(lon), sin(lat), -cos(lat)*sin(lon)), k = spin(h*globe);
+  float r = (.0021 + .0128*c.z)*(.4+.6*on); vec3 a = normalize(cross(vec3(0.,1.,0.), k)), b = cross(k, a), hp = C + k*1.003 + (a*p.x + b*p.y)*r*1.5; u = p*1.5; tint = vec3(on);
   gl_Position = vec4(2.,2.,2.,1.); if(on <= 0.) return;
   if(onball > .5){ vec3 V = normalize(eye - hp); if(dot(V,k) > .03 && hp.y > .01) gl_Position = project(hp); return; }
   vec3 d = hp - core, dc = C + k*1.003 - core; float tf = d.y < -1e-4 ? -core.y/d.y : 1e5, tw = d.z < -1e-4 ? (-room.y - core.z)/d.z : 1e5, tfc = dc.y < -1e-4 ? -core.y/dc.y : 1e5, twc = dc.z < -1e-4 ? (-room.y - core.z)/dc.z : 1e5;
   bool fl = tfc < twc; float t = fl ? tf : tw; vec3 P = core + d*t, Pc = core + dc*min(tfc,twc);
   if(min(tfc,twc) > 1e4 || t > 1e4 || Pc.z > 8. || (fl && Pc.z < -room.x) || (!fl && Pc.y < 0.)) return;
-  vec3 n = fl ? vec3(0.,1.,0.) : vec3(0.,0.,1.); tint = ember(Pc, n)*on; P += n*.004; gl_Position = project(P);
+  vec3 n = fl ? vec3(0.,1.,0.) : vec3(0.,0.,1.); tint = ember(Pc, n)*on; vec4 at = project(Pc); vec2 s = (at.xy/at.w*.5 + .5)*size, m = max(quiet.xy - s, s - quiet.zw); tint *= smoothstep(-.012, .030, max(m.x,m.y)/size.y);
+  P += n*.004; gl_Position = project(P);
 }`;
 PW.cityF = PW.head + PW.common + PW.pixel + `in vec2 u; in vec3 tint; out vec4 o; uniform float onball; uniform vec3 cityc;
-void main(){ float r = length(u), a = onball > .5 ? 1.-smoothstep(.7,1.1,r) : 1.-smoothstep(.45,1.3,r); vec3 col = onball > .5 ? cityc*1.1*tint : cityc*tint*1.1; vec3 c = flip < 0. ? col : tone(col); o = vec4(c*a, a*.0); }`;
+void main(){ float r = length(u), a = onball > .5 ? 1.-smoothstep(.7,1.1,r) : 1.-smoothstep(.45,1.3,r); vec3 col = onball > .5 ? cityc*.80*tint : cityc*tint*1.15; vec3 c = flip < 0. ? col : tone(col); o = vec4(c*a, a*.0); }`;

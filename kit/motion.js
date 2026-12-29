@@ -42,13 +42,13 @@ function createMotion({ last = 3, time = () => 1.6, kick = 0.42, from = 0 } = {}
 }
 
 function createWheel(push) {
-  const LAG = 36, w = { t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0 };
+  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0 };
   return (e, state = {}) => {
     const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
-    if (!by) return;
+    if (!by) return w.id;
     const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way;
     const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0));
-    if (turned && w.way && gap < 90 && w.back + size < 6) { w.back += size; return; }
+    if (turned && w.way && gap < 90 && w.back + size < 6) { w.back += size; return w.id; }
     w.back = 0;
     let fresh = turned || gap > (notched ? 170 : Math.max(110, 2.6 * w.gap));
     w.flow = (fresh ? 0 : w.flow * Math.exp(-gap / LAG)) + size;
@@ -64,12 +64,13 @@ function createWheel(push) {
         w.floor = Math.min(w.floor, w.flow);
       }
     }
-    if (fresh) Object.assign(w, { sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0 });
+    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0 });
     else if (gap >= 6) w.gap = mix(w.gap, Math.min(gap, 120), 0.3);
     Object.assign(w, { t, way });
     w.sum += size;
-    if (!w.spent && w.sum >= 3) { w.spent = true; push(way); return; }
-    if (w.spent && state.settled && w.sum > 380 && w.flow > 0.55 * w.peak && t - w.since > 700) { w.sum = 3; w.since = t; push(way); }
+    if (!w.spent && w.sum >= 3) { w.spent = true; push(way, w.id); return w.id; }
+    if (w.spent && state.settled && w.sum > 380 && w.flow > 0.55 * w.peak && t - w.since > 700) { w.sum = 3; w.since = t; push(way, w.id); }
+    return w.id;
   };
 }
 
