@@ -25,7 +25,7 @@ function createGlass(host, { words = [], main, menu = null } = {}) {
   function begin() {
     if (lens || plain.matches) return;
     echo = createEcho({ ready: change });
-    lens = createLens({ host, echo, look: { reach: menu ? menu.up + menu.down + host.offsetHeight : 0 } });
+    lens = createLens({ host, echo, reach: menu ? menu.up + menu.down + host.offsetHeight : 0 });
     if (!lens) return;
     lens.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); end(); });
     host.classList.add('glassy');
@@ -103,7 +103,7 @@ function createGlass(host, { words = [], main, menu = null } = {}) {
     form = calm.matches ? formed : Math.abs(formed - form) < .01 ? formed : form + Math.sign(formed - form) * dt / (formed ? 420 : 240);
     light = calm.matches ? -2.2 : -2.2 + Math.sin(next / 520) * .5 + (where[0] / Math.max(1, one.w) - .5) * .5 * touch;
     for (let c = 0; c < 24; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
-    Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, thick: grown });
+    Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
     const ask = now - asked > 90;
     lens.draw(one, two, ask);
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
