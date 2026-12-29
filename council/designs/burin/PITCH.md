@@ -23,7 +23,7 @@ There is no crossfade: each line changes over at its own place, from left to rig
 
 **How it carries on.** *Glass header:* fine lines show a lens better than any photograph can. *Founder's letter:* the Earth is its stamp, the sea lines are its postmark. *Inner pages:* one strip of lines on top, then calm paper. *List:* every cost is a ruled line; where the provider says nothing, the line is broken. *Team:* each person's own photograph, cut by the same tool.
 
-**What a frame costs a phone.** One layer, one draw. 2 to 4 texture reads per pixel at rest, 7 at most in a move, about 200 operations, no loops. A net of 5,300 points bends the lines. The loupe redraws only its own circle. About 650 KB in all, typefaces included.
+**What a frame costs a phone.** One layer, one draw. 2 to 4 texture reads per pixel at rest, 7 at most in a move, about 200 vector operations (350 if every number is counted), no loops. A net of 5,300 points bends the lines. The loupe draws only its own circle a second time. About 730 KB in all, typefaces included.
 
 **What is still weak.**
 - Counted, not measured: no real phone has run it.

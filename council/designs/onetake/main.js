@@ -57,7 +57,7 @@
     if (airAt !== i + t) { airAt = i + t; for (let k = 0; k < airBuffer.length; k++) { const v = a.data[k] + (b.data[k] - a.data[k]) * t; airBuffer[k] = half(k % 4 === 3 ? v : Math.exp(v)); } gl.bindTexture(gl.TEXTURE_2D, airNow.texture); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NU, NV * 2, gl.RGBA, gl.HALF_FLOAT, airBuffer); }
     return { emax: Math.exp(mix(Math.log(a.emax), Math.log(b.emax), t)), sun: mix(a.sun, b.sun, t) };
   };
-  const sphere0 = [slices[0].dip, slices[0].emax, 1.5, 0], BASE = 520, TOP = 1150, DRY = [BASE, 900, -2100, 4300], WET = [BASE, 900, -2100, 1700];
+  const sphere0 = [slices[0].dip, slices[0].emax, 1.5, 0], BASE = 520, TOP = 1150, DRY = [BASE, 900, -2100, 4300], WET = [BASE, 900, -2100, 950];
   const bake = (roof) => {
     const n = 512, env = store(n, n, null, { wrap: gl.CLAMP_TO_EDGE }); env.frame = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, env.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, env.texture, 0);
     gl.disable(gl.BLEND); kit.set(P.env, { air: airLow, roofs, sphere: sphere0, roof }); kit.fill(env); gl.bindTexture(gl.TEXTURE_2D, env.texture); finish(gl.CLAMP_TO_EDGE, true); gl.deleteFramebuffer(env.frame); return env;
@@ -85,11 +85,11 @@
       if (f.veil < 0.998) {
         const g = f.gamma * Math.PI / 180, D = mix(0.92, 1, wide), crowd = [D, x > 0.42 && x < 1.24 ? 1 : 0, f.height, x * 7 + calm * 1.2], l = Math.log(Math.max(f.height, 0.9));
         const base = { ...lens, air: airLow, roofs, sphere: sphere0, roof: [Math.max(BASE - f.height, 4), ...DRY.slice(1)], env: baked.dry, swell, ripple, folk, breath, drift: f.drift, shift, crowd, line: [f.line, 0.05, x * 9, 0] };
-        kit.set(P.low, { ...base, env: baked.wet, depth: f.depth, index: 1 / Math.sin(g), inner: f.inner, up: [0, Math.sin(g), Math.cos(g)], ahead: [0, -Math.cos(g), Math.sin(g)], fade: [0.34, 0.085, 0.105] }); kit.fill();
+        kit.set(P.low, { ...base, env: baked.wet, depth: f.depth, index: 1 / Math.sin(g), inner: f.inner, up: [0, Math.sin(g), Math.cos(g)], ahead: [0, -Math.cos(g), Math.sin(g)], fade: [0.23, 0.075, 0.095] }); kit.fill();
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         if (f.line > 0.4) {
           kit.set(P.sea, { ...base, height: f.height, plunge: clamp(f.height / 0.7), phase: [0.4 + x * 1.2, 2.1 - x * 1.7, 0, 0], scale: [400, Math.exp(-0.28 * l), Math.exp(-0.5 * l), 0.5 * smooth(l, 1.5, 4)] }); mesh();
-          if (crowd[1]) { kit.set(P.folk, { ...base, puff: [0.55 + 0.45 * smooth(x, 0.62, 1) * (0.8 + 0.2 * calm), 0.62 * smooth(x, 0.6, 0.95), 0, 0] }); kit.fill(); }
+          if (crowd[1]) { kit.set(P.folk, { ...base, puff: [0.55 + 0.45 * smooth(x, 0.62, 1) * (0.8 + 0.2 * calm), 0.78 * smooth(x, 0.6, 0.95), 0, 0] }); kit.fill(); }
         }
         if (x > 0.3 && x < 1.08) { kit.set(P.glass, { ...base, drops, wet: [f.dry, f.film, f.run] }); kit.fill(); }
       }
@@ -98,14 +98,14 @@
       const H = f.height - TOP, dip = Math.acos(6372.15 / (6372.15 + H / 1000)), g = Math.PI / 2 + dip, sky = setAir(H / 1000), U = [0, Math.sin(g), Math.cos(g)], A = [0, -Math.cos(g), Math.sin(g)], far = mix(950, 1500, wide), aside = far * mix(0.33, 0.30, wide);
       const base = { ...lens, air: airNow, sphere: [dip, sky.emax, Math.PI / 2 - dip, 0], up: U, ahead: A, star: [sky.sun, f.flare, 1, f.halo], roofs, deck: T.deck, planet: T.planet, shift };
       if (f.veil < 0.998) {
-        if (H < 24000) { kit.set(P.open, base); kit.fill(); }
+        if (H < 9000) { kit.set(P.open, base); kit.fill(); }
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        if (H > 5 && H < 24000) {
-          kit.set(P.deck, { ...base, height: H, dip, plunge: clamp(H / 420, 0.12, 1), thaw: [smooth(H, 5, 60), 500, smooth(H, 900, 5000)], shade: [aside - shift[0], 330, far, 0.85 * (1 - smooth(H, 900, 3000))] }); mesh();
+        if (H > 5 && H < 9000) {
+          kit.set(P.deck, { ...base, height: H, dip, plunge: clamp(H / 420, 0.12, 1), thaw: [smooth(H, 5, 60), 500, 0.7 * smooth(H, 1500, 7000)], shade: [aside - shift[0], 330, far, 0.85 * (1 - smooth(H, 900, 3000))] }); mesh();
           if (H < 16000) { kit.set(P.rock, { ...base, cliff: T.top, dim: [0.0011, 0.0015, 0.0022], lit: [0.085, 0.046, 0.023], stand: [far, aside, f.height, 60000], part: [-560, 1090, 1120, 1020], veil: [1140, 1215, 700, 130] }); kit.fill(); }
         }
-        if (H >= 9000) {
-          const t = smooth(H, 9000, 24000); if (t < 1) gl.blendColor(0, 0, 0, t), gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); else gl.disable(gl.BLEND);
+        if (H >= 2600) {
+          const t = smooth(H, 2600, 9000); if (t < 1) gl.blendColor(0, 0, 0, t), gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); else gl.disable(gl.BLEND);
           kit.set(P.globe, { ...base, shift: [shift[0] / 6371000, 0], rise: H / 6372150, near: [clamp(1 - smooth(Math.log(H), Math.log(40000), Math.log(500000))), smooth(Math.log(H), Math.log(280000), Math.log(1500000)), 0.34 * (1 - smooth(Math.log(H), Math.log(15000), Math.log(260000)))] }); kit.fill();
         }
       }

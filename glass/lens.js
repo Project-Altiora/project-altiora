@@ -25,9 +25,9 @@ vec3 glass(vec2 p, vec3 f, float night) {
     } else back = crisp(p - n * k.g, lod);
     if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
   }
-  float luma = dot(back, LUMA), hold = mix(.3, 1., mid), veil = share * thick;
-  float lit = max(mix(.05, .36 + .34 * veil, mid), clamp((.62 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-  float sunk = max(mix(.08, .42 + .3 * veil, mid), clamp((luma - .34) / max(luma - rims.y, .001), 0., .92) * hold);
+  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid), veil = share * thick;
+  float lit = max(mix(.05, .22 + .46 * veil, mid), clamp((.57 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float sunk = max(mix(.06, .24 + .46 * veil, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
   vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
   float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
   float spark = front * front * front + .6 * rear * rear * rear * rear;
@@ -50,7 +50,7 @@ const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [
 const GLASS_COLS = 24, GLASS_ROOM = 52;
 
 function createPane(gl, L, unit = 0) {
-  const COLS = GLASS_COLS, LUMA = (c) => c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
+  const COLS = GLASS_COLS, LUMA = (c) => Math.sqrt(c[0] * c[0] * .2126 + c[1] * c[1] * .7152 + c[2] * c[2] * .0722);
   const make = (f) => {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nout vec4 o;\n' + f]]) {

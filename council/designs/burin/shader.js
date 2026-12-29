@@ -2,7 +2,7 @@ const VERTEX = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 in vec2 p;
-uniform vec2 size, zero, mountShift, drift, breath;
+uniform vec2 size, zero, mountShift, drift, breath, lens;
 uniform sampler2D personField, waveField, mountField, personMap, waveMap, mountMap;
 uniform vec4 person, wave, mountTurn, lensA, lensB, sun, sea, glass, globe;
 uniform float waveOn, mountOn, mountScale, dry, face, cliff, silk;
@@ -61,7 +61,7 @@ vec3 after(vec2 w){
 }
 void main(){
   pos=vec2(face<0.?1.-p.x:p.x,p.y)*size;
-  if(glass.w>0.) pos=glass.xy+(pos-glass.xy)/glass.w;
+  if(glass.w>0.) pos=glass.xy+(pos-lens)/glass.w;
   swell=0.;
   phase=0.; slope=vec2(0.);
   if(lensA.w>0.){ vec3 a=before(pos*lensA.z+lensA.xy); phase+=lensA.w*(a.x-zero.x); slope+=lensA.w*lensA.z*a.yz; }
@@ -206,10 +206,14 @@ void main(){
     if(deep>0.){ float y=step(abs(id),1.2)*step(abs(pos.x-size.x*.5),size.x*(1.1*deep*deep-.13*abs(id)-.05)); C=max(C,y); T=max(T,y*min(.62,deep)); }
     top=mix(h,j,turn);
   }
-  vec4 z=texture(quiet,vec2(face<0.?1.-pos.x/size.x:pos.x/size.x,pos.y/size.y));
-  float still=pos.y<bar?z.r:dot(z.rgb,talk.rgb), rest=pos.y<bar?0.:z.a*talk.a, hush=rag(still,id), dusk=rag(rest,id);
+  bool head=pos.y<bar;
+  vec2 y=vec2(face<0.?1.-pos.x/size.x:pos.x/size.x,pos.y/size.y);
+  float row=.5/float(textureSize(quiet,0).y);
+  y.y=head?min(y.y,bar/size.y-row):max(y.y,bar/size.y+row);
+  vec4 z=texture(quiet,y);
+  float still=head?max(z.r,z.g*max(talk.r,max(talk.g,talk.b))):dot(z.rgb,talk.rgb), rest=(head?z.b:z.a)*talk.a, hush=rag(still,id), dusk=rag(rest,id);
   if(dawn<9e5) T*=gone(c.x,dawn,id);
-  if(!on||pos.y<bar) T=mix(T,blank,hush);
+  if(!on||head) T=mix(T,blank,hush);
   if(!on) T=mix(T,1.,dusk);
   W=on?0.:top.y*(1.-max(hush,dusk));
   float h=G*fine*1.1;

@@ -33,6 +33,8 @@ const TIMES = (process.env.T || '0,48,96,160,240,340,480,900,-48,-96,-160,-240')
   }
   const each = Math.min(clip.width, +(process.env.EACH || 300)), cols = +(process.env.COLS || 4), sheet = await browser.newPage({ viewport: { width: cols * (each + 8) + 16, height: 200 }, deviceScaleFactor: 1 });
   await sheet.setContent('<body style="margin:8px;background:#223;color:#fff;font:12px Arial;display:flex;flex-wrap:wrap;gap:8px">' + shots.map(([t, s]) => `<div><p style="margin:0 0 2px">${t < 0 ? 'closing ' + -t : t} ms</p><img src="data:image/png;base64,${s}" style="width:${each}px;display:block"></div>`).join('') + '</body>');
+  await sheet.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+  await sheet.waitForTimeout(150);
   await sheet.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 86 });
   await browser.close();
 })().catch((e) => { console.log('FAILED', String(e).slice(0, 1500)); process.exit(1); });

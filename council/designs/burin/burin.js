@@ -88,12 +88,13 @@ const measure = (W, H, key, face) => {
   book.top = boxes(document.querySelector('.top'));
 };
 const hush = (W, H) => {
-  const w = 128, h = Math.max(48, Math.round(128 * H / W)), data = new Uint8Array(w * h * 4), soft = 0.045 * Math.min(W, H) + 14;
+  const w = 128, h = Math.max(48, Math.round(128 * H / W)), data = new Uint8Array(w * h * 4), soft = 0.045 * Math.min(W, H) + 14, line = Math.round((W < H * 0.95 ? 80 : 98) / H * h);
+  book.bar = line / h * H;
   const near = (list, x, y, pad, wide, high, s) => { let d = 1e9; for (const [a, b, c, e] of list) d = Math.min(d, Math.hypot(Math.max(a - x, 0, x - c) / wide, Math.max(b - y, 0, y - e) / high)); return Math.round(255 * clamp(1 - (d - pad) / s)); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = (i + 0.5) / w * W, y = (j + 0.5) / h * H, o = (i + j * w) * 4;
-    if (y < (W < H * 0.95 ? 80 : 98)) data.fill(near(book.top, x, y, 4, 3.2, 1, 24), o, o + 4);
-    else for (let n = 0; n < 4; n++) data[o + n] = near(book.all[n], x, y, 10, 2.2, 1, soft);
+    const own = book.all.map((l) => near(l, x, y, 10, 2.2, 1, soft));
+    data.set(j < line ? [near(book.top, x, y, 4, 3.2, 1, 22), Math.max(own[0], own[1], own[2]), own[3], 255] : own, o);
   }
   if (!maps.quiet) maps.quiet = { texture: gl.createTexture() };
   gl.bindTexture(gl.TEXTURE_2D, maps.quiet.texture);
@@ -125,7 +126,7 @@ const inscribe = (W, H, L, gap, face) => {
   svg.querySelector('textPath').textContent = (() => { const out = [], walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT); for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim()) out.push(n.data.trim()); return out.join(' '); })();
   const lens = document.querySelector('.inscription.lens');
   lens.setAttribute('viewBox', svg.getAttribute('viewBox'));
-  lens.innerHTML = svg.innerHTML.replaceAll('limb', 'limb2');
+  lens.innerHTML = svg.innerHTML.replace('id="limb"', 'id="limb2"').replace('#limb"', '#limb2"');
 };
 const mix2 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 const far = (x, y, list) => list.reduce((d, [a, b, c, e]) => Math.min(d, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - e))), 1e9);
@@ -146,7 +147,7 @@ const layout = (W, H) => {
 const RIDGE = [[0, 740], [75, 620], [118, 545], [158, 468], [220, 402], [280, 358], [350, 322], [435, 288], [515, 232], [580, 188], [640, 162], [710, 113], [765, 82], [820, 42], [872, 6], [920, 48], [965, 88], [1025, 122], [1090, 155], [1165, 188], [1420, 292]];
 const ridgeline = (x) => { let i = RIDGE.findIndex((p) => p[0] > x); if (i < 1) i = i < 0 ? RIDGE.length - 1 : 1; const a = RIDGE[i - 1], b = RIDGE[i]; return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0])); };
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hand = { x: 0, y: 0, w: 0, goal: 0, tx: 0, ty: 0, t: 0 }, MAG = 2.6;
+const hand = { x: 0, y: 0, w: 0, goal: 0, tx: 0, ty: 0, up: 0, t: 0 }, MAG = 2.6;
 const draw = (s) => {
   const { width: W, height: H, x } = s, [w, h] = kit.size(s), face = getComputedStyle(root).direction === 'rtl' ? -1 : 1, key = [W, H, face, root.lang, edition].join(), fresh = key !== book.key;
   if (fresh) measure(W, H, key, face);
@@ -154,7 +155,7 @@ const draw = (s) => {
   const dt = clamp(s.t - hand.t, 0, 0.05), follow = 1 - Math.exp(-dt * 16);
   hand.t = s.t;
   hand.x = mix(hand.x, hand.tx, follow); hand.y = mix(hand.y, hand.ty, follow);
-  const near = Math.round(x), busy = Math.abs(x - near) > 0.02 || far(hand.tx, hand.ty, book.all[near]) < 26 || hand.ty < (L.tall ? 76 : 88);
+  const near = Math.round(x), busy = Math.abs(x - near) > 0.02 || far(hand.tx, hand.ty - hand.up, book.all[near]) < (hand.up ? 50 : 26) || hand.ty - hand.up < (L.tall ? 76 : 88);
   hand.w = mix(hand.w, hand.goal && !busy ? 1 : 0, 1 - Math.exp(-dt * 11));
   const [a, b] = [L.sun[i], L.sun[i + 1]], g = smooth(f), sun = [L.X, mix(a[0], b[0], g), mix(a[1], b[1], g), 0];
   const mid = [L.X, mix(L.sun[0][0], L.sun[1][0], 0.5)], m = smooth(u0, 0.4, 1), k = mix(L.sw / 0.77, L.k, m);
@@ -188,7 +189,7 @@ const draw = (s) => {
     cloud: 1 - smooth(u0, 0.35, 0.85), gust: x * 0.05, skyA: [mix(0.10, 0.04, u0), mix(mix(0.46, 0.10, smooth(u0, 0.5, 1)), 0.5, storm), H * mix(0.5, 0.7, u0), H * mix(1.05, 0.9, u0)], skyB: [0.05, 0.17, L.tall ? H * mix(0.075, 0.05, u2) : H * 0.12, H * 0.8],
     globe: [c[0], c[1], R, x > 2 ? smooth(u2, 0, 0.22) : 0], ball: [c[0], c[1], R, x > 2 ? L.R : 0], drift: [kappa, sun[1] - flow],
     axis: n, spin: [Math.cos(tilt), Math.sin(tilt)], day: day.map((q) => q / Math.hypot(...day)), fall: fallen, streams: smooth(u2, 0.6, 1) * 1.05, blank: smooth(x, 2.42, 2.49), bank: x > 1.5 ? 1 - smooth(u2, 0.05, 0.45) : 0, breath: [gust, s.t * 4.2],
-    glass: [0, 0, 0, 0], talk, bar: L.tall ? 80 : 98, reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
+    glass: [0, 0, 0, 0], lens: [0, 0], talk, bar: book.bar, reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
     paper: blend(PAPER, i, i < 2 ? g : smooth(f, 0.25, 0.85)), ink: blend(INK, i, i < 2 ? g : smooth(f, 0, 0.7)), warm: blend(WARM, i, g), white: WHITE,
   };
   kit.set(cut, look);
@@ -201,35 +202,35 @@ const draw = (s) => {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.order);
   gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, 0);
   const wide = (L.tall ? 58 : clamp(H * 0.092, 64, 130)) * hand.w, lens = document.querySelector('.inscription.lens'), under = document.querySelector('.inscription:not(.lens)');
-  const shown = wide > 2 && x > 2.9, hole = shown ? `radial-gradient(circle at ${hand.x}px ${hand.y}px, transparent ${wide}px, #000 ${wide + 0.5}px)` : 'none';
+  const shown = wide > 2 && x > 2.9, hole = shown ? `radial-gradient(circle at ${hand.x}px ${hand.y - hand.up}px, transparent ${wide}px, #000 ${wide + 0.5}px)` : 'none';
   lens.style.display = shown ? '' : 'none';
   under.style.webkitMaskImage = hole; under.style.maskImage = hole;
   if (wide > 2) {
-    const [gx, gy] = [hand.x, hand.y], zoom = mix(1.2, MAG, hand.w), e = wide + 3, r = s.ratio;
+    const [gx, gy, ly] = [hand.x, hand.y, hand.y - hand.up], zoom = mix(1.2, MAG, hand.w), e = wide + 3, r = s.ratio;
     gl.enable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.scissor(Math.floor((gx - e) * r), Math.floor((H - gy - e) * r), Math.ceil(e * 2 * r), Math.ceil(e * 2 * r));
-    kit.set(cut, { ...look, glass: [face < 0 ? W - gx : gx, gy, wide, zoom], fine: look.fine / zoom });
+    gl.scissor(Math.floor((gx - e) * r), Math.floor((H - ly - e) * r), Math.ceil(e * 2 * r), Math.ceil(e * 2 * r));
+    kit.set(cut, { ...look, glass: [face < 0 ? W - gx : gx, gy, wide, zoom], lens: [face < 0 ? W - gx : gx, ly], fine: look.fine / zoom });
     gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, 0);
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
-    lens.style.transformOrigin = `${gx}px ${gy}px`; lens.style.transform = `scale(${zoom})`; lens.style.clipPath = `circle(${Math.max(0, wide - 4) / zoom}px at ${gx}px ${gy}px)`;
+    lens.style.transformOrigin = `${gx}px ${gy}px`; lens.style.transform = `translate(0,${ly - gy}px) scale(${zoom})`; lens.style.clipPath = `circle(${Math.max(0, wide - 4) / zoom}px at ${gx}px ${gy}px)`;
   }
   root.style.setProperty('--ink', x > 2.46 ? '#f6ecdc' : '#1d155c');
 };
-const feel = (x, y, on) => { hand.tx = x; hand.ty = y; if (hand.w < 0.03) { hand.x = x; hand.y = y; } hand.goal = on ? 1 : 0; if (stage) stage.keep(0.9); };
-const touch_ = { id: null, x: 0, y: 0, timer: 0, held: false };
-const lift = 84;
+const feel = (x, y, on, up = 0) => { hand.tx = x; hand.ty = y; if (on) hand.up = up; if (hand.w < 0.03) { hand.x = x; hand.y = y; } hand.goal = on ? 1 : 0; if (stage) stage.keep(0.9); };
+const press = { id: null, x: 0, y: 0, timer: 0, held: false };
+const lift = 92;
 addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') return;
-  clearTimeout(touch_.timer);
-  Object.assign(touch_, { id: e.pointerId, x: e.clientX, y: e.clientY, held: false });
-  if (!e.target.closest('a,button')) touch_.timer = setTimeout(() => { touch_.held = true; feel(touch_.x, touch_.y - lift, true); }, 220);
+  clearTimeout(press.timer);
+  Object.assign(press, { id: e.pointerId, x: e.clientX, y: e.clientY, held: false });
+  if (!e.target.closest('a,button')) press.timer = setTimeout(() => { press.held = true; feel(press.x, press.y, true, lift); }, 220);
 }, true);
 addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') { feel(e.clientX, e.clientY, !e.target.closest('a,button')); return; }
-  if (e.pointerId !== touch_.id) return;
-  if (touch_.held) { feel(e.clientX, e.clientY - lift, true); e.stopImmediatePropagation(); } else if (Math.hypot(e.clientX - touch_.x, e.clientY - touch_.y) > 7) clearTimeout(touch_.timer);
+  if (e.pointerId !== press.id) return;
+  if (press.held) { feel(e.clientX, e.clientY, true, lift); e.stopImmediatePropagation(); } else if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) clearTimeout(press.timer);
 }, true);
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId !== touch_.id) return; clearTimeout(touch_.timer); if (touch_.held) feel(hand.tx, hand.ty, false); touch_.id = null; touch_.held = false; }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId !== press.id) return; clearTimeout(press.timer); if (press.held) feel(hand.tx, hand.ty, false); press.id = null; press.held = false; }, true);
 root.addEventListener('pointerleave', () => feel(hand.tx, hand.ty, false));
 window.__again = () => { edition++; if (stage) stage.wake(); };
 (async () => {
