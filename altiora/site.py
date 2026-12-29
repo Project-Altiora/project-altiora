@@ -278,7 +278,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
   <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
-  <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>

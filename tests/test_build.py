@@ -106,6 +106,14 @@ class Production(unittest.TestCase):
                     target = os.path.join(target, 'index.html')
                 self.assertTrue(os.path.exists(target) or 'frames/' in u, '%s -> %s' % (rel, u))
 
+    def test_the_logo_leads_to_the_top_of_the_home_page(self):
+        for rel, text in self.files.items():
+            if not rel.endswith('.html') or 'class="brand"' not in text:
+                continue
+            href = re.search(r'<a class="brand" href="([^"]*)"', text).group(1)
+            self.assertNotIn('#', href, rel)
+            self.assertRegex(href, r'^(\./|(\.\./)+|/([a-z]{2}/)?)$', rel)
+
     def test_home_page_stays_small(self):
         self.assertLess(len(self.files['index.html'].encode()), 200_000)
 

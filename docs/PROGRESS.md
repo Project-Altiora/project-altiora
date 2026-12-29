@@ -14,6 +14,7 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Two-step sign-in off | done: pull request 18. The same commit is on this branch. |
 | Progress file, both versions running side by side, three browser engines | done (see "Tools") |
 | Why 16 got worse: comparison and measurements | done, see "What made 16 worse" |
+| Live bugs: the logo of inner pages opens Health; the filter panel catches the wheel | done, tested (`tests/test_build.py`, `tests/filters_browser.js`) |
 | Study of the best sites, Apple's glass, what browsers allow | in progress |
 | Council: words and designs, critique, vote, moving previews | not started |
 | Scroll engine | not started |

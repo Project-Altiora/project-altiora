@@ -207,9 +207,10 @@ legend{font-weight:540;padding:0;margin-bottom:4px}
 
 /* ---------------------------------------------------------------- finder */
 .finder{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(28px,3.5vw,56px);align-items:start}
-.filters{position:sticky;top:calc(var(--head-h) + 16px);display:flex;flex-direction:column;gap:18px;padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--line-soft);max-height:calc(100vh - var(--head-h) - 32px);overflow:auto}
+.filters{display:flex;flex-direction:column;gap:18px;padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--line-soft)}
+.js .filters{position:sticky;top:calc(var(--head-h) + 16px)}
 .filters .check{min-height:36px;padding:4px 0;font-size:15.5px}
-@media (max-width:960px){.finder{grid-template-columns:1fr}.filters{position:static;max-height:none}}
+@media (max-width:960px){.finder{grid-template-columns:1fr}.js .filters{position:static}}
 .js .filters-toggle{display:inline-flex}
 .filters-toggle{display:none}
 @media (min-width:961px){.js .filters-toggle{display:none}}

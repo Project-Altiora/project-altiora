@@ -43,6 +43,21 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('altiora-saved')).length), 1);
     await page.click('#forget');
     assert.deepStrictEqual(await stored(), []);
+    await page.setViewportSize({ width: 1300, height: 640 });
+    await page.goto(base + '/opportunities/');
+    const panel = await page.evaluate(() => { const f = document.getElementById('filters'), b = f.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + 200, tall: b.height, own: f.scrollHeight - f.clientHeight }; });
+    assert(panel.tall > 640, 'the panel is taller than the window here: ' + panel.tall);
+    assert(panel.own <= 1, 'the filter panel has no scroll area of its own: ' + panel.own);
+    await page.mouse.move(panel.x, panel.y);
+    await page.mouse.wheel(0, 240);
+    await page.waitForFunction(() => scrollY > 200, null, { timeout: 5000 });
+    await page.evaluate(() => { document.getElementById('cards').style.minHeight = '4000px'; scrollTo(0, 1800); });
+    await page.waitForFunction(() => { const b = document.getElementById('filters').getBoundingClientRect(); return Math.abs(b.bottom - (innerHeight - 16)) < 2; }, null, { timeout: 5000 });
+    await page.evaluate(() => scrollBy(0, -100));
+    await page.waitForFunction(() => { const b = document.getElementById('filters').getBoundingClientRect(); return Math.abs(b.bottom - (innerHeight + 84)) < 2; }, null, { timeout: 5000 });
+    await page.evaluate(() => { scrollTo(0, 1800); document.querySelector('#filters #reset').focus(); });
+    for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement.id === 'q')); i++) await page.keyboard.press('Shift+Tab');
+    assert(await page.evaluate(() => { const b = document.activeElement.getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return document.activeElement.id === 'q' && b.top >= bar.bottom && b.bottom <= innerHeight; }), 'the focused field at the top of a tall panel is in sight');
     for (const width of [390, 1300]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(base + '/team/');
