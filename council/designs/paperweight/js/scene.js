@@ -228,11 +228,16 @@ void main(){
 
 PW.rockChunk = `
 uniform sampler2D rockn, ground, waves; uniform float snow;
-vec4 rockMap(vec3 P){ return texture(rockn, P.xz/2.04 + .5); }
-vec3 rockNormal(vec4 m, vec3 P){ vec2 g = m.xy*2.-1.; vec3 n = vec3(g.x, sqrt(max(1.-dot(g,g),.02)), g.y); vec2 b = texture(ground, P.xz*2.1).xy + texture(ground, P.zy*2.3+.4).xy - 1.; return normalize(n + vec3(b.x, 0., b.y)*.42); }
+float foot(vec3 P){ return 1. - smoothstep(.56, .92, P.y); }
+vec4 rockMap(vec3 P){ return texture(rockn, P.xz/2.04 + .5, 2.6*foot(P)); }
+vec3 rockNormal(vec4 m, vec3 P){
+  vec2 g = m.xy*2.-1., side = vec2(P.x*.95 + P.z*.31, P.y); float low = foot(P);
+  vec3 n = vec3(g.x, sqrt(max(1.-dot(g,g),.02)), g.y); vec2 a = texture(ground, P.xz*2.1).xy - .5, b = texture(ground, side*1.9 + .4).xy - .5;
+  return normalize(n + vec3(a.x + b.x*.95, b.y*(1.+low), a.y + b.x*.31)*(.42 + .75*low));
+}
 vec3 rockShade(vec3 P, vec4 m, vec3 n0, vec3 q, vec3 l, vec3 E, float sh, float k){
-  vec3 n = spin(n0); float gr = texture(ground, P.xz*1.35 + P.y*.7).z, gv = texture(ground, P.zy*3.1 + .2).z, st = P.y + .16*P.x + .06*P.z;
-  float band = texture(waves, vec2(st*1.15, .37 + P.x*.02)).z, fine = texture(waves, vec2(st*4.7, .11 + P.z*.04)).z;
+  float gr = texture(ground, P.xz*1.35 + P.y*.7).z, gv = texture(ground, vec2(P.x*.95 + P.z*.31, P.y)*2.6 + .2).z, st = P.y + .16*P.x + .06*P.z, low = foot(P);
+  float band = texture(waves, vec2(st*1.15, .37 + P.x*.02)).z; vec3 bed = texture(waves, vec2(st*(4.7 - 1.9*low), .11 + P.z*.04)).xyz; float fine = bed.z; n0 = normalize(n0 + vec3(0., (bed.x-.5)*(1.2 + 5.*low), 0.)); vec3 n = spin(n0);
   vec3 a = mix(vec3(.150,.132,.120), vec3(.42,.375,.325), clamp(band*1.15 - .12 + (fine-.5)*.7, 0., 1.)); a = mix(a, vec3(.55,.40,.22), smoothstep(.055,.02,abs(st-.80))*.55); a *= (.55 + .50*gr + .28*gv)*mix(.45,1.,smoothstep(.15,.85,m.b))*mix(.72,1.,smoothstep(.6,1.05,P.y));
   float w = smoothstep(.0,.13, n0.y + (gr-.5)*.46 + (P.y-1.0)*1.05 + m.a*.22 + (m.b-.6)*.20 - mix(1.75,.66,snow))*smoothstep(.0,.03,snow);
   a = mix(a, vec3(.90,.925,.955), w);
@@ -304,7 +309,7 @@ void main(){
 }`;
 
 PW.cityV = PW.head + PW.common + PW.project + `
-in vec2 p; layout(location=1) in vec3 c; out vec2 u; out vec3 tint; uniform float onball, lit; uniform vec4 quiet;
+in vec2 p; layout(location=1) in vec3 c; out vec2 u; out vec3 tint; uniform float onball, lit, brow; uniform vec4 quiet;
 void main(){
   float lon = c.x*2.*PI - PI, lat = c.y*PI - PI*.5, on = clamp((lit*1.3 - (1. - c.x) - .05*fract(c.x*977.+c.y*613.))/.22, 0., 1.);
   vec3 h = vec3(cos(lat)*cos(lon), sin(lat), -cos(lat)*sin(lon)), k = spin(h*globe);
@@ -314,7 +319,7 @@ void main(){
   vec3 d = hp - core, dc = C + k*1.003 - core; float tf = d.y < -1e-4 ? -core.y/d.y : 1e5, tw = d.z < -1e-4 ? (-room.y - core.z)/d.z : 1e5, tfc = dc.y < -1e-4 ? -core.y/dc.y : 1e5, twc = dc.z < -1e-4 ? (-room.y - core.z)/dc.z : 1e5;
   bool fl = tfc < twc; float t = fl ? tf : tw; vec3 P = core + d*t, Pc = core + dc*min(tfc,twc);
   if(min(tfc,twc) > 1e4 || t > 1e4 || Pc.z > 8. || (fl && Pc.z < -room.x) || (!fl && Pc.y < 0.)) return;
-  vec3 n = fl ? vec3(0.,1.,0.) : vec3(0.,0.,1.); tint = ember(Pc, n)*on; vec4 at = project(Pc); vec2 s = (at.xy/at.w*.5 + .5)*size, m = max(quiet.xy - s, s - quiet.zw); tint *= smoothstep(-.012, .030, max(m.x,m.y)/size.y);
+  vec3 n = fl ? vec3(0.,1.,0.) : vec3(0.,0.,1.); tint = ember(Pc, n)*on; vec4 at = project(Pc); vec2 s = (at.xy/at.w*.5 + .5)*size, m = max(quiet.xy - s, s - quiet.zw); tint *= smoothstep(-.012, .030, max(m.x,m.y)/size.y)*smoothstep(0., .035, (size.y - s.y - brow)/size.y);
   P += n*.004; gl_Position = project(P);
 }`;
 PW.cityF = PW.head + PW.common + PW.pixel + `in vec2 u; in vec3 tint; out vec4 o; uniform float onball; uniform vec3 cityc;

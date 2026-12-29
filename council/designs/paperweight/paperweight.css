@@ -19,7 +19,7 @@ h1.say{font-size:calc(clamp(48px,min(5.9vw,10.4vh),140px)*var(--fit,1));line-hei
 h1,.say p{text-wrap:balance}
 .say p+p{margin-top:.16em}
 h2{font:600 clamp(15px,1.15vw,22px)/1 Text,Arial,sans-serif;letter-spacing:0;margin-bottom:1.35em}
-.note{top:calc(var(--line) + 30px);font-size:calc(clamp(17px,1.5vw,28px)*(.4 + .6*var(--fit,1)));line-height:1.38}
+.note{top:calc(var(--line) + 30px);font-size:max(15px,calc(clamp(17px,1.5vw,28px)*(.4 + .6*var(--fit,1))));line-height:1.38}
 .ways{display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:20px;font-weight:600}
 .ways a{padding:8px 0;border-bottom:2px solid currentColor}
 .ways .open{background:var(--pale);color:#10151d;border:0;padding:15px 28px;border-radius:3px}
@@ -34,4 +34,10 @@ h1.say{font-size:calc(clamp(42px,min(12.6vw,7vh),112px)*var(--fit,1))}
 h2{font-size:clamp(14px,2vw,20px);margin-bottom:1em}
 .note{margin-top:calc(18px*var(--fit,1));font-size:calc(clamp(16px,min(4.4vw,2.4vh),28px)*(.5 + .5*var(--fit,1)))}
 .ways{margin-top:10px;gap:4px 26px}
+}
+@media (max-height:480px) and (min-aspect-ratio:105/100){
+.top{height:64px}
+h2{margin-bottom:.7em}
+.note{top:calc(var(--line) + 14px)}
+.ways{margin-top:10px}
 }

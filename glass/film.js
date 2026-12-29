@@ -9,7 +9,8 @@ const [out, name = 'letterform', xs = '0,.3,1,1.5,2,2.5,3', size = '1440x900', e
   await page.addStyleTag({ content: `header{position:fixed!important;z-index:9;left:${w < 700 ? 12 : 40}px!important;right:${w < 700 ? 12 : 40}px!important;top:${w < 700 ? 10 : 20}px!important;height:${w < 700 ? 54 : 62}px!important;width:auto!important;padding:0 26px!important;margin:0!important;display:flex;align-items:center;inset-inline:auto}[data-night]{color:#fff4e6!important}header *{transition:color .2s}` });
   await page.addScriptTag({ content: ['echo', 'lens', 'glass'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;
     { const host = document.querySelector('header'), canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl2');
-    window.glassy = createGlass(host, { lazy: true, words: [...host.querySelectorAll('a,span,.logo')] });
+    const plan = () => { const { width: w, height: h } = host.getBoundingClientRect(), full = { x: 0, y: 0, w, h }; return { full, parts: [full] }; };
+    window.glassy = createGlass(host, { lazy: true, plan, words: [...host.querySelectorAll('a,span,.logo')] });
     window.filmLens = createFilmLens(gl, host); glassy.attach(filmLens, () => {}); }` });
   const shots = [], clip = process.env.CLIP ? (([x, y, width, height]) => ({ x, y, width, height }))(process.env.CLIP.split(',').map(Number)) : undefined;
   for (const x of xs.split(',')) {

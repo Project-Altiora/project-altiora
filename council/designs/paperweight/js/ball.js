@@ -40,12 +40,13 @@ void main(){ vec2 g = vec2(0.); float h = 0.;
   const mesh = (values, index, layout, stride) => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); values.bind(); layout.forEach(([at, n, offset]) => { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride, offset); }); buffer(gl.ELEMENT_ARRAY_BUFFER, index); gl.bindVertexArray(null); return { vao, n: index.length }; };
   const pointB = buffer(gl.ARRAY_BUFFER, points), shape = { bind: () => gl.bindBuffer(gl.ARRAY_BUFFER, pointB) };
   const fine = mesh(shape, weave(1), [[0, 2, 0], [1, 2, 8]], 16), rough = mesh(shape, weave(2), [[0, 2, 0], [1, 2, 8]], 16);
+  fine.even = .4; rough.even = 1.5;
   const LN = 150, grid = new Float32Array((LN + 1) * (LN + 1) * 2), cells = new Uint32Array(LN * LN * 6);
   for (let j = 0, k = 0; j <= LN; j++) for (let i = 0; i <= LN; i++) { grid[k++] = i / LN * 2 - 1; grid[k++] = j / LN * 2 - 1; }
   for (let j = 0, k = 0; j < LN; j++) for (let i = 0; i < LN; i++) { const a = j * (LN + 1) + i; cells.set([a, a + 1, a + LN + 1, a + 1, a + LN + 2, a + LN + 1], k); k += 6; }
   const gridB = buffer(gl.ARRAY_BUFFER, grid), net = mesh({ bind: () => gl.bindBuffer(gl.ARRAY_BUFFER, gridB) }, cells, [[0, 2, 0]], 0);
 
-  const caustic = maps.caustic = kit.target(1024, 1024, { half: true }), DS = 1024, depth = gl.createTexture(), depthF = gl.createFramebuffer();
+  const caustic = maps.caustic = kit.target(1024, 1024, { half: true }), DS = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio || 1, 2) > 1700 ? 2048 : 1024, depth = gl.createTexture(), depthF = gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D, depth); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, DS, DS, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   gl.bindFramebuffer(gl.FRAMEBUFFER, depthF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -64,7 +65,7 @@ void main(){ vec2 g = vec2(0.); float h = 0.;
     later = true;
   };
   const set = (p, v) => { kit.set(p, v); if (p.at.shade) { gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(gl.TEXTURE_2D, depth); gl.uniform1i(p.at.shade.where, 12); gl.activeTexture(gl.TEXTURE0); } };
-  const mesher = (p, v, m) => { set(p, v); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); };
+  const mesher = (p, v, m) => { set(p, { ...v, even: m.even || 0 }); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); };
   const times = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
   const seen = (L) => {
     const f = [-L[0], .933 - L[1], -L[2]], D = Math.max(1.7, Math.hypot(...f)), z = f.map((v) => v / Math.hypot(...f)), up = Math.abs(z[1]) > .97 ? [1, 0, 0] : [0, 1, 0], c = [z[1] * up[2] - z[2] * up[1], z[2] * up[0] - z[0] * up[2], z[0] * up[1] - z[1] * up[0]], n = Math.hypot(...c), X = c.map((v) => v / n), Y = [X[1] * z[2] - X[2] * z[1], X[2] * z[0] - X[0] * z[2], X[0] * z[1] - X[1] * z[0]], dot = (a) => a.reduce((s, v, i) => s + v * L[i], 0);
@@ -76,9 +77,9 @@ void main(){ vec2 g = vec2(0.); float h = 0.;
   return {
     gl, kit, rest, get whole() { return later; },
     view(s) {
-      const w = s.width, h = s.height, wide = w / h > 1.05, k = Math.sqrt(D * D + (H - .933) ** 2 - 1) * ((H - .933) / D - H / (D + EDGE));
-      const R = wide ? Math.min(h * .345, w * .22, (h * .5 - 90) / (1.39 - k)) : Math.min(w * .40, h * .205), side = document.dir === 'rtl' ? -1 : 1, cx = wide ? w * (.5 + .202 * side) : w / 2, cy = wide ? h * .5 + k * R : h - Math.max(h * .085, 52) - R * .933;
-      return { wide, side, R, cx, cy, line: cy - k * R };
+      const w = s.width, h = s.height, wide = w / h > 1.05, brow = wide && h < 480 ? 64 : 88, k = Math.sqrt(D * D + (H - .933) ** 2 - 1) * ((H - .933) / D - H / (D + EDGE));
+      const R = wide ? Math.min(h * .345, w * .22, (h * .5 - brow - 2) / (1.39 - k)) : Math.min(w * .40, h * .205), side = document.dir === 'rtl' ? -1 : 1, cx = wide ? w * (.5 + .202 * side) : w / 2, cy = wide ? h * .5 + k * R : h - Math.max(h * .085, 52) - R * .933;
+      return { wide, side, brow, R, cx, cy, line: cy - k * R };
     },
     draw(s, f, hand = {}) {
       const x = later ? s.x : Math.min(s.x, 1), size = kit.size(s), [w, h] = size, r = s.ratio, R = f.R * r, fo = R * Math.sqrt(D * D + (H - .933) ** 2 - 1), cy = h - f.cy * r, d = {};
@@ -88,7 +89,7 @@ void main(){ vec2 g = vec2(0.); float h = 0.;
       const v = {
         ...maps, ...d, size, cam: [H, D], room: [EDGE, WALL], turn: [Math.cos(a), Math.sin(a)], place: [f.cx * r, cy + fo * (H - .933) / D, R, fo], eye: [0, H, D], lamp, soft: .10, expo: 1,
         core: [0, .933 - .55 * (1 - smooth(x, 2.4, 2.8)), 0], corec: [1, .80, .55].map((c) => c * 5.4 * d.glow), seac: [.11, .39, .90], globe: globeOf(69, -23.4, DAY.turn(3)), cityc: [1, .66, .30], tablec: [.60, .585, .57], wallc: [.78, .775, .77],
-        ior: 1.52, calm: 1, choppy: 1.7, cloudy: 1, abso: [2.2, .62, .42], deepa: [.006, .060, .075], deepb: [.001, .009, .020], poke: hand.poke || [0, 1, 0, 0], quiet: hand.quiet || [-9e3, -9e3, -9e3, -9e3], amp: d.amp * (1 + (hand.breath || 0)), lampon: x < 2.7 ? 1 : 0, solid: x > 1 ? 2 : x > .97 ? 1 : 0, flip: 1, grain: [1, 1], onball: 0,
+        ior: 1.52, calm: 1, choppy: 1.7, cloudy: 1, abso: [2.2, .62, .42], deepa: [.006, .060, .075], deepb: [.001, .009, .020], poke: hand.poke || [0, 1, 0, 0], quiet: hand.quiet || [-9e3, -9e3, -9e3, -9e3], brow: (f.brow + 4) * r, amp: d.amp * (1 + (hand.breath || 0)), lampon: x < 2.7 ? 1 : 0, solid: x > 1 ? 2 : x > .97 ? 1 : 0, flip: 1, grain: [1, 1], onball: 0,
       };
       const force = v.force * (lamp[0] ** 2 + (lamp[1] - .933) ** 2 + lamp[2] ** 2); v.lampc = v.tint.map((c) => c * force);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null);

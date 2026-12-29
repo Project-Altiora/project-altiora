@@ -6,7 +6,7 @@ const LENS = `
 uniform vec2 size, sun;
 uniform float focal, gain, grad;
 uniform vec4 star, look;
-uniform vec2 flag;
+uniform vec4 flag;
 vec3 ray(vec2 p){ return normalize(vec3((p - sun) / focal, 1.)); }
 vec3 flare(vec2 p){
   vec2 q = (p - sun - vec2(0., star.x * focal)) / focal;
@@ -15,7 +15,7 @@ vec3 flare(vec2 p){
 }
 vec3 film(vec3 c){
   vec2 q = (gl_FragCoord.xy - sun) / focal;
-  float hold = grad * smoothstep(0., .55, q.y) + flag.x * smoothstep(-.04, -.32, q.y) * smoothstep(flag.y + .35, flag.y - .35, q.x);
+  float hold = grad * smoothstep(0., flag.z, q.y) + flag.x * smoothstep(-.02, -.23, q.y) * smoothstep(flag.y + .35, flag.y - .35, q.x * flag.w);
   c = mat3(.842479062, .0423282422, .0423756549, .0784336, .878468636, .0784336, .0792237451, .0791661274, .879142973) * max(c * look.rgb * gain * exp2(-hold), 1e-9);
   vec3 v = clamp((log2(c) + 12.47393) / 16.5, 0., 1.), w = v * v, z = w * w;
   v = 15.5 * z * w - 40.14 * z * v + 31.96 * z - 6.868 * w * v + .4298 * w + .1191 * v - .00232;
@@ -101,7 +101,7 @@ vec3 below(vec3 v){
     if (k > 0.) {
       float ct = sqrt(k), rs = (index * ci - ct) / (index * ci + ct), rp = (ci - index * ct) / (ci + index * ct);
       seen = mix(outside(index * d + (ct - index * ci) * n, 0.), seen, .5 * (rs * rs + rp * rp));
-    }
+    } else seen += outside(normalize(vec3(d.x, .05, d.z)), 3.) * (.30 * exp(k * 26.) + .045 * exp(k * 6.)) * smoothstep(-.09, .13, a.y + .5 * a.x + b.y * 3.);
     vec3 keep = exp(-fade * t);
     c = seen * keep + c * (1. - keep);
   }
@@ -116,8 +116,8 @@ in vec2 uv; out vec4 o;
 uniform vec3 up, ahead;
 void main(){
   vec3 v = ray(gl_FragCoord.xy), d = vec3(v.x, dot(v, up), dot(v, ahead));
-  vec4 h = haze(d);
-  vec3 c = d.y + sphere.x < 0. ? h.rgb + vec3(.00010, .00016, .00022) * exp(-h.w) : heaven(d);
+  vec3 c;
+  if (d.y + sphere.x < 0.) { vec4 h = haze(d); c = h.rgb + vec3(.00010, .00016, .00022) * exp(-h.w); } else c = heaven(d);
   c += vec3(1., .78, .5) * 50. * smoothstep(.00490, .00445, length((gl_FragCoord.xy - sun) / focal - vec2(0., star.x)));
   o = vec4(film(c + flare(gl_FragCoord.xy)), 1.);
 }`,
@@ -181,9 +181,10 @@ uniform sampler2D cliff, roofs;
 uniform vec3 up, ahead, dim, lit;
 uniform vec4 stand, part, veil;
 uniform vec2 shift;
+uniform float hand;
 void main(){
   vec3 v = ray(gl_FragCoord.xy), d = vec3(v.x, dot(v, up), dot(v, ahead));
-  float t = stand.x / d.z; vec2 at = vec2(d.x * t - stand.y + shift.x, stand.z + d.y * t), m = (at - part.xy) / part.zw;
+  float t = stand.x / d.z; vec2 at = vec2((d.x * t - stand.y + shift.x) * hand, stand.z + d.y * t), m = (at - part.xy) / part.zw;
   if (d.z < .1 || m.x < 0. || m.x > 1. || m.y < 0. || m.y > 1.) discard;
   vec4 a = texture(cliff, m);
   float n = texture(roofs, at / veil.z + .2).r - .5;
@@ -230,13 +231,15 @@ void main(){
   if (w < 0.) discard;
   vec3 v = ray(gl_FragCoord.xy);
   vec2 p = (gl_FragCoord.xy - sun) / size.y;
-  vec4 a = texture(drops, p * 1.15 + vec2(.31, wet.z)), b = texture(drops, vec2(p.x * .9, p.y * .22 + wet.z * 2.));
+  vec4 a = texture(drops, p * 1.15 + vec2(.31, wet.z));
   float low = wet.x + smoothstep(.62, .84, wet.x) * smoothstep(.24, .14, p.y), drop = smoothstep(low, low + .06, a.z), film1 = wet.y * exp(-w / .16);
+  if (drop < .004 && wet.y <= 0. && w > .08) discard;
+  vec4 b = texture(drops, vec2(p.x * .9, p.y * .22 + wet.z * 2.));
   vec2 n = (a.xy * 2. - 1.), s = vec2((b.w - .5) * 2. * smoothstep(0., .07, w), 0.);
-  vec3 d1 = normalize(v + vec3(-n.x * 1.1, -n.y * 1.0 + .1, 0.)), d2 = normalize(v + vec3(s.x * .35 * film1, -.5 * exp(-w / .018) - .12 * film1, 0.));
+  vec3 d1 = normalize(v + vec3(-n.x * 1.1, -n.y * 1.0 + .1, 0.)), d2 = normalize(v + vec3(s.x * .35 * film1, -.38 * exp(-w / .012) - .10 * film1, 0.));
   float edge = dot(n, n);
   vec3 c = mix(scene(d2), scene(d1) * (1.05 - .75 * smoothstep(.55, 1., edge)), drop);
-  float cover = max(drop, clamp(film1 * (.25 + 1.3 * abs(s.x)) + exp(-w / .014), 0., 1.));
+  float cover = max(drop, clamp(film1 * (.22 + 1.1 * abs(s.x)) + .85 * exp(-w / .010), 0., 1.));
   o = vec4(film(c), cover);
 }`,
 };

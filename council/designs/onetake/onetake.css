@@ -3,6 +3,8 @@
 body{background:#04090a;color:var(--ink);font:450 17px/1.45 Text,Arial,sans-serif}
 .picture{opacity:0;transition:opacity 1.2s ease}
 .on .picture{opacity:1}
+.still{object-fit:cover;transition:none}
+html:not(.on) .words:not([data-stage="0"]){visibility:hidden}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:3px}
@@ -28,6 +30,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .large{font-size:clamp(46px,1.7rem + 4vw,112px);line-height:1;letter-spacing:-.03em;margin-top:6px}
 .solid{background:var(--ink);color:#0a1113;font-weight:600;border-radius:99px;min-height:52px;padding:0 28px;margin-top:8px;transition:background .25s}
 .solid:hover{background:#fff}
-@media (max-width:899px){:root{--big:clamp(25px,min(1.45rem + 2vw,4.4vh),48px)}.menu{display:none}.more{display:flex}.top{height:76px}}
+@media (max-width:899px){:root{--big:clamp(25px,min(1.45rem + 2vw,4.4vh),48px)}.menu{display:none}.more{display:flex}.top{height:76px}.brand,.more{position:relative;z-index:2}.menu-open .menu{display:flex;flex-direction:column;justify-content:center;gap:6px;position:fixed;inset:0;padding:90px var(--side) 40px;background:#04090af5;font:300 clamp(30px,8.6vw,44px)/1.2 Spectral,Georgia,serif;letter-spacing:-.018em}.menu-open .menu a{align-self:flex-start;padding-block:10px}.menu-open .words{visibility:hidden!important}}
 @media (min-aspect-ratio:11/10){.words{--floor:clamp(30px,6.2vh,64px)}.over{bottom:auto;top:clamp(104px,15vh,168px)}}
 @media (max-height:500px) and (orientation:landscape){.top{height:60px}.words{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:36px;align-items:end;--floor:22px}.words>*{grid-column:1}.words .next,.words .ways{grid-column:2;max-width:19em;margin-top:6px;font-size:16px}.words .next{grid-row:1/4;align-self:end}.words .ways{grid-row:4;align-self:start}.title .big,.large{font-size:clamp(30px,9.6vh,44px)}.title .next{grid-row:1}.title .ways{grid-row:2}.over{display:block;top:62px;bottom:auto}.over .next,.over .ways{margin-top:6px}}

@@ -109,10 +109,10 @@ float fres(float c, float a, float b){ float s = a/b*sqrt(max(0.,1.-c*c)); if(s 
 `;
 
 PW.fold = `
-uniform sampler2D coral; uniform vec3 mixc; uniform float amp; uniform vec4 poke;
+uniform sampler2D coral; uniform vec3 mixc; uniform float amp, even; uniform vec4 poke;
 float fold(float h){ return smoothstep(.05,.8,h); }
 float dent(vec3 w){ vec3 d = w - poke.xyz; return poke.w*exp(-dot(d,d)*11.); }
-float reefR(vec3 w){ float v = fold(dot(textureLod(coral, disc(w), 0.).rgb, mixc)), z = dent(w); return 1. - .085*amp*(1.-v)*(1.-.62*z) - .090*z; }
+float reefR(vec3 w){ float v = fold(dot(textureLod(coral, disc(w), even).rgb, mixc)), z = dent(w); return 1. - .085*amp*(1.-v)*(1.-.62*z) - .090*z; }
 `;
 
 PW.reef = `

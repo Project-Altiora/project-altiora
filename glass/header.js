@@ -1,4 +1,5 @@
-function createHeader(bar, { slide = null, go = null } = {}) {
+function createHeader(bar, { slide = null, go = null, menus = null } = {}) {
+  const off = new AbortController(), { signal } = off;
   const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const low = matchMedia('(max-width: 700px)').matches, slim = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
   const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
@@ -63,7 +64,7 @@ function createHeader(bar, { slide = null, go = null } = {}) {
     if (e.type === 'pointermove') {
       const dx = e.clientX - held.x, dy = e.clientY - held.y;
       if (!drag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) { drag = { x: 0 }; host.setPointerCapture(e.pointerId); glass.split(); }
-      if (!drag) { if (low && dy < -14 && !menu.open) { held = null; open(); } return; }
+      if (!drag) { if (low && dy < -14 && !menu.open) { held = null; dodge(); menus.open(menu); } return; }
       drag.x = e.clientX - b.left;
       if (slide) slide(between(clamp(drag.x, Math.min(...stops), Math.max(...stops))));
       glass.wake();
@@ -73,35 +74,60 @@ function createHeader(bar, { slide = null, go = null } = {}) {
     held = null;
     if (!was) return;
     drag = null;
-    addEventListener('click', (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
+    dodge();
     setTimeout(() => light(-1), 0);
     if (e.type === 'pointerup' && i !== goal) { goal = i; if (!go || !go(i, links[i])) links[i].click(); }
     glass.split();
     glass.wake();
   }
+  function dodge() {
+    const stop = (c) => { c.preventDefault(); c.stopPropagation(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 80);
+  }
   const between = (x) => { const list = rtl ? stops.map((s) => -s) : stops, v = rtl ? -x : x, n = Math.max(1, list.findIndex((s) => s >= v)); return n - 1 + clamp((v - list[n - 1]) / (list[n] - list[n - 1]), 0, 1); };
-  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track);
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track, { signal });
   for (const a of links) a.draggable = false;
 
-  const list = () => (slim ? { d: menu, panel: box, button: $('summary', menu) } : { d: tongue, panel: $('ul', tongue), button: $('summary', tongue) });
   const show = (panel) => (k, on, s) => {
     const t = clamp(on ? (k - .25) / .5 : (k - .7) / .3, 0, 1), f = s.full;
     panel.style.opacity = t;
     panel.style.clipPath = k >= .999 ? '' : 'inset(' + [s.y - f.y, f.x + f.w - s.x - s.w, f.y + f.h - s.y - s.h, s.x - f.x].map((v) => Math.max(0, v + 3).toFixed(1) + 'px').join(' ') + ' round 24px)';
   };
-  function open() {
-    const { d, panel, button } = list(), s = rect($('.word', button) || button);
+  const parts = (d) => ({ panel: d.querySelector('.menu-box, ul'), button: $('summary', d) });
+  function plainly(d) {
+    const { panel } = parts(d);
+    d.classList.remove('going');
+    panel.inert = false;
+    panel.style.opacity = panel.style.clipPath = '';
+  }
+  function unfold(d) {
+    if (!glass.lens) return false;
+    const { panel, button } = parts(d), s = rect($('.word', button) || button), fresh = !d.open;
+    plainly(d);
     d.open = true;
-    panel.style.opacity = 0;
+    if (fresh) panel.style.opacity = 0;
     glass.grow({ x: s.x + 2, y: s.y + 2, w: s.w - 4, h: s.h - 4 }, rect(panel), show(panel));
+    return true;
   }
-  function close() {
-    const { d } = list();
-    glass.fold(() => { d.open = false; });
+  function fold(d) {
+    const { panel } = parts(d);
+    if (!glass.fold(() => { d.open = false; plainly(d); })) return false;
+    d.classList.add('going');
+    panel.inert = true;
+    return true;
   }
+  bar.addEventListener('unfold', (e) => { if (unfold(e.target)) e.preventDefault(); }, { signal });
+  bar.addEventListener('fold', (e) => { if (fold(e.target)) e.preventDefault(); }, { signal });
+  bar.addEventListener('drop', (e) => { glass.drop(); plainly(e.target); }, { signal });
+  bar.addEventListener('toggle', (e) => {
+    const d = e.target, outer = d.closest('.menu, .langs-bar');
+    if (!outer || !outer.open || outer.classList.contains('going')) return;
+    if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel));
+  }, { capture: true, signal });
   glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('summary > *')].filter((e) => host.contains(e)), plan, step });
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
-  addEventListener('scroll', rolled, { passive: true });
+  addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
-  return { glass, open, close, at(i) { goal = i; light(-1); if (place) place.textContent = names[i] || home; glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
+  return { glass, end() { off.abort(); glass.end(); sky.remove(); if (place) { place.style.clipPath = ''; place.textContent = home; } }, at(i) { goal = i; light(-1); if (place) place.textContent = names[i] || home; glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
 }

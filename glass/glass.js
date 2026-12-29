@@ -1,6 +1,6 @@
 function createGlass(host, { words = [], plan, lazy = false, step = null } = {}) {
   const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const PAGE = 'main,footer,.foot', KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
+  const off = new AbortController(), { signal } = off, PAGE = 'main,footer,.foot', KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
   let echo = null, lens = null, page = null, film = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0;
@@ -45,9 +45,18 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     if (lens === page) use(null);
     page = echo = null;
   }
-  function end() {
+  function rest() {
     use(null);
     drop();
+  }
+  function end() {
+    off.abort();
+    for (const o of eyes) o.disconnect();
+    clearTimeout(idle);
+    cancelAnimationFrame(frame);
+    rest();
+    host.classList.remove('glassy');
+    for (const i of items) i.el.removeAttribute('data-night');
   }
 
   function place() {
@@ -176,23 +185,24 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const eye = new MutationObserver((list) => { if (!stale && page && list.some((m) => near(m.target.nodeType === 1 ? m.target : m.target.parentElement || document.body))) change(); else if (echo) echo.forget(); });
   for (const el of document.querySelectorAll(PAGE)) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
   const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
-  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); });
-  addEventListener('load', change, true);
-  addEventListener('input', change, true);
-  addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', place);
-  addEventListener('pageshow', (e) => { if (e.persisted) change(); });
-  new ResizeObserver(place).observe(host);
-  new ResizeObserver(change).observe(document.body);
-  plain.addEventListener('change', () => { plain.matches ? end() : begin(); });
+  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
+  addEventListener('load', change, { capture: true, signal });
+  addEventListener('input', change, { capture: true, signal });
+  addEventListener('scroll', wake, { passive: true, signal });
+  addEventListener('resize', place, { signal });
+  addEventListener('pageshow', (e) => { if (e.persisted) change(); }, { signal });
+  const eyes = [eye, new ResizeObserver(place), new ResizeObserver(change)];
+  eyes[1].observe(host);
+  eyes[2].observe(document.body);
+  plain.addEventListener('change', () => { plain.matches ? rest() : begin(); }, { signal });
   document.fonts.ready.then(place);
   const point = (e) => { const b = host.getBoundingClientRect(); where = [e.clientX - b.left, e.clientY - b.top]; };
-  host.addEventListener('pointermove', (e) => { point(e); if (e.pointerType === 'mouse') want = .5; wake(); }, { passive: true });
-  host.addEventListener('pointerdown', (e) => { point(e); want = 1; wake(); }, { passive: true });
-  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true });
+  host.addEventListener('pointermove', (e) => { point(e); if (e.pointerType === 'mouse') want = .5; wake(); }, { passive: true, signal });
+  host.addEventListener('pointerdown', (e) => { point(e); want = 1; wake(); }, { passive: true, signal });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true, signal });
   if (!lazy) begin();
   return {
-    begin, end, place, wake, change,
+    begin, rest, end, place, wake, change,
     run: tick,
     attach(filmLens, wakeFilm) { film = { lens: filmLens, wake: wakeFilm }; begin(); },
     release() { film = null; last = 0; begin(); },
@@ -206,11 +216,18 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       if (!lens) return false;
       open = true;
       onclosed = null;
-      if (!three) three = shape(seed);
-      Object.assign(three, { to: full, full, seed, show });
+      if (!three) three = shape(seed || full);
+      Object.assign(three, { to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show });
       sized = true;
       wake();
       return true;
+    },
+    drop() {
+      three = null;
+      grown = 0;
+      onclosed = null;
+      sized = true;
+      wake();
     },
     fold(done) {
       if (!lens || !three) return false;

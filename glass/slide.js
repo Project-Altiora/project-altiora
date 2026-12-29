@@ -1,13 +1,9 @@
-const fs = require('fs'), { open } = require('../tools/three.js');
+const fs = require('fs'), { open } = require('../tools/three.js'), mount = require('./mount.js');
 const [out, size = '390x844', path = '/team/', engine = 'chromium', from = '0', base = 'http://127.0.0.1:4803'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), K = +(process.env.K || 2);
 (async () => {
   const browser = await open(engine), ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: K, bypassCSP: true, ...(engine === 'firefox' ? {} : { isMobile: w < 700, hasTouch: w < 700 }) }), page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 700)));
-  await page.route(/\/glass\.[0-9a-f]+\.js/, (r) => r.abort());
-  await page.goto(base + path); await page.waitForTimeout(500);
-  await page.addStyleTag({ content: fs.readFileSync(__dirname + '/bar.css', 'utf8') });
-  await page.evaluate(() => { const s = document.querySelector('.menu > summary'), w = document.createElement('span'), p = document.createElement('span'), here = document.querySelector('.menu-box > a[aria-current="page"]'); w.className = 'word'; w.append(...s.childNodes); p.className = 'place'; p.textContent = here ? here.textContent : 'Project Altiora'; s.append(p, w); const m = document.querySelector('.menu'), dock = document.createElement('div'); dock.className = 'dock'; m.replaceWith(dock); dock.append(m); });
-  await page.addScriptTag({ content: ['echo', 'lens', 'glass', 'header'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;window.went = []; window.head = createHeader(document.querySelector('header.bar'), { go: (i, a) => (went.push(a.textContent.trim()), true) });` });
+  await mount(page, base, path, { options: '{ go: (i, a) => (went.push(a.textContent.trim()), true) }' });
   await page.evaluate((y) => scrollTo(0, y), +from); await page.waitForTimeout(1200);
   const shots = [], clip = w < 700 ? { x: 0, y: h - 130, width: w, height: 130 } : { x: w * .3, y: 0, width: w * .7, height: 120 }, snap = async (t) => shots.push([t, (await page.screenshot({ clip })).toString('base64')]);
   const s = await page.evaluate(() => { const r = (document.querySelector('.dock') && innerWidth <= 700 ? document.querySelector('.dock') : document.querySelector('header.bar')).getBoundingClientRect(); return { ...head.state, left: r.left, bottom: r.bottom }; });
