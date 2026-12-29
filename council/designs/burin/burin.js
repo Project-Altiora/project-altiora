@@ -6,12 +6,19 @@ const settings = (filter, wrap) => {
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
   for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, wrap);
 };
+const blur = (data, n, rows, step, jump) => {
+  const out = new Float32Array(data.length), bell = Array.from({ length: 25 }, (_, i) => Math.exp(-((i - 12) ** 2) / 45)), sum = bell.reduce((a, b) => a + b);
+  for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { let a = 0; for (let k = -12; k <= 12; k++) a += bell[k + 12] * data[r * jump + clamp(i + k, 0, n - 1) * step]; out[r * jump + i * step] = a / sum; }
+  return out;
+};
 const field = async (name, w, h, scale, x0, y0, cell) => {
   const raw = new Int16Array(await (await fetch(`data/${name}.bin`)).arrayBuffer()), data = new Float32Array(raw.length);
   for (let i = 0; i < raw.length; i++) data[i] = raw[i] / scale;
+  const calm = blur(blur(data, w, h, 1, w), h, w, w, 1), pair = new Float32Array(raw.length * 2);
+  for (let i = 0; i < raw.length; i++) { pair[i * 2] = data[i]; pair[i * 2 + 1] = calm[i]; }
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, w, h, 0, gl.RED, gl.FLOAT, data);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, w, h, 0, gl.RG, gl.FLOAT, pair);
   settings(gl.NEAREST, gl.CLAMP_TO_EDGE);
   const at = (x, y) => {
     const u = clamp((x - x0) / cell - 0.5, 0, w - 1.001), v = clamp((y - y0) / cell - 0.5, 0, h - 1.001), i = Math.floor(u), j = Math.floor(v), o = i + j * w;
@@ -69,7 +76,7 @@ const hush = (W, H) => {
   const key = W + 'x' + H + document.documentElement.lang;
   quietKey = key;
   const w = 128, h = Math.max(48, Math.round(128 * H / W)), data = new Uint8Array(w * h * 4), soft = 0.045 * Math.min(W, H) + 14;
-  const all = [0, 1, 2, 3].map((n) => boxes(document.querySelector(`[data-stage="${n}"]`))), top = boxes(document.querySelector('.top'));
+  const all = [0, 1, 2, 3].map((n) => boxes(document.querySelector(`.words[data-stage="${n}"]`))), top = boxes(document.querySelector('.top'));
   const near = (list, x, y, pad, wide, high, s) => { let d = 1e9; for (const [a, b, c, e] of list) d = Math.min(d, Math.hypot(Math.max(a - x, 0, x - c) / wide, Math.max(b - y, 0, y - e) / high)); return Math.round(255 * clamp(1 - (d - pad) / s)); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const x = (i + 0.5) / w * W, y = (j + 0.5) / h * H, o = (i + j * w) * 4;
@@ -148,11 +155,11 @@ const draw = (s) => {
   kit.set(cut, {
     size: [W, H], fine: 1 / s.ratio, gap: gap * 2 ** (1.7 * hump), deep: 0.85 * hump,
     personField: fields.person, waveField: fields.wave, mountField: fields.mountain, personMap: maps.person, waveMap: maps.wave, mountMap: maps.mountain, earthMap: maps.earth, grain: maps.grain, quiet: maps.quiet,
-    person, wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn: x < 1 ? waveOn : 0, waveInk: x < 1 ? arrive : 0, face, sweep: [W * mix(-0.2, 1.3, clamp((u0 - 0.52) / 0.36)), W * mix(-0.2, 1.3, clamp((u1 - 0.36) / 0.28))],
+    person, wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn: x < 1 ? waveOn : 0, waveInk: x < 1 ? arrive : 0, silk: L.tall ? 0.5 : 0.2, face, sweep: [W * mix(-0.2, 1.3, clamp((u0 - 0.52) / 0.36)), W * mix(-0.2, 1.3, clamp((u1 - 0.36) / 0.28))],
     mountTurn: turn, mountShift: shift, mountOn: x > 1 ? 1 - smooth(u2, 0.86, 0.96) : 0, mountScale: ms, cliff: smooth(u2, 0, 0.12),
     lensA, lensB, zero, sun, sea: [L.hor, H - L.hor, x * 2.6, 0.165 * (1 + 0.3 * storm) * (1 - 0.6 * u0)],
     water: [mix(0.46, 0.2, u0) + 0.1 * storm, mix(0.34, 0.24, u0), mix(0.2, 0.16, u0), mix(1.25, 0.9, u0)],
-    cloud: 1 - smooth(u0, 0.35, 0.85), gust: x * 0.05, skyA: [mix(0.10, 0.04, u0), mix(mix(0.46, 0.10, smooth(u0, 0.5, 1)), 0.5, storm), H * mix(0.5, 0.7, u0), H * mix(1.05, 0.9, u0)], skyB: [0.05, 0.17, H * 0.12, H * 0.8],
+    cloud: 1 - smooth(u0, 0.35, 0.85), gust: x * 0.05, skyA: [mix(0.10, 0.04, u0), mix(mix(0.46, 0.10, smooth(u0, 0.5, 1)), 0.5, storm), H * mix(0.5, 0.7, u0), H * mix(1.05, 0.9, u0)], skyB: [0.05, 0.17, L.tall ? H * mix(0.075, 0.05, u2) : H * 0.12, H * 0.8],
     globe: [c[0], c[1], R, x > 2 ? smooth(u2, 0, 0.22) : 0], ball: [c[0], c[1], R, x > 2 ? L.R : 0], drift: [kappa, sun[1] - flow],
     axis: n, spin: [Math.cos(tilt), Math.sin(tilt)], day: day.map((q) => q / Math.hypot(...day)), fall: fallen, streams: smooth(u2, 0.6, 1) * 1.05, blank: smooth(x, 2.36, 2.56),
     touch: [face < 0 ? W - hand.x : hand.x, hand.y, L.tall ? 38 : 58 * H / 900, hand.w * 0.7], talk, bar: L.tall ? 80 : 98, reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
@@ -179,7 +186,7 @@ root.addEventListener('pointerleave', (e) => feel(e, false));
   await Promise.all([
     field('person', 240, 240, 64, -290, -190, 6), field('wave', 278, 210, 48, -360, -360, 8), field('mountain', 285, 210, 32, -440, -420, 8),
     plate('person', ['tone', 'clear', 'warm'], 1080, 1080), plate('wave', ['tone', 'clear', 'warm', 'white'], 1080, 720), plate('mountain', ['tone', 'clear', 'warm'], 1192, 619),
-    Promise.all(['land', 'albedo', 'lights'].map((n) => kit.load(`data/${n}.webp`, flat))).then(([r, g, b]) => press('earth', r, g, b, b, 1024, 1024)),
+    Promise.all(['land', 'albedo'].map((n) => kit.load(`data/${n}.webp`, flat))).then(([r, g]) => press('earth', r, g, g, g, 1024, 1024)),
     document.fonts.load('560 60px Engraver'), document.fonts.load('450 18px Text'),
   ]);
   await document.fonts.ready;

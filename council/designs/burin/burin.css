@@ -18,6 +18,7 @@ h2{font-size:clamp(34px,min(4.35vw,7.2vh),112px);line-height:1.02}
 h1,h2,.label,.third,.plain{margin:0}
 .label{font-weight:650;font-size:clamp(16px,1.25vw,24px);margin-bottom:.9em}
 .third{max-width:13.5em;font-family:Engraver,Georgia,serif;font-stretch:80%;font-weight:540;font-size:clamp(22px,min(2.15vw,3.6vh),54px);line-height:1.16;margin-top:.75em}
+.plain,.third{text-wrap:balance}
 .plain{font-size:clamp(17px,min(1.45vw,2.4vh),34px);line-height:1.4;margin-top:1.3em;max-width:23em}
 .sectors{display:flex;flex-wrap:wrap;gap:.2em 1.1em;margin-top:.55em;font-family:Engraver,Georgia,serif;font-stretch:80%;font-weight:560;font-size:clamp(23px,min(2.15vw,3.6vh),54px)}
 .sectors a,.doors a:not(.solid){border-bottom:1.5px solid currentColor;padding-bottom:.12em}
@@ -34,6 +35,7 @@ h1{font-size:clamp(34px,min(11.5vw,6.8vh),112px)}
 h2{font-size:clamp(32px,min(10.2vw,5.6vh),88px)}
 .label{margin-bottom:.6em}
 .third{font-size:clamp(20px,min(6vw,3.2vh),44px);margin-top:.6em}
+.plain,.third{text-wrap:balance}
 .plain{font-size:clamp(16px,min(4.6vw,2.3vh),30px);margin-top:1em}
 .sectors{font-size:clamp(19px,min(5.5vw,3vh),44px);gap:.2em .85em}
 .doors{font-size:clamp(16px,min(4.5vw,2.2vh),28px);margin-top:1.3em}

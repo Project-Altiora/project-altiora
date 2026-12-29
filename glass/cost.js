@@ -3,10 +3,10 @@ const [engine = 'chromium', size = '390x844', path = '/opportunities/', rate = '
 (async () => {
   const browser = await open(engine), ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.K || 3), bypassCSP: true, ...(engine === 'firefox' ? {} : { isMobile: w < 700 }) }), page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 600)));
-  await page.goto('http://127.0.0.1:4803' + path); await page.waitForTimeout(500);
+  if (on === '1') await page.route(/\/glass\.[0-9a-f]+\.js/, (r) => r.abort()); await page.goto('http://127.0.0.1:4803' + path); await page.waitForTimeout(500);
   if (on === '1') {
     await page.addStyleTag({ content: fs.readFileSync(__dirname + '/bar.css', 'utf8') });
-    await page.addScriptTag({ content: ['echo', 'lens', 'bar'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;window.bar = createBar({ host: document.querySelector('header.bar'), words: [...document.querySelectorAll('.bar > .brand, .bar > .nav > a, .bar > details > summary')] });` });
+    await page.addScriptTag({ content: ['echo', 'lens', 'glass'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;window.bar = createGlass(document.querySelector('header.bar'), { words: [...document.querySelectorAll('.bar > .brand, .bar > .nav > a, .bar > details > summary')] });` });
     await page.evaluate(() => { window.spent = { paint: [], upload: [], draw: [] }; });
   }
   await page.waitForTimeout(800);

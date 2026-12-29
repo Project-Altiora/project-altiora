@@ -25,7 +25,7 @@ function createGlass(host, { words = [], main, menu = null } = {}) {
   function begin() {
     if (lens || plain.matches) return;
     echo = createEcho({ ready: change });
-    lens = createLens({ host, echo });
+    lens = createLens({ host, echo, look: { reach: menu ? menu.up + menu.down + host.offsetHeight : 0 } });
     if (!lens) return;
     lens.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); end(); });
     host.classList.add('glassy');
@@ -115,7 +115,7 @@ function createGlass(host, { words = [], main, menu = null } = {}) {
     clearTimeout(idle);
     const t = echo.tile, tall = document.documentElement.scrollHeight, at = Math.floor(scrollY / t), queue = [];
     for (let i = 1; i <= 16; i++) { queue.push(at + i); if (i < 4) queue.push(at - i); }
-    const next = () => { while (echo && queue.length) { const i = queue.shift(); if (i >= 0 && i * t < tall && echo.gather(i)) { idle = setTimeout(next, 24); return; } } };
+    const next = () => { if (lens && menu && !two && lens.ahead(-menu.up, host.offsetHeight + menu.down)) { idle = setTimeout(next, 40); return; } while (echo && queue.length) { const i = queue.shift(); if (i >= 0 && i * t < tall && echo.gather(i)) { idle = setTimeout(next, 24); return; } } };
     idle = setTimeout(next, 60);
   }
   function wake() {

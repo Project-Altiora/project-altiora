@@ -3,7 +3,7 @@ for (const k of Object.keys(HUE)) HUE[k] = hex(HUE[k]);
 const blend = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 const chance = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const WORD = ['o', 'A', 'pal', 'i', 'l', 'r', 'a', 't'];
-const TIME = [2, 2.3, 2.4];
+const TIME = [2.2, 2.3, 2.4];
 const FOLK = { S: 270, X: 700, gap: 36, D: 262 }, HEAD = FOLK.X + FOLK.gap + FOLK.D / 2;
 
 const clock = (() => {
@@ -24,7 +24,7 @@ const dive = (t, tc, n, first, second) => {
   return first + second * (m * (s - 6 * s3 + 8 * s4 - 3 * s5) + c * (s2 - 3 * s3 + 3 * s4 - s5) / 2 + 10 * s3 - 15 * s4 + 6 * s5);
 };
 const LEGS = [
-  { go: (t) => swell(t, 0, 1, 2.2, 3), lens: (t) => swell(t, 0, 1, 2.2, 3) },
+  { go: (t) => 0.5 * swell(t, 0, 0.8, 2, 1.9) + 0.5 * swell(t, 0.28, 1, 2.2, 3), lens: (t) => swell(t, 0, 1, 2.2, 3) },
   { tc: 0.44, n: 3, lens: (t) => swell(t, 0.1, 1, 3, 3), gaze: (t) => swell(t, 0, 0.86, 2.3, 2.6) },
   { tc: 0.5, n: 2.3, lens: (t) => swell(t, 0, 0.9, 2, 3), gaze: (t) => swell(t, 0.1, 0.9, 3, 3) },
 ];

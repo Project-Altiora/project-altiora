@@ -53,7 +53,7 @@ function createLens({ host, echo, look = {} }) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
   if (!gl) return null;
   const COLS = 24, TILE = echo.tile, ROOM = 52, SOFT = .5;
-  const L = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], tones: new Float32Array(COLS), calmer: 0, light: -2.2, touch: [0, 0, 0], form: 1, thicker: 1, thick: 0, second: 0, shade: [.12, 7, 10], most: 2, ...look };
+  const L = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .973, .941], dusk: [.16, .06, .1], tones: new Float32Array(COLS), calmer: 0, light: -2.2, touch: [0, 0, 0], form: 1, thicker: 1, thick: 0, second: 0, reach: 0, shade: [.12, 7, 10], most: 2, ...look };
   const make = (f) => {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\nout vec4 o;\n' + f]]) {
@@ -132,7 +132,7 @@ void main() {
     canvas.height = Math.round((H + 2 * ROOM) * ratio);
     canvas.style.width = W + 2 * ROOM + 'px';
     canvas.style.height = H + 2 * ROOM + 'px';
-    const need = TILE * (Math.ceil(H / TILE) + 3);
+    const need = TILE * (Math.ceil(Math.max(H, L.reach) / TILE) + 3);
     if (wide || need > RING) { if (ring) gl.deleteTexture(ring); RING = need; ring = tex(Math.round(W * fine), Math.round(RING * fine), 5, true); have.clear(); }
     for (const s of [a, z]) if (s) { gl.deleteTexture(s.t); gl.deleteFramebuffer(s.f); }
     a = aim(Math.max(1, Math.round(W * SOFT)), Math.max(1, Math.round(H * SOFT)));
@@ -151,9 +151,23 @@ void main() {
     const doc = scrollY + y0, first = Math.floor(doc / TILE), last = Math.floor((doc + tall) / TILE);
     let n = 0;
     for (let i = first; i <= last; i++) if (have.get(slot(i)) !== i) { tile(i); n++; }
-    if (!n && ahead) { const i = ahead > 0 ? last + 1 : first - 1; if (i >= 0 && have.get(slot(i)) !== i) { tile(i); n = -1; } }
+    if (!n && ahead) {
+      const i = ahead > 0 ? last + 1 : first - 1;
+      if (i < 0 || have.get(slot(i)) === i || echo.gather(i)) return 0;
+      tile(i);
+      n = -1;
+    }
     if (n) gl.generateMipmap(gl.TEXTURE_2D);
     return n;
+  }
+  function ahead(from, to) {
+    const doc = scrollY + y0 - top, last = Math.floor((doc + to) / TILE);
+    for (let i = Math.max(0, Math.floor((doc + from) / TILE)); i <= last; i++) if (have.get(slot(i)) !== i) {
+      tile(i);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      return true;
+    }
+    return false;
   }
   function run(prog, target, set) {
     const w = target ? target.w : canvas.width, h = target ? target.h : canvas.height;
@@ -223,5 +237,5 @@ void main() {
     seen = Array.from({ length: COLS }, (_, i) => bright([bytes[i * 4], bytes[i * 4 + 1], bytes[i * 4 + 2]]) / 255);
     return seen;
   }
-  return { gl, canvas, draw, measure, fill, sense, look: L, COLS, forget: () => have.clear() };
+  return { gl, canvas, draw, measure, fill, ahead, sense, look: L, COLS, forget: () => have.clear() };
 }

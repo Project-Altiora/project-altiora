@@ -9,7 +9,7 @@ const [out, size, paths, engines = 'chromium', base = 'http://127.0.0.1:4803', l
       page.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 900)));
       await page.goto(base + path); await page.waitForTimeout(600);
       await page.addStyleTag({ content: fs.readFileSync(__dirname + '/bar.css', 'utf8') });
-      await page.addScriptTag({ content: ['echo', 'lens', 'bar'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;window.bar = createBar({ host: document.querySelector('header.bar'), words: [...document.querySelectorAll('.bar > .brand, .bar > .nav > a, .bar > details > summary')] }); Object.assign(bar.lens.look, ${look});` });
+      await page.addScriptTag({ content: ['echo', 'lens', 'glass'].map((f) => fs.readFileSync(__dirname + '/' + f + '.js', 'utf8')).join('\n') + `;window.bar = createGlass(document.querySelector('header.bar'), { words: [...document.querySelectorAll('.bar > .brand, .bar > .nav > a, .bar > details > summary')] }); Object.assign(bar.lens.look, ${look});` });
       for (const y of ys.split('/').map(Number)) {
         await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(200);
         await page.waitForTimeout(900);
