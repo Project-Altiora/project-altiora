@@ -165,7 +165,9 @@ The extract of the letter for the home page, the overview lines and the 15 initi
 
 A position on the film follows a target like a heavy thing on a spring that never swings past it. Every push moves the target by one stage at once, and the spring carries on from where the picture is with the speed it has. One stage takes 1.6 seconds (Opportunity 2.2), half of the way is done after 0.47, 90 % after 0.98; the first frame after a push already moves. Wheel, trackpad, touch and keys only turn gestures into pushes. In the kit's test page (`kit/tools/try.js` on the workshop branch) one notch moves one stage, two notches 0.32 seconds apart two, a hard spin one, a 30 px swipe one, two swipes 0.25 seconds apart two, one huge swipe one.
 
-Plan for the real page: the stage stays pinned while the page is tall, the position runs on the spring, and the page's own scroll position is set once per move to the resting place of the target. The scrollbar, anchors, Back, find in page and focus keep working because the resting places are real places on the page.
+In the real page the film lies over the page like a lid (`kit/lid.js` on the workshop branch, 29 cases with real gestures in `kit/try-lid.js`: all fine in Chromium, all that can be driven there fine in WebKit and Firefox). It is a fixed layer and takes no room in the page. Positions 0 to 3 are the four screens, 4 is the page: the letter lies in its place underneath while the film dissolves over it, so no large layer is pushed about. After that the browser scrolls, and nothing listens in. A new gesture up at the top of the page brings the film back. Anything that wants something in the page while the film lies on it (search in the page, a link, the keyboard, a screen reader) lifts the lid at once. Without WebGL, without JavaScript, with reduced motion and where the words do not fit, the four screens are an ordinary page with still pictures.
+
+Do not use `overscroll-behavior` on the page: WebKit then stops scrolling with the wheel.
 
 ## The glass
 
@@ -173,9 +175,19 @@ Safari and Firefox cannot bend what lies behind an element, so the page's own st
 
 - `echo.js` redraws the page in strips of 128 px: backgrounds, borders, gradients, pictures, text, inline drawings. Mean difference to the real page in the three engines 0.1 to 3.7 of 255.
 - `lens.js` bends that strip like a thick slab with a round edge, splits the light into red, green and blue at the rim, keeps the middle calm, and can melt a second shape into the first (the menu that grows out of the bar).
-- `bar.js` decides for every word by itself whether it is dark or light, and runs only while something changes.
+- `glass.js` runs it: every word decides by itself whether it is dark or light, menus grow out of the bar and melt back, the glass forms by bending more and more, and it runs only while something changes.
+- The same lens runs inside the film's own picture (`createFilmLens`), so it bends there too without a second canvas.
 
-Still open: menus and the saved bar, changes of the page while it rests, the solid bar for more contrast, Urdu (letters sit wrong), the cost on a real phone (only comparable here: one lens at 390 px costs about as much as one frame of the live film).
+Contrast, worked out for 1,331 colours behind the glass: never under 4.68 to 1 for dark words and 5.06 for light ones. All eleven languages are redrawn correctly in the three engines, Urdu included (its letters need a canvas that stands in the page and carries the page's language). Cost: a strip of 128 px takes about 5 ms to redraw with the processor slowed four times, the first frame of an opening menu 11 ms on a phone and 15 ms at 1440. What the graphics chip of a real phone needs cannot be measured here.
+
+### The header (picks 15 and 23)
+
+- No word in the header ever moves. Going down, the glass pinches in the middle and breaks into two drops, one round the logo and one round the menu; back at the top it flows together again.
+- The sun is a half disc on the lower edge of the glass, under the name of the place where the visitor is. It lights the glass around it. It can be pulled along the edge; letting go opens the place above it. On the home page it is the thumb's handle on the film.
+- On phones the logo stands at the top of the page and the bar at the bottom of the screen. It names the place and holds the menu, which grows upwards out of it. Going down, the glass draws together around the word Menu, which stays where it is.
+- Without the script the bar is a plain one and the menu a plain sheet.
+
+Still open: the saved bar, the glass that loads only when there is something to bend (it weighs 14.8 KB compressed), right to left, tablets, tests, and the move into the site.
 
 ## Decisions
 
