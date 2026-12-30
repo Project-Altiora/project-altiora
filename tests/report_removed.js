@@ -6,9 +6,11 @@ run(async (browser) => {
     await team.step('team page', async () => {
       await team.page.goto(cfg.base + '/team/');
       expect(await team.page.getByRole('button', { name: /report/i }).count() === 0, 'a Report button is on the team page');
-      await team.page.locator('[data-show-email="jerry"]').press('Enter');
-      await team.page.locator('.member-actions a[href="mailto:synthetic@example.org"]').waitFor({ timeout: 8000 });
-      await team.shot('team-without-report', '.member-actions');
+      await team.page.locator('#jerry .profile-link').press('Enter');
+      await team.page.locator('dialog.profile [data-show-email="jerry"]').press('Enter');
+      await team.page.locator('dialog.profile .member-actions a[href="mailto:synthetic@example.org"]').waitFor({ timeout: 8000 });
+      expect(await team.page.getByRole('button', { name: /report/i }).count() === 0, 'a Report button is in the profile');
+      await team.shot('team-without-report', 'dialog.profile .member-actions');
       await team.axe('team-without-report');
       await team.fits('team-without-report');
     });

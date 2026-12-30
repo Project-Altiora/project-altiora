@@ -248,7 +248,7 @@ class Pages(unittest.TestCase):
         for picture in (small, large):
             self.assertTrue(os.path.exists(os.path.join(self.site.out, picture)), picture)
         self.assertNotIn('<img', rows[1])
-        self.assertIn('<b aria-hidden="true"><i>S</i></b>', rows[1])
+        self.assertIn('<b aria-hidden="true"><span dir="auto">S</span></b>', rows[1])
 
 
 if HAVE_AREA:

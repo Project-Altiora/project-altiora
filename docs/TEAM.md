@@ -59,6 +59,8 @@ seen is another one than the one that was pressed.
 - **The frames are worked out before the move starts** and given to the browser, so the move does not wait for scripts.
 - Opening takes 0.72 seconds, a turn 0.64, closing 0.62. With reduced motion everything is there at once.
 - The words fade in when the portrait has left their place, never underneath it.
+- The names on Previous and Next take two lines at most and then end in dots. The whole name is read out, and it stands above the words
+  when the wheel gets there.
 - **Focus:** it goes to Close, and after closing to the person last seen. If the wheel went all the way round, it goes back to the card
   that was pressed, which matters for people who stand in two groups.
 - The words come from the person's card on the Team page. On another page that page is fetched, once in 30 seconds at most, as soon as

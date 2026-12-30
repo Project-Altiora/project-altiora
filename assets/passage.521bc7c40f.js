@@ -45,7 +45,7 @@ get still() { return !leg || !leg.t0; },
 };
 }
 
-const CLOUD = { body: '#fffaf0', ink: '#1d155c', warm: '#e8452f' };
+const CLOUD = { body: '#fffaf0', ink: '#1d155c', warm: '#e8452f', air: '#cfd9fb' };
 function* paintBank(g, { width, height, heads, under, unit, seed = 11 }) {
 let n = seed;
 const { PI, cos, sin, max, min, round, ceil, abs } = Math, rnd = () => (n = (n * 16807) % 2147483647) / 2147483647, among = (a, b) => a + (b - a) * rnd(), cut = (v, a = .06, b = .8) => max(a, min(b, v));
@@ -62,18 +62,26 @@ g.fillStyle = colour;
 g.fill();
 };
 const arc = (x, y, r, flat, a, b, thick, peak, colour) => line(max(8, ceil(abs(b - a) * r / 9)), (q) => { const m = a + (b - a) * q, u = cos(m), v = sin(m); return [x + r * u, y + r * flat * v, u, v]; }, thick, peak, colour);
+const oval = (x, y, r, flat, colour) => { g.beginPath(); g.ellipse(x, y, r, r * flat, 0, 0, 7); g.fillStyle = colour; g.fill(); };
 const puff = ([x, y, r, dark, flat]) => {
-const p = 5.8 * unit, count = round(r * dark / p), tilt = among(-.12, .1) * PI, hot = rnd() < .14;
+const p = 4.4, count = min(round(2 + 2 * unit), round(r * dark / p / 2.2)), hot = rnd() < .14, shade = r * cut(dark * .62, 0, .4);
+oval(x, y, r, flat, CLOUD.body);
+g.fillRect(x - r * .62, y, r * 1.24, r * .96);
+if (dark > .2) {
+g.save();
 g.beginPath();
 g.ellipse(x, y, r, r * flat, 0, 0, 7);
-g.rect(x - r * .62, y, r * 1.24, r * .96);
-g.fillStyle = CLOUD.body;
+g.clip();
+g.fillStyle = CLOUD.air;
 g.fill();
-for (let i = 1; i <= count; i++) {
-const q = i / (count + 1), up = (.62 - .5 * q) * PI * among(.75, 1.15), turn = tilt + among(-.1, .1);
-arc(x - i * p * .1, y - i * p * .04, r - i * p, flat, turn - up, turn + .42 * PI, p * (.8 - .58 * q), .62, hot && i > count * .45 ? CLOUD.warm : undefined);
+oval(x - shade, y - shade * .42, r * 1.02, flat, CLOUD.body);
+g.restore();
 }
-arc(x, y, r, flat, -1.24 * PI, .24 * PI, (1.8 + dark * 1.5) * unit, .6 + dark * .16);
+for (let i = 1; i <= count; i++) {
+const q = i / (count + 1), up = (.56 - .5 * q) * PI * among(.75, 1.1);
+arc(x - i * p * .1, y - i * p * .04, r - i * p, flat, -up + among(-.1, .1), .4 * PI, p * (.5 - .3 * q), .62, hot ? CLOUD.warm : undefined);
+}
+arc(x, y, r, flat, -1.24 * PI, .24 * PI, (1.8 + dark * .8) * unit ** .3, .6 + dark * .16);
 };
 function* range(base, floor, towers, last) {
 const all = [], many = round(width / (64 * unit)), from = base + 42 * unit;
@@ -90,17 +98,25 @@ all.push([x, base + (low ? among(26, 46) : among(-4, 14)) * unit, (low ? among(7
 }
 all.sort((a, b) => a[1] + a[2] * .2 - b[1] - b[2] * .2);
 for (let i = 0; i < all.length; i++) { puff(all[i]); if (i % 4 === 3) yield; }
-g.fillStyle = CLOUD.body;
+g.fillStyle = CLOUD.air;
 g.fillRect(0, from, width, floor - from);
-if (last) for (let x = -40 * unit; x < width + 120 * unit; x += among(90, 210) * unit) { const r = among(80, 190) * unit, flat = min(under * .92 / r, among(.18, .42)); g.beginPath(); g.ellipse(x, floor, r, r * flat, 0, 0, 7); g.fill(); arc(x, floor, r, flat, -.04 * PI, 1.04 * PI, among(2.2, 3.6) * unit, among(.3, .7)); g.fillStyle = CLOUD.body; }
-for (let y = from; y < floor + (last ? under * .4 : 0); y += among(7, 9 + 14 * (y - from) / (floor - from)) * unit) {
+for (let y = from, k = 0; y < floor; y += among(12, 24 + 60 * (y - from) / (floor - from)) * unit, k++) {
 const deep = min(1, (y - from) / (floor - from));
-for (let x = among(-240, 0) * unit; x < width;) {
-const long = among(120, 520) * unit * (1 - .35 * deep), a = x, bow = among(-5, 5) * unit, at = y + among(-1.5, 1.5) * unit;
-line(18, (q) => [a + long * q, at + bow * sin(PI * q), 0, 1], among(1.6, 4.6) * unit * (1 - .55 * deep), among(.3, .7), rnd() < .07 ? CLOUD.warm : undefined);
-x += long + among(20, 150) * unit * (1 + deep * 2.4);
+for (let x = among(-240, k ? 420 : 0) * unit; x < width;) {
+const long = among(160, 620) * unit * (1 - .3 * deep), a = x, bow = among(-5, 5) * unit, at = y + among(-1.5, 1.5) * unit;
+line(18, (q) => [a + long * q, at + bow * sin(PI * q), 0, 1], (k ? among(1, 2.2) : among(2.4, 4)) * unit * (1 - .4 * deep), among(.3, .7), rnd() < .07 ? CLOUD.warm : undefined);
+x += long + among(60, 260) * unit * (1 + (k ? 1.6 : 0) + deep * 2.4);
 }
 yield;
+}
+if (last) {
+for (let x = -40 * unit; x < width + 120 * unit; x += among(90, 210) * unit) {
+const r = among(110, 210) * unit, flat = min(under * .92 / r, among(.18, .42));
+oval(x, floor, r, flat, CLOUD.air);
+arc(x, floor, r, flat, -.04 * PI, 1.04 * PI, among(2.2, 3.6) * unit, among(.3, .7));
+g.fillStyle = CLOUD.air;
+g.fillRect(x - r, floor - 3 * unit, r * 2, 3 * unit);
+}
 }
 }
 const flatlands = height - under, gap = heads * .86, count = max(2, round((flatlands - heads) / gap)), step = (flatlands - heads) / count;

@@ -102,7 +102,7 @@ def people(ctx, asset):
     for p in ctx['team']:
         small, large = (asset(os.path.join(os.path.dirname(ctx['src']), p[k])) if p.get(k) else '' for k in ('photo_small', 'photo'))
         sizes = ' srcset="%s 128w, %s 512w" sizes="(max-width: 700px) 28vw, 160px"' % (h(small), h(large)) if small and large else ''
-        face = '<img src="%s"%s width="160" height="160" alt="" loading="lazy" decoding="async">' % (h(small or large), sizes) if small or large else '<b aria-hidden="true"><i>%s</i></b>' % h(p['name'][:1])
+        face = '<img src="%s"%s width="160" height="160" alt="" loading="lazy" decoding="async">' % (h(small or large), sizes) if small or large else '<b aria-hidden="true"><span dir="auto">%s</span></b>' % h(p['name'][:1])
         out += '<li><a href="team/#%s">%s<span dir="auto">%s</span></a></li>' % (h(p['id']), face, h(p['name']))
     n = len(ctx['team'])
     return '<ul class="faces" role="list" aria-label="Team members" style="--wide:%d;--mid:%d">%s</ul>' % (

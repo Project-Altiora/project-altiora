@@ -364,7 +364,7 @@
     heads.forEach(function(x){ var th = el('th', x); th.scope = 'col'; tr.appendChild(th); });
     var tb = t.createTBody();
     rows.forEach(function(r){ var row = tb.insertRow(); r.forEach(function(v){ row.insertCell().textContent = v == null ? '' : String(v); }); });
-    wrap.appendChild(t); box.appendChild(wrap); return box;
+    wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', caption); wrap.appendChild(t); box.appendChild(wrap); return box;
   }
   function pct(a, b){ return b ? Math.round(100 * a / b) + '%' : ''; }
   var STEP = {opened: 'Opened', started: 'Started', sent: 'Sent', accepted: 'Accepted', rejected: 'Refused', approved: 'Approved', 'not-approved': 'Not approved', live: 'Live at once', waiting: 'Waiting for an editor', published: 'Published', verified: 'Verified', 'signed-in': 'Signed in'};

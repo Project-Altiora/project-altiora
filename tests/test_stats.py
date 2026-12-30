@@ -158,6 +158,9 @@ class Server(unittest.TestCase):
         cls.tc = TempContent()
         cls.tc.two_step(True)
         cls.tc.publish('help', 'qa-emergency-999')
+        for rid in ('breakthrough-junior-challenge', 'cern-beamline-for-schools-2027', 'harvard-cs50x'):
+            cls.tc.publish('opportunities', rid)
+        cls.tc.no_deadline_has_passed()
         p = cls.tc.build(env={'ALTIORA_ENABLE': cls.enable})
         assert p.returncode == 0, p.stdout + p.stderr
         cls.schema = T.new_schema()

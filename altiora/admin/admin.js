@@ -242,7 +242,7 @@
     heads.forEach(function(x){ var th = el('th', x); th.scope = 'col'; tr.appendChild(th); });
     var tb = t.createTBody();
     rows.forEach(function(r){ var row = tb.insertRow(); r.forEach(function(v){ row.insertCell().textContent = v == null ? '' : String(v); }); });
-    box.appendChild(t); return box;
+    box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', caption); box.appendChild(t); return box;
   }
   function pct(a, b){ return b ? Math.round(100 * a / b) + '%' : ''; }
   var STEP = {opened: 'Opened', started: 'Started', sent: 'Sent', accepted: 'Accepted', rejected: 'Refused', approved: 'Approved',

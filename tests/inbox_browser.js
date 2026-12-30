@@ -69,7 +69,8 @@ async function signIn(page, user, secret) {
         });
 
         await page.goto(cfg.base + '/team/');
-        const card = page.locator('#' + who.id);
+        await page.locator('#' + who.id + ' .profile-link').press('Enter');
+        const card = page.locator('dialog.profile');
         const ask = card.locator('[data-contact]');
         await ask.scrollIntoViewIfNeeded();
         await ask.focus();

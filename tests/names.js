@@ -18,10 +18,10 @@ async function whole(v, what, selector, known = /^$/) {
 
 async function shown(browser, width) {
   const v = await visit(browser, { width, name: 'names-', options: { context: { reducedMotion: 'reduce' } } }), { page } = v;
-  await page.goto(cfg.base + '/'); await page.locator('.roster').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await whole(v, 'home', '.team', / (has no language of its own|is spaced): <span dir="auto">م/);
+  await page.goto(cfg.base + '/'); await page.locator('.faces').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await whole(v, 'home', '.team', / (has no language of its own|is spaced): <span dir="auto">م/);
   await page.goto(cfg.base + '/team/'); await whole(v, 'team', '#' + cfg.member);
   for (const id of cfg.cards) {
-    await page.goto(cfg.base + '/team/#' + id); await page.reload(); await page.waitForSelector('dialog[open]'); await whole(v, 'panel-' + id);
+    await page.goto(cfg.base + '/team/#' + id); await page.reload(); await page.waitForSelector('dialog[open]'); await page.waitForFunction(() => document.querySelector('.profile .p-name').textContent && !document.querySelector('.profile').getAnimations({ subtree: true }).length); await whole(v, 'panel-' + id, undefined, / is clipped: <span class="p-name"/);
   }
   await page.goto(cfg.base + cfg.programme); await whole(v, 'programme', 'a[href$="#' + cfg.member + '"]');
   await v.close();

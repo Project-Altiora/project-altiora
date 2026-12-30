@@ -282,11 +282,11 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .team::before{background-image:url(../assets/dawn.fce93090e4.svg)}
 .faces{display:grid;grid-template-columns:repeat(var(--wide),minmax(0,1fr));gap:clamp(20px,2.6vw,62px) clamp(12px,2vw,48px);margin-top:clamp(36px,4.4vw,104px)}
 @media (max-width:1020px){.faces{grid-template-columns:repeat(var(--mid),minmax(0,1fr))}}
-.faces a{display:block;text-align:center;font-weight:560;font-size:clamp(15px,1.1vw,24px);line-height:1.25}
+.faces a{display:block;text-align:center;font-weight:560;font-size:clamp(15px,1.1vw,24px);line-height:1.25;overflow-wrap:anywhere}
 .faces img,.faces b{display:block;width:100%;height:auto;aspect-ratio:1;margin-bottom:.7em;border-radius:50%;object-fit:cover}
 .faces b{display:grid;place-items:center;container-type:inline-size;margin-bottom:12px;background:var(--cream);font:600 1em/1 var(--display)}
-.faces i{font-size:44cqw;font-style:normal}
-.faces a:hover span{text-decoration:underline;text-underline-offset:.2em}
+.faces b span{font-size:44cqw}
+.faces a:hover>span{text-decoration:underline;text-underline-offset:.2em}
 
 .foot{position:relative;padding:0 var(--side) max(40px,calc(var(--low) + 28px));background:var(--ink);color:var(--cream);font-size:clamp(16px,1.15vw,25px)}
 .sea{display:block;height:max(420px,50.7vw);margin:0 calc(-1*var(--side));background:url(../assets/sea.bfda0048aa.svg) center 0/auto 100% no-repeat,linear-gradient(var(--peach) 80%,var(--ink) 80%)}
@@ -876,7 +876,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.0b77e5119d.js" defer></script>
+<script src="../assets/header.87f36acb57.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>
