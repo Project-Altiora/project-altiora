@@ -388,7 +388,7 @@ def header_script(ctx, asset):
     the way from one page to the next once the page has loaded."""
     part = lambda *names: "(()=>{'use strict';\n%s})();\n" % '\n'.join(open(os.path.join(HEADER, n + '.js'), encoding='utf-8').read() for n in names)
     glass = asset.add_bytes('glass.js', part('echo', 'lens', 'glass', 'header', 'start').encode('utf-8'))
-    turn = part(*('../passage/' + n for n in ('bank', 'cloud', 'door', 'passage', 'start')))
+    turn = part(*('../passage/' + n for n in ('swing', 'bank', 'cloud', 'door', 'sheet', 'passage', 'start')))
     turn = asset.add_bytes('passage.js', turn.replace('HEIGHTS', js_json(ctx['heights'])).encode('utf-8'))
     head = part('menus', 'load').replace('GLASS_FILE', repr(glass.split('/')[-1])).replace('PASSAGE_FILE', repr(turn.split('/')[-1]))
     return asset.add_bytes('header.js', head.encode('utf-8'))

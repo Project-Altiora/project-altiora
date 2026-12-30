@@ -46,7 +46,7 @@ def figure():
 
 def star(r, place, x, y, prefix):
     size = next(s for last, s in RANKS if place < last)
-    return ('<a class="star" href="%sopportunities/%s/" data-star="%s" tabindex="-1" style="--x:%s;--y:%s;--s:%s;--n:%d"><b></b><span class="name"><span>%s</span><small><i>%s</i> · <i data-star-status>%s</i></small></span></a>' % (
+    return ('<a class="star" href="%sopportunities/%s/" data-star="%s" tabindex="-1" style="--x:%s;--y:%s;--s:%s;--n:%d"><b></b><span class="name"><span>%s</span><small><i>%s</i>&nbsp;· <i data-star-status>%s</i></small></span></a>' % (
         prefix, h(r['id']), h(r['id']), number(x), number(y), number(size), place, h(r['title']), h(R.TYPE_LABEL[r['type']]), h(R.STATUS_LABEL[r['derived']['status']])))
 
 

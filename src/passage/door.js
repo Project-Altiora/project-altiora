@@ -1,10 +1,8 @@
 function createDoor(host, ready = () => {}) {
   const root = document.documentElement, PAPER = { person: '#ffd9c6', wave: '#ffc49c', mountain: '#cfd9fb', earth: '#0b0a2a' }, FACE = { person: '46%', wave: '52%', mountain: '34%', earth: '56%' };
   const prints = new Map(), files = new Map(), layer = document.createElement('div'), crest = host.querySelector('.brand');
-  const put = (parent, name) => { const el = document.createElement('div'); el.className = name; parent.append(el); return el; };
-  const mix = (a, b, t) => a + (b - a) * t, soft = (u) => u * u * (3 - 2 * u), part = (x) => Math.min(1, Math.max(0, x));
-  const clock = () => Math.max(document.timeline.currentTime || 0, performance.now() - 17), slim = matchMedia('(max-width: 1020px), (max-height: 500px)');
-  let state = 'off', W = 0, H = 0, rtl = false, look = '', card = null, goal = null, leg = null, runs = [], art = null, print = null, gone = null, bare = false, turn = 0;
+  const slim = matchMedia('(max-width: 1020px), (max-height: 500px)'), swing = createSwing((e, now) => stand(shape(e, now)));
+  let state = 'off', W = 0, H = 0, rtl = false, look = '', card = null, goal = null, art = null, print = null, gone = null, bare = false, turn = 0;
   layer.className = 'cover door';
   layer.setAttribute('aria-hidden', 'true');
   const hall = put(layer, 'd-hall'), outer = put(layer, 'd-pane'), inner = put(outer, 'd-pane'), paper = put(inner, 'd-pane d-paper'), plate = put(inner, 'd-plate'), edge = put(plate, 'd-teeth'), words = put(layer, 'd-pane'), grounds = {};
@@ -58,6 +56,7 @@ function createDoor(host, ready = () => {}) {
     if (file.complete && file.naturalWidth) paint(); else file.addEventListener('load', paint, { once: true });
     return made;
   }
+  const mate = (kept, { link, led }, url) => (led === url.pathname + url.search && opens(link) && document.querySelector('.prog-hero .art img') ? link : null);
   function aim(link) {
     if (!opens(link)) return false;
     if (state === 'off') {
@@ -69,16 +68,14 @@ function createDoor(host, ready = () => {}) {
     return true;
   }
 
-  const along = (now) => { const u = part((now - leg.t0) / 1000 / leg.D), w = 1 - u; return w * w * (1 + 2 * u) * leg.p0 + u * w * w * leg.D * leg.v0 + u * u * (3 - 2 * u) * leg.p1; };
-  const pace = (now) => (along(now + 1) - along(now - 1)) * 500;
   function aimed(now) {
     if (!goal.next) return goal.now;
     const k = soft(part((now - goal.t0) / (goal.t1 - goal.t0))), out = {};
     for (const n in goal.now) out[n] = mix(goal.now[n], goal.next[n], k);
     return out;
   }
-  function shape(now) {
-    const e = along(now), to = aimed(now), c = card, l = mix(c.l, 0, e), t = mix(c.t, 0, e), r = mix(c.r, W, e), b = mix(c.b, H, e), w = mix(c.w, to.w, e), h = mix(c.h, to.h, e);
+  function shape(e, now) {
+    const to = aimed(now), c = card, l = mix(c.l, 0, e), t = mix(c.t, 0, e), r = mix(c.r, W, e), b = mix(c.b, H, e), w = mix(c.w, to.w, e), h = mix(c.h, to.h, e);
     const x = rtl ? r - w - mix(c.r - c.x - c.w, W - to.x - to.w, e) : l + mix(c.x - c.l, to.x, e), y = t + mix(c.y - c.t, to.y, e);
     const side = rtl ? x + mix(c.l - c.x, to.side - to.x, e) : x + w - mix(c.x + c.w - c.r, to.x + to.w - to.side, e), foot = y + h - mix(c.y + c.h - c.b, to.y + to.h - to.foot, e);
     return { e, l, t, r, b, w, h, x, y, side, foot };
@@ -87,37 +84,15 @@ function createDoor(host, ready = () => {}) {
   const move = (x, y) => `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
   function stand(s) {
     const kx = rtl ? s.side : s.side - W, ky = s.foot - 2 * H, bx = s.r - W, by = s.b - H;
-    return [move(s.l, s.t), move(bx - s.l, by - s.t), move(kx - bx, ky - by), `${move(s.x - kx, s.y - ky)} scale(${(s.w / print.w).toFixed(5)},${(s.h / print.h).toFixed(5)})`, `${move(0, s.t - ky)} scaleX(${soft(part((s.e - .2) / .8)).toFixed(4)})`];
+    return [[outer, move(s.l, s.t)], [inner, move(bx - s.l, by - s.t)], [plate, move(kx - bx, ky - by)], [print.canvas, `${move(s.x - kx, s.y - ky)} scale(${(s.w / print.w).toFixed(5)},${(s.h / print.h).toFixed(5)})`], [edge, `${move(0, s.t - ky)} scaleX(${soft(part((s.e - .2) / .8)).toFixed(4)})`]];
   }
-  function play(p1, D, p0 = along(clock()), v0 = pace(clock())) {
-    const now = clock(), old = runs, steps = Math.max(2, Math.ceil(D * 60)), all = [], mine = leg = { t0: now, D, p0, v0, p1 };
-    for (let i = 0; i <= steps; i++) all.push(stand(shape(now + D * 1000 * i / steps)));
-    runs = [outer, inner, plate, print.canvas, edge].map((el, i) => {
-      const a = el.animate({ transform: all.map((s) => s[i]) }, { duration: D * 1000, fill: 'both' });
-      a.startTime = now;
-      return a;
-    });
-    for (const a of old) a.cancel();
-    return (p) => {
-      let t = 0;
-      while (t < D && (p1 > p0 ? along(now + t * 1000) < p : along(now + t * 1000) > p)) t += 1 / 120;
-      return after(Math.min(D, t) * 1000 + 8, () => leg === mine);
-    };
-  }
-  const after = (ms, ours) => new Promise((done) => setTimeout(() => done(ours()), ms));
-  const fade = (el, from, to, ms) => el.animate({ opacity: [from, to] }, { duration: ms, easing: 'ease-out', fill: 'both' });
   function dress({ src, name }) {
     look = name;
     layer.style.setProperty('--head', PAPER[name]);
     for (const el of [outer, inner, paper]) Object.assign(el.style, { width: W + 'px', height: H + 'px' });
     Object.assign(plate.style, { width: W + 'px', height: 2 * H + 'px' });
     Object.assign(edge.style, { width: hall.getBoundingClientRect().width * .206 + 'px', display: hall.offsetWidth === W || name === 'earth' ? 'none' : '' });
-    if (!grounds[name]) {
-      const c = grounds[name] = document.createElement('canvas'), g = c.getContext('2d');
-      c.width = c.height = 2;
-      g.fillStyle = PAPER[name];
-      g.fillRect(0, 0, 2, 2);
-    }
+    grounds[name] = grounds[name] || ground(PAPER[name]);
     if (print) print.canvas.remove();
     print = draw({ src, name });
     plate.prepend(print.canvas);
@@ -138,7 +113,7 @@ function createDoor(host, ready = () => {}) {
     dress(seen);
     say(seen.box);
     state = 'in';
-    return gone = play(1, .62, 0, 1.9)(.99).then((ours) => { if (ours) held(); return ours; });
+    return gone = swing.play(1, .62, 0, 1.9)(.99).then((ours) => { if (ours) held(); return ours; });
   }
   function shut(y) {
     const own = document.querySelector('.prog-hero .art'), img = own.querySelector('img'), seen = { src: img.src, name: /print-(\w+)/.exec(img.src)[1] };
@@ -146,9 +121,8 @@ function createDoor(host, ready = () => {}) {
     measure(seen.name);
     goal = { now: place(own, img) };
     card = { l: 0, t: 0, r: W, b: H, ...goal.now };
-    leg = { t0: 0, D: 1, p0: 1, v0: 0, p1: 1 };
-    const mine = dress(seen), on = fade(layer, 0, 1, 150), all = stand(shape(clock()));
-    [outer, inner, plate, print.canvas, edge].forEach((el, i) => { el.style.transform = all[i]; });
+    const mine = dress(seen), on = fade(layer, 0, 1, 150);
+    swing.hold(1);
     if (slim.matches && y > 60) fade(crest, 1, 0, 150);
     state = 'in';
     return gone = after(158, () => mine === turn).then((ours) => { if (ours) { on.cancel(); held(); } return ours; });
@@ -170,11 +144,11 @@ function createDoor(host, ready = () => {}) {
       if (!seen || seen.name !== look || b.bottom < 8 || b.top > innerHeight - 8) return melt(220);
       card = start(seen);
       for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, () => { if (ours()) melt(110); }, { once: true, passive: true });
-      return play(0, .62, 1, -1)(0).then((all) => (all && ours() ? melt(150) : false));
+      return swing.play(0, .62, 1, -1)(0).then((all) => (all && ours() ? melt(150) : false));
     }
     const own = document.querySelector(`.prog-hero.${look} .art`), img = own && own.querySelector('img');
     if (!img || scrollY > 1) return melt(240);
-    const real = place(own, img), now = clock(), left = Math.max(0, leg.D * 1000 - now + leg.t0), moved = Math.max(...Object.keys(real).map((n) => Math.abs(real[n] - goal.now[n]))), end = moved > .4 ? Math.max(left, 200) : left;
+    const real = place(own, img), now = clock(), { left } = swing, moved = Math.max(...Object.keys(real).map((n) => Math.abs(real[n] - goal.now[n]))), end = moved > .4 ? Math.max(left, 200) : left;
     art = own;
     bare = true;
     art.style.visibility = 'hidden';
@@ -182,7 +156,7 @@ function createDoor(host, ready = () => {}) {
     if (slim.matches && y > 60) fade(crest, 0, 1, 230);
     if (moved > .4) {
       goal = { now: goal.now, next: real, t0: now, t1: now + end };
-      play(1, end / 1000);
+      swing.play(1, end / 1000);
     }
     return after(Math.max(end, 236) + 12, ours).then((all) => {
       if (!all) return false;
@@ -201,15 +175,14 @@ function createDoor(host, ready = () => {}) {
     state = 'out';
     const mine = ++turn;
     for (const a of crest.getAnimations()) a.cancel();
-    return leg.t0 ? play(0, .5 * Math.max(.45, along(clock())))(0).then((all) => (all && mine === turn ? melt(130) : false)) : melt(150);
+    return swing.still ? melt(150) : swing.play(0, .5 * Math.max(.45, swing.at))(0).then((all) => (all && mine === turn ? melt(130) : false));
   }
   function off() {
     if (state === 'off') return;
     state = 'off';
     turn++;
     for (const a of [...layer.getAnimations({ subtree: true }), ...crest.getAnimations()]) a.cancel();
-    runs = [];
-    leg = null;
+    swing.stop();
     words.replaceChildren();
     if (art) art.style.visibility = '';
     art = null;
@@ -219,8 +192,8 @@ function createDoor(host, ready = () => {}) {
   }
   function quads() {
     const list = [];
-    if (!leg) return list;
-    const s = shape(clock()), cut = (image, l, t, r, b, from) => { if (r > l && b > t) list.push({ image, x: l, y: t, w: r - l, h: b - t, from }); };
+    if (swing.at === null) return list;
+    const s = shape(swing.at, clock()), cut = (image, l, t, r, b, from) => { if (r > l && b > t) list.push({ image, x: l, y: t, w: r - l, h: b - t, from }); };
     if (!bare) cut(grounds[look], s.l, s.t, s.r, s.b);
     if (print.done) {
       const l = Math.max(s.l, s.x, rtl ? s.side : s.l), t = Math.max(s.t, s.y), r = Math.min(s.r, s.x + s.w, rtl ? s.r : s.side), b = Math.min(s.b, s.foot, s.y + s.h);
@@ -230,5 +203,5 @@ function createDoor(host, ready = () => {}) {
     return list;
   }
   addEventListener('resize', () => { if (state === 'out') off(); });
-  return { opens, aim, cover, shut, open, undo, quads, get state() { return state; }, get images() { return [grounds[look], print && print.done && print.small].filter(Boolean); } };
+  return { opens, mate, aim, cover, shut, open, undo, quads, get state() { return state; }, get images() { return [grounds[look], print && print.done && print.small].filter(Boolean); } };
 }

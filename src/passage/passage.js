@@ -12,9 +12,10 @@ function createPassage(bar, heights) {
   const height = (url) => { const p = own(url); return p === null ? undefined : heights[p + url.hash] ?? heights[p] ?? heights[p.replace(/[^/]+\/$/, '*')]; };
   const address = (url) => url.pathname + url.search, key = () => (history.state || {}).leaf;
   if (height(new URL(location.href)) === undefined) return null;
-  let door = null, cloud = null, way = null;
-  const hang = () => { if (guide()) guide().hold([cloud && cloud.mirror, ...(door ? door.images : [])].filter(Boolean)); };
-  door = createDoor(bar, hang);
+  const ways = [];
+  let cloud = null, way = null;
+  const hang = () => { if (guide()) guide().hold([cloud && cloud.mirror, ...ways.flatMap((w) => w.images)].filter(Boolean)); }, peek = (url) => (fetched.get(address(url)) || {}).got, fit = (link) => ways.find((w) => w.opens(link));
+  ways.push(createDoor(bar, hang), createSheet(bar, peek, hang));
   way = cloud = createCloud(bar, hang);
   let typed = false, shown, home = null, goal = null, moving = false, stir = () => {}, count = 0, later = 0;
 
@@ -47,9 +48,9 @@ function createPassage(bar, heights) {
     const page = fetch(url.href.split('#')[0], { headers: { Accept: 'text/html' } }).then((r) => {
       if (!r.ok || r.redirected || !/html/.test(r.headers.get('Content-Type'))) throw new Error(r.status);
       return r.text();
-    }).then((text) => read(text, new URL(url)));
-    fetched.set(id, { at: performance.now(), page });
-    page.catch(() => fetched.delete(id));
+    }).then((text) => read(text, new URL(url))), entry = { at: performance.now(), page };
+    fetched.set(id, entry);
+    page.then((got) => { entry.got = got; }, () => fetched.delete(id));
     return page;
   }
 
@@ -93,7 +94,7 @@ function createPassage(bar, heights) {
     for (const spot of spots.values()) if (spot.page === old) spot.page = null;
   }
 
-  function swap(page, { url, y, link }) {
+  function swap(page, { url, y, link, step }) {
     const old = shown, back = !!page.leaf;
     document.dispatchEvent(new Event('leave'));
     if (old.film) old.film.sleep();
@@ -129,22 +130,25 @@ function createPassage(bar, heights) {
     const mark = !y && !page.film && url.hash && document.getElementById(url.hash.slice(1));
     if (mark) mark.scrollIntoView({ behavior: 'instant' });
     else if (y) scrollTo({ top: y, behavior: 'instant' });
-    if (link && link.isConnected) link.focus({ preventScroll: true, focusVisible: typed });
-    else { crier.textContent = document.title; crier.focus({ preventScroll: true }); }
+    const hand = step ? document.querySelector(`.pager [data-step="${step}"][href]`) : link;
+    crier.setAttribute('aria-live', hand ? 'polite' : 'off');
+    if (hand && hand.isConnected) hand.focus({ preventScroll: true, focusVisible: typed });
+    if (!hand || step) crier.textContent = document.title;
+    if (!hand) crier.focus({ preventScroll: true });
     spots.set(key(), { page });
     document.dispatchEvent(new CustomEvent('page', { detail: { back } }));
   }
   async function settle(page) {
-    const until = performance.now() + 1500, seen = way === door ? [] : page.nodes.flatMap((n) => [...n.querySelectorAll('img')]).filter((i) => { const b = i.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; });
+    const until = performance.now() + 1500, seen = way !== cloud ? [] : page.nodes.flatMap((n) => [...n.querySelectorAll('img')]).filter((i) => { const b = i.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; });
     await Promise.race([Promise.all([...(page.wait || []), ...seen.map((i) => i.decode().catch(() => {}))]), pause(700)]);
     while (page.film && !page.film.signal.aborted && !document.querySelector('.stage .drawn') && performance.now() < until) await pause(40);
     await frame();
     await frame();
   }
 
-  function cover({ door: card, fold, y }, rising, from, to) {
-    if (way.state !== 'in' && way.state !== 'over') way = card || fold ? door : cloud;
-    return way === cloud ? cloud.cover(rising, from, to) : fold ? door.shut(y) : door.cover(card);
+  function cover({ by, card, fold, y }, rising, from, to) {
+    if (way.state !== 'in' && way.state !== 'over') way = by || cloud;
+    return way === cloud ? cloud.cover(rising, from, to) : fold ? way.shut(y) : way.cover(card);
   }
   async function travel() {
     let was = 0;
@@ -166,11 +170,11 @@ function createPassage(bar, heights) {
       }
       if (goal !== want) continue;
       goal = null;
-      if (!want.cut) (way === door ? door.open(want.fold, want.fold ? 0 : was) : cloud.open(rising)).then(rest);
+      if (!want.cut) (way === cloud ? cloud.open(rising) : way.open(want.fold, want.fold ? 0 : was)).then(rest);
     }
     moving = false;
   }
-  function rest(ours) { if (ours && guide() && door.state === 'off' && cloud.state === 'off') guide().veil(null); }
+  function rest(ours) { if (ours && guide() && [cloud, ...ways].every((w) => w.state === 'off')) guide().veil(null); }
   function go(next) {
     goal = next;
     stir();
@@ -189,31 +193,34 @@ function createPassage(bar, heights) {
     head.prepend(base);
   }
   function visit(url, link) {
-    if (goal) history.replaceState({ leaf: stamp() }, '', url);
+    const { step } = link.dataset, by = fit(link), { up } = history.state || {}, sheet = by && by !== ways[0];
+    if (!goal && up === url.pathname) return history.back();
+    if (goal) history.replaceState({ leaf: stamp(), up }, '', url);
     else {
       keep();
-      Object.assign(spots.get(key()), { link, led: address(url) });
+      if (!step) Object.assign(spots.get(key()), { link, led: address(url) });
       shown.url = new URL(location.href);
       hold();
-      history.pushState({ leaf: stamp() }, '', url);
+      if (step) history.replaceState({ leaf: stamp(), up }, '', url);
+      else history.pushState({ leaf: stamp(), up: sheet ? location.pathname : undefined }, '', url);
     }
-    go({ url, y: 0, page: home && !home.film.signal.aborted && home !== shown && url.pathname === house.pathname ? home : undefined, door: door.opens(link) && link });
+    go({ url, y: 0, step, page: home && !home.film.signal.aborted && home !== shown && url.pathname === house.pathname ? home : undefined, by, card: link });
   }
 
   function lying(url) {
-    return [...document.querySelectorAll('main a[href]')].find((a) => { const b = a.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && address(new URL(a.href)) === address(url) && door.opens(a); });
+    return [...document.querySelectorAll('main a[href]')].find((a) => { const b = a.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && address(new URL(a.href)) === address(url) && fit(a); });
   }
   const mine = (a) => {
     if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || !a.href || plain.matches) return null;
     const url = new URL(a.href);
-    return height(url) === undefined || address(url) === address(goal ? goal.url : location) ? null : url;
+    return height(url) === undefined || address(url) === address(location) ? null : url;
   };
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = e.target.closest('a[href]'), url = mine(a);
-    if (!url) return;
-    e.preventDefault();
-    visit(url, a);
+    const a = e.target.closest('a[href]'), step = a && goal && ways[1].id(goal.url) && a.dataset.step, again = a && goal && !step && address(new URL(a.href)) === address(goal.url);
+    const url = step ? ways[1].beyond(step, goal.url) : again ? null : mine(a);
+    if (step || again || url) e.preventDefault();
+    if (url) visit(url, a);
   });
   let hint = 0;
   const soon = (e) => {
@@ -222,10 +229,15 @@ function createPassage(bar, heights) {
     if (!url) return;
     hint = setTimeout(() => {
       if (!(home && url.pathname === house.pathname)) load(url).catch(() => {});
-      if (!goal && a.isConnected && !door.aim(a)) cloud.aim(height(shown.url), height(url));
+      const by = fit(a);
+      if (!goal && a.isConnected && !(by && by.aim(a))) cloud.aim(height(shown.url), height(url));
     }, e.type === 'pointerover' ? 70 : 0);
   };
   addEventListener('keydown', () => { typed = true; }, true);
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !(history.state || {}).up || document.querySelector('dialog[open],header details[open]') || e.target.closest('input,select,textarea')) return;
+    history.back();
+  });
   addEventListener('pointerdown', () => { typed = false; }, true);
   document.addEventListener('pointerdown', soon, { passive: true });
   if (!(navigator.connection || {}).saveData) for (const t of ['pointerover', 'focusin']) document.addEventListener(t, soon, { passive: true });
@@ -233,6 +245,7 @@ function createPassage(bar, heights) {
     const url = new URL(location.href), { leaf, y = 0 } = history.state || {}, spot = spots.get(leaf), same = spot && spot.page ? spot.page === shown : url.pathname === shown.url.pathname;
     if (same) {
       if (goal) {
+        e.stopImmediatePropagation();
         goal = null;
         stir();
         base.remove();
@@ -245,8 +258,9 @@ function createPassage(bar, heights) {
     if (height(url) === undefined) return location.reload();
     if (!goal) hold();
     const kept = spot && spot.page && !spot.page.fresh ? spot.page : url.pathname === house.pathname && home ? home : parked.find((p) => address(p.url) === address(url));
-    const link = spot && spot.link, back = kept && link && spot.led === address(shown.url) && door.opens(link) && document.querySelector('.prog-hero .art img');
-    go({ url, y, link, page: kept, cut: e.hasUAVisualTransition || plain.matches, fold: back && link, door: !back && lying(url) });
+    const led = kept && spot && spot.link && fit(spot.link), fold = led && led.mate(kept, spot, shown.url), card = fold ? null : lying(url);
+    const hand = fold || (spot && spot.link);
+    go({ url, y, link: hand && !hand.closest('[aria-hidden="true"]') && hand, page: kept, cut: e.hasUAVisualTransition || plain.matches, fold, card, by: fold ? led : fit(card) });
   }, true);
   addEventListener('scroll', () => { clearTimeout(later); later = setTimeout(keep, 250); }, { passive: true });
   addEventListener('hashchange', keep);
@@ -269,5 +283,5 @@ function createPassage(bar, heights) {
   spots.set(key(), { page: shown });
   cloud.prepare();
   document.fonts.ready.then(keepLetters);
-  return { cloud, door, get way() { return way; }, get shown() { return shown; }, get goal() { return goal; }, get moving() { return moving; } };
+  return { cloud, ways, get way() { return way; }, get shown() { return shown; }, get goal() { return goal; }, get moving() { return moving; } };
 }

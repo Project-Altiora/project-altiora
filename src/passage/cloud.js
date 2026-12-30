@@ -1,7 +1,6 @@
 function createCloud(host, ready = () => {}) {
   const layer = document.createElement('div'), sheet = document.createElement('div'), bank = document.createElement('canvas'), root = document.documentElement;
   const curve = (p0, v0, p1, v1, D) => (u) => { const w = 1 - u; return w * w * (1 + 2 * u) * p0 + u * w * w * D * v0 + u * u * (3 - 2 * u) * p1 - u * u * w * D * v1; };
-  const clock = () => Math.max(document.timeline.currentTime || 0, performance.now() - 17);
   let size = '', G = null, work = null, idle = 0, leg = null, run = null, state = 'off', up = true, came = 0, full = null, mirror = null, ruler = null;
   layer.className = 'cover';
   layer.setAttribute('aria-hidden', 'true');

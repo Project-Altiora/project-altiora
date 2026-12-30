@@ -153,7 +153,7 @@
     return { ok: !fail.length, why: why, fail: fail };
   }
 
-  var lastState = null;
+  var lastState = null, laid = cards.map(function(c){ return c.getAttribute('data-id'); }).join();
   function apply(push){
     var st = read(); lastState = st;
     var words = S.understand(st.q, D.countries);
@@ -185,12 +185,17 @@
       }
       return ORDER[a.status] - ORDER[b.status] || a.title.localeCompare(b.title);
     });
-    cards.forEach(function(c){ c.hidden = true; });
+    var order = shown.map(function(o){ return o.id; }).join();
+    if(order !== laid){
+      laid = order;
+      cards.forEach(function(c){ c.hidden = true; });
+      shown.forEach(function(o){ inPage[o.id].hidden = false; cardsBox.appendChild(inPage[o.id]); });
+    }
     shown.forEach(function(o){
-      var c = inPage[o.id]; c.hidden = false; cardsBox.appendChild(c);
-      var w = c.querySelector('[data-why]');
+      var w = inPage[o.id].querySelector('[data-why]');
       if(w) w.textContent = o._r.why.length ? T('Shown because it is {}.', o._r.why.join(T(', '))) : '';
     });
+    if(D.mode !== 'volunteer') window.altioraList = shown.map(function(o){ return [o.id, o.title, o.provider]; });
     var total = cards.length;
     countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
       : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);

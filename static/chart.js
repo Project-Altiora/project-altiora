@@ -5,7 +5,7 @@
   const thread = chart.querySelector('.thread'), dial = chart.querySelector('.dial'), wrap = chart.parentNode, still = matchMedia('(prefers-reduced-motion: reduce)');
   const stars = [...chart.querySelectorAll('.star')].map((e, n) => ({ e, n, id: e.dataset.star, disc: e.querySelector('b'), label: e.querySelector('.name'), x: +e.style.getPropertyValue('--x'), y: +e.style.getPropertyValue('--y'), hit: true, w: 0, h: 0 }));
   const edges = new Map(), ink = document.createRange();
-  let sought = false, over = null, room = null, links = [], total = stars.length, was = '';
+  let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false;
 
   function measure() {
     const box = chart.getBoundingClientRect(), u = box.width / 43.2, line = field.getBoundingClientRect(), wide = document.documentElement.clientWidth, rtl = document.dir === 'rtl';
@@ -187,7 +187,7 @@
   chart.addEventListener('click', (e) => {
     const label = e.target.closest(NAME), s = label ? stars.find((o) => o.label === label) : nearest(e);
     if (!s) return point(null);
-    if (e.pointerType === 'touch' && !s.e.classList.contains('named')) {
+    if (finger && !s.e.classList.contains('named')) {
       e.preventDefault();
       point(s);
     } else if (!s.e.contains(e.target)) {
@@ -196,7 +196,10 @@
       s.e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey, metaKey, shiftKey }));
     }
   });
-  hear(document, 'pointerdown', (e) => over && !chart.contains(e.target) && point(null), { passive: true });
+  hear(document, 'pointerdown', (e) => {
+    finger = e.pointerType === 'touch';
+    if (over && !chart.contains(e.target)) point(null);
+  }, { passive: true, capture: true });
   const anew = () => {
     room = null;
     for (const s of stars) s.w = 0;

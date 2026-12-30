@@ -209,13 +209,16 @@ def country_options(ctx, selected='', blank='Choose a country'):
 
 # ---------------------------------------------------------------- opportunities
 
+def in_order(ctx):
+    if on(ctx, 'deadlines'):
+        return sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
+    return sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+
+
 def finder_page(ctx, assets, mode):
     route = 'volunteer/' if mode == 'volunteer' else 'opportunities/'
     prefix = '../'
-    if on(ctx, 'deadlines'):
-        opps = sorted(ctx['opps'], key=lambda r: R.urgency(r, ctx['now']))
-    else:
-        opps = sorted(ctx['opps'], key=lambda r: ({'open': 0, 'rolling': 1, 'upcoming': 2, 'unconfirmed': 3, 'closed': 4}[r['derived']['status']], r['title']))
+    opps = in_order(ctx)
     shown = [r for r in opps if mode != 'volunteer' or r['type'] == 'volunteering']
     spoken = language_choice(ctx, shown)
     types = ''.join('<label class="check"><input type="checkbox" name="type" value="%s"%s> %s</label>' % (
@@ -333,9 +336,26 @@ ROLE_ROWS = (('Organised by', 'organizer'), ('What you do', 'tasks'), ('Supervis
              ('Time', 'schedule'), ('Access needs', 'access_needs'))
 
 
-def listing_head(ctx, r, crumbs=(), show=plain):
+def listing_head(ctx, r, crumbs=(), show=plain, extra=''):
     return head(r['title'], show('summary', h(r['summary']), not r['summary']), crumbs=crumbs, eyebrow=R.TYPE_LABEL[r['type']],
-                title_html=show('title', h(r['title']), not r['title']))
+                title_html=show('title', h(r['title']), not r['title']), extra=extra)
+
+
+def pager(opps, at):
+    """One listing on, one listing back, in the order of the list. static/detail.js puts the visitor's own filtered order in."""
+    def way(rel, word, i):
+        goal = ' href="../%s/"' % h(opps[i]['id']) if 0 <= i < len(opps) else ' role="link" aria-disabled="true"'
+        return '<a data-step="%s" rel="%s" aria-label="%s"%s>%s</a>' % (rel, rel, word, goal, ARROW_SVG)
+    return '<nav class="pager" aria-label="Listings">%s<span>Listing %d of %d</span>%s</nav>' % (
+        way('prev', 'Previous', at - 1), at + 1, len(opps), way('next', 'Next', at + 1)) if len(opps) > 1 else ''
+
+
+def onward(opps, at):
+    if at + 1 == len(opps):
+        return ''
+    after = opps[at + 1]
+    return '<div class="wrap"><a class="onward" data-step="next" rel="next" href="../%s/"><small>Next</small><strong>%s</strong><span>%s</span>%s</a></div>' % (
+        h(after['id']), h(after['title']), h(after['provider']['name']), ARROW_SVG)
 
 
 def listing_body(ctx, r, show=plain):
@@ -443,7 +463,9 @@ def opp_detail(ctx, assets, r):
     route = 'opportunities/%s/' % r['id']
     d = r['derived']
     dates = r.get('dates') or {}
-    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], ''))) + listing_body(ctx, r)
+    opps = in_order(ctx)
+    at = opps.index(r)
+    body = listing_head(ctx, r, (('Home', '../../'), (ctx['mods']['opportunities']['title'], '../'), (r['title'], '')), extra=pager(opps, at)) + listing_body(ctx, r) + onward(opps, at)
     data = {'deadline_utc': d['deadline_utc'], 'opens_utc': d['opens_utc'], 'status': d['status'], 'opens': dates.get('opens'),
             'rolling': bool(dates.get('rolling')), 'deadlines': on(ctx, 'deadlines')}
     return route + 'index.html', layout(ctx, assets, route, r['title'], body, description=r['summary'], scripts=['deadlines.js', 'detail.js'], data=data,

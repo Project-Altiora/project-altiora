@@ -9,7 +9,7 @@
 .seek-line input{flex:1;min-width:0;height:clamp(64px,5vw,92px);padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:600 clamp(28px,2.75vw,54px)/1.2 var(--display);letter-spacing:-.01em;-webkit-appearance:none;appearance:none}
 .seek-line input{text-overflow:ellipsis}
 .seek-line input::placeholder{color:var(--label);opacity:1}
-.seek-line input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.seek-line input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 .seek-line button{flex:none;display:grid;place-items:center;width:clamp(48px,3.6vw,68px);aspect-ratio:1;padding:0;border:0;border-radius:99px;background:var(--ink);color:var(--night)}
 .seek-line button svg{width:46%;height:46%}
 .seek p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;min-height:44px;margin-top:8px;font-weight:500;color:var(--body)}
@@ -39,10 +39,10 @@
 .star.hit{color:var(--peach)}
 .star.dim b{transform:scale(.42);opacity:.5}
 .star.over b{transform:scale(1.34);transition-delay:0s}
-.star.over{z-index:3}
+.star.over{z-index:3;color:var(--peach)}
 .star b::before,.star b::after{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 0,52.5% 27.4%,56% 40%,59.6% 40.4%,60% 44%,72.6% 47.5%,100% 50%,72.6% 52.5%,60% 56%,59.6% 59.6%,56% 60%,52.5% 72.6%,50% 100%,47.5% 72.6%,44% 60%,40.4% 59.6%,40% 56%,27.4% 52.5%,0 50%,27.4% 47.5%,40% 44%,40.4% 40.4%,44% 40%,47.5% 27.4%)}
 .star b::before{display:none}
-.star .name{position:absolute;left:0;top:0;display:none;width:max-content;max-width:clamp(150px,13vw,260px);padding:1px 6px 3px;background:var(--night);color:var(--cream);font:600 clamp(17px,1.25vw,25px)/1.08 var(--display);text-wrap:balance}
+.star .name{position:absolute;left:0;top:0;display:none;width:max-content;max-width:clamp(172px,13vw,260px);padding:1px 6px 3px;background:var(--night);color:var(--cream);font:600 clamp(17px,1.25vw,25px)/1.08 var(--display);text-wrap:balance}
 .star .name small{display:block;margin-top:4px;font:500 13.5px/1.3 var(--text);color:#c9c5e6}
 .star .name i{font-style:normal}
 .star .name[data-side="left"]{text-align:right}
