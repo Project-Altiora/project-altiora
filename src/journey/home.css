@@ -216,3 +216,4 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
  .print h3{font-size:26px}
 }
 @media (prefers-contrast:more),(forced-colors:active){.sheet,.print{outline:1px solid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

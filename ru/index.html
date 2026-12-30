@@ -337,6 +337,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
  .print h3{font-size:26px}
 }
 @media (prefers-contrast:more),(forced-colors:active){.sheet,.print{outline:1px solid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>(function (d, w, l) {
   var key = l.hash.replace(/^#\/?/, ''), name = key.split('#')[0], rest = key.slice(name.length);
@@ -483,15 +484,22 @@ return m;
 }
 
 function createWheel(push) {
-const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0 };
+const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, last: 0, sum: 0, spent: false, up: 0, since: 0, start: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0, log: [] };
+const steadily = () => {
+const { log } = w, [now, all] = log[log.length - 1], far = all - Math.min(log.find((p) => now - p[0] <= 700)[1], log[Math.max(0, log.length - 7)][1]);
+const when = (sum) => { const i = log.findIndex((p) => p[1] >= sum), [a, x] = log[i - 1], [b, y] = log[i]; return mix(a, b, (sum - x) / (y - x)); };
+if (all - 2 * far <= log[0][1]) return false;
+const mid = when(all - far);
+return mid - when(all - 2 * far) > 0.92 * (now - mid);
+};
 return (e, state = {}) => {
 const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
 if (!by) return w.id;
-const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way;
-const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0));
+const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way, lines = size / 4.000244140625;
+const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0)) || (size % 1 !== 0 && Math.abs(lines - Math.round(lines)) < 1e-6);
 if (turned && w.way && gap < 90 && w.back + size < 6) { w.back += size; return w.id; }
 w.back = 0;
-let fresh = turned || gap > (notched ? 170 : Math.max(110, 2.6 * w.gap));
+let fresh = turned || gap > Math.max(notched ? 170 : 110, 2.6 * (notched && w.t - w.start > 800 ? Math.max(w.gap, w.last) : w.gap));
 w.flow = (fresh ? 0 : w.flow * Math.exp(-gap / LAG)) + size;
 if (!fresh && !notched && gap >= 6) {
 const raw = size / clamp(gap, 8, 40);
@@ -508,12 +516,16 @@ if (w.flow > w.peak && w.t - w.since < 260) w.peak = w.floor = w.flow;
 w.floor = Math.min(w.floor, w.flow);
 }
 }
-if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0, broke: -1e6, n: 0 });
-else if (gap >= 6) w.gap = mix(w.gap, Math.min(gap, 120), 0.3);
+if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, start: t, gap: 16, last: 0, raw: size / 16, drop: 0, broke: -1e6, n: 0, log: [[t, size]] });
+else {
+w.log.push([t, w.log[w.log.length - 1][1] + size]);
+while (t - w.log[1][0] > 4000) w.log.shift();
+if (gap >= 6) { w.gap = mix(w.gap, Math.min(gap, notched ? 160 : 120), 0.3); w.last = gap; }
+}
 Object.assign(w, { t, way });
 w.sum += size;
 if (!w.spent && w.sum >= 3) { w.spent = true; push(way, w.id); return w.id; }
-if (w.spent && state.settled && w.sum > 380 && w.flow > 0.55 * w.peak && t - w.since > 700) { w.sum = 3; w.since = t; push(way, w.id); }
+if (w.spent && state.settled && w.sum > 380 && t - w.since > 700 && (notched ? steadily() : w.flow > 0.55 * w.peak)) { w.sum = 3; w.since = t; push(way, w.id); }
 return w.id;
 };
 }
@@ -525,7 +537,7 @@ const now = f.log[f.log.length - 1], old = f.log.find((p) => now[0] - p[0] < 90)
 return now[0] > old[0] ? (now[1] - old[1]) / (now[0] - old[0]) * 1000 : 0;
 };
 return {
-down(x, y, t) { f = { x, y, t, ours: undefined, log: [[t, y]], from: 0, to: motion.to }; },
+down(x, y, t) { f = { x, y, start: y, ours: undefined, log: [[t, y]], from: 0, to: motion.to }; },
 move(x, y, t) {
 if (!f || f.ours === false) return false;
 const dy = f.y - y, dx = Math.abs(f.x - x);
@@ -533,14 +545,15 @@ if (f.ours === undefined) {
 if (Math.abs(dy) < 5 && dx < 5) return false;
 f.ours = Math.abs(dy) >= dx;
 if (!f.ours) return false;
-f.y = y; f.from = motion.x; f.log = [[t, y]];
+const x = motion.x, heading = Math.sign(f.to - x);
+Object.assign(f, { y, from: x, log: [[t, y]] });
+f.low = clamp(heading < 0 ? f.to - 1 : Math.ceil(x - 1e-3) - 1, 0, last);
+f.high = clamp(heading > 0 ? f.to + 1 : Math.floor(x + 1e-3) + 1, 0, last);
 return true;
 }
 f.log.push([t, y]);
 if (f.log.length > 12) f.log.shift();
-const heading = Math.sign(f.to - f.from), low = Math.max(0, Math.min(f.from, f.to, Math.round(f.from) - 1)), high = Math.min(last, Math.max(f.from, f.to + (heading > 0 ? 1 : 0), Math.round(f.from) + 1));
-const want = f.from + dy / reach(), spot = clamp(want, low, high);
-f.low = low; f.high = high;
+const want = f.from + dy / reach(), spot = clamp(want, f.low, f.high);
 motion.hold(spot, spot === want ? -speed() / reach() : 0);
 wake();
 return true;
@@ -550,10 +563,9 @@ if (!f) return;
 const g = f;
 f = null;
 if (!g.ours) return;
-if (g.low === undefined) { g.low = Math.max(0, Math.round(g.from) - 1); g.high = Math.min(last, Math.round(g.from) + 1); }
 g.log.push([t, g.log[g.log.length - 1][1]]);
 f = g; const v = -speed(); f = null;
-const net = g.y - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
+const net = g.start - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
 const heading = Math.sign(g.to - g.from);
 let to = way > 0 ? Math.floor(motion.x + 1e-6) + 1 : way < 0 ? Math.ceil(motion.x - 1e-6) - 1 : g.to;
 if (way && way === heading && way * (to - g.to) <= 0) to = g.to + way;
@@ -582,9 +594,12 @@ const top = () => scrollY <= 1;
 const scrolls = (el) => { for (; el && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
 const typing = (el) => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
 
-function light(x) {
+function light(x, dt) {
+let more = false;
 scenes.forEach((el, n) => {
-const a = Math.round((1 - smooth(Math.abs(x - n) / room)) * 1000) / 1000;
+const passing = n === motion.to || motion.held ? 0 : smooth(Math.abs(motion.v), 0.55, 1.05), want = (1 - smooth(Math.abs(x - n) / room)) * (1 - passing), was = look.alpha[n] || 0;
+const a = Math.round(clamp(want, was - dt / 0.16, was + dt / 0.16) * 1000) / 1000;
+if (Math.abs(want - a) > 1e-3) more = true;
 if (look.alpha[n] === a) return;
 look.alpha[n] = a;
 el.style.opacity = a;
@@ -592,6 +607,7 @@ el.classList.toggle('on', a > 0.5);
 });
 const at = Math.round(x);
 if (at !== look.at) { look.at = at; root.dataset.at = names[at] || 'page'; arrive(at); }
+return more;
 }
 function ground(x) {
 const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST), dim = state.light < 1 || root.classList.contains('night'), of = (n) => (n || !dim ? grounds[n] : night), near = of(Math.min(LAST - 1, Math.round(x)));
@@ -605,10 +621,10 @@ look.open = on;
 root.classList.toggle('opened', on);
 if (!on && scrollY) scrollTo({ top: 0, behavior: 'instant' });
 }
-function paint(now) {
+function paint(now, dt = 9) {
 state.x = motion.x;
 state.v = motion.v;
-light(motion.x);
+const fading = light(motion.x, dt);
 open(motion.x > LAST - 1);
 const done = motion.x === LAST;
 if (done && !look.done && film && film.land) film.land(state, true);
@@ -617,7 +633,7 @@ root.classList.toggle('lifted', done);
 ground(motion.x);
 const reel = done ? null : film;
 if (reel) reel.draw(state);
-return over ? over(now, reel, motion.x) : false;
+return (over ? over(now, reel, motion.x) : false) || fading;
 }
 function tick(now) {
 frame = 0;
@@ -628,7 +644,7 @@ state.t += dt;
 const moving = motion.step(dt);
 if (moving) landed = now;
 state.since = moving ? 0 : (now - landed) / 1000;
-const more = paint(now);
+const more = paint(now, dt);
 guard();
 if (Math.abs(motion.x - motion.to) < 0.02) address();
 if (moving || more || (film && motion.x < LAST && (state.light < 1 || state.since < settle || state.t < busy))) wake();
@@ -820,11 +836,11 @@ stand(y > 2 ? LAST : wish());
 for (const go of risen.splice(0)) go();
 if (ended) return end();
 eye.observe(stage);
-light(motion.x);
+light(motion.x, 9);
 guard();
 fit();
 },
-redraw() { if (!away && !signal.aborted) paint(performance.now()); },
+redraw() { if (!away && !signal.aborted) paint(performance.now(), 0); },
 lay(next) { over = next; wake(); },
 slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
 drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
@@ -893,7 +909,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.32a817d5db.js" defer></script>
+<script src="../assets/header.a129fa4928.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

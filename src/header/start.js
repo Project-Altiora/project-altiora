@@ -3,6 +3,7 @@
   let film = null, head = null, on = null, veil = null, kept = [], home = menus.home;
   const steer = {
     slide(v) { if (film && film.motion.to < film.last) film.slide(v + 1); },
+    drop() { if (film) film.drop(); },
     go(i, link) { if (!film) return false; const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
   };
   function build() {

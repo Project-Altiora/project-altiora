@@ -1089,7 +1089,7 @@ return true;
 };
 }
 
-function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
+function createHeader(bar, menus, { slide = null, go = null, drop = null, home = '' } = {}) {
 const off = new AbortController(), { signal } = off;
 const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
@@ -1133,10 +1133,14 @@ sky.style.transform = `translateY(${(floor - SUN - 1.2).toFixed(2)}px)`;
 sun.style.transform = `translate(${(at - SUN / 2).toFixed(2)}px,${(SUN * (1 - .48 * up)).toFixed(2)}px)`;
 lens.look.sunny = [at, floor, up];
 if (low) { const cut = rtl ? word.x + word.w - one.x - one.w + 16 : one.x + 16 - word.x; place.style.clipPath = cut > 0 ? (rtl ? `inset(0 ${cut.toFixed(1)}px 0 0)` : `inset(0 0 0 ${cut.toFixed(1)}px)`) : ''; }
-if (drag) light(nearest(at));
+if (drag) light(choice());
 return busy;
 }
 const nearest = (x) => stops.reduce((best, s, i) => (Math.abs(s - x) < Math.abs(stops[best] - x) ? i : best), 0);
+function choice() {
+const x = clamp(drag.x, Math.min(...stops), Math.max(...stops)), i = nearest(x), away = between(x) - drag.from;
+return i === drag.from && Math.abs(away) > .15 ? i + Math.sign(away) : i;
+}
 function light(i) {
 if (i === lit) return;
 if (!low) links.forEach((a, n) => a.classList.toggle('near', n === i));
@@ -1160,20 +1164,20 @@ return;
 if (!held || e.pointerId !== held.id) return;
 if (e.type === 'pointermove') {
 const dx = e.clientX - held.x, dy = e.clientY - held.y;
-if (!drag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) { drag = { x: 0 }; host.setPointerCapture(e.pointerId); glass.split(); }
+if (!drag && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) { drag = { x: 0, from: goal }; host.setPointerCapture(e.pointerId); glass.split(); }
 if (!drag) { if (low && dy < -14 && !menu.open) { held = null; dodge(); menus.open(menu); } return; }
 drag.x = e.clientX - b.left;
 if (slide) slide(between(clamp(drag.x, Math.min(...stops), Math.max(...stops))));
 glass.wake();
 return;
 }
-const was = drag, i = was ? nearest(at) : -1;
+const was = drag, i = was ? choice() : -1;
 held = null;
 if (!was) return;
 drag = null;
 dodge();
 setTimeout(() => light(-1), 0);
-if (e.type === 'pointerup' && i !== goal) { goal = i; if (!go || !go(i, links[i])) links[i].click(); }
+if (e.type === 'pointerup' && i !== was.from) { goal = i; if (!go || !go(i, links[i])) links[i].click(); } else if (drop) drop();
 glass.split();
 glass.wake();
 }
@@ -1243,6 +1247,7 @@ const bar = document.querySelector('.bar'), menus = window.altioraMenus, slim = 
 let film = null, head = null, on = null, veil = null, kept = [], home = menus.home;
 const steer = {
 slide(v) { if (film && film.motion.to < film.last) film.slide(v + 1); },
+drop() { if (film) film.drop(); },
 go(i, link) { if (!film) return false; const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
 };
 function build() {

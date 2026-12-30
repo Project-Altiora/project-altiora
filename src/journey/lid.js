@@ -14,9 +14,12 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   const scrolls = (el) => { for (; el && el !== document.body; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
   const typing = (el) => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
 
-  function light(x) {
+  function light(x, dt) {
+    let more = false;
     scenes.forEach((el, n) => {
-      const a = Math.round((1 - smooth(Math.abs(x - n) / room)) * 1000) / 1000;
+      const passing = n === motion.to || motion.held ? 0 : smooth(Math.abs(motion.v), 0.55, 1.05), want = (1 - smooth(Math.abs(x - n) / room)) * (1 - passing), was = look.alpha[n] || 0;
+      const a = Math.round(clamp(want, was - dt / 0.16, was + dt / 0.16) * 1000) / 1000;
+      if (Math.abs(want - a) > 1e-3) more = true;
       if (look.alpha[n] === a) return;
       look.alpha[n] = a;
       el.style.opacity = a;
@@ -24,6 +27,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     });
     const at = Math.round(x);
     if (at !== look.at) { look.at = at; root.dataset.at = names[at] || 'page'; arrive(at); }
+    return more;
   }
   function ground(x) {
     const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST), dim = state.light < 1 || root.classList.contains('night'), of = (n) => (n || !dim ? grounds[n] : night), near = of(Math.min(LAST - 1, Math.round(x)));
@@ -37,10 +41,10 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     root.classList.toggle('opened', on);
     if (!on && scrollY) scrollTo({ top: 0, behavior: 'instant' });
   }
-  function paint(now) {
+  function paint(now, dt = 9) {
     state.x = motion.x;
     state.v = motion.v;
-    light(motion.x);
+    const fading = light(motion.x, dt);
     open(motion.x > LAST - 1);
     const done = motion.x === LAST;
     if (done && !look.done && film && film.land) film.land(state, true);
@@ -49,7 +53,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     ground(motion.x);
     const reel = done ? null : film;
     if (reel) reel.draw(state);
-    return over ? over(now, reel, motion.x) : false;
+    return (over ? over(now, reel, motion.x) : false) || fading;
   }
   function tick(now) {
     frame = 0;
@@ -60,7 +64,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     const moving = motion.step(dt);
     if (moving) landed = now;
     state.since = moving ? 0 : (now - landed) / 1000;
-    const more = paint(now);
+    const more = paint(now, dt);
     guard();
     if (Math.abs(motion.x - motion.to) < 0.02) address();
     if (moving || more || (film && motion.x < LAST && (state.light < 1 || state.since < settle || state.t < busy))) wake();
@@ -252,11 +256,11 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
       for (const go of risen.splice(0)) go();
       if (ended) return end();
       eye.observe(stage);
-      light(motion.x);
+      light(motion.x, 9);
       guard();
       fit();
     },
-    redraw() { if (!away && !signal.aborted) paint(performance.now()); },
+    redraw() { if (!away && !signal.aborted) paint(performance.now(), 0); },
     lay(next) { over = next; wake(); },
     slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
     drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },

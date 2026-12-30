@@ -38,15 +38,22 @@ function createMotion({ last = 3, time = () => 1.6, kick = 0.42, from = 0 } = {}
 }
 
 function createWheel(push) {
-  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, sum: 0, spent: false, up: 0, since: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0 };
+  const LAG = 36, w = { id: 0, t: -1e6, way: 0, flow: 0, floor: 0, peak: 0, gap: 16, last: 0, sum: 0, spent: false, up: 0, since: 0, start: 0, back: 0, raw: 0, drop: 0, first: 0, level: 0, broke: -1e6, n: 0, log: [] };
+  const steadily = () => {
+    const { log } = w, [now, all] = log[log.length - 1], far = all - Math.min(log.find((p) => now - p[0] <= 700)[1], log[Math.max(0, log.length - 7)][1]);
+    const when = (sum) => { const i = log.findIndex((p) => p[1] >= sum), [a, x] = log[i - 1], [b, y] = log[i]; return mix(a, b, (sum - x) / (y - x)); };
+    if (all - 2 * far <= log[0][1]) return false;
+    const mid = when(all - far);
+    return mid - when(all - 2 * far) > 0.92 * (now - mid);
+  };
   return (e, state = {}) => {
     const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
     if (!by) return w.id;
-    const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way;
-    const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0));
+    const t = e.timeStamp, gap = Math.max(0, t - w.t), way = Math.sign(by), size = Math.abs(by), turned = way !== w.way, lines = size / 4.000244140625;
+    const legacy = Math.abs(e.wheelDeltaY || 0), notched = e.deltaMode === 1 || (legacy > 0 && legacy % 120 === 0 && Math.abs(legacy - 3 * size) > 1) || (size >= 100 && (size % 100 === 0 || size % 120 === 0)) || (size % 1 !== 0 && Math.abs(lines - Math.round(lines)) < 1e-6);
     if (turned && w.way && gap < 90 && w.back + size < 6) { w.back += size; return w.id; }
     w.back = 0;
-    let fresh = turned || gap > (notched ? 170 : Math.max(110, 2.6 * w.gap));
+    let fresh = turned || gap > Math.max(notched ? 170 : 110, 2.6 * (notched && w.t - w.start > 800 ? Math.max(w.gap, w.last) : w.gap));
     w.flow = (fresh ? 0 : w.flow * Math.exp(-gap / LAG)) + size;
     if (!fresh && !notched && gap >= 6) {
       const raw = size / clamp(gap, 8, 40);
@@ -63,12 +70,16 @@ function createWheel(push) {
         w.floor = Math.min(w.floor, w.flow);
       }
     }
-    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, gap: 16, raw: size / 16, drop: 0, broke: -1e6, n: 0 });
-    else if (gap >= 6) w.gap = mix(w.gap, Math.min(gap, 120), 0.3);
+    if (fresh) Object.assign(w, { id: w.id + 1, sum: 0, spent: false, up: 0, peak: w.flow, floor: w.flow, since: t, start: t, gap: 16, last: 0, raw: size / 16, drop: 0, broke: -1e6, n: 0, log: [[t, size]] });
+    else {
+      w.log.push([t, w.log[w.log.length - 1][1] + size]);
+      while (t - w.log[1][0] > 4000) w.log.shift();
+      if (gap >= 6) { w.gap = mix(w.gap, Math.min(gap, notched ? 160 : 120), 0.3); w.last = gap; }
+    }
     Object.assign(w, { t, way });
     w.sum += size;
     if (!w.spent && w.sum >= 3) { w.spent = true; push(way, w.id); return w.id; }
-    if (w.spent && state.settled && w.sum > 380 && w.flow > 0.55 * w.peak && t - w.since > 700) { w.sum = 3; w.since = t; push(way, w.id); }
+    if (w.spent && state.settled && w.sum > 380 && t - w.since > 700 && (notched ? steadily() : w.flow > 0.55 * w.peak)) { w.sum = 3; w.since = t; push(way, w.id); }
     return w.id;
   };
 }
@@ -80,7 +91,7 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
     return now[0] > old[0] ? (now[1] - old[1]) / (now[0] - old[0]) * 1000 : 0;
   };
   return {
-    down(x, y, t) { f = { x, y, t, ours: undefined, log: [[t, y]], from: 0, to: motion.to }; },
+    down(x, y, t) { f = { x, y, start: y, ours: undefined, log: [[t, y]], from: 0, to: motion.to }; },
     move(x, y, t) {
       if (!f || f.ours === false) return false;
       const dy = f.y - y, dx = Math.abs(f.x - x);
@@ -88,14 +99,15 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
         if (Math.abs(dy) < 5 && dx < 5) return false;
         f.ours = Math.abs(dy) >= dx;
         if (!f.ours) return false;
-        f.y = y; f.from = motion.x; f.log = [[t, y]];
+        const x = motion.x, heading = Math.sign(f.to - x);
+        Object.assign(f, { y, from: x, log: [[t, y]] });
+        f.low = clamp(heading < 0 ? f.to - 1 : Math.ceil(x - 1e-3) - 1, 0, last);
+        f.high = clamp(heading > 0 ? f.to + 1 : Math.floor(x + 1e-3) + 1, 0, last);
         return true;
       }
       f.log.push([t, y]);
       if (f.log.length > 12) f.log.shift();
-      const heading = Math.sign(f.to - f.from), low = Math.max(0, Math.min(f.from, f.to, Math.round(f.from) - 1)), high = Math.min(last, Math.max(f.from, f.to + (heading > 0 ? 1 : 0), Math.round(f.from) + 1));
-      const want = f.from + dy / reach(), spot = clamp(want, low, high);
-      f.low = low; f.high = high;
+      const want = f.from + dy / reach(), spot = clamp(want, f.low, f.high);
       motion.hold(spot, spot === want ? -speed() / reach() : 0);
       wake();
       return true;
@@ -105,10 +117,9 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
       const g = f;
       f = null;
       if (!g.ours) return;
-      if (g.low === undefined) { g.low = Math.max(0, Math.round(g.from) - 1); g.high = Math.min(last, Math.round(g.from) + 1); }
       g.log.push([t, g.log[g.log.length - 1][1]]);
       f = g; const v = -speed(); f = null;
-      const net = g.y - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
+      const net = g.start - g.log[g.log.length - 1][1], way = Math.abs(v) > 60 ? Math.sign(v) : Math.sign(net);
       const heading = Math.sign(g.to - g.from);
       let to = way > 0 ? Math.floor(motion.x + 1e-6) + 1 : way < 0 ? Math.ceil(motion.x - 1e-6) - 1 : g.to;
       if (way && way === heading && way * (to - g.to) <= 0) to = g.to + way;

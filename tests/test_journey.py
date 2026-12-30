@@ -1,4 +1,4 @@
-"""The V7 home page: its words, links and pictures in the built file, and the film in a real browser when available."""
+"""The home page: its words, links and pictures in the built file, how the scroll engine feels, and the film in a real browser when available."""
 import html
 import http.server
 import json
@@ -14,16 +14,21 @@ from tests.helpers import REPO, TempContent, save, sign_as
 
 SCENES = ('hero', 'health', 'knowledge', 'opportunity')
 LINKS = {
-    'health': [('Explore our programmes', 'programmes/#health'), ('Find local help', 'help/')],
-    'knowledge': [('Explore the programme', 'programmes/financial-digital-literacy/')],
-    'opportunity': [('Discover your next opportunity', 'opportunities/'), ('Our programme', 'programmes/youth-innovation-entrepreneurship/')],
+    'hero': [('Health', '#health'), ('Knowledge', '#knowledge'), ('Opportunity', '#opportunity')],
+    'health': [('Read the plans', 'programmes/#health'), ('Need help now?', 'help/')],
+    'knowledge': [('Read the course plan', 'programmes/financial-digital-literacy/')],
+    'opportunity': [('Open the list', 'opportunities/')],
 }
 
 
 def words(markup):
-    markup = re.sub(r'<(script|style|svg)\b.*?</\1>', ' ', markup, flags=re.S)
+    markup = re.sub(r'<(script|style|svg|template)\b.*?</\1>', ' ', markup, flags=re.S)
     text = html.unescape(re.sub(r'<[^>]+>', ' ', markup))
     return re.sub(r'\s+([?.,])', r'\1', re.sub(r'\s+', ' ', text)).strip()
+
+
+def plain(text):
+    return text.replace('*', '')
 
 
 class HomePage(unittest.TestCase):
@@ -40,44 +45,56 @@ class HomePage(unittest.TestCase):
             cls.copy = json.load(f)
         cls.scenes = {n: re.search(r'<section class="scene %s".*?</section>' % n, cls.page, re.S).group(0) for n in SCENES}
 
-    def test_every_scene_says_what_the_copy_file_says(self):
+    def part(self, pattern):
+        return re.search(pattern, self.page, re.S).group(0)
+
+    def test_every_screen_says_what_the_copy_file_says_and_nothing_else(self):
         for name, scene in self.scenes.items():
-            said, copy = words(scene), self.copy[name]
-            self.assertTrue(said.startswith('Project Altiora' if name == 'hero' else name.title()), said)
-            self.assertIn(' '.join(copy['title' if name == 'hero' else 'question']).replace('*', ''), said)
-            self.assertIn(copy['text'], said)
-            self.assertEqual([words(x) for x in re.findall(r'<li>(.*?)</li>', scene)], copy.get('list', []), name)
-            self.assertEqual(scene.count('<h3>%s</h3><ul role="list">' % self.copy['pillars']['list_title']), int('list' in copy), name)
+            copy, said = self.copy[name], [] if name == 'hero' else [name.title()]
+            said += copy['lines'] + [copy['text' if name == 'hero' else 'answer']]
+            said += ['Health', 'Knowledge', 'Opportunity'] if name == 'hero' else [copy[k] for k in ('button', 'link') if k in copy]
+            self.assertEqual(words(scene), plain(' '.join(said)), name)
         self.assertEqual(self.page.count('<h1'), 1)
-        self.assertEqual([len(self.copy[n]['list']) for n in SCENES[1:]], [3, 3, 3])
 
-    def test_search_results_and_shared_links_say_what_altiora_does(self):
-        said = html.escape(self.copy['hero']['text'])
-        self.assertIn('<meta name="description" content="%s">' % said, self.page)
-        self.assertIn('<meta property="og:description" content="%s">' % said, self.page)
+    def test_the_four_screens_stay_short(self):
+        self.assertLess(sum(len(words(scene).split()) for scene in self.scenes.values()), 100)
 
-    def test_the_founders_letter_follows_the_film_and_is_the_same_on_about(self):
-        letter = self.copy['letter']
-        section = re.search(r'<section class="letter".*?</section>', self.page, re.S).group(0)
+    def test_search_results_and_shared_links_say_what_the_opening_says(self):
+        self.assertIn('<title>%s</title>' % html.escape(self.copy['page']['title']), self.page)
+        self.assertIn('<meta name="description" content="%s">' % html.escape(self.copy['page']['description']), self.page)
+        self.assertIn('<meta property="og:description" content="%s">' % html.escape(self.copy['page']['share']), self.page)
+
+    def test_the_letter_follows_the_film_and_stands_whole_on_about(self):
+        letter, section = self.copy['letter'], self.part(r'<section class="letter".*?</section>')
+        few = letter['home']
         self.assertLess(self.page.index('class="scene opportunity"'), self.page.index(section))
-        self.assertLess(self.page.index(section), self.page.index('data-part="programmes"'))
+        self.assertLess(self.page.index(section), self.page.index('<section class="work'))
+        self.assertEqual(words(section), plain(' '.join([letter['title'], few['opening'], few['text'], few['large'], letter['close'], letter['name'], letter['role'], few['link']])))
         with open(os.path.join(self.site.out, 'about', 'index.html'), encoding='utf-8') as f:
             about = re.search(r'<section class="letter".*?</section>', f.read(), re.S).group(0)
-        self.assertEqual(about.replace('src="../', 'src="').replace(' data-decoration', ''), section)
-        said = [' '.join([s['opening'], *s['text']]) for s in letter['sheets']]
-        said[-1] += ' %s %s %s' % (letter['close'], letter['name'], letter['role'])
-        self.assertEqual([words(x) for x in section.split('<div class="leaf">')[1:]], said)
-        self.assertEqual('class="blank"' in section, not letter['photo'])
-
-    def test_the_first_screen_ends_with_the_motto(self):
-        self.assertTrue(words(self.scenes['hero']).endswith('Ad Altiora, Towards higher'), words(self.scenes['hero']))
-        self.assertNotIn('Yale', self.scenes['hero'])
+        whole = [' '.join([s['opening'], *s['text']]) for s in letter['sheets']]
+        self.assertEqual([words(x) for x in re.split(r'<div class="(?:leaf|last)">', about)[1:]], [*map(plain, whole), plain(' '.join([letter['close'], letter['name'], letter['role']]))])
+        for said in (few['text'], few['large']):
+            self.assertIn(said, ' '.join(whole), 'the short letter says something that the whole letter does not')
 
     def test_the_letter_shows_the_founders_picture_once_there_is_one(self):
         from altiora import home
-        shown = home.photo({'src': 'src'}, {'photo': 'founder.webp', 'photo_description': 'A "test"'}, lambda path: path.replace(os.sep, '/'))
-        self.assertIn('src="src/media/home/founder.webp" alt="A &quot;test&quot;"', shown)
-        self.assertNotIn('blank', shown)
+        with open(os.path.join(REPO, 'content', 'home.json'), encoding='utf-8') as f:
+            copy = json.load(f)
+        self.assertNotIn('class="photo"', home.letter({'content_dir': os.path.join(REPO, 'content'), 'src': 'src'}, lambda path: path))
+        copy['letter'].update(photo='founder.webp', photo_description='A "test"')
+        site = TempContent()
+        self.addCleanup(site.cleanup)
+        save(site.path('home.json'), copy)
+        shown = home.letter({'content_dir': site.content, 'src': 'src'}, lambda path: path.replace(os.sep, '/'))
+        self.assertIn('<img class="photo" src="src/media/home/founder.webp" alt="A &quot;test&quot;"', shown)
+        self.assertEqual(shown.count('class="photo"'), 1)
+
+    def test_the_page_ends_with_the_motto(self):
+        with open(os.path.join(REPO, 'content', 'site.json'), encoding='utf-8') as f:
+            motto = json.load(f)['motto']
+        self.assertIn(motto, words(self.part(r'<footer.*?</footer>')))
+        self.assertNotIn('Yale', self.page)
 
     def test_buttons_lead_to_pages_that_exist(self):
         for name, expected in LINKS.items():
@@ -94,29 +111,26 @@ class HomePage(unittest.TestCase):
                 self.assertIn('id="%s"' % mark, self.page)
 
     def test_no_word_is_drawn_into_a_picture(self):
-        for name, scene in self.scenes.items():
-            for alt in re.findall(r'<img[^>]*\balt="([^"]*)"', scene):
-                self.assertEqual(alt, '', name)
+        for alt in re.findall(r'<img[^>]*\balt="([^"]*)"', self.part(r'<main.*</main>')):
+            self.assertEqual(alt, '')
 
-    def test_the_film_waits_for_the_first_picture(self):
-        head = self.page.split('</head>')[0]
-        self.assertEqual(len(re.findall(r'<link rel="preload"[^>]*as="image"', head)), 2)
-        self.assertRegex(self.page, r'<script src="assets/film\.[0-9a-f]{10}\.js" defer')
-        for name in ('person', 'mountain', 'deck', 'earth0'):
-            self.assertNotRegex(self.page, r'assets/%s\.[0-9a-f]{10}\.webp' % name)
+    def test_the_words_come_before_the_film(self):
+        self.assertRegex(self.page, r'<template class="film-script"><script src="assets/film\.[0-9a-f]{10}\.js"></script></template>')
+        self.assertNotRegex(self.page.split('</head>')[0], r'<link rel="preload"[^>]*as="(?:image|script|fetch)"')
+        for name in os.listdir(os.path.join(REPO, 'src', 'media', 'home', 'film')):
+            stem, kind = name.rsplit('.', 1)
+            if not stem.startswith(('still-', 'print-')):
+                self.assertNotRegex(self.page, r'assets/%s\.[0-9a-f]{10}\.%s' % (stem, kind))
 
-    def test_the_hair_is_one_replaceable_file(self):
-        folder = os.path.join(REPO, 'src', 'media', 'home', 'film')
-        self.assertEqual([n for n in os.listdir(folder) if 'person' in n or 'hair' in n], ['person.webp'])
+    def test_nobody_in_public_no_team_on_the_home_page(self):
+        self.assertNotIn('class="faces"', self.page)
 
 
-class Shots(unittest.TestCase):
-    def test_no_shot_jumps_into_the_next(self):
+class Feel(unittest.TestCase):
+    def test_one_gesture_is_one_stage_and_every_move_has_weight(self):
         if not shutil.which('node'):
-            self.skipTest('Node.js is needed for the browser checks')
-        result = subprocess.run(['node', os.path.join(REPO, 'tests', 'handover_browser.js')], capture_output=True, text=True, cwd=REPO, timeout=240)
-        if result.returncode == 77:
-            self.skipTest('Playwright and Chromium are needed for the browser checks')
+            self.skipTest('Node.js is needed for the scroll engine')
+        result = subprocess.run(['node', os.path.join(REPO, 'tests', 'film_feel.js')], capture_output=True, text=True, cwd=REPO, timeout=240)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
@@ -149,7 +163,7 @@ class Film(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cls.base = ['node', os.path.join(REPO, 'tests', 'journey_browser.js'), 'http://127.0.0.1:%d/' % server.server_port]
 
-    def together(self, *names, limit=120):
+    def together(self, *names, limit=300):
         runs = [(n, subprocess.Popen(self.base + [n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO)) for n in names]
         for name, run in runs:
             try:
@@ -163,35 +177,38 @@ class Film(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, said)
                 self.assertIn(name + ' ok', said)
 
-    def test_scrolling_and_trips(self):
-        self.together('scrolling', 'travelling')
+    def test_one_gesture_moves_one_stage(self):
+        self.together('gestures', 'answers')
 
-    def test_the_keyboard_and_the_still_versions(self):
-        self.together('keyboard', 'quiet', 'tabbing')
+    def test_scrolling_through_the_film_into_the_page_and_back(self):
+        self.together('scrolling', 'through')
 
-    def test_one_push_moves_one_stage(self):
-        self.together('locked', 'pace')
+    def test_touch_and_a_phone_that_is_turned(self):
+        self.together('swiping', 'turning')
 
-    def test_a_spin_into_the_page_and_back(self):
-        self.together('through')
+    def test_links_and_the_way_back(self):
+        self.together('travelling', 'outside', 'sun')
 
-    def test_touch_and_scrollbar(self):
-        self.together('swiping', 'outside')
+    def test_the_keyboard(self):
+        self.together('keyboard', 'tabbing')
 
-    def test_every_size(self):
-        self.together('fits', 'people', 'spaced', 'letter')
-
-    def test_a_phone_that_is_turned(self):
-        self.together('turning')
+    def test_every_size_in_every_language(self):
+        self.together('fits', 'line', 'letter')
 
     def test_the_words_over_the_picture(self):
-        self.together('legible', limit=400)
+        self.together('legible', 'ring', limit=600)
 
     def test_what_is_fetched_and_when(self):
         self.together('lighter', 'again', 'waiting')
 
-    def test_pictures_that_are_not_ready_yet(self):
-        self.together('below', 'blinking')
+    def test_a_picture_in_every_frame_and_the_landing_on_the_letter(self):
+        self.together('whole', 'stamp')
+
+    def test_the_first_light(self):
+        self.together('night')
+
+    def test_without_the_film(self):
+        self.together('quiet', 'spaced', 'people')
 
 
 if __name__ == '__main__':
