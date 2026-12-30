@@ -1054,10 +1054,10 @@ function engrave(canvas, lid) {
     const post = document.querySelector('.stamp');
     if (!post || !s.stamp) return;
     draw({ ...s, x: 4, v: 0 });
-    const { x, y, w, h } = s.stamp, r = s.ratio, R = w * 0.4 + 3, left = Math.floor((x + w / 2 - R) * r), top = Math.floor((y + h / 2 - R) * r), size = Math.ceil(2 * R * r) + 1, copy = post.querySelector('canvas') || document.createElement('canvas');
-    copy.width = copy.height = size;
-    copy.getContext('2d').drawImage(canvas, left, top, size, size, 0, 0, size, size);
-    copy.style.cssText = `left:${left / r - x}px;top:${top / r - y}px;width:${size / r}px;transform-origin:${x + w / 2 - left / r}px ${y + h / 2 - top / r}px`;
+    const { x, y, w, h } = s.stamp, r = s.ratio, R = w * 0.4 + 3, corner = (middle) => 2 * Math.floor((middle - R) / 2), left = corner(x + w / 2), top = corner(y + h / 2), size = 2 * Math.ceil(R) + 4, copy = post.querySelector('canvas') || document.createElement('canvas');
+    copy.width = copy.height = Math.round(size * r);
+    copy.getContext('2d').drawImage(canvas, left * r, top * r, size * r, size * r, 0, 0, copy.width, copy.height);
+    copy.style.cssText = `left:${left - x}px;top:${top - y}px;width:${size}px`;
     if (!copy.isConnected) post.prepend(copy);
     post.classList.add('landed');
     post.classList.toggle('posted', flown && !still);

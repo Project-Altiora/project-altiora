@@ -211,16 +211,17 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .farewell,.sign b{font:600 clamp(21px,2.15vw,50px)/1.15 var(--display)}
 .sign b{display:block}
 .last .ways{margin:0;margin-inline-start:auto;font-size:inherit}
-.stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center;background:url(assets/stamp.6513ad37b5.svg) center/100% 100% no-repeat;transform:rotate(3deg)}
-.stamp img{display:block;width:83%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
-.stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-9deg)}
-.stamp canvas{position:absolute;transform:rotate(-3deg)}
+.stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center}
+.stamp::before{content:"";position:absolute;inset:0;background:url(assets/stamp.6513ad37b5.svg) center/100% 100% no-repeat;transform:rotate(3deg)}
+.stamp img{position:relative;display:block;width:83%;height:auto;aspect-ratio:1}
+.stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-6deg)}
+.stamp canvas{position:absolute}
 .stamp.landed img,.film:not(.lifted) .stamp :is(img,canvas){visibility:hidden}
 .film:not(.lifted) .stamp svg{display:none}
 .lifted .stamp.posted{animation:press .5s}
 .lifted .stamp.posted path{stroke-dasharray:1;animation:post .6s cubic-bezier(.2,.7,.3,1) both}
 .posted path:nth-child(2){animation-delay:.05s!important}.posted path:nth-child(3){animation-delay:.1s!important}.posted path:nth-child(4){animation-delay:.15s!important}.posted path:nth-child(5){animation-delay:.2s!important}
-@keyframes press{30%{transform:rotate(3deg) scale(.955)}70%{transform:rotate(3deg) scale(1.012)}}
+@keyframes press{30%{transform:scale(.955)}70%{transform:scale(1.012)}}
 @keyframes post{from{stroke-dashoffset:1}}
 
 .work{background:var(--ink)}
@@ -383,7 +384,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="assets/film.be380aa8b3.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="assets/film.e7b417ad34.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -746,10 +747,10 @@ const FORWARD = [2, 2.2, 2.2, 1.9], BACK = [1.5, 1.7, 1.7, 1.5];
 const GROUNDS = [[255, 196, 156], [255, 217, 198], [207, 217, 251], [11, 10, 42]], NIGHT = [18, 12, 56];
 function sizes({ height }) {
   const seen = Math.min(height, document.querySelector('.scene').offsetHeight || height), dock = document.querySelector('.dock').getBoundingClientRect(), post = document.querySelector('.stamp');
-  const at = post && post.getBoundingClientRect(), w = post && post.offsetWidth, h = post && post.offsetHeight;
+  const at = post && post.getBoundingClientRect();
   return {
     seen, base: dock.height && dock.top > seen / 2 ? dock.top : seen,
-    stamp: w ? { x: at.left + (at.width - w) / 2, y: at.top + scrollY + (at.height - h) / 2, w, h } : null,
+    stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
 function fitWords({ width, seen }) {

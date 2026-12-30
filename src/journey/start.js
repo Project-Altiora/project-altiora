@@ -3,10 +3,10 @@ const FORWARD = [2, 2.2, 2.2, 1.9], BACK = [1.5, 1.7, 1.7, 1.5];
 const GROUNDS = [[255, 196, 156], [255, 217, 198], [207, 217, 251], [11, 10, 42]], NIGHT = [18, 12, 56];
 function sizes({ height }) {
   const seen = Math.min(height, document.querySelector('.scene').offsetHeight || height), dock = document.querySelector('.dock').getBoundingClientRect(), post = document.querySelector('.stamp');
-  const at = post && post.getBoundingClientRect(), w = post && post.offsetWidth, h = post && post.offsetHeight;
+  const at = post && post.getBoundingClientRect();
   return {
     seen, base: dock.height && dock.top > seen / 2 ? dock.top : seen,
-    stamp: w ? { x: at.left + (at.width - w) / 2, y: at.top + scrollY + (at.height - h) / 2, w, h } : null,
+    stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
 function fitWords({ width, seen }) {
