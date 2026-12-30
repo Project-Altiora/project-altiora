@@ -26,9 +26,10 @@ vec3 glass(vec2 p, vec3 f, vec2 tone) {
     } else back = crisp(p - n * k.g, lod);
     if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
   }
-  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid) * tone.y, veil = share * thick, film = mix(.08, .22, tone.y) + .46 * veil;
-  float lit = max(mix(.05, film, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-  float sunk = max(mix(.06, film + .02, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+  float held = min(tone.y, 1.), calmed = max(mid, max(tone.y - 1., 0.) * smoothstep(.06, .36, t) * form);
+  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., calmed) * held, veil = share * thick, film = mix(.08, .22, held) + .46 * veil;
+  float lit = max(mix(.05, film, calmed), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
   vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
   float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
   float spark = front * front * front + .6 * rear * rear * rear * rear;
@@ -52,7 +53,7 @@ function bendTable(rise, split, thick, size = 128) {
   return out;
 }
 const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .98, .953], dusk: [.055, .05, .19], calmer: 0, light: -2.2, touch: [0, 0, 0], sunny: [0, 0, 0], below: false, warm: [1, .5, .3], form: 1, thicker: 1, heavy: 0, second: 0, shade: [.12, 7, 10], most: 2 };
-const GLASS_COLS = 24, GLASS_ROOM = 52;
+const GLASS_COLS = 64, GLASS_ROOM = 52;
 
 function createPane(gl, L, unit = 0) {
   const COLS = GLASS_COLS, LUMA = (c) => Math.sqrt(c[0] * c[0] * .2126 + c[1] * c[1] * .7152 + c[2] * c[2] * .0722);

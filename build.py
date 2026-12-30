@@ -90,10 +90,12 @@ TALL = '(max-aspect-ratio: 95/100),(max-width: 1000px)'
 
 def still(asset, media, name):
     """One settled frame of the film: the home page for anyone who asks for reduced motion, saves data, or
-    has no WebGL 2 or no JavaScript. While the film plays, the browser never fetches it."""
-    at = lambda shape, kind: asset(media('home', 'film', 'still-%s-%s.%s' % (name, shape, kind)))
-    sources = ''.join('<source%s srcset="%s" type="image/%s">' % (' media="%s"' % TALL if shape == 'tall' else '', at(shape, kind), kind) for shape in ('tall', 'wide') for kind in ('avif', 'webp'))
-    return '<picture class="still">%s<img src="%s" alt="" loading="lazy" decoding="async"></picture>' % (sources, at('wide', 'webp'))
+    has no WebGL 2 or no JavaScript. While the film plays, the browser never fetches it. In Arabic and Urdu the
+    pictures are mirrored; the Earth has one of its own there, because Africa may not be back to front."""
+    at = lambda shape, kind, side='': asset(media('home', 'film', 'still-%s-%s%s.%s' % (name, shape, side, kind)))
+    pair = lambda shape, kind: '"%s"%s' % (at(shape, kind), ' data-rtl="%s"' % at(shape, kind, '-rtl') if name == 'opportunity' else '')
+    sources = ''.join('<source%s srcset=%s type="image/%s">' % (' media="%s"' % TALL if shape == 'tall' else '', pair(shape, kind), kind) for shape in ('tall', 'wide') for kind in ('avif', 'webp'))
+    return '<picture class="still">%s<img src=%s alt="" loading="lazy" decoding="async"></picture>' % (sources, pair('wide', 'webp'))
 
 
 def build_home(asset, ctx):
@@ -106,7 +108,7 @@ def build_home(asset, ctx):
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
     page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
-    lost = [n for n in FILM + tuple('still-%s-%s.webp' % (n, s) for n in STILLS for s in ('wide', 'tall'))
+    lost = [n for n in FILM + tuple('still-%s-%s.webp' % (n, s) for n in STILLS for s in ('wide', 'tall') + ('wide-rtl', 'tall-rtl') * (n == 'opportunity'))
             if not os.path.exists(media('home', 'film', n))]
     if lost:
         raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(lost))

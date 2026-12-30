@@ -2,9 +2,10 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   const off = new AbortController(), { signal } = off;
   const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
-  const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
+  const brand = $('.brand'), byline = $('.byline'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
   const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim()), current = () => links.findIndex((a) => a.matches('[aria-current="page"],.here'));
   const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
+  const around = (a, b) => { if (!b) return a; const x = Math.min(a.x, b.x); return { ...a, x, w: Math.max(a.x + a.w, b.x + b.w) - x }; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i');
   sky.className = 'sky';
   sky.setAttribute('aria-hidden', 'true');
@@ -15,7 +16,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
     const start = (to) => (rtl ? { x: W - to - PAD, y, w: to + PAD, h: tight } : { x: 0, y, w: to + PAD, h: tight }), finish = (from) => (rtl ? { x: 0, y, w: from + PAD, h: tight } : { x: from - PAD, y, w: W - from + PAD, h: tight });
-    const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), lead = rect(brand), tail = finish(near(first)), part = small && !drag ? tail : full;
+    const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), line = !!$('.nav .here[data-scene]'), lead = around(rect(brand), line && rect(byline)), tail = finish(near(first)), part = small && !drag ? tail : full;
     word = low && rect(place);
     stops = links.map((a, i) => {
       if (!low) { const r = rect(a); return r.x + r.w / 2; }
@@ -23,7 +24,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
       return rtl ? a1 - (a1 - a0) * f : a0 + (a1 - a0) * f;
     });
     if (low) return { full, parts: [part], opens: { y: -500, h: 560 }, reach: 620 };
-    return { full, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
+    return { full, line, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
   }
   function step(dt, { one, lens }) {
     let busy = false;
@@ -135,12 +136,12 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
     if (!outer || !outer.open || outer.classList.contains('going')) return;
     if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer), parts(outer).panel);
   }, { capture: true, signal });
-  glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => host.contains(e)), plan, step });
+  glass = createGlass(host, { words: [low ? [] : [brand, byline], ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => !e.nodeType || host.contains(e)), plan, step });
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) { host.classList.toggle('slim', small); glass.split(); } };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
   const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
-  return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
+  return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); glass.split(); },
     aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
     turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
     get state() { return { at, up, goal, small, stops, drag }; } };

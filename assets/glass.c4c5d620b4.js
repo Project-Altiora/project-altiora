@@ -416,9 +416,10 @@ back = mix(c, back, smoothstep(.42, .5, u));
 } else back = crisp(p - n * k.g, lod);
 if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
 }
-float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid) * tone.y, veil = share * thick, film = mix(.08, .22, tone.y) + .46 * veil;
-float lit = max(mix(.05, film, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-float sunk = max(mix(.06, film + .02, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+float held = min(tone.y, 1.), calmed = max(mid, max(tone.y - 1., 0.) * smoothstep(.06, .36, t) * form);
+float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., calmed) * held, veil = share * thick, film = mix(.08, .22, held) + .46 * veil;
+float lit = max(mix(.05, film, calmed), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
 vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
 float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
 float spark = front * front * front + .6 * rear * rear * rear * rear;
@@ -442,7 +443,7 @@ const u = 1 - (i + .5) / size, u4 = u ** 4, h = Math.max(1 - u4, 0) ** .25, slop
 return out;
 }
 const GLASS_LOOK = { band: 23, thick: .78, rise: .75, split: .2, soft: 7, day: [1, .98, .953], dusk: [.055, .05, .19], calmer: 0, light: -2.2, touch: [0, 0, 0], sunny: [0, 0, 0], below: false, warm: [1, .5, .3], form: 1, thicker: 1, heavy: 0, second: 0, shade: [.12, 7, 10], most: 2 };
-const GLASS_COLS = 24, GLASS_ROOM = 52;
+const GLASS_COLS = 64, GLASS_ROOM = 52;
 
 function createPane(gl, L, unit = 0) {
 const COLS = GLASS_COLS, LUMA = (c) => Math.sqrt(c[0] * c[0] * .2126 + c[1] * c[1] * .7152 + c[2] * c[2] * .0722);
@@ -776,7 +777,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
 const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
 const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
-const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
+const items = words.flatMap((kin) => [].concat(kin).map((el, n) => ({ el, kin, low: n > 0, night: 0, next: 0, a: 0, b: 0, here: false }))), goal = new Float32Array(GLASS_COLS * 2);
 let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, late = 0, stirred = 0, cost = 2, painted = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
 let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
@@ -865,7 +866,7 @@ P = plan();
 const b = host.getBoundingClientRect();
 for (const i of items) {
 const r = i.el.getBoundingClientRect();
-i.here = r.width > 0;
+i.here = r.width > 0 && (!i.low || P.line);
 i.a = (r.left - b.left - P.full.x) / P.full.w * GLASS_COLS;
 i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
 }
@@ -909,22 +910,25 @@ if (three.el) three.el.toggleAttribute('data-night', !!night);
 if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
 deep = night;
 }
-const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w;
+const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w, line = live.find((i) => i.low);
 for (const i of live) {
 i.sum = i.n = 0;
 for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); i.sum += seen[c] * w; i.n += w; }
 }
 for (const i of live) {
-const of = together ? live : [i], n = of.reduce((s, o) => s + o.n, 0), v = n ? of.reduce((s, o) => s + o.sum, 0) / n : 1, was = of[0].night, night = was ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
+const of = together ? live : live.filter((o) => o.kin === i.kin), n = of.reduce((s, o) => s + o.n, 0), v = n ? of.reduce((s, o) => s + o.sum, 0) / n : 1, was = of[0].night, night = was ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
 i.next = night;
 }
-for (const i of live) if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !!i.night); }
+for (const i of items) {
+if (i.low && !i.here) i.next = (live.find((o) => o.kin === i.kin) || i).next;
+if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !!i.night); }
+}
 for (let c = 0; c < GLASS_COLS; c++) {
 let best = 1e9, night = 0;
 for (const i of live) { const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
-const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach));
+const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach)), away = line ? Math.max(line.a - c - .5, c + .5 - line.b, 0) / reach : 1;
 goal[c * 2] = night;
-goal[c * 2 + 1] = s * s * (3 - 2 * s);
+goal[c * 2 + 1] = s * s * (3 - 2 * s) + Math.max(0, 1 - away * 3);
 }
 }
 
@@ -1062,7 +1066,7 @@ get shown() { return form; },
 get shapes() { return { one, two, three }; },
 form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
 set(v) { form = formed = v; wake(); },
-split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
+split() { if (!lens) return; P = plan(); for (const i of items) if (i.low && i.here !== !!P.line) { i.here = !!P.line; wake(); } const [a, b] = P.parts, other = two && !two.whole && two.to; if (!same(one.to, a) || (b ? !other || !same(other, b) : other)) { aim(); wake(); } },
 grow(seed, full, show, again = null, el = null) {
 if (!lens) return false;
 open = true;
@@ -1089,9 +1093,10 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
 const off = new AbortController(), { signal } = off;
 const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
-const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
+const brand = $('.brand'), byline = $('.byline'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
 const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim()), current = () => links.findIndex((a) => a.matches('[aria-current="page"],.here'));
 const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
+const around = (a, b) => { if (!b) return a; const x = Math.min(a.x, b.x); return { ...a, x, w: Math.max(a.x + a.w, b.x + b.w) - x }; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i');
 sky.className = 'sky';
 sky.setAttribute('aria-hidden', 'true');
@@ -1102,7 +1107,7 @@ let small = false, at = null, vx = 0, goal = current(), up = goal < 0 ? 0 : 1, s
 function plan() {
 const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
 const start = (to) => (rtl ? { x: W - to - PAD, y, w: to + PAD, h: tight } : { x: 0, y, w: to + PAD, h: tight }), finish = (from) => (rtl ? { x: 0, y, w: from + PAD, h: tight } : { x: from - PAD, y, w: W - from + PAD, h: tight });
-const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), lead = rect(brand), tail = finish(near(first)), part = small && !drag ? tail : full;
+const near = (r) => (rtl ? r.x + r.w : r.x), first = rect(low ? $('.word') : nav), line = !!$('.nav .here[data-scene]'), lead = around(rect(brand), line && rect(byline)), tail = finish(near(first)), part = small && !drag ? tail : full;
 word = low && rect(place);
 stops = links.map((a, i) => {
 if (!low) { const r = rect(a); return r.x + r.w / 2; }
@@ -1110,7 +1115,7 @@ const f = i / (links.length - 1), a0 = part.x + 34, a1 = part.x + part.w - 34;
 return rtl ? a1 - (a1 - a0) * f : a0 + (a1 - a0) * f;
 });
 if (low) return { full, parts: [part], opens: { y: -500, h: 560 }, reach: 620 };
-return { full, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
+return { full, line, parts: small ? [tail, start(rtl ? W - lead.x : lead.x + lead.w)] : [full], apart: tail, opens: { y: 0, h: H + 440 }, reach: H + 440 };
 }
 function step(dt, { one, lens }) {
 let busy = false;
@@ -1222,12 +1227,12 @@ const d = e.target, outer = d.closest('.menu, .langs-bar');
 if (!outer || !outer.open || outer.classList.contains('going')) return;
 if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer), parts(outer).panel);
 }, { capture: true, signal });
-glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => host.contains(e)), plan, step });
+glass = createGlass(host, { words: [low ? [] : [brand, byline], ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => !e.nodeType || host.contains(e)), plan, step });
 const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) { host.classList.toggle('slim', small); glass.split(); } };
 addEventListener('scroll', rolled, { passive: true, signal });
 rolled();
 const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
-return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
+return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); glass.split(); },
 aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
 turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
 get state() { return { at, up, goal, small, stops, drag }; } };

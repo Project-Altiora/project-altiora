@@ -4,7 +4,7 @@
   {"what": "The home page: its title, headings, sentences and buttons", "seen": "Home", "file": "content/home.json", "decides": "the project lead"},
   {"what": "The founder's letter", "seen": "Home and About", "file": "content/home.json", "part": "letter", "decides": "the project lead"},
   {"what": "The question and text of Health, Knowledge and Opportunity", "seen": "Home and What we do", "file": "content/home.json", "decides": "the project lead"},
-  {"what": "The organisation's name, motto and safety line", "seen": "Every page", "file": "content/site.json", "decides": "the project lead"},
+  {"what": "The organisation's name, the line beside it on the home page, the motto and the safety line", "seen": "Every page", "file": "content/site.json", "decides": "the project lead"},
   {"what": "The contact address and social accounts", "seen": "Contact, Corrections and the footer", "file": "content/site.json", "part": "contact", "decides": "the project lead"},
   {"what": "The four programmes: names, missions, descriptions and initiatives", "seen": "What we do, the programme pages and the home page's cards", "file": "src/data/programmes.json", "decides": "the project lead", "note": "Three programmes carry the founder's words of December 2026. Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones."},
   {"what": "The Team page's headline and introduction", "seen": "Team", "file": "content/team.json", "decides": "the project lead"},

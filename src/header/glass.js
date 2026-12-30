@@ -2,7 +2,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
-  const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
+  const items = words.flatMap((kin) => [].concat(kin).map((el, n) => ({ el, kin, low: n > 0, night: 0, next: 0, a: 0, b: 0, here: false }))), goal = new Float32Array(GLASS_COLS * 2);
   let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, late = 0, stirred = 0, cost = 2, painted = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
   let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
@@ -91,7 +91,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     const b = host.getBoundingClientRect();
     for (const i of items) {
       const r = i.el.getBoundingClientRect();
-      i.here = r.width > 0;
+      i.here = r.width > 0 && (!i.low || P.line);
       i.a = (r.left - b.left - P.full.x) / P.full.w * GLASS_COLS;
       i.b = (r.right - b.left - P.full.x) / P.full.w * GLASS_COLS;
     }
@@ -135,22 +135,25 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
       deep = night;
     }
-    const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w;
+    const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w, line = live.find((i) => i.low);
     for (const i of live) {
       i.sum = i.n = 0;
       for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); i.sum += seen[c] * w; i.n += w; }
     }
     for (const i of live) {
-      const of = together ? live : [i], n = of.reduce((s, o) => s + o.n, 0), v = n ? of.reduce((s, o) => s + o.sum, 0) / n : 1, was = of[0].night, night = was ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
+      const of = together ? live : live.filter((o) => o.kin === i.kin), n = of.reduce((s, o) => s + o.n, 0), v = n ? of.reduce((s, o) => s + o.sum, 0) / n : 1, was = of[0].night, night = was ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
       i.next = night;
     }
-    for (const i of live) if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !!i.night); }
+    for (const i of items) {
+      if (i.low && !i.here) i.next = (live.find((o) => o.kin === i.kin) || i).next;
+      if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !!i.night); }
+    }
     for (let c = 0; c < GLASS_COLS; c++) {
       let best = 1e9, night = 0;
       for (const i of live) { const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
-      const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach));
+      const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach)), away = line ? Math.max(line.a - c - .5, c + .5 - line.b, 0) / reach : 1;
       goal[c * 2] = night;
-      goal[c * 2 + 1] = s * s * (3 - 2 * s);
+      goal[c * 2 + 1] = s * s * (3 - 2 * s) + Math.max(0, 1 - away * 3);
     }
   }
 
@@ -288,7 +291,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     get shapes() { return { one, two, three }; },
     form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
     set(v) { form = formed = v; wake(); },
-    split() { if (!lens) return; P = plan(); if (!same(one.to, P.parts[0]) || !!P.parts[1] !== !!(two && !two.whole)) { aim(); wake(); } },
+    split() { if (!lens) return; P = plan(); for (const i of items) if (i.low && i.here !== !!P.line) { i.here = !!P.line; wake(); } const [a, b] = P.parts, other = two && !two.whole && two.to; if (!same(one.to, a) || (b ? !other || !same(other, b) : other)) { aim(); wake(); } },
     grow(seed, full, show, again = null, el = null) {
       if (!lens) return false;
       open = true;

@@ -316,7 +316,7 @@ def translate(page, lang, rel, exists, scripts):
 
     def links(tag):
         tag = LINK.sub(lambda m: m[1] + (', '.join(address(x.strip()) for x in m[2].split(',')) if 'srcset' in m[1] else address(m[2])) + m[3], tag)
-        tag = re.sub(r' (src|href)="[^"]*"(.*?) data-(?:%s|%s)="([^"]*)"' % (lang.dir, lang.code), r' \1="\3"\2', tag)
+        tag = re.sub(r' (src|href|srcset)="[^"]*"(.*?) data-(?:%s|%s)="([^"]*)"' % (lang.dir, lang.code), r' \1="\3"\2', tag)
         if META.match(tag):
             tag = re.sub(r'content="([^"]*)"', lambda m: 'content="%s"' % h(title(html.unescape(m[1]))), tag)
         return tag

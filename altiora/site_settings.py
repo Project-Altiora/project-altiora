@@ -26,6 +26,7 @@ def _organisation(site):
     socials = ['%s, checked on %s' % (' '.join(x for x in (s.get('network'), s.get('handle')) if x), s.get('checked_on') or 'no date') for s in site.get('socials') or []]
     return [
         {'what': 'Name', 'value': site.get('name') or NOT_SET},
+        {'what': 'Line beside the name on the home page', 'value': site.get('byline') or NOT_SET},
         {'what': 'Motto', 'value': site.get('motto') or NOT_SET},
         {'what': 'Safety line', 'value': site.get('disclaimer') or NOT_SET},
         {'what': 'Contact address', 'value': contact.get('email') or NOT_SET + '. The contact and corrections pages, and every link to them, stay off until it is.'},

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Project Altiora · Run by young people</title>
-<meta name="description" content="Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity.">
+<title>Project Altiora · نوجوان چلاتے ہیں</title>
+<meta name="description" content="Project Altiora کو نوجوان چلاتے ہیں۔ یہ ایک تعلیمی منصوبہ ہے جس کے تین شعبے ہیں: صحت، علم اور مواقع۔">
 <meta name="theme-color" content="#ffc49c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Altiora · Run by young people">
-<meta property="og:description" content="Young people run Project Altiora. It is an education project with three sectors: Health, Knowledge and Opportunity.">
+<meta property="og:title" content="Project Altiora · نوجوان چلاتے ہیں">
+<meta property="og:description" content="Project Altiora کو نوجوان چلاتے ہیں۔ یہ ایک تعلیمی منصوبہ ہے جس کے تین شعبے ہیں: صحت، علم اور مواقع۔">
 <link rel="icon" type="image/png" sizes="48x48" href="../assets/icon-48.028c97168a.png">
 <link rel="apple-touch-icon" href="../assets/icon.4a3d8f016a.png">
 <link rel="preload" href="../assets/noto-serif-display-latin.09245208ca.woff2" as="font" type="font/woff2" crossorigin>
@@ -44,17 +44,22 @@ svg{display:block;fill:none;stroke:currentColor}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .logo{display:block;flex:none;background:currentColor;-webkit-mask:url(../assets/logo-mask.579912ebd2.svg) center/contain no-repeat;mask:url(../assets/logo-mask.579912ebd2.svg) center/contain no-repeat}
 
-:root{--w:calc(100vw/1920);--bar-x:calc(79*var(--w));--bar-y:calc(24*var(--w));--bar-h:clamp(52px,78*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(36px,56*var(--w),76px);--head-h:calc(var(--under) + 8px);--low:0px;--stay:fixed}
+:root{--w:calc(100vw/1920);--name:clamp(23px,33*var(--w),45px);--line:clamp(12px,15.5*var(--w),21px);--mind:calc(13*var(--w));--bar-x:calc(79*var(--w));--bar-y:calc(24*var(--w));--bar-h:clamp(52px,78*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(36px,56*var(--w),76px);--head-h:calc(var(--under) + 8px);--low:0px;--stay:fixed}
 .bar,.dock{--pane:255 250 243;color:#1d155c;--mark:#cf3a26}
-.bar{z-index:30;height:var(--bar-h);padding-inline:calc(34*var(--w)) calc(20*var(--w));display:flex;align-items:center;gap:calc(30*var(--w));letter-spacing:0}
+.bar{--inset:calc(34*var(--w));z-index:30;height:var(--bar-h);padding-inline:var(--inset) calc(20*var(--w));display:flex;align-items:center;gap:calc(30*var(--w));letter-spacing:0}
 .bar::before,.dock::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:99px;background:rgb(var(--pane)/.74);box-shadow:0 4px 18px rgb(18 13 64/.12);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s;pointer-events:none}
 .glassy::before{opacity:0}
 .glassy .nav a::after,.glassy.dock::after{content:none!important}
 .dock,.sky{display:none}
 .bar a,.bar a:hover{color:inherit;text-decoration:none}
 .bar :focus-visible{outline:3px solid #1d155c;outline-offset:2px;box-shadow:0 0 0 2px #fbf3e6,0 0 0 8px #fbf3e6}
-.brand{display:flex;align-items:center;gap:calc(13*var(--w));min-height:44px;white-space:nowrap;font:600 clamp(23px,33*var(--w),45px)/1 var(--display);letter-spacing:-.012em}
+.brand{display:flex;align-items:center;gap:var(--mind);min-height:44px;white-space:nowrap;font:600 var(--name)/1 var(--display);letter-spacing:-.012em}
+.name{transition:translate .35s}
 .brand .logo{width:calc(var(--logo)*263/180);height:var(--logo);background:var(--mark)}
+.byline{position:absolute;top:calc(50% + var(--name)/2 - var(--line)*.62 + .5px);inset-inline-start:calc(var(--inset) + var(--logo)*263/180 + var(--mind));margin:0;white-space:nowrap;font:560 var(--line)/1.24 var(--text);letter-spacing:0;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s,color .2s}
+.bar:has(.nav .here[data-scene]) .byline{opacity:1;visibility:visible}
+.byline:lang(ru){font-weight:480;letter-spacing:-.012em}
+.bar:has(.nav .here[data-scene]) .name{translate:0 calc(-.5px - var(--line)*.62)}
 .nav{display:flex;align-items:center;gap:calc(44*var(--w));margin-inline-start:auto;font-size:clamp(14px,19*var(--w),25px);line-height:1.5;font-weight:560}
 .nav a{position:relative;display:flex;align-items:center;min-width:24px;min-height:44px;white-space:nowrap;-webkit-user-drag:none}
 .nav a:is([aria-current="page"],.here)::after,.dock[style*="--at"]::after{content:"";position:absolute;width:18px;height:8.6px;border-radius:9px 9px 0 0;background:#ee4a2f;pointer-events:none}
@@ -113,11 +118,11 @@ svg{display:block;fill:none;stroke:currentColor}
 
 @media (max-width:1320px){.langs-bar summary span:not(.sr-only){display:none}}
 @media (max-width:1020px),(max-height:500px){
- :root{--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
- .bar{padding-inline:12px}
+ :root{--name:clamp(23px,6.9vw,26px);--line:clamp(12.5px,3.5vw,14.5px);--mind:8px;--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
+ .bar{--inset:12px;padding-inline:12px}
  .bar::before,.nav,.langs-bar{display:none}
  .cover:not(.door,.slip){z-index:1}
- .brand{font-size:clamp(23px,6.9vw,26px);gap:8px}
+ .byline{inset-inline-end:0;white-space:normal;text-wrap:balance}
  [data-tone="dark"] .brand{color:#fbf3e6;--mark:#ff9c78}
  .dock{display:block;position:fixed;z-index:40;--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),50vw - 220px);left:var(--side);right:var(--side);bottom:calc(12px + env(safe-area-inset-bottom));height:56px;touch-action:none;-webkit-user-select:none;user-select:none}
  .dock .menu>summary{justify-content:space-between;gap:16px;height:56px;padding:0 22px;-webkit-tap-highlight-color:transparent}
@@ -146,7 +151,7 @@ svg{display:block;fill:none;stroke:currentColor}
 @media print{.bar,.dock,.cover{display:none}}
 .bar{position:var(--stay);left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
 .stage .words{opacity:calc(1 - var(--away,0))}
-@media (max-width:1020px),(max-height:500px){.film:is(.night,.dawn,[data-at="opportunity"],[data-at="page"]) .brand{color:var(--cream);--mark:#ff9c78}}
+@media (max-width:1020px),(max-height:500px){.film:is(.night,.dawn,[data-at="opportunity"],[data-at="page"]) :is(.brand,.byline){color:var(--cream);--mark:#ff9c78}.film .scene h2 small{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 @media (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference){.film:is(.night,.dawn) :is(.bar,.dock):not(.glassy){--pane:30 22 84;color:#fbf3e6;--mark:#ff9c78}}
 .brand,.logo{transition:color .25s,background-color .25s}
 
@@ -156,6 +161,7 @@ svg{display:block;fill:none;stroke:currentColor}
 .picture{display:none}
 .still{display:block;grid-area:1/1;overflow:hidden}
 .still img{display:block;width:100%;height:100%;object-fit:cover}
+[dir="rtl"] .scene:not(.opportunity) .still img{scale:-1 1}
 .words{--s:1;--v:.625vw;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) calc(14*var(--v))}
 .film .words{--v:1svh}
 .words>*{flex:none;max-width:100%}
@@ -354,7 +360,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 <body>
 <a class="skip" href="#main">سیدھے مواد پر جائیں</a>
 <header class="bar">
-  <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="./" data-scene="hero"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
+  <p class="byline">نوجوانوں کا چلایا ہوا تعلیمی منصوبہ</p>
   <nav class="nav" aria-label="مرکزی"><a href="#health" data-scene="health">صحت</a><a href="#knowledge" data-scene="knowledge">علم</a><a href="#opportunity" data-scene="opportunity">مواقع</a><a href="programmes/" data-page="programmes">ہم کیا کرتے ہیں</a><a href="team/" data-page="team">ٹیم</a><a href="start/" data-page="start">یہاں سے شروع کریں</a></nav><details class="langs langs-bar"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">زبان: </span><span lang="ur">اردو</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur" aria-current="true">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details>
   <div class="dock"><details class="menu"><summary><span class="place" aria-hidden="true">ہوم</span><span class="word">مینو<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 9h20M2 15h20"/></svg></span></summary>
     <nav class="menu-box" aria-label="مینو"><a href="#health" data-scene="health"><span>صحت</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#knowledge" data-scene="knowledge"><span>علم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="#opportunity" data-scene="opportunity"><span>مواقع</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="programmes/" data-page="programmes"><span>ہم کیا کرتے ہیں</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="team/" data-page="team"><span>ٹیم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><a href="start/" data-page="start"><span>یہاں سے شروع کریں</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></a><details class="langs langs-box"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c5.6 5 5.6 13.4 0 18.4-5.6-5-5.6-13.4 0-18.4Z"/></svg><span class="sr-only">زبان: </span><span lang="ur">اردو</span></summary><ul><li><a href="../" lang="en" hreflang="en">English</a></li><li><a href="../zh/" lang="zh" hreflang="zh">中文（简体）</a></li><li><a href="../hi/" lang="hi" hreflang="hi">हिन्दी</a></li><li><a href="../es/" lang="es" hreflang="es">Español</a></li><li><a href="../ar/" lang="ar" hreflang="ar">العربية</a></li><li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li><li><a href="../bn/" lang="bn" hreflang="bn">বাংলা</a></li><li><a href="../pt/" lang="pt" hreflang="pt">Português (Brasil)</a></li><li><a href="../id/" lang="id" hreflang="id">Bahasa Indonesia</a></li><li><a href="../ur/" lang="ur" hreflang="ur" aria-current="true">اردو</a></li><li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li></ul></details></nav>
@@ -366,33 +373,33 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
   <section class="scene hero" aria-labelledby="hero-title">
     <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.a2d6e311e7.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.af30e5926d.webp" type="image/webp"><source srcset="../assets/still-hero-wide.5fe2b6e19d.avif" type="image/avif"><source srcset="../assets/still-hero-wide.e554226579.webp" type="image/webp"><img src="../assets/still-hero-wide.e554226579.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="0">
-      <h1 id="hero-title"><span lang="en" dir="ltr"><span>Young people run</span> <span>Project Altiora.</span></span></h1>
-      <p class="plain"><span lang="en" dir="ltr">It is an education project with three sectors:</span></p>
+      <h1 id="hero-title"><span>Project Altiora کو</span> <span>نوجوان چلاتے ہیں۔</span></h1>
+      <p class="plain">یہ ایک تعلیمی منصوبہ ہے جس کے تین شعبے ہیں:</p>
       <ul class="sectors" role="list"><li><a href="#health" data-scene="health">صحت</a></li><li><a href="#knowledge" data-scene="knowledge">علم</a></li><li><a href="#opportunity" data-scene="opportunity">مواقع</a></li></ul>
     </div>
   </section>
   <section class="scene health" id="health" aria-labelledby="health-title">
     <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.e645aeeaa2.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.ece2ce5532.webp" type="image/webp"><source srcset="../assets/still-health-wide.8756f6dc6c.avif" type="image/avif"><source srcset="../assets/still-health-wide.4385e7e160.webp" type="image/webp"><img src="../assets/still-health-wide.4385e7e160.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="1">
-      <h2 id="health-title"><small>صحت</small> <span><span lang="en" dir="ltr">Brain cancer comes with hard words.</span></span> <span><span lang="en" dir="ltr">Anxiety comes with silence.</span></span></h2>
-      <p class="answer"><span lang="en" dir="ltr">Young people are putting both into plain words.</span></p>
-      <p class="ways"><a class="way" href="programmes/#health"><span lang="en" dir="ltr">Read the plans</span></a> <a class="way" href="help/"><span lang="en" dir="ltr">Need help now?</span></a></p>
+      <h2 id="health-title"><small>صحت</small> <span>دماغ کا کینسر مشکل الفاظ لے کر آتا ہے۔</span> <span>بے چینی خاموشی لے کر آتی ہے۔</span></h2>
+      <p class="answer">نوجوان دونوں کو آسان لفظوں میں ڈھال رہے ہیں۔</p>
+      <p class="ways"><a class="way" href="programmes/#health">منصوبے پڑھیں</a> <a class="way" href="help/">ابھی مدد چاہیے؟</a></p>
     </div>
   </section>
   <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
     <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.430a7ec0fd.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.1013825566.webp" type="image/webp"><source srcset="../assets/still-knowledge-wide.e11e1ab97d.avif" type="image/avif"><source srcset="../assets/still-knowledge-wide.4831d83883.webp" type="image/webp"><img src="../assets/still-knowledge-wide.4831d83883.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="2">
-      <h2 id="knowledge-title"><small>علم</small> <span><span lang="en" dir="ltr">Money comes without instructions.</span></span> <span><span lang="en" dir="ltr">So does AI.</span></span></h2>
-      <p class="answer"><span lang="en" dir="ltr">Young people are writing them.</span></p>
-      <p class="ways"><a class="way" href="programmes/financial-digital-literacy/"><span lang="en" dir="ltr">Read the course plan</span></a></p>
+      <h2 id="knowledge-title"><small>علم</small> <span>پیسہ ہدایات کے بغیر آتا ہے۔</span> <span>مصنوعی ذہانت بھی۔</span></h2>
+      <p class="answer">نوجوان انہیں لکھ رہے ہیں۔</p>
+      <p class="ways"><a class="way" href="programmes/financial-digital-literacy/">کورس کا منصوبہ پڑھیں</a></p>
     </div>
   </section>
   <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.ba961b3202.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.c1fc8bf5e5.webp" type="image/webp"><source srcset="../assets/still-opportunity-wide.2af06ae894.avif" type="image/avif"><source srcset="../assets/still-opportunity-wide.58b4cc7bfb.webp" type="image/webp"><img src="../assets/still-opportunity-wide.58b4cc7bfb.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall-rtl.9c693018bf.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall-rtl.d002aea589.webp" type="image/webp"><source srcset="../assets/still-opportunity-wide-rtl.e03d27c8ba.avif" type="image/avif"><source srcset="../assets/still-opportunity-wide-rtl.95948447bb.webp" type="image/webp"><img src="../assets/still-opportunity-wide-rtl.95948447bb.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="3">
-      <h2 id="opportunity-title"><small>مواقع</small> <span><span lang="en" dir="ltr">“Free” comes with small print.</span></span> <span><span lang="en" dir="ltr">Young people print it large.</span></span></h2>
-      <p class="plain"><span lang="en" dir="ltr">Scholarships, competitions, internships: one at a time.</span></p>
-      <p class="ways"><a class="solid" href="opportunities/"><span lang="en" dir="ltr">Open the list</span></a></p>
+      <h2 id="opportunity-title"><small>مواقع</small> <span>”مفت“ باریک حروف لے کر آتا ہے۔</span> <span>نوجوان انہیں بڑا چھاپتے ہیں۔</span></h2>
+      <p class="plain">وظائف، مقابلے، انٹرن شپ: ایک ایک کر کے۔</p>
+      <p class="ways"><a class="solid" href="opportunities/">فہرست کھولیں</a></p>
     </div>
   </section>
 </div>
@@ -401,26 +408,26 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 <h2 id="letter-title"><em>بانی</em> کا خط</h2>
 <div class="sheet">
 <div class="stamp" aria-hidden="true"><img src="../assets/print-stamp.3e5e745cb6.svg" width="192" height="192" alt="" loading="lazy" decoding="async"><svg viewBox="0 0 188 74" aria-hidden="true"><path pathLength="1" d="M4 13c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 25c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 37c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 49c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 61c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/></svg></div>
-<div class="first"><p class="opening"><span lang="en" dir="ltr">Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?</span></p>
-<p><span lang="en" dir="ltr">Our name, derived from Latin, reflects a pursuit of higher things.</span></p></div>
-<p class="large"><span lang="en" dir="ltr">We do not need to wait until we are older to begin contributing to the world we want to live in.</span></p>
+<div class="first"><p class="opening">Project Altiora اس سوال سے شروع ہوا جس پر میں بار بار لوٹتی رہی: کسی انسان کی صلاحیت کا کتنا حصہ اس کی قابلیت سے نہیں بلکہ اس بات سے طے ہوتا ہے کہ اس کی رسائی کن چیزوں تک ہے؟</p>
+<p>لاطینی سے آنے والا ہمارا نام بلندیوں کی جستجو کو ظاہر کرتا ہے۔</p></div>
+<p class="large">جس دنیا میں ہم جینا چاہتے ہیں، اس میں حصہ ڈالنا شروع کرنے کے لیے ہمیں بڑے ہونے کا انتظار کرنے کی ضرورت نہیں۔</p>
 <div class="last"><p class="farewell">ہمیشہ مزید بلندی کی طرف۔</p>
 <p class="sign"><b><span lang="en" dir="ltr">Neyhandah Weekes</span></b> <span>بانی، Project Altiora</span></p>
-<p class="ways"><a class="way" href="about/"><span lang="en" dir="ltr">Read the whole letter</span></a></p></div>
+<p class="ways"><a class="way" href="about/">پورا خط پڑھیں</a></p></div>
 </div>
 </section>
   <section class="work" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">ہم کیا کرتے ہیں</a></h2>
-    <p class="lead"><span lang="en" dir="ltr">Fifteen initiatives in four programmes. One is open. We are building the rest.</span></p>
+    <p class="lead">چار پروگراموں میں پندرہ اقدامات۔ ایک کھلا ہے۔ باقی ہم بنا رہے ہیں۔</p>
     <ul class="cards" role="list"><li><a class="print person" href="programmes/global-health-literacy/"><img src="../assets/print-person.3223dadef7.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>صحت</small> <h3>عالمی صحت کی خواندگی اور شمولیت</h3></a></li><li><a class="print wave" href="programmes/mental-health-wellbeing/"><img src="../assets/print-wave.27cac643cb.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>صحت</small> <h3>ذہنی صحت اور نفسیاتی خوشحالی</h3></a></li><li><a class="print mountain" href="programmes/financial-digital-literacy/"><img src="../assets/print-mountain.a207643a7f.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>علم</small> <h3>مالی اور ڈیجیٹل خواندگی</h3></a></li><li><a class="print earth" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/print-earth.79a2bdf6fa.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>مواقع</small> <h3>نوجوانوں کی جدت اور کاروبار</h3></a></li></ul>
   </section>
   <section class="tools">
-    <a class="tool" href="opportunities/"><h2><span lang="en" dir="ltr">The list</span></h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p><span lang="en" dir="ltr">Scholarships, competitions, internships, courses, volunteering. We never guess that something is free.</span></p></a>
-    <a class="tool" href="help/"><h2>مقامی مدد</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p><span lang="en" dir="ltr">What to do if you need help now. We are still checking local services.</span></p></a>
+    <a class="tool" href="opportunities/"><h2>فہرست</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>وظائف، مقابلے، انٹرن شپ، کورس، رضاکارانہ کام۔ ہم کبھی اندازہ نہیں لگاتے کہ کوئی چیز مفت ہے۔</p></a>
+    <a class="tool" href="help/"><h2>مقامی مدد</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>ابھی مدد چاہیے تو کیا کریں۔ ہم ابھی مقامی خدمات کی جانچ کر رہے ہیں۔</p></a>
   </section>
   <section class="team" aria-labelledby="team-title">
     <h2 id="team-title"><a href="team/">ٹیم</a></h2>
-    <p class="lead"><span lang="en" dir="ltr">The young people who run it. Each wrote their own introduction.</span></p>
+    <p class="lead">اسے چلانے والے نوجوان۔ ہر ایک نے اپنا تعارف خود لکھا ہے۔</p>
     
   </section>
 </div>
@@ -876,7 +883,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.87f36acb57.js" defer></script>
+<script src="../assets/header.6485edcb61.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

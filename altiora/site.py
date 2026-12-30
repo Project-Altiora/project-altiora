@@ -252,7 +252,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
-        'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
+        'byline': h(site.get('byline', '')), 'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
         'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
@@ -287,7 +287,8 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
-  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
+  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
+  <p class="byline">%(byline)s</p>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <div class="dock"%(at)s><details class="menu"><summary><span class="place" aria-hidden="true">%(place)s</span><span class="word">Menu%(menu_icon)s</span></summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>

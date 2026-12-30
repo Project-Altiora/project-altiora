@@ -13,15 +13,16 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Main made safe | done: pull request 17, all checks green, waits for the lead's merge. Pull request 18 (two-step sign-in off) contains it. |
 | Two-step sign-in off | done: pull request 18. The same commit is on this branch. |
 | Why 16 got worse | done, see "What made 16 worse" |
+| Five-second test | passed by all four screens, see below |
 | Council, words and designs | done. The lead has the four designs as moving previews on a private page; it still shows version one of the engraving |
-| Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in Chromium; left: WebKit and Firefox at phone size, small and lying phones, right to left, stripes at the other sizes, one-time work, pacing by eye, landing at 1.5x |
-| Glass, header, menus, sun (15, 23) | in the site; the glass follows cards, waves and faces that move behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it); left: contrast measured again after the last shading, dragging the sun by hand, `docs/GLASS.md` still describes the old glass |
+| Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in Chromium; the still pictures are mirrored in Arabic and Urdu, the Earth has its own; left: WebKit and Firefox at phone size, small and lying phones, right to left, stripes at the other sizes, one-time work, pacing by eye, landing at 1.5x |
+| Glass, header, menus, sun (15, 23) | in the site; the glass follows cards, waves and faces that move behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it). Every word of the header measured on the finished pages in Chromium at both sizes, still version included: at least 5.2 to 1 for small text, 3.7 for the name (large); left: the same in WebKit and Firefox, dragging the sun by hand, `docs/GLASS.md` still describes the old glass |
 | Inner pages in the new look | in the site; left: the list under "Open points", account and admin pages by eye |
 | Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines. The cloud was drawn again with blue air and finer lines, because the first one covered up to 47 % of the screen with strong stripes: now at most 22 % (1920 by 1080), 18 % on a phone; door 19 %, listing 22 %; left: cost with a slowed processor, tests in the repo, a document |
 | Star chart (16) | in the site; left: 60 and more than 85 listings, stripes, forced colours, print, tests |
 | The wave (17) | in the site, on wide screens and as a sheet on small ones, with a test (`tests/test_finder.py`) and `docs/FINDER.md`; a press with the processor slowed four times: 33 ms on a phone, 43 ms on a laptop until it is handled, first frame after 57 and 100; stripes at most 3 %; left: 2560 by 1440 |
-| The team in orbit (19) and the portrait (20) | in the site, checked in the three engines, with tests (`tests/test_team_page.py`) and `docs/TEAM.md`; a press with the processor slowed four times shows its first frame after about 52 ms on a phone, a turn has no slow step; stripes at most 21 %; left: comparison with the best example, the words "List", "Orbit" and "Previous profile" in ten languages |
-| 11 languages | the new words are still English in the ten copies; phrases that 16 already had can be taken from `origin/claude/happy-volta-92zawx:content/i18n/` |
+| The team in orbit (19) and the portrait (20) | in the site, checked in the three engines, with tests (`tests/test_team_page.py`) and `docs/TEAM.md`; a press with the processor slowed four times shows its first frame after about 52 ms on a phone, a turn has no slow step; stripes at most 21 %; left: comparison with the best example |
+| 11 languages | nothing is missing any more (`python3 tools/translations.py`). 53 new phrases in each language, made by an AI and not checked by a person; 23 phrases that no page uses any more are gone. The four screens looked at in all ten at 390 by 844 and 1440 by 900 |
 | Typefaces | cut to what the site needs (`tools/fonts.py`); the last cut comes when all words are in |
 | Tests | the ones for the old film, the old glass, the old words and the old team list still have to follow, see "Open points" |
 | Docs, grid of sizes, frame timings, phone test | not started |
@@ -162,6 +163,19 @@ Three writers worked alone, then on each other's text, then voted (nobody for th
 
 The extract of the letter for the home page, the overview lines and the 15 initiatives in one sentence each are in `council/writers/desk.md` on the workshop branch.
 
+### The five-second test
+
+Each time a new subagent saw one picture of one screen for five seconds and said what Altiora is, who runs it and what to do next.
+
+| Round | Opening | Health, Knowledge, Opportunity |
+|---|---|---|
+| The council's words as they were | passed | failed: nobody could say who runs it. "Young people are putting both into plain words" reads like something about young people, not about who is behind the site |
+| "Our young team is putting ..." instead | not repeated | failed again |
+| A small line at the name in the header, "an education project run by young people" | not needed | passed |
+| The same line as built, on the phone, with the sector's name no longer standing twice | not needed | passed |
+
+So the council's words stay and the line is new. It shows only on the three screens that need it. What the testers found odd although they passed: "Read the plans" (which plans?), and the tiny writing round the globe cannot be read at a glance.
+
 ## The council's designs
 
 Four designers built all four screens alone, with the same words. Then each attacked the other three, answered the attacks on their own, named what they would steal, and put all four in order. Nobody could put themselves first. Sum of the places, lower is better:
@@ -250,6 +264,7 @@ Decided on 30 December. Firefox has no page transitions between two documents, a
 
 ## Questions for the pull request
 
+- The small line under the name on three of the four screens, "an education project run by young people", is new. Without it nobody could say after five seconds who runs Altiora. Is it right in your words?
 - Is Altiora registered as a nonprofit? The word is left out until this is confirmed.
 - On 29 December the public list held two listings, one closing on 31 December and one on 4 January. From 5 January nothing on it may be open while the Opportunity screen speaks of scholarships, competitions and internships. The button then says "How we check"; are new listings on the way?
 - "Money doesn't come with instructions" stands in a newspaper column of 2022. "Money comes without instructions" is close to it. Keep it?

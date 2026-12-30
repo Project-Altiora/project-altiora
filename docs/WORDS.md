@@ -44,6 +44,18 @@ Every sentence that this branch cuts or replaces, beside what stands there now. 
 
 The large line and the text of each sector also head its part of What we do, as before.
 
+## Beside the name
+
+| | Before | Now |
+|---|---|---|
+| Under “Project Altiora” in the header, on Health, Knowledge and Opportunity only | Nothing | an education project run by young people |
+
+This line is new. People who saw one of the three screens for five seconds could not say who is behind the site, whatever the big words were. With the line they could (see “The five-second test” in `docs/PROGRESS.md`). The opening does not need it, because its headline says the same. It is one of the shared words in `content/site.json` (`byline`); leave it empty and the line is gone.
+
+## The ten languages
+
+Everything above exists in all eleven languages. The new phrases were translated by an AI, and nobody who speaks these languages has checked them yet. The founder’s sentences take the translations the full letter already had.
+
 ## The founder’s letter
 
 On the home page. The whole letter stays on About.

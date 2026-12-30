@@ -30,7 +30,7 @@ const signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', '
 const add = (file) => { const s = document.createElement('script'); s.src = here.replace(/[^/]*$/, file); s.dataset.stay = ''; document.body.append(s); };
 const load = () => {
 for (const s of signs) removeEventListener(s, load);
-add('glass.3ba19addff.js');
+add('glass.c4c5d620b4.js');
 };
 menus.home = bar.querySelector('.place').textContent;
 if (window.altioraStage) load();
