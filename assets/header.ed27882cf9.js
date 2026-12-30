@@ -41,6 +41,6 @@ function createMenus(bar) {
     if ((history.state || {}).y) scrollTo({ top: history.state.y, behavior: 'instant' });
   }
   addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
-  addEventListener('load', () => setTimeout(add, 300, 'passage.64ac401742.js'));
+  addEventListener('load', () => setTimeout(add, 300, 'passage.40e53079e4.js'));
 }
 })();

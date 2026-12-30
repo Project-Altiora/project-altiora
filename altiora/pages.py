@@ -906,7 +906,8 @@ def sector_programmes(ctx, k):
 
 
 def art(assets, look, prefix):
-    return '<img src="%s%s" alt="" width="%d" height="480" decoding="async" fetchpriority="high" data-decoration>' % (prefix, h(assets['print:' + look]), 375 if look == 'three' else 360)
+    turned = ' data-rtl="%s%s"' % (prefix, h(assets['print:three-rtl'])) if look == 'three' else ''
+    return '<img src="%s%s"%s alt="" width="%d" height="480" decoding="async" fetchpriority="high" data-decoration>' % (prefix, h(assets['print:' + look]), turned, 375 if turned else 360)
 
 
 def known_for(a):

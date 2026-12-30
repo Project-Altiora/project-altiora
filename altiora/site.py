@@ -248,7 +248,7 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     return TEMPLATE % {
         'place': h(place), 'at': '' if mark is None else ' style="--at:%.4g"' % (mark / (len(items) - 1)), 'theme': THEMES.get(sector, '#ffc49c'),
         'night': ' data-tone="dark"' if night or sector == 'opportunity' else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
-        'font': assets['font'], 'font_display': assets['font:noto-serif-display-latin'], 'css': assets['css'],
+        'font': assets['font'], 'font_display': assets['font:noto-serif-display-latin'], 'font_ru': assets['font:noto-serif-display-cyrillic'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
@@ -277,7 +277,7 @@ TEMPLATE = '''<!doctype html>
 <link rel="icon" type="image/png" sizes="48x48" href="%(prefix)s%(tab_icon)s">
 <link rel="apple-touch-icon" href="%(prefix)s%(icon)s">
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
-<link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
+<link rel="preload" href="%(prefix)s%(font)s" data-ru="%(prefix)s%(font_ru)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
 %(styles)s<script>document.documentElement.classList.add('js');
 var leaf=window.AbortController?new AbortController:{};
@@ -314,6 +314,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 '''
 
 
+FONTS = ('noto-serif-display-latin', 'noto-serif-display-more', 'noto-serif-display-cyrillic', 'instrument-sans-variable', 'instrument-sans-more')
 DECORATION = re.compile(rb'<(?:img|link|source) [^>]* data-decoration>\n?')
 
 
@@ -400,7 +401,7 @@ def static_assets(ctx, asset):
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
-    for n in ('noto-serif-display-latin', 'noto-serif-display-cyrillic', 'instrument-sans-variable'):
+    for n in FONTS:
         url = asset(os.path.join(fonts, n + '.woff2'))
         a['font:' + n] = url
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
@@ -415,7 +416,7 @@ def static_assets(ctx, asset):
     a['header.js'] = header_script(ctx, asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
-    for look in ('person', 'wave', 'mountain', 'earth', 'three'):
+    for look in ('person', 'wave', 'mountain', 'earth', 'three', 'three-rtl'):
         a['print:' + look] = asset(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-%s.svg' % look))
     if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:

@@ -1,6 +1,6 @@
 (function(){
   if(navigator.globalPrivacyControl === true || navigator.webdriver) return;
-  var path = location.pathname, queue = [], timer = null, due = 0, MAX = 60, sent = 0;
+  var path = location.pathname, queue = [], timer = null, due = 0, MAX = 60, sent = 0, waits = {};
   var counted = /^\/account\//.test(path);
   var width = window.innerWidth || document.documentElement.clientWidth || 0;
   var device = width < 600 ? 'phone' : width < 1024 ? 'tablet' : 'desktop';
@@ -46,50 +46,42 @@
     return;
   }
   send('view', {ref: refSite()});
-  if(path === '/'){
-    var last = '';
-    var homeView = function(){
-      var v = location.hash.slice(1);
-      if(VIEWS.indexOf(v) < 0) v = 'health';
-      if(v !== last){ last = v; send('home_view', {view: v}); }
-    };
-    ['pushState', 'replaceState'].forEach(function(m){
-      var orig = history[m];
-      history[m] = function(){ var r = orig.apply(this, arguments); setTimeout(homeView, 0); return r; };
+  var last = '';
+  function homeView(){
+    if(path !== '/' || location.pathname !== path) return;
+    var v = location.hash.slice(1);
+    if(VIEWS.indexOf(v) < 0) v = 'health';
+    if(v !== last){ last = v; send('home_view', {view: v}); }
+  }
+  ['pushState', 'replaceState'].forEach(function(m){
+    var orig = history[m];
+    history[m] = function(){ var r = orig.apply(this, arguments); setTimeout(homeView, 0); return r; };
+  });
+  addEventListener('hashchange', homeView); addEventListener('popstate', homeView);
+  homeView();
+  function later(name, f){
+    clearTimeout(waits[name]);
+    waits[name] = setTimeout(f, 1500);
+  }
+  function bind(){
+    var box = document.getElementById('ask-q');
+    if(box) box.addEventListener('input', function(){
+      later('ask', function(){
+        if(!box.value.trim()) return;
+        var n = document.querySelectorAll('#ask-results a.result').length;
+        send('search', {zero: n === 0}, n);
+      });
     });
-    addEventListener('hashchange', homeView); addEventListener('popstate', homeView);
-    homeView();
-  }
-  var searchTimer;
-  function search(box, count){
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function(){
-      if(!box.value.trim()) return;
-      var n = count();
-      send('search', {zero: n === 0}, n);
-    }, 1500);
-  }
-  var home = path === '/' && document.querySelector('.ask input');
-  if(home) home.addEventListener('input', function(){
-    search(home, function(){ return document.querySelectorAll('.results a').length; });
-  });
-  var ask = document.getElementById('ask-q');
-  if(ask) ask.addEventListener('input', function(){
-    search(ask, function(){ return document.querySelectorAll('#ask-results a.result').length; });
-  });
-  var filters = document.getElementById('filters'), cards = document.getElementById('cards');
-  if(filters && cards){
-    var finderTimer, lastKey = null;
-    var finder = function(){
-      clearTimeout(finderTimer);
-      finderTimer = setTimeout(function(){
+    var filters = document.getElementById('filters'), cards = document.getElementById('cards');
+    if(filters && cards){
+      var lastKey = null, sort = document.getElementById('sort');
+      var finder = function(){ later('finder', function(){
         var fd = new FormData(filters), used = [];
         if((fd.get('q') || '').trim()) used.push('q');
         ['live', 'age', 'where'].forEach(function(k){ if(fd.get(k)) used.push(k); });
         if(fd.getAll('type').length) used.push('type');
         if(fd.getAll('cost').length) used.push('cost');
         if(fd.get('open')) used.push('open');
-        var sort = document.getElementById('sort');
         if(sort && sort.value) used.push('sort');
         var n = cards.querySelectorAll('.opp:not([hidden])').length;
         var dims = {filters: used, types: fd.getAll('type'), costs: fd.getAll('cost'), live: fd.get('live') || '',
@@ -98,15 +90,34 @@
         if(key === lastKey || !used.length) return;
         lastKey = key;
         send('search', dims, n);
-      }, 1500);
-    };
-    filters.addEventListener('input', finder); filters.addEventListener('change', finder);
-    var sortEl = document.getElementById('sort');
-    if(sortEl) sortEl.addEventListener('change', finder);
+      }); };
+      filters.addEventListener('input', finder); filters.addEventListener('change', finder);
+      if(sort) sort.addEventListener('change', finder);
+    }
+    var hc = document.querySelector('[data-help-country]'), hn = document.querySelector('[data-help-need]');
+    if(hc) hc.addEventListener('change', function(){ if(hc.value) send('help_country', {country: hc.value}); });
+    if(hn) hn.addEventListener('change', function(){ if(hn.value) send('help_need', {need: hn.value}); });
+    if('IntersectionObserver' in window){
+      var seen = {}, timers = {};
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          var id = en.target.id;
+          if(en.isIntersecting){ if(!seen[id] && !timers[id]) timers[id] = setTimeout(function(){ seen[id] = 1; send('profile_view', {member: id}); }, 1000); }
+          else { clearTimeout(timers[id]); delete timers[id]; }
+        });
+      }, {threshold: 0.5});
+      [].forEach.call(document.querySelectorAll('.team article.member[id]'), function(a){ io.observe(a); });
+    }
   }
-  var hc = document.querySelector('[data-help-country]'), hn = document.querySelector('[data-help-need]');
-  if(hc) hc.addEventListener('change', function(){ if(hc.value) send('help_country', {country: hc.value}); });
-  if(hn) hn.addEventListener('change', function(){ if(hn.value) send('help_need', {need: hn.value}); });
+  bind();
+  document.addEventListener('page', function(e){
+    speed();
+    for(var name in waits) clearTimeout(waits[name]);
+    path = location.pathname; sent = 0; errors = 0; last = '';
+    send('view', {ref: ''});
+    homeView();
+    if(!e.detail.back) bind();
+  });
   var formMatch = path.match(/^\/forms\/([a-z0-9-]+)\/$/);
   document.addEventListener('input', function once(e){
     var f = e.target && e.target.form, id = f && (FORMS[f.id] || (formMatch && formMatch[1]));
@@ -114,22 +125,10 @@
     f.setAttribute('data-stats-started', '1');
     send('form', {form: id, step: 'started'});
   }, true);
-  if('IntersectionObserver' in window){
-    var seen = {}, timers = {};
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        var id = en.target.id;
-        if(en.isIntersecting){ if(!seen[id] && !timers[id]) timers[id] = setTimeout(function(){ seen[id] = 1; send('profile_view', {member: id}); }, 1000); }
-        else { clearTimeout(timers[id]); delete timers[id]; }
-      });
-    }, {threshold: 0.5});
-    [].forEach.call(document.querySelectorAll('.team article.member[id]'), function(a){ io.observe(a); });
-  }
-  var detail = path.match(/^\/opportunities\/([a-z0-9-]+)\/$/);
   document.addEventListener('click', function(e){
     var a = e.target.closest && e.target.closest('a[href]');
     if(!a) return;
-    var url;
+    var url, detail = path.match(/^\/opportunities\/([a-z0-9-]+)\/$/);
     try { url = new URL(a.href, location.href); } catch(err) { return; }
     var member = a.closest('.member-links') && a.closest('article.member[id]');
     if(member){ send('member_link', {member: member.id, kind: (a.textContent || '').trim().toLowerCase()}); return; }
@@ -171,21 +170,20 @@
     new PerformanceObserver(function(l){ l.getEntries().forEach(function(en){ if(!en.hadRecentInput) cls += en.value; }); }).observe({type: 'layout-shift', buffered: true});
   } catch(e) {}
   var perfSent = false;
-  function leave(){
-    if(!perfSent){
-      perfSent = true;
-      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      if(nav){
-        if(nav.responseStart > 0) send('perf', {metric: 'ttfb'}, nav.responseStart);
-        if(nav.loadEventEnd > 0) send('perf', {metric: 'load'}, nav.loadEventEnd);
-      }
-      if(perf.fcp) send('perf', {metric: 'fcp'}, perf.fcp);
-      if(perf.lcp) send('perf', {metric: 'lcp'}, perf.lcp);
-      if(inp) send('perf', {metric: 'inp'}, inp);
-      send('perf', {metric: 'cls'}, cls * 1000);
+  function speed(){
+    if(perfSent) return;
+    perfSent = true;
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if(nav){
+      if(nav.responseStart > 0) send('perf', {metric: 'ttfb'}, nav.responseStart);
+      if(nav.loadEventEnd > 0) send('perf', {metric: 'load'}, nav.loadEventEnd);
     }
-    flush();
+    if(perf.fcp) send('perf', {metric: 'fcp'}, perf.fcp);
+    if(perf.lcp) send('perf', {metric: 'lcp'}, perf.lcp);
+    if(inp) send('perf', {metric: 'inp'}, inp);
+    send('perf', {metric: 'cls'}, cls * 1000);
   }
+  function leave(){ speed(); flush(); }
   addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') leave(); });
   addEventListener('pagehide', leave);
 })();

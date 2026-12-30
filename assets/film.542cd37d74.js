@@ -735,7 +735,7 @@ function engrave(canvas, lid) {
   const [under, lens] = stage.querySelectorAll('.inscription'), rim = stage.querySelector('.rim');
   const merge = kit.program(MERGE), plates = [], cut = (n) => plates[n] || (plates[n] = kit.program(HEAD(n) + FRAGMENT, HEAD(n) + VERTEX));
   const maps = {}, fields = {}, came = {}, warmed = new Set(), lines = [new Float32Array(192), new Float32Array(192)];
-  let mesh = null, edition = 0;
+  let mesh = null;
   const settings = (filter, wrap) => {
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, wrap);
@@ -931,7 +931,7 @@ function engrave(canvas, lid) {
   const hand = { x: 0, y: 0, w: 0, goal: 0, tx: 0, ty: 0, up: 0, t: 0 };
   const share = (name, t, time = 0.6) => (came[name] ? smooth((t - came[name]) / time) : 0);
   function plan(s) {
-    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, s.ratio, s.text, root.lang, edition].join();
+    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, s.ratio, s.text, root.lang].join();
     if (key === book.key) return book.plan;
     book.key = key;
     measure(W, V, face);
@@ -1078,7 +1078,7 @@ function engrave(canvas, lid) {
   }, { capture: true, signal });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId !== grip.id) return; clearTimeout(grip.timer); if (grip.held) feel(hand.tx, hand.ty, false); grip.id = null; grip.held = false; }, { capture: true, signal });
   root.addEventListener('pointerleave', () => feel(hand.tx, hand.ty, false), { signal });
-  document.fonts.addEventListener('loadingdone', () => { edition++; lid.fit(); }, { signal });
+  document.fonts.addEventListener('loadingdone', () => lid.fit(), { signal });
 
   const grain = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, grain);

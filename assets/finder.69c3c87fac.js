@@ -306,7 +306,9 @@
     } else if(glass && glass.lens) glass.form(false, function(){ tray.hidden = true; glass.rest(); });
     else tray.hidden = true;
   }
-  hear(document, 'glass', function(){ lens(1); });
+  ['glass', 'page'].forEach(function(n){ hear(document, n, function(){ lens(1); }); });
+  hear(document, 'leave', function(){ if(glass) glass.rest(); });
+  if(leaf.signal) leaf.signal.addEventListener('abort', function(){ if(glass) glass.end(); });
   function savedAhead(){
     return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.derived.deadline_utc && (o.status === 'open' || o.status === 'upcoming'); });
   }

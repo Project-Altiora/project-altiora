@@ -3,10 +3,6 @@ function createPassage(bar, heights) {
   const STAY = '.skip,header,[data-stay]', FACTS = 'title,meta[name]:not([name="viewport"]),meta[property],link[rel="canonical"],link[rel="alternate"]', SHEETS = 'link[rel="stylesheet"],style', FRESH = /^(help|team)\/$/, OURS = /\/(header|stats)\./, MOST = 8;
   const $ = (s) => bar.querySelector(s), house = new URL($('.brand').href.split('#')[0]), base = document.createElement('base'), crier = document.createElement('p'), sheets = new Map(), fetched = new Map(), spots = new Map(), parked = [];
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => requestAnimationFrame(r)), guide = () => window.altioraGuide;
-  const hang = () => { if (guide()) guide().hold([cloud && cloud.mirror, ...(door ? door.images : [])].filter(Boolean)); };
-  let door = null, cloud = null, way = null;
-  door = createDoor(bar, hang);
-  way = cloud = createCloud(bar, hang);
   const facts = (el) => [...el.attributes].map((a) => [a.name, a.value]);
   const dress = (el, list) => { for (const a of [...el.attributes]) if (!list.some(([n]) => n === a.name)) el.removeAttribute(a.name); for (const [n, v] of list) if (el.getAttribute(n) !== v) el.setAttribute(n, v); };
   const file = (doc) => { const s = doc.querySelector('script[src*="/header."]'); return s && s.getAttribute('src').split('/').pop(); }, version = file(document);
@@ -15,6 +11,11 @@ function createPassage(bar, heights) {
   const own = (url) => (url.origin === house.origin && url.pathname.startsWith(house.pathname) ? url.pathname.slice(house.pathname.length) : null);
   const height = (url) => { const p = own(url); return p === null ? undefined : heights[p + url.hash] ?? heights[p] ?? heights[p.replace(/[^/]+\/$/, '*')]; };
   const address = (url) => url.pathname + url.search, key = () => (history.state || {}).leaf;
+  if (height(new URL(location.href)) === undefined) return null;
+  let door = null, cloud = null, way = null;
+  const hang = () => { if (guide()) guide().hold([cloud && cloud.mirror, ...(door ? door.images : [])].filter(Boolean)); };
+  door = createDoor(bar, hang);
+  way = cloud = createCloud(bar, hang);
   let typed = false, shown, home = null, goal = null, moving = false, stir = () => {}, count = 0, later = 0;
 
   function read(text, url) {
@@ -52,6 +53,15 @@ function createPassage(bar, heights) {
     return page;
   }
 
+  function keepLetters() {
+    const name = (family, range) => (family + range).replace(/["'\s]/g, '').replace(/u\+0*(?=[0-9a-f])/gi, '+').toUpperCase(), here = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => name(f.family, f.unicodeRange));
+    for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) if (rule.type === 5) {
+      const get = (n) => rule.style.getPropertyValue(n), family = get('font-family').replace(/["']/g, ''), unicodeRange = get('unicode-range') || 'U+0-10FFFF';
+      if (!here.includes(name(family, unicodeRange))) continue;
+      new FontFace(family, `url("${new URL(/url\(["']?([^"')]+)/.exec(get('src'))[1], sheet.href || document.baseURI)}")`, { weight: get('font-weight'), unicodeRange }).load().then((f) => document.fonts.add(f), () => {});
+    }
+  }
+
   function live(script) {
     const s = document.createElement('script');
     for (const [n, v] of facts(script)) s.setAttribute(n, v);
@@ -85,6 +95,7 @@ function createPassage(bar, heights) {
 
   function swap(page, { url, y, link }) {
     const old = shown, back = !!page.leaf;
+    document.dispatchEvent(new Event('leave'));
     if (old.film) old.film.sleep();
     Object.assign(old, { html: facts(root), body: facts(body), facts: [...head.querySelectorAll(FACTS)], nodes: [...body.children].filter((el) => !el.matches(STAY)), T: window.T, hear: window.hear, leaf: old.leaf });
     for (const el of [...old.nodes, ...old.facts]) el.remove();
@@ -257,5 +268,6 @@ function createPassage(bar, heights) {
   keep();
   spots.set(key(), { page: shown });
   cloud.prepare();
+  document.fonts.ready.then(keepLetters);
   return { cloud, door, get way() { return way; }, get shown() { return shown; }, get goal() { return goal; }, get moving() { return moving; } };
 }

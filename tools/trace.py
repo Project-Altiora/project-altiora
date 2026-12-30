@@ -128,14 +128,21 @@ def save(path, wide, tall, body):
     print('%s: %d by %d, %.1f KB' % (os.path.basename(path), wide, tall, os.path.getsize(path) / 1024))
 
 
+def three(out, strips, tall):
+    """The three strips side by side, and the same for pages that read from the right: turned round, all but the Earth."""
+    turned = [(name, body if name == 'earth' else '<g transform="matrix(-1 0 0 1 %d 0)">%s</g>' % (STRIP * FINE, body)) for name, body in reversed(strips)]
+    for end, row in (('', strips), ('-rtl', turned)):
+        save(os.path.join(out, 'print-three%s.svg' % end), 3 * STRIP, tall, ''.join(
+            '<svg x="%d" width="%d" height="%d">%s</svg>' % (i * STRIP * FINE, STRIP * FINE, tall * FINE, body) for i, (_, body) in enumerate(row)))
+
+
 def main(folder, out, scale):
     prints = {os.path.basename(p)[6:-4]: np.asarray(Image.open(p).convert('RGB')) for p in sorted(glob.glob(os.path.join(folder, 'print-*.png')))}
     for name, im in prints.items():
         save(os.path.join(out, 'print-%s.svg' % name), im.shape[1] // scale, im.shape[0] // scale, trace(im, scale))
     if all(name in prints for name, _ in THREE):
-        strips = ''.join('<svg x="%d" width="%d" height="%d">%s</svg>' % (i * STRIP * FINE, STRIP * FINE, prints[name].shape[0] / scale * FINE, trace(prints[name][:, left * scale:(left + STRIP) * scale], scale, True))
-                         for i, (name, left) in enumerate(THREE))
-        save(os.path.join(out, 'print-three.svg'), 3 * STRIP, prints[THREE[0][0]].shape[0] // scale, strips)
+        strips = [(name, trace(prints[name][:, left * scale:(left + STRIP) * scale], scale, True)) for name, left in THREE]
+        three(out, strips, prints[THREE[0][0]].shape[0] // scale)
 
 
 if __name__ == '__main__':

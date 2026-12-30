@@ -9,7 +9,7 @@ function sizes({ height }) {
     stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
-const shape = () => [...document.querySelectorAll('.words > *')].map((el) => el.offsetWidth + 'x' + el.offsetHeight).join();
+const shape = () => [...document.querySelectorAll('.words > *')].map((el) => { const line = document.createRange(); line.selectNodeContents(el); return [el.offsetWidth, el.offsetHeight, Math.round(line.getBoundingClientRect().width)].join('x'); }).join();
 function fitWords({ width, seen }) {
   const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
   return [...document.querySelectorAll('.words')].every((el) => {

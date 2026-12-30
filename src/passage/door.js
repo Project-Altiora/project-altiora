@@ -121,6 +121,7 @@ function createDoor(host, ready = () => {}) {
     if (print) print.canvas.remove();
     print = draw({ src, name });
     plate.prepend(print.canvas);
+    if (print.done) print.canvas.getContext('2d').clearRect(0, 0, 1, 1);
     ready();
     layer.style.visibility = 'visible';
     return ++turn;

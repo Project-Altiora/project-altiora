@@ -29,7 +29,7 @@ TOKEN = re.compile(r'(<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<svg\
 NAME = re.compile(r'^</?([a-zA-Z0-9]+)')
 ATTR = re.compile(r'(\s(?:aria-label|placeholder|title|alt)=")([^"]+)(")')
 META = re.compile(r'^<meta (?:name="description"|property="og:(?:title|description)") content="')
-LINK = re.compile(r'(\s(?:href|src|srcset|data-full|poster)=")([^"]*)(")')
+LINK = re.compile(r'(\s(?:href|src|srcset|data-full|poster|data-door|data-rtl|data-ru)=")([^"]*)(")')
 LETTER = re.compile(r'[^\W\d_]')
 MARK = re.compile(r'</?\d+/?>')
 LISTED = re.compile(r', | and ')
@@ -316,6 +316,7 @@ def translate(page, lang, rel, exists, scripts):
 
     def links(tag):
         tag = LINK.sub(lambda m: m[1] + (', '.join(address(x.strip()) for x in m[2].split(',')) if 'srcset' in m[1] else address(m[2])) + m[3], tag)
+        tag = re.sub(r' (src|href)="[^"]*"(.*?) data-(?:%s|%s)="([^"]*)"' % (lang.dir, lang.code), r' \1="\3"\2', tag)
         if META.match(tag):
             tag = re.sub(r'content="([^"]*)"', lambda m: 'content="%s"' % h(title(html.unescape(m[1]))), tag)
         return tag

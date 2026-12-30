@@ -102,6 +102,7 @@ def build_home(asset, ctx):
     The scroll engine stands inside the page, so the first gesture already counts. The film's code and
     plates load after the first words are on screen. docs/JOURNEY.md explains how it is directed."""
     from altiora import home
+    from altiora.site import FONTS
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
     page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
@@ -110,7 +111,7 @@ def build_home(asset, ctx):
     if lost:
         raise SystemExit('src/media/home/film/ is missing: ' + ', '.join(lost))
     page = home.render(ctx, page, lambda n: asset(media('home', 'film', n + '.webp')), asset)
-    for n in ('noto-serif-display-latin', 'noto-serif-display-cyrillic', 'instrument-sans-variable'):
+    for n in FONTS:
         page = page.replace('/*FONT:%s*/' % n, asset(media('fonts', n + '.woff2')))
     page = re.sub(r'/\*LOGO:([a-z0-9-]+)\*/', lambda m: asset(media('logo', m[1] + '.png')), page)
     page = page.replace('/*LOGO*/', asset(media('home', 'logo-mask.svg')))
@@ -124,8 +125,9 @@ def build_home(asset, ctx):
     page = page.replace('<!--FILM-->', '<template class="film-script"><script src="%s"></script></template>' % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []
     if not asset.inline:
-        preload = ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
-                   for n in ('noto-serif-display-latin', 'instrument-sans-variable')]
+        font = lambda n: asset(media('fonts', n + '.woff2'))
+        preload = ['<link rel="preload" href="%s"%s as="font" type="font/woff2" crossorigin>' % (font(n), ' data-ru="%s"' % font(ru) if ru else '')
+                   for n, ru in (('noto-serif-display-latin', ''), ('instrument-sans-variable', 'noto-serif-display-cyrillic'))]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     page = page.replace('<!--HEADER-->', '' if asset.inline else '<script src="%s" defer></script>' % sitegen_header(ctx, asset))
     if sitegen_on(ctx, 'analytics') and not asset.inline:

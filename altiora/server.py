@@ -59,7 +59,7 @@ from .team import arrange, founder
 from .util import load_json, same_name
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('noto-serif-display-latin', 'instrument-sans-variable')}
+ADMIN_FONTS = {'/admin/fonts/%s.woff2' % n for n in ('noto-serif-display-latin', 'noto-serif-display-more', 'instrument-sans-variable', 'instrument-sans-more')}
 MAX_BODY = 1_400_000                    # two pictures in base64 plus text
 COMPRESSED = ('text/', 'image/svg+xml', 'application/javascript', 'application/json', 'application/xml', 'application/octet-stream')
 PHOTO = {'full': {'side': 512, 'max_bytes': 400_000}, 'small': {'side': 128, 'max_bytes': 60_000}}
