@@ -7,8 +7,6 @@
   --bg:var(--cream);--panel:var(--white);--paper:var(--white);
   --ink:var(--deep);--body:#2f2769;--muted:#4a4280;--label:#4a4280;
   --line:rgb(29 21 92/.3);--line-soft:rgb(29 21 92/.18);--field:rgb(29 21 92/.66);
-  --wine:var(--deep);--on-wine:var(--white);--hover:#a8281a;
-  --night-ink:var(--cream);--night-soft:var(--peach);
   --serif:Display;--sans:Text;
   --display:Display,Georgia,'Times New Roman',serif;
   --text:Text,Arial,sans-serif;
@@ -103,7 +101,7 @@ picture{display:contents}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.7em;min-height:46px;padding:.45em 1.3em .5em;border-radius:99px;border:1.5px solid var(--ink);background:none;color:var(--ink);font-weight:600;text-decoration:none;line-height:1.25;text-align:center}
 .btn:hover{box-shadow:inset 0 0 0 1.5px currentColor}
-.btn.solid,.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--on-wine)}
+.btn.solid,.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .btn.solid:hover,.btn.dark:hover{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .btn svg{width:1.34em;height:1.34em;stroke-width:1.7}
 .btn.small{min-height:44px;padding:.4em 1.1em .45em;font-size:15px}
@@ -141,7 +139,7 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .badge.ok{background:var(--ok-soft);border-color:var(--ok-line);color:var(--ok)}
 .badge.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
 .badge.bad{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)}
-.badge.review{background:var(--ink);border-color:var(--ink);color:var(--on-wine)}
+.badge.review{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .badge.soon{background:var(--bad);border-color:var(--bad);color:var(--white);font-weight:680}
 .preview-bar{position:relative;z-index:50;background:var(--night);color:var(--cream);padding:8px 16px;font-size:14px;text-align:center}
 .emergency{margin-top:8px;padding:20px 22px;border-radius:3px;background:var(--ember);color:var(--ink);font-size:18px}
@@ -279,7 +277,6 @@ dialog::backdrop{background:rgb(11 10 42/.6)}
 .edit-row>div:first-child{flex:1 1 280px;min-width:0}
 .crop:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #error-summary ul{margin:8px 0 0;padding-inline-start:20px}
-:root{--r-md:3px;--tint:var(--skin);--rose:var(--field)}
 /*INCLUDE:avatar.css*/
 
 [data-light] .dawn{height:60px;margin:0;background:none}

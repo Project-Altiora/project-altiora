@@ -212,6 +212,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .print{position:relative;display:block;aspect-ratio:3/4;overflow:hidden;padding:clamp(16px,1.5vw,36px);border-radius:3px;background:var(--skin);color:var(--ink)}
 .print.wave{background:var(--peach)}.print.mountain{background:var(--sky)}.print.earth{background:var(--night);color:var(--cream)}
 .print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[dir="rtl"] .print:is(.person,.wave,.mountain) img{scale:-1 1}
 .print small{position:relative;display:block;font:650 clamp(14px,1.05vw,24px)/1.3 var(--text)}
 .print h3{position:relative;margin-top:.35em;font-size:clamp(20px,1.95vw,48px);line-height:1.06;text-wrap:balance}
 .print:hover h3{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.14em}
