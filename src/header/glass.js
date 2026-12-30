@@ -3,7 +3,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
-  let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
+  let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, late = 0, stirred = 0, cost = 2, painted = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
   let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
   const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
@@ -126,7 +126,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     area = { x, y, w: Math.ceil(r) - x, h: Math.ceil(b) - y };
     lens.measure(area);
   }
-  function change() { stale = true; wake(); }
+  function change() { if (!stale) late = 1; stale = true; wake(); }
 
   function judge(seen) {
     if (three && seen.deep !== null) {
@@ -187,10 +187,17 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     y = next;
     let busy = flow(dt / 1000);
     if (sized) { extent(); sized = false; } else lens.at();
-    if (stale) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
+    const over = veil && !film ? veil() : null, soon = stale && late, strip = lens.strip(), stir = soon ? stirred : strip && !over ? echo.heed(...strip) : 0, anew = !soon && (stale || stir > 1);
+    if (anew) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
+    late = 0;
     lens.look.below = below;
-    const over = veil && !film ? veil() : null;
-    if (!over || !over.full) lens.fill(Math.sign(v));
+    if (!over || !over.full) {
+      const start = performance.now(), live = stir ? start - painted > 3 * cost : stirred;
+      lens.fill(Math.sign(v), live);
+      if (live && !anew) { painted = performance.now(); cost += (painted - start - cost) * .3; }
+    }
+    if (stir || stirred) busy = true;
+    stirred = stir;
     const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
     calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
     touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
@@ -204,7 +211,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     lens.draw(P.full, [one, two, three], ask, over);
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
     if (v || Math.abs(speed) > 1) settle = now;
-    busy = busy || !!over || calmer || form !== formed || touch !== want || !heard;
+    busy = busy || stale || !!over || calmer || form !== formed || touch !== want || !heard;
     if (!form && !formed && gone) { const f = gone; gone = null; f(); }
     if (!film && (busy || now - settle < 240)) wake();
     else if (!busy) early();
@@ -242,7 +249,14 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   }
   turn();
   const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
-  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
+  for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => {
+    if (!lens || host.contains(e.target) || !near(e.target)) return;
+    wake();
+    if (!/color|background|shadow/.test(e.propertyName) || e.target.offsetWidth < 40) return;
+    const was = restless;
+    restless = performance.now() + 900;
+    if (!was) lively();
+  }, { signal });
   addEventListener('load', change, { capture: true, signal });
   addEventListener('input', change, { capture: true, signal });
   addEventListener('scroll', wake, { passive: true, signal });

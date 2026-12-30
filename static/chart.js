@@ -5,7 +5,7 @@
   const thread = chart.querySelector('.thread'), dial = chart.querySelector('.dial'), wrap = chart.parentNode, still = matchMedia('(prefers-reduced-motion: reduce)');
   const stars = [...chart.querySelectorAll('.star')].map((e, n) => ({ e, n, id: e.dataset.star, disc: e.querySelector('b'), label: e.querySelector('.name'), x: +e.style.getPropertyValue('--x'), y: +e.style.getPropertyValue('--y'), hit: true, w: 0, h: 0 }));
   const edges = new Map(), ink = document.createRange();
-  let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false, last = 0, timer = 0;
+  let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false, last = 0, timer = 0, seen = true, due = null;
 
   function measure() {
     const box = chart.getBoundingClientRect(), u = box.width / 43.2, line = field.getBoundingClientRect(), wide = document.documentElement.clientWidth, rtl = document.dir === 'rtl';
@@ -162,16 +162,19 @@
     chart.classList.toggle('sought', sought);
     dial.style.rotate = sought ? (-60 * (1 - ids.size / count)).toFixed(2) + 'deg' : '';
     if (over && !over.hit) over = null;
-    const draw = () => {
-      if (!chart.isConnected) return;
-      light(spin(sought ? route(stars.filter((s) => s.hit)) : [], quick));
+    due = () => {
+      clearTimeout(timer);
+      if (!due || !chart.isConnected) return;
+      due = null;
+      light(spin(sought ? route(stars.filter((s) => s.hit)) : [], quick || !seen));
       name();
     };
     clearTimeout(timer);
-    if (!hasty) return draw();
+    if (!seen) return void (timer = setTimeout(due, 1400));
+    if (!hasty) return due();
     light(new Map());
     for (const s of stars) if (!s.hit) s.e.classList.remove('named');
-    timer = setTimeout(draw, 140);
+    timer = setTimeout(due, 140);
   }
 
   const nearest = (e) => {
@@ -220,6 +223,7 @@
     name();
   };
   new ResizeObserver(anew).observe(wrap);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && due) due(); }).observe(chart);
   setTimeout(() => chart.classList.remove('fresh'), 2600);
   chart.stars = { show };
 })();

@@ -80,8 +80,9 @@
       where: fd.get('where') || '', language: fd.get('language') || '', type: fd.getAll('type'), cost: fd.getAll('cost'), open: !!fd.get('open'),
       sort: sortEl ? sortEl.value : '' };
   }
+  var field = $('q');
   function write(st){
-    form.q.value = st.q || ''; form.live.value = st.live || ''; form.age.value = st.age || '';
+    field.value = st.q || ''; form.live.value = st.live || ''; form.age.value = st.age || '';
     [].forEach.call(form.querySelectorAll('[name=where]'), function(r){ r.checked = r.value === (st.where || ''); });
     [].forEach.call(form.querySelectorAll('[name=type]'), function(c){ c.checked = st.type.indexOf(c.value) > -1; });
     [].forEach.call(form.querySelectorAll('[name=cost]'), function(c){ c.checked = st.cost.indexOf(c.value) > -1; });
@@ -161,7 +162,7 @@
     return { ok: !fail.length, why: why, fail: fail };
   }
 
-  var lastState = null, laid = cards.map(function(c){ return c.getAttribute('data-id'); }).join(), said = '';
+  var lastState = null, laid = cards.map(function(c){ return c.getAttribute('data-id'); }).join(), placed = laid, said = '';
   function sift(){
     var st = read(); lastState = st;
     var words = S.understand(st.q, D.countries);
@@ -171,16 +172,15 @@
     words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
     words.costs.forEach(function(c){ if(eff.cost.indexOf(c) < 0) eff.cost.push(c); });
     if(words.kinds.length && st.type.length) eff.type = st.type.concat(words.kinds);
-    var shown = [], failCounts = {};
+    var failCounts = {};
     D.opps.forEach(function(o){
       var r = test(o, eff, words); o._r = r;
-      if(r.ok) shown.push(o); else r.fail.forEach(function(f){ failCounts[f] = (failCounts[f] || 0) + 1; });
+      if(!r.ok) r.fail.forEach(function(f){ failCounts[f] = (failCounts[f] || 0) + 1; });
     });
     /* in volunteer mode, only volunteering cards are in the page */
     var inPage = {}; cards.forEach(function(c){ inPage[c.getAttribute('data-id')] = c; });
-    shown = shown.filter(function(o){ return inPage[o.id]; });
-    var sort = st.sort;
-    shown.sort(function(a, b){
+    var sort = st.sort, all = D.opps.filter(function(o){ return inPage[o.id]; });
+    all.sort(function(a, b){
       if(sort === 'az') return a.title.localeCompare(b.title);
       if(sort === 'deadline'){
         var x = a.derived.deadline_utc && a.status !== 'closed' ? Date.parse(a.derived.deadline_utc) : Infinity;
@@ -193,7 +193,7 @@
       }
       return ORDER[a.status] - ORDER[b.status] || a.title.localeCompare(b.title);
     });
-    var total = cards.length;
+    var total = cards.length, shown = all.filter(function(o){ return o._r.ok; });
     countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
       : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);
     if(chart){
@@ -201,20 +201,21 @@
       chart.show(sought ? new Set(shown.map(function(o){ return o.id; })) : null, total);
       echo.hidden = !sought; echo.firstChild.textContent = countEl.textContent;
     }
-    return {st: st, words: words, shown: shown, inPage: inPage, fails: failCounts, total: total};
+    return {st: st, words: words, all: all, shown: shown, inPage: inPage, fails: failCounts, total: total};
   }
 
+  function ids(list){ return list.map(function(o){ return o.id; }).join(); }
   function lay(f, still){
-    var order = f.shown.map(function(o){ return o.id; }).join(), whys = f.shown.map(function(o){ return o._r.why.length ? T('Shown because it is {}.', o._r.why.join(T(', '))) : ''; });
+    var order = ids(f.shown), rank = ids(f.all), whys = f.shown.map(function(o){ return o._r.why.length ? T('Shown because it is {}.', o._r.why.join(T(', '))) : ''; });
     var fresh = order + '|' + whys.join('|');
     function turn(){
-      if(order !== laid) cards.forEach(function(c){ c.hidden = true; });
+      if(rank !== placed) f.all.forEach(function(o){ cardsBox.appendChild(f.inPage[o.id]); });
+      if(order !== laid) f.all.forEach(function(o){ var c = f.inPage[o.id]; if(c.hidden === o._r.ok) c.hidden = !o._r.ok; });
       f.shown.forEach(function(o, i){
-        var c = f.inPage[o.id], w = c.querySelector('[data-why]');
-        if(order !== laid){ c.hidden = false; cardsBox.appendChild(c); }
+        var w = f.inPage[o.id].querySelector('[data-why]');
         if(w.textContent !== whys[i]) w.textContent = whys[i];
       });
-      laid = order; said = fresh;
+      placed = rank; laid = order; said = fresh;
       if(D.languages) silent(f.st, f.inPage);
       place(f.words, f.st);
       empty(f.shown.length, f.fails, f.st, f.total, f.words.unread);
@@ -253,7 +254,7 @@
       b.textContent = T('Yes, show what I can apply for from {}', words.place.name);
       b.addEventListener('click', function(){
         form.live.value = words.place.code;
-        form.q.value = words.without; apply(); form.live.focus();
+        field.value = words.without; apply(); form.live.focus();
       });
       p.appendChild(b);
       var small = document.createElement('span'); small.className = 'small muted';
@@ -303,11 +304,15 @@
   }
 
   /* ---- save and compare ---- */
+  function press(b, on, words){
+    if(!b || b.getAttribute('aria-pressed') === String(on)) return;
+    b.setAttribute('aria-pressed', on); b.textContent = words[+on];
+  }
   function syncButtons(){
     cards.forEach(function(c){
-      var id = c.getAttribute('data-id'), s = c.querySelector('[data-save]'), m = c.querySelector('[data-compare]');
-      if(s){ var on = saved.indexOf(id) > -1; s.setAttribute('aria-pressed', on); s.textContent = on ? T('Saved') : T('Save'); }
-      if(m){ var on2 = compare.indexOf(id) > -1; m.setAttribute('aria-pressed', on2); m.textContent = on2 ? T('In compare') : T('Compare'); }
+      var id = c.getAttribute('data-id');
+      press(c.querySelector('[data-save]'), saved.indexOf(id) > -1, [T('Save'), T('Saved')]);
+      press(c.querySelector('[data-compare]'), compare.indexOf(id) > -1, [T('Compare'), T('In compare')]);
     });
     var t = $('tray-text');
     var bits = [], ahead = savedAhead();
@@ -392,8 +397,8 @@
   var tog = $('filters-toggle'), sheet = tog.closest('.finder>div');
   function narrow(){ return window.matchMedia('(max-width:960px)').matches; }
   function size(){
-    var s = sheet.parentNode.style;
-    s.setProperty('--high', sheet.offsetHeight + 'px'); s.setProperty('--peek', Math.max(tog.offsetTop + tog.offsetHeight, countEl.offsetTop + countEl.offsetHeight) + 12 + 'px');
+    var high = sheet.offsetHeight + 'px', peek = Math.max(tog.offsetTop + tog.offsetHeight, countEl.offsetTop + countEl.offsetHeight) + 12 + 'px';
+    sheet.parentNode.style.setProperty('--high', high); sheet.style.setProperty('--high', high); sheet.style.setProperty('--peek', peek);
   }
   if(narrow()) form.classList.add('closed');
   if(window.ResizeObserver) new ResizeObserver(size).observe(sheet);
@@ -417,7 +422,7 @@
   var timer;
   function soon(e){ if(!/^(q|age)$/.test(e.target.name)) return; var f = sift(); clearTimeout(timer); timer = setTimeout(function(){ lay(f); }, 180); }
   form.addEventListener('input', soon);
-  if(!form.contains(form.q)) form.q.addEventListener('input', soon);
+  if(!form.contains(field)) field.addEventListener('input', soon);
   form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
   form.addEventListener('submit', function(e){ e.preventDefault(); clearTimeout(timer); apply(); if(chart) $('found').scrollIntoView({block:'start'}); });
   form.addEventListener('reset', function(e){

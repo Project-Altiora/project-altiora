@@ -27,6 +27,7 @@ The places of the stars come from the catalogue in `d3-celestial` 0.7.35 (Olaf F
 
 - **The answer is instant.** With every letter the number and the stars change at once (`sift` in `static/finder.js`), and so does the "Need help now?" line, which never waits for anything. The list itself follows 180 milliseconds after the last letter (`lay`), because cards that come and go with every letter cannot be read. A tick or a choice changes everything at once.
 - **Age and country never go into the address or the history.** The privacy page says so. `tests/finder_address.js` looks at every entry that is written.
+- **The search field is held by name of the element, never as `form.q`.** It stands outside the form and is tied to it by its `form` attribute. After a change of page Safari forgets that tie: `form.q` is empty, although the field is still sent with the form.
 - **The words are said once.** Title, provider, summary, who, age, place, cost and deadline stand on the cards, and the script reads them there. The data in the page (`finder_data`) holds only what no card shows, plus place and audience in English, so that English words find listings in every language. This keeps the page under its weight (docs/BACKEND.md).
 
 ### The wave
@@ -40,6 +41,8 @@ The ink lines between the listings are water. When a filter changes, an engraved
 - **The ground of a moving card is 0.2 percent see-through** (`.afloat`). Chromium does not clear the last row of a layer that it believes to be solid, and a stray row of old letters stayed behind in most tries.
 - **No wave** with reduced motion or forced colours, in a hidden tab, when the list is not in the window, and while the page opens or comes back with Back.
 - **Loaded when needed.** The script comes with the first movement of a pointer, finger or key.
+- **The cards never leave the page.** All of them stand in the sorted order all the time, and a filter only hides or shows them (`lay` in `static/finder.js`). Taking them out and putting them back made the browser work out the style of every card again: with the processor slowed four times a press took 203 milliseconds, now it takes 33 on a phone. The sizes `--high`, `--peek` and `--spare` are registered as not inherited for the same reason.
+- **The chart waits while nobody sees it.** Out of the window it is drawn 1.4 seconds later and without movement, or as soon as it comes into view.
 
 ### The filters on small screens
 

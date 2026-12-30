@@ -285,10 +285,10 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, Math.round(slot(i) * TILE * fine), gl.RGBA, gl.UNSIGNED_BYTE, c);
     have.set(slot(i), i);
   }
-  function fill(ahead = 0) {
+  function fill(ahead = 0, live = false) {
     const doc = scrollY + y0, first = Math.floor(doc / TILE), last = Math.floor((doc + H) / TILE);
     let n = 0;
-    for (let i = first; i <= last; i++) if (have.get(slot(i)) !== i) { tile(i); n++; }
+    for (let i = first; i <= last; i++) if (have.get(slot(i)) !== i || (live && echo.live(i))) { tile(i); n++; }
     if (!n && ahead) {
       const i = ahead > 0 ? last + 1 : first - 1;
       if (i < 0 || have.get(slot(i)) === i || echo.gather(i)) return 0;
@@ -298,6 +298,7 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     if (n) gl.generateMipmap(gl.TEXTURE_2D);
     return n;
   }
+  const strip = () => [scrollY + y0, scrollY + y0 + H];
   function ahead(from, to) {
     const doc = scrollY + y0 - top, last = Math.floor((doc + to) / TILE);
     for (let i = Math.max(0, Math.floor((doc + from) / TILE)); i <= last; i++) if (have.get(slot(i)) !== i) {
@@ -321,7 +322,7 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     film = { t: pane.paint(paper), clear };
   }
   return {
-    gl, canvas, measure, at, fill, ahead, hold, under, look: L, sense: pane.sense, forget: () => have.clear(),
+    gl, canvas, measure, at, fill, strip, ahead, hold, under, look: L, sense: pane.sense, forget: () => have.clear(),
     get film() { return film; },
     draw(frame, shapes, ask, over = null) {
       const { touch, sunny } = L, ground = [0, (scrollY + y0) / RING, 1, H / RING];
@@ -355,7 +356,7 @@ function createFilmLens(gl, host, look, echo) {
     return ground;
   }
   return {
-    gl, canvas, look: L, sense: pane.sense, fill: () => 0, ahead: () => false,
+    gl, canvas, look: L, sense: pane.sense, fill: () => 0, strip: () => null, ahead: () => false,
     at() {},
     measure(a) { area = a; },
     forget() { if (ground) ground.key = ''; },

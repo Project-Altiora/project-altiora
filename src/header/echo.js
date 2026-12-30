@@ -4,8 +4,8 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
   canvas.style.display = 'none';
   canvas.dataset.stay = '';
   document.body.append(canvas);
-  const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
-  let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null, mirror = null;
+  const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map(), stirs = new Map(), paths = new WeakMap(), known = new WeakMap(), fades = [1];
+  let live = false, ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', tilt = null, mirror = null;
   const num = (v) => parseFloat(v) || 0;
   const clear = (c) => !c || c === 'transparent' || /, 0\)$|\/ 0\)$/.test(c);
   const part = (v, whole) => (/%$/.test(v) ? num(v) / 100 * whole : num(v));
@@ -45,6 +45,24 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     const [, a = 1, b = 0, c = 0, d = 1] = (cs.transform.match(/^matrix\((.*)\)$/) || ['', ''])[1].split(',').reduce((all, v) => (v ? [...all, +v] : all), [0]);
     const angle = Math.atan2(b, a) + (/deg$/.test(cs.rotate) ? num(cs.rotate) * Math.PI / 180 : 0);
     return Math.abs(angle) > .002 ? { angle, wide: Math.hypot(a, b), tall: Math.hypot(c, d) } : null;
+  }
+  function pose(el) {
+    const cs = getComputedStyle(el), sizes = (v) => (/%|none/.test(v) ? [] : v.split(' ').map(num)), [x = 0, y = 0] = sizes(cs.translate), [a = 1, b = a] = sizes(cs.scale);
+    return { cs, at: new DOMMatrix().translateSelf(x, y).rotateSelf(num(cs.rotate)).scaleSelf(a, b).multiplySelf(new DOMMatrix(cs.transform === 'none' ? '' : cs.transform)) };
+  }
+  function followed(el, b, draw) {
+    const { cs, at } = pose(el), [ox, oy] = cs.transformOrigin.split(' ').map(num), mid = at.transformPoint({ x: num(cs.width) / 2 - ox, y: num(cs.height) / 2 - oy }), x = b.left + x0 + b.width / 2 - mid.x, y = b.top + y0 + b.height / 2 - mid.y, back = at.inverse(), was = [top, bottom], reach = stirs.get(el);
+    ops.push(() => {
+      const m = pose(el).at.multiply(back);
+      g.save();
+      if (Number.isFinite(m.a)) { g.translate(x, y); g.transform(m.a, m.b, m.c, m.d, m.e, m.f); g.translate(-x, -y); }
+    });
+    top -= reach;
+    bottom += reach;
+    live = true;
+    draw();
+    [top, bottom] = was;
+    ops.push(() => { g.restore(); });
   }
   function trimmed(cs, x, y, w, h, draw) {
     const cut = (cs.clipPath || '').match(/^polygon\((?:nonzero, )?([^a-z].*)\)$/);
@@ -197,6 +215,14 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
       if (line) { const at = [r.x, base + (line.off === 'auto' ? size * .1 : num(line.off)), r.w, Math.max(1, num(line.thick) || size / 18)]; ops.push(() => { g.fillStyle = f.ink; g.fillRect(...at); }); }
     }
   }
+  function strokes(svg, cs, x, y) {
+    const ink = cs.color;
+    for (const e of svg.children) {
+      const n = (k) => +e.getAttribute(k), at = /\((-?[\d.]+)/.exec(e.getAttribute('transform')) || [0, 0];
+      if (e.localName === 'path' && !paths.has(e)) paths.set(e, new Path2D(e.getAttribute('d')));
+      ops.push(() => { g.fillStyle = ink; g.save(); g.translate(x + +at[1], y); e.localName === 'path' ? g.fill(paths.get(e)) : g.fillRect(n('x'), n('y'), n('width'), n('height')); g.restore(); });
+    }
+  }
   function vector(svg, cs, x, y, w, h) {
     const key = svg.outerHTML + cs.color + Math.round(w);
     let src = drawn.get(key);
@@ -253,38 +279,40 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     const m = g.measureText(t), at = [rtl ? x + w - num(cs.paddingRight) - m.width : x + num(cs.paddingLeft), y + (h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2];
     ops.push(() => { dress(f); g.fillStyle = f.ink; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillText(t, ...at); g.restore(); });
   }
-  function walk(el, line, fade) {
-    const b = el.getBoundingClientRect();
-    const away = b.bottom + y0 < top - 40 || b.top + y0 > bottom + 40, hollow = !b.width && !b.height;
+  function walk(el, line) {
+    const b = el.getBoundingClientRect(), stirring = stirs.has(el), reach = 40 + (stirs.get(el) || 0);
+    const away = b.bottom + y0 < top - reach || b.top + y0 > bottom + reach, hollow = !b.width && !b.height;
     if ((away && (b.height > 60 || !el.children.length)) || (hollow && !el.children.length)) return;
     if (el.matches(skip)) return;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;
+    if (cs.visibility === 'hidden' || cs.display === 'none' || (!stirring && !+cs.opacity)) return;
+    stirring ? followed(el, b, () => seat(el, cs, b, line)) : seat(el, cs, b, line);
+  }
+  function seat(el, cs, b, line) {
     const turn = tilt ? null : turned(cs);
     if (mirror === null && num(cs.scale) < 0) {
       const o = mirror = b.left + x0 + b.width / 2;
       ops.push(() => { g.save(); g.translate(2 * o, 0); g.scale(-1, 1); });
-      paint(el, cs, b, line, fade);
+      paint(el, cs, b, line);
       ops.push(() => { g.restore(); });
       mirror = null;
     } else if (turn) {
       const { angle, wide, tall } = turn, o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle), wide, tall };
       ops.push(() => { g.save(); g.translate(o.x, o.y); g.rotate(angle); g.translate(-o.x, -o.y); });
-      paint(el, cs, b, line, fade);
+      paint(el, cs, b, line);
       ops.push(() => { g.restore(); });
       tilt = null;
-    } else paint(el, cs, b, line, fade);
+    } else paint(el, cs, b, line);
   }
-  function paint(el, cs, b, line, fade) {
+  function paint(el, cs, b, line) {
     const { x, y, w, h } = flat(b, cs);
-    if (cs.position === 'sticky' || cs.position === 'fixed') moving = true;
-    const own = +cs.opacity, all = fade * own, name = el.localName;
-    if (own < 1) ops.push(() => { g.globalAlpha = all; });
-    const done = () => { if (own < 1) ops.push(() => { g.globalAlpha = fade; }); };
+    const own = +cs.opacity, name = el.localName, stirring = stirs.has(el), faded = own < 1 || stirring;
+    if (faded) ops.push(() => { fades.push(g.globalAlpha = fades[fades.length - 1] * (stirring ? +getComputedStyle(el).opacity : own)); });
+    const done = () => { if (faded) ops.push(() => { fades.pop(); g.globalAlpha = fades[fades.length - 1]; }); };
     const mask = (cs.maskImage || cs.webkitMaskImage || 'none').match(/url\("?(.*?)"?\)/);
     if (mask) { stencil(mask[1], clear(cs.backgroundColor) ? cs.color : cs.backgroundColor, x, y, w, h); return done(); }
     const inline = cs.display === 'inline', r = inline && clear(cs.backgroundColor) ? [0, 0, 0, 0] : box(cs, x, y, w, h);
-    if (name === 'svg') { vector(el, cs, x, y, w, h); return done(); }
+    if (name === 'svg') { el.parentNode.matches('.swell') ? strokes(el, cs, x, y) : vector(el, cs, x, y, w, h); return done(); }
     if (name === 'img') {
       const at = cs.objectPosition.split(' ').map((v) => num(v) / 100), how = cs.objectFit;
       if (!el.complete) el.addEventListener('load', ready, { once: true });
@@ -294,12 +322,12 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     if (/^(input|select|textarea)$/.test(name)) { field(el, cs, x, y, w, h); return done(); }
     const under = /underline/.test(cs.textDecorationLine) ? { off: cs.textUnderlineOffset, thick: cs.textDecorationThickness } : inline ? line : null;
     if (cs.display === 'list-item' && cs.listStyleType === 'disc') { const s = num(cs.fontSize), at = [cs.direction === 'rtl' ? x + w + s * .85 : x - s * .85, y + num(cs.lineHeight || s * 1.5) / 2, s * .17], ink = cs.color; ops.push(() => { g.fillStyle = ink; g.beginPath(); g.arc(...at, 0, 7); g.fill(); }); }
-    const cuts = cs.overflowX !== 'visible' && cs.overflowX !== 'clip';
-    if (cuts) ops.push(() => { g.save(); outline(x, y, w, h, r); g.clip(); });
+    const cuts = cs.overflowY !== 'visible';
+    if (cuts) ops.push(() => { g.save(); cs.overflowY === 'clip' ? (g.beginPath(), g.rect(x - 1e4, y, w + 2e4, h)) : outline(x, y, w, h, r); g.clip(); });
     extra(el, '::before', cs, x, y, w, h);
     for (const n of el.childNodes) {
       if (n.nodeType === 3) { if (n.data.trim()) write(n, cs, under); }
-      else if (n.nodeType === 1) walk(n, under, all);
+      else if (n.nodeType === 1) walk(n, under);
     }
     extra(el, '::after', cs, x, y, w, h);
     if (cuts) ops.push(() => { g.restore(); });
@@ -312,18 +340,40 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     top = i * tile;
     bottom = top + tile;
     ops = [];
-    moving = false;
+    live = false;
     const c = getComputedStyle(document.body).backgroundColor;
     paper = clear(c) ? '#fff' : c;
-    for (const el of document.body.children) walk(el, null, 1);
+    for (const el of document.body.children) walk(el, null);
+    ops.live = live;
     lists.set(i, ops);
-    if (moving) lists.moving = true;
     return true;
   }
+  function heed(from, to) {
+    const now = new Map();
+    let fresh = false;
+    for (const a of document.getAnimations()) {
+      const e = a.effect, el = e && !e.pseudoElement && e.target;
+      if (!el || a.playState !== 'running' || el.closest(skip)) continue;
+      if (!known.has(a)) {
+        const frames = e.getKeyframes(), said = [frames[0], frames[frames.length - 1]].map((f) => `${f.transform || ''} ${f.translate || ''}`).join().match(/-?[\d.]+(?=px)/g) || [];
+        known.set(a, ['transform', 'translate', 'rotate', 'scale', 'opacity'].some((k) => k in frames[0]) ? Math.max(0, ...said.map(Math.abs)) : -1);
+      }
+      const reach = known.get(a), b = reach < 0 ? null : el.getBoundingClientRect();
+      if (b && b.bottom + scrollY + reach > from && b.top + scrollY - reach < to) now.set(el, Math.max(reach, now.get(el) || 0));
+    }
+    for (const el of now.keys()) if (!stirs.has(el)) fresh = true;
+    if (!fresh) for (const el of now.keys()) now.set(el, stirs.get(el));
+    if (fresh || now.size !== stirs.size) { stirs.clear(); for (const [el, reach] of now) stirs.set(el, reach); }
+    return fresh ? 2 : now.size ? 1 : 0;
+  }
   return {
-    canvas, gather, tile,
+    canvas, gather, tile, heed,
+    live: (i) => !!(lists.get(i) || {}).live,
     paint(i, left, wide, scale) {
       gather(i);
+      top = i * tile;
+      bottom = top + tile;
+      fades.length = 1;
       const W = Math.round(wide * scale), H = Math.round(tile * scale);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       g.setTransform(scale, 0, 0, scale, -left * scale, -i * tile * scale);

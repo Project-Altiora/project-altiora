@@ -4,6 +4,7 @@
   const shelf = box.parentNode, sheet = found.parentNode, form = document.getElementById('filters'), deep = document.createElement('div'), floor = document.createElement('i'), calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)'), slim = matchMedia('(max-width:960px)');
   const SPREAD = 180, SLIDE = 600, SINK = 280, RISE = 430, WAVE = 780, DEEP = 88, EDGE = 60, TALL = 52, FLAT = 27, NS = 'http://www.w3.org/2000/svg', DAMP = { keel: 'wet', brim: 'damp' };
   const moves = new Map(), ghosts = new Set(), lines = new Map(), art = new Map();
+  let breadth = [0, 0];
   const clock = () => Math.max(document.timeline.currentTime || 0, performance.now() - 17), part = (x) => Math.min(1, Math.max(0, x));
   deep.className = 'deep';
   floor.className = 'floor';
@@ -65,7 +66,7 @@
     return e;
   };
   function swell(host, edge, kind, wait) {
-    const all = lines.get(host) || {}, row = all[edge] || (all[edge] = []), last = row[row.length - 1], wide = Math.round(host === found && edge === 'brim' ? sheet.clientWidth : box.clientWidth), small = wide < 520, long = small ? 250 : 420;
+    const all = lines.get(host) || {}, row = all[edge] || (all[edge] = []), last = row[row.length - 1], wide = Math.round(breadth[host === found && edge === 'brim' ? 1 : 0]), small = wide < 520, long = small ? 250 : 420;
     const pace = (wide + long) / WAVE, now = clock(), start = Math.max(now + wait, last ? last.t0 + long / pace + 1 : 0), gap = last ? (start - last.t0) * pace - long : 0;
     if (last && kind === 'stay' && now + wait < start) return last.el;
     const late = start - now, lead = late ? 0 : 48, el = document.createElement('i'), svg = document.createElementNS(NS, 'svg'), whole = wide + long, ahead = kind === 'come' && !last ? 0 : last ? gap + .5 : wide * 1.6, wave = { t0: start - lead / pace, el };
@@ -193,7 +194,8 @@
     if (turns) release();
     change();
     const base = shelf.getBoundingClientRect().top, from = Math.max(0, found.getBoundingClientRect().bottom), when = (y) => SPREAD * part((y - from) / Math.max(1, high - from));
-    for (const el of rows()) is.set(el, look(el));
+    for (const el of rows()) is.set(el, { ...look(el), bare: el !== found && /, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor) });
+    breadth = [box.clientWidth, sheet.clientWidth];
     if (turns) {
       const gap = open ? start.top - Math.min(start.top, folded) : form.offsetHeight ? found.getBoundingClientRect().top - form.getBoundingClientRect().bottom : 0;
       if (!open) hold(stood[0][1].top);
@@ -232,7 +234,7 @@
       const p0 = turns ? by : Math.max(-bottom - EDGE, Math.min(high + EDGE - top, by)), p1 = turns || seen(r) ? 0 : top > 0 ? Math.min(0, Math.max(high + EDGE - top, p0 + far)) : -bottom - EDGE;
       far = Math.max(0, p1 - p0);
       if (Math.abs(p0 - p1) > .5 || going) {
-        if (!turns && el !== found && /, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor)) el.classList.add('afloat');
+        if (!turns && r.bare) el.classList.add('afloat');
         const how = { p0, p1, v0: old.slide.pace || undefined, D: SLIDE, wait };
         run(el, 'slide', how, slide, () => el.classList.remove('afloat'));
         if (el === found && floor.parentNode) run(floor, 'slide', how, slide, release);

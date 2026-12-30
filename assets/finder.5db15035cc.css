@@ -72,6 +72,9 @@
   .js .look~.wrap .filters.closed:not(.held){display:none}
   .chart .lines{width:calc(var(--r)*660/300)}
 }
+@property --high{syntax:"*";inherits:false}
+@property --peek{syntax:"*";inherits:false}
+@property --spare{syntax:"*";inherits:false}
 .finder{overflow-anchor:none;min-height:calc(var(--high) + var(--spare))}
 .finder>div{position:sticky;top:calc(var(--head-h) + 16px)}
 .deep{position:absolute;inset:0 var(--room) auto;height:0;pointer-events:none}
