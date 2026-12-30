@@ -1,0 +1,2 @@
+const fs = require('fs'), cfg = JSON.parse(fs.readFileSync(__dirname + '/../runs/seats.json')); cfg.languages = [process.argv[2] === 'en' ? '' : process.argv[2] + '/']; cfg.teams = [[+process.argv[3], process.argv[4] === '1']];
+const got = JSON.parse(require('child_process').execFileSync('node', ['/home/user/project-altiora/tests/team_seats.js', JSON.stringify(cfg)], { cwd: '/home/user/project-altiora', maxBuffer: 1e8 })); console.log(got.problems.length, got.problems.slice(0, 40).join('\n'));

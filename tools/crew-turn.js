@@ -1,0 +1,20 @@
+const { open } = require('./three.js');
+const [engine = 'chromium', size = '1440x900'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), base = process.env.BASE || 'http://127.0.0.1:4807';
+(async () => {
+  const b = await open(engine), p = await (await b.newContext({ viewport: { width: w, height: h }, ...(w < 700 && engine !== 'firefox' ? { isMobile: true, hasTouch: true } : {}) })).newPage();
+  p.on('pageerror', (e) => console.log('PAGE ERROR', String(e.stack || e).slice(0, 500)));
+  const look = () => p.evaluate(() => ({ at: location.pathname + location.hash, orbit: !!document.querySelector('.crew.orbit'), set: !!document.querySelector('.crew.set'), view: (document.querySelector('.view') || {}).textContent, faces: document.querySelectorAll('.member .profile-link').length, open: !!document.querySelector('dialog.profile[open]'), dialogs: document.querySelectorAll('dialog.profile').length, y: Math.round(scrollY), running: document.getAnimations().filter((a) => a.playState === 'running').length, paused: document.getAnimations().filter((a) => a.playState === 'paused').length, state: JSON.stringify(history.state) }));
+  await p.goto(base + '/about/'); await p.waitForFunction(() => window.altioraPassage, null, { timeout: 20000 }); await p.mouse.move(300, 300); await p.mouse.move(320, 310); await p.waitForTimeout(900);
+  await p.evaluate(() => { window.__t0 = 0; window.__log = []; const play = Animation.prototype.play; Animation.prototype.play = function () { if (this.effect.target && this.effect.target.className === 'avatar') __log.push([Math.round(performance.now() - __t0), altioraPassage.moving, altioraPassage.way.state]); return play.call(this); }; });
+  await p.evaluate(() => { __t0 = performance.now(); [...document.querySelectorAll('a[href]')].find((a) => /\/team\/$/.test(a.href)).click(); }); await p.waitForTimeout(3600);
+  console.log('after the cloud', JSON.stringify(await look()), 'faces began', JSON.stringify(await p.evaluate(() => __log.slice(0, 3))));
+  await p.evaluate(() => document.querySelector('.view').click()); await p.waitForTimeout(1200); console.log('list', JSON.stringify(await look()));
+  await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelectorAll('.profile-link')[4].click()); await p.waitForTimeout(1300); console.log('person from the list', JSON.stringify(await look()));
+  await p.evaluate(() => document.querySelector('.profile-close').click()); await p.waitForTimeout(1300);
+  await p.evaluate(() => { [...document.querySelectorAll('header a[href]')].find((a) => /\/start\/$/.test(a.href)).click(); }); await p.waitForTimeout(3200); console.log('start', JSON.stringify(await look()));
+  await p.evaluate(() => history.back()); await p.waitForTimeout(3400); console.log('back to the list', JSON.stringify(await look()));
+  await p.evaluate(() => document.querySelector('.view').click()); await p.waitForTimeout(1200); console.log('orbit', JSON.stringify(await look()));
+  await p.reload(); await p.waitForTimeout(2600); console.log('reload', JSON.stringify(await look()));
+  await b.close();
+})().catch((e) => { console.log('FAILED', String(e).slice(0, 600)); process.exit(1); });

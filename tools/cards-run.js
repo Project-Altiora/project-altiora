@@ -1,0 +1,2 @@
+const fs = require('fs'), cfg = JSON.parse(fs.readFileSync(__dirname + '/../runs/cards.json')); cfg.shots = __dirname + '/../runs/seats';
+const got = require('child_process').spawnSync('node', ['/home/user/project-altiora/tests/team_page.js', JSON.stringify(cfg)], { cwd: '/home/user/project-altiora', maxBuffer: 1e8, encoding: 'utf8' }); const o = JSON.parse(got.stdout); console.log(o.problems.length, 'problems\n' + o.problems.map((x) => x.slice(0, 700)).join('\n'), '\n' + o.steps.length, 'steps');
