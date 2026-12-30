@@ -201,7 +201,7 @@ vec4 rock(vec2 f){
 vec4 person(vec2 f){
   vec2 s=(f-uPerson.xy)/uPerson.z/vec2(790,950);
   float cloth=uLight.z*smoothstep(.80,.96,s.y);
-  if(s.y>1.)s.y=max(.998,s.y-(uLight.z>0.?.4:1.6));
+  if(s.y>1.)s.y=max(.998,s.y-.4);
   if(uPerson.w<=0.||s!=clamp(s,0.,1.))return vec4(0);
   vec4 m=textureLod(tPerson,s,max(lods.z-.3,0.));
   if(m.a<=0.)return vec4(0);
@@ -489,7 +489,7 @@ function createFilm(canvas, stars, plates) {
     gl.uniform4f(d.uView, ...view);
     gl.uniform4f(d.uGlobe, ...s.uGlobe);
     gl.uniform4f(d.uDots, s.drift[0], s.drift[1], Math.max(1920, view[2]), s.stars);
-    gl.uniform1f(d.uSize, Math.max(2, 3.1 * pixels / view[3]));
+    gl.uniform1f(d.uSize, Math.max(2, 3.1 * canvas.height / 1080));
     gl.uniform3f(d.uInk, .86, .88, 1);
     gl.bindVertexArray(spots);
     gl.enable(gl.BLEND);
@@ -507,7 +507,7 @@ function createFilm(canvas, stars, plates) {
   }
 
   function draw(s, frame, bar) {
-    const unit = 1080 / (frame.seen || frame.height), next = queue.shift();
+    const unit = 1080 / frame.height, next = queue.shift();
     if (bar) {
       const pad = 10, box = [bar.x - pad, bar.y - pad, bar.width + pad * 2, bar.height + pad * 2], fine = .7 * Math.min(1, canvas.height / frame.height);
       sizeStrip(...[box[2], box[3]].map((v) => Math.ceil(v * fine / 16) * 16));
@@ -526,7 +526,7 @@ function createFilm(canvas, stars, plates) {
       layers(next, [0, 0, 1920, 1080], false, 8);
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
-    layers(s, [0, 0, frame.width * unit, frame.height * unit], false, canvas.height);
+    layers(s, [0, 0, frame.width * unit, 1080], false, canvas.height);
     if (!bar) return;
     const u = use(glass), m = 1;
     gl.activeTexture(gl.TEXTURE15);

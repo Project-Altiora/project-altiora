@@ -57,8 +57,7 @@ The Team page's headline and introduction are in `content/team.json`. The people
 approved profiles in the database, and an admin sets who appears, in which order, and who is the founder, an Executive or a
 Head (`EDITING.md`, "The team page"). What the programme pages say is in `src/data/programmes.json`.
 
-How the film itself works is in `docs/JOURNEY.md`, the glass of the header in `docs/GLASS.md`, the hours of the day that
-colour every page in `docs/DAY.md`, what happens between two pages in `docs/PASSAGE.md`, the Opportunities page in `docs/FINDER.md` and the Team page in `docs/TEAM.md`. How high each page stands is in `content/heights.json`.
+How the film itself works is in `docs/JOURNEY.md`, and the glass of the header in `docs/GLASS.md`.
 
 ## Putting it online
 
@@ -84,7 +83,7 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
   wording is approved: `docs/ANALYTICS.md`. The inbox and contact requests are built and switched off: `docs/BACKEND.md`.
 - Deadline countdowns (Closes in 9 days, Closing soon, opening dates, calendar reminders for saved listings) are
   built and switched off: EDITING.md, Deadlines.
-- The home page is the V7 design (22 December 2026): one film from a sunrise over the sea, through Health and Knowledge, to the Earth from space at Opportunity. The hair is a still frame until the project lead decides how it should move. What we do, Team and Start here are their own pages, and `static/site.css` carries the design to every page.
+- The home page is the V7 design (22 December 2026): one scroll-led film from a sunrise over the sea, through Health and Knowledge, to the Earth from space at Opportunity. The hair is a still frame until the project lead decides how it should move. What we do, Team and Start here are their own pages, and `static/site.css` carries the design to every page.
 - What we do (`/programmes/`) and the four programme pages (`/programmes/<name>/`) carry the founder's words (December 2026). Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones.
 
 ## Credits

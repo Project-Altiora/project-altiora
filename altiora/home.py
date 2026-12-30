@@ -31,8 +31,8 @@ def photo(ctx, letter, picture):
 
 def letter(ctx, picture, spare=''):
     copy = words(ctx)['letter']
-    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="320" height="320" alt="" loading="lazy" decoding="async"%s></div>\n' % (
-        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'stamp.webp')), spare)
+    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"%s></div>\n' % (
+        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare)
     end = '\n<p class="farewell">%s</p>\n<p class="sign"><b>%s%s</b> <span>%s</span></p>' % (rich(copy['close']), rich(copy['name']), STROKE, rich(copy['role']))
     sheets, last = '', len(copy['sheets']) - 1
     for i, sheet in enumerate(copy['sheets']):
@@ -51,7 +51,7 @@ def lines(title):
 
 
 def nav(ctx, arrows=False):
-    out = '<a class="home" href="./" data-scene="hero"><span>Home</span></a>' if arrows else ''
+    out = ''
     for title, url, sector, _ in nav_items(ctx, ''):
         url = '#' + sector if sector else url
         dot = '<i data-sector="%s"></i>' % sector if sector else ''
@@ -66,16 +66,14 @@ def foot_links(ctx):
                    for m in ('contact', 'accessibility', 'privacy', 'terms', 'cookies') if on(ctx, m))
 
 
-def cards(ctx, copy, art, asset):
+def cards(ctx, copy, art):
     out = ''
     for a in sorted(ctx['areas'].values(), key=lambda a: list(SECTOR_LABEL).index(a['sector'])):
         title = h(a['title'])
         for words_ in copy['work']['keep_together']:
             title = title.replace(h(words_), h(words_).replace(' ', '&nbsp;'))
         picture = '<img src="%s" width="328" height="144" alt="" loading="lazy" decoding="async">' % art('card-' + ART[a['slug']]) if a['slug'] in ART else ''
-        behind = os.path.join(ctx['src'], 'media', 'pages', a.get('art', '') + '.avif')
-        behind = asset(behind) if not asset.inline and os.path.exists(behind) else ''
-        out += '<li><a class="card" data-door="%s" href="programmes/%s/">%s<i data-sector="%s"></i><h3>%s</h3></a></li>' % (h(behind), a['slug'], picture, a['sector'], title)
+        out += '<li><a class="card" href="programmes/%s/">%s<i data-sector="%s"></i><h3>%s</h3></a></li>' % (a['slug'], picture, a['sector'], title)
     return out
 
 
@@ -108,7 +106,7 @@ def render(ctx, template, art, asset):
                 elif k == 'list':
                     flat['%s.%s' % (part, k)] = ''.join('<li>%s</li>' % rich(x) for x in v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
-    flat.update({'letter': letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art, asset), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
+    flat.update({'letter': letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 

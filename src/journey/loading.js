@@ -16,36 +16,19 @@ function uncut(source, { x, width, height, full }) {
   return whole;
 }
 
-const file = (media, name, narrow) => media[narrow && CUTS[name] ? name + '-narrow' : name];
-const foreseen = new Map(), lent = new Map();
-
-function ask(url, priority) {
-  const answer = foreseen.get(url) || fetch(url, { priority }).then((a) => {
-    if (!a.ok) throw new Error(a.status + ' ' + url);
-    return a.blob();
-  });
-  foreseen.delete(url);
-  return answer;
-}
-
-function foresee(url) {
-  const answer = ask(url, 'low');
-  answer.catch(() => {});
-  foreseen.set(url, answer);
-}
-
 function createLoader(film, media, { narrow, needed, free, calm, poses, changed, failed }) {
   const asked = new Map(), decoded = new Map(), stale = new Set(), ready = new Set();
   const compiling = new Set(), linked = new Set(), prepared = new Set();
   let flying = 0, busy = false, over = false, broken = false;
-  const address = (name) => file(media, name, narrow);
+  const address = (name) => media[narrow && CUTS[name] ? name + '-narrow' : name];
   const pause = (ms) => new Promise((go) => setTimeout(go, ms));
   const idle = () => new Promise((go) => (self.requestIdleCallback ? requestIdleCallback(go, { timeout: 180 }) : setTimeout(go, 24)));
   const next = () => (calm() ? idle() : new Promise((go) => requestAnimationFrame(() => setTimeout(go))));
 
   async function picture(url, priority) {
-    const blob = await ask(url, priority);
-    if (lent.get(url) === '') lent.set(url, URL.createObjectURL(blob));
+    const answer = await fetch(url, { priority });
+    if (!answer.ok) throw new Error(answer.status + ' ' + url);
+    const blob = await answer.blob();
     try {
       return await createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' });
     } catch {

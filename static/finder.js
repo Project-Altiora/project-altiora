@@ -3,22 +3,17 @@
    This script filters, sorts, explains why each card shows, keeps the filters in the address
    (never the age or the country), and keeps a shortlist in this browser only. */
 (function(){
-  var KEY = 'altiora-saved', form = document.getElementById('filters'), cardsBox = document.getElementById('cards'), forget = document.getElementById('forget');
-  function forgotten(){ forget.textContent = T('Deleted. Nothing from this site is stored in this browser now.'); }
-  if(!form || !cardsBox){
-    if(forget) forget.addEventListener('click', function(){ try { localStorage.removeItem(KEY); } catch(e) {} forgotten(); });
-    return;
-  }
   var S = window.AltioraSearch, DL = window.AltioraDeadline, D = JSON.parse(document.getElementById('page-data').textContent);
   var byId = {}; D.opps.forEach(function(o){ byId[o.id] = o; });
+  var form = document.getElementById('filters'), cardsBox = document.getElementById('cards');
+  if(!form || !cardsBox) return;
   var cards = [].slice.call(cardsBox.querySelectorAll('.opp'));
   var $ = function(id){ return document.getElementById(id); };
   var countEl = $('count'), emptyEl = $('empty'), suggestEl = $('suggest'), sortEl = $('sort');
-  var countryName = {}, countries = [].slice.call(form.live.options, 1).map(function(x){ countryName[x.value] = x.textContent; return {code: x.value, name: x.textContent, aliases: D.aliases[x.value] || []}; });
+  var countryName = {}; D.countries.forEach(function(c){ countryName[c.code] = c.name; });
   var STATUS_LABEL = {open:'Open now', rolling:'Open all year', upcoming:'Opens soon', closed:'Closed', unconfirmed:'Dates not announced'};
   var STATUS_TONE = {open:'ok', rolling:'ok', upcoming:'warn', closed:'bad', unconfirmed:'warn'};
   var ORDER = {open:0, rolling:1, upcoming:2, unconfirmed:3, closed:4};
-  var FUNDING = {full:'Fully funded', partial:'Partly funded', none:'No funding', unknown:'Not stated'};
 
   /* ---- storage that never breaks the page ---- */
   var store = (function(){
@@ -31,22 +26,10 @@
     };
     return me;
   })();
+  var KEY = 'altiora-saved';
   var saved = (store.get(KEY) || []).filter(function(id){ return byId[id]; });
   var compare = [];
   var showOnly = null; /* 'saved' when the visitor asks to see only saved listings */
-
-  var FACTS = ['who', 'age', 'where', 'cost', 'deadline'];
-  cards.forEach(function(card){
-    var o = byId[card.getAttribute('data-id')], title = card.querySelector('h3 a');
-    if(!o) return;
-    o.title = title.textContent; o.lang = (title.querySelector('[lang]') || {}).lang; o.provider = card.querySelector('.by').textContent; o.summary = card.querySelector('.sum').textContent;
-    [].forEach.call(card.querySelectorAll('.facts-row>span'), function(s, i){ o[FACTS[i]] = s.textContent.slice(s.firstElementChild.textContent.length).trim(); });
-    o.kind = card.querySelector('.badge:not([data-status-badge])').textContent;
-    [['[data-save]', 's-'], ['[data-compare]', 'c-']].forEach(function(b){
-      var e = card.querySelector(b[0]);
-      e.id = b[1] + o.id; e.setAttribute('aria-labelledby', e.id + ' ' + title.id);
-    });
-  });
 
   /* ---- status worked out again in the browser, so a page built days ago stays right ---- */
   var now = Date.now();
@@ -57,10 +40,6 @@
     if(!o) return;
     if(D.deadlines){ DL.paint(card.querySelector('.opp-top'), facts(o), now, true); return; }
     if(b && o.status !== o.derived.status){ b.textContent = T(STATUS_LABEL[o.status]); b.className = 'badge ' + STATUS_TONE[o.status]; }
-  });
-  [].forEach.call(document.querySelectorAll('[data-star]'), function(star){
-    var o = byId[star.getAttribute('data-star')];
-    if(o && o.status !== o.derived.status) star.querySelector('[data-star-status]').textContent = T(STATUS_LABEL[o.status]);
   });
 
   /* ---- read and write the filters ---- */
@@ -98,13 +77,8 @@
     var s = p.toString();
     return location.pathname + (s ? '?' + s : '') + hash;
   }
-  var nav = window.navigation && navigation.currentEntry && navigation.updateCurrentEntry ? navigation : null;
-  function kept(){ return nav && nav.currentEntry.getState() || {}; }
-  function keep(more){ if(nav) try { nav.updateCurrentEntry({state: Object.assign(kept(), more)}); } catch(e) {} }
-  function toUrl(st, shown){
-    var mine = kept();
+  function toUrl(st){
     try { history.replaceState(history.state, '', address(st)); } catch(e) {}
-    keep(Object.assign(mine, {home: location.pathname, name: document.querySelector('h1').textContent, list: shown.map(function(o){ return [o.id, o.title, o.provider, o.lang]; })}));
     $('own-link').hidden = !(st.age || st.live); $('own-text').hidden = true; $('own-said').textContent = '';
     if(st.age || st.live) $('own-copy').textContent = st.age && st.live ? T('Copy a link with your age and country') : st.age ? T('Copy a link with your age') : T('Copy a link with your country');
   }
@@ -121,7 +95,7 @@
   function test(o, st, words){
     var why = [], fail = [];
     if(words.rest.length){
-      var text = [o.title, o.provider, o.summary, o.type, o.interests, o.where, o.who, o.search].join(' ');
+      var text = [o.title, o.provider, o.summary, o.type, o.interests.join(' '), o.where, o.who, o.search || ''].join(' ');
       if(S.matches(text, words.rest)) why.push(T('matches {}', '\u201c' + words.rest.join(' ') + '\u201d')); else fail.push('q');
     }
     if(st.type.length){ if(st.type.indexOf(o.type) > -1) why.push(o.type === 'volunteering' ? T('a volunteering role') : T('the kind you chose')); else fail.push('type'); }
@@ -132,14 +106,15 @@
       else why.push(T('no age limit stated, so check the official page'));
     }
     if(st.live){
-      if(o.residence === 'list' && (o.countries || []).indexOf(st.live) < 0) fail.push('live');
-      else if(o.residence === 'list') why.push(T('open to people living in {}', countryName[st.live]));
-      else if(o.residence === 'any') why.push(T('open to people living anywhere'));
+      var r = o.residence || {};
+      if(r.mode === 'list' && r.countries.indexOf(st.live) < 0) fail.push('live');
+      else if(r.mode === 'list') why.push(T('open to people living in {}', countryName[st.live]));
+      else if(r.mode === 'any') why.push(T('open to people living anywhere'));
       else why.push(T('where you must live is not stated, so check'));
     }
     if(st.where === 'online'){ if(o.format === 'online') why.push(T('online')); else fail.push('where'); }
     if(st.where === 'near'){
-      if(!st.live) {} else if((o.location || []).indexOf(st.live) > -1 || o.format === 'online') why.push(o.format === 'online' ? T('online, so you can join from {}', countryName[st.live]) : T('takes place in {}', countryName[st.live]));
+      if(!st.live) {} else if(o.location.indexOf(st.live) > -1 || o.format === 'online') why.push(o.format === 'online' ? T('online, so you can join from {}', countryName[st.live]) : T('takes place in {}', countryName[st.live]));
       else fail.push('where');
     }
     if(st.language){ if(o.languages.indexOf(st.language) > -1) why.push(T('run in {}', D.languages[st.language])); else fail.push('language'); }
@@ -155,10 +130,10 @@
     return { ok: !fail.length, why: why, fail: fail };
   }
 
-  var lastState = null, sky = window.AltioraSky, saying, heard = countEl.textContent;
+  var lastState = null;
   function apply(push){
     var st = read(); lastState = st;
-    var words = S.understand(st.q, countries);
+    var words = S.understand(st.q, D.countries);
     S.needNow($('now'), S.urgent(st.q), words.place);
     /* words that name a kind or a cost act like the boxes, without ticking them */
     var eff = JSON.parse(JSON.stringify(st));
@@ -196,19 +171,11 @@
     var total = cards.length;
     countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
       : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);
-    $('tally').textContent = countEl.textContent;
     if(D.languages) silent(st, inPage);
     place(words, st);
     empty(shown.length, failCounts, st, total, words.unread);
-    toUrl(st, shown);
+    toUrl(st);
     syncButtons();
-    if(sky){
-      sky.show(shown.length < total ? new Set(shown.map(function(o){ return o.id; })) : null);
-      $('echo').textContent = countEl.textContent;
-      $('echo').hidden = shown.length === total;
-    }
-    clearTimeout(saying);
-    saying = setTimeout(function(){ if(heard !== countEl.textContent) $('said').textContent = heard = countEl.textContent; }, 500);
   }
 
   function silent(st, inPage){
@@ -227,7 +194,7 @@
       b.textContent = T('Yes, show what I can apply for from {}', words.place.name);
       b.addEventListener('click', function(){
         form.live.value = words.place.code;
-        form.q.value = words.without; filter(); form.live.focus();
+        form.q.value = words.without; apply(); form.live.focus();
       });
       p.appendChild(b);
       var small = document.createElement('span'); small.className = 'small muted';
@@ -261,7 +228,7 @@
       row.appendChild(b);
     });
     var all = document.createElement('button'); all.type = 'button'; all.className = 'btn small dark'; all.textContent = T('Show everything');
-    all.addEventListener('click', function(){ showOnly = null; write({q:'',live:'',age:null,where:'',type:D.mode==='volunteer'?['volunteering']:[],cost:[],open:false,sort:''}); filter(); countEl.focus({preventScroll:true}); });
+    all.addEventListener('click', function(){ showOnly = null; write({q:'',live:'',age:null,where:'',type:D.mode==='volunteer'?['volunteering']:[],cost:[],open:false,sort:''}); apply(); countEl.focus && countEl.focus(); });
     row.appendChild(all); emptyEl.appendChild(row);
     if(D.directories){
       var more = document.createElement('p'); more.className = 'small';
@@ -270,10 +237,10 @@
     }
   }
   function relax(k){
-    var st = read(), left = S.understand(st.q, countries).minus;
+    var st = read(), left = S.understand(st.q, D.countries).minus;
     if(k === 'q') st.q = ''; if(k === 'cost'){ st.cost = []; st.q = left.costs; } if(k === 'open') st.open = false; if(k === 'where') st.where = ''; if(k === 'language') st.language = '';
     if(k === 'type'){ st.type = []; st.q = left.kinds; } if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
-    write(st); filter(); countEl.focus({preventScroll:true});
+    write(st); apply();
   }
 
   /* ---- save and compare ---- */
@@ -307,39 +274,29 @@
   });
   cardsBox.addEventListener('click', function(e){
     var s = e.target.closest('[data-save]'), m = e.target.closest('[data-compare]');
-    if(s){ var id = s.closest('.opp').getAttribute('data-id'), i = saved.indexOf(id); if(i > -1) saved.splice(i, 1); else saved.push(id); store.set(KEY, saved); syncButtons(); }
-    if(m){ var id2 = m.closest('.opp').getAttribute('data-id'), j = compare.indexOf(id2);
+    if(s){ var id = s.getAttribute('data-save'), i = saved.indexOf(id); if(i > -1) saved.splice(i, 1); else saved.push(id); store.set(KEY, saved); syncButtons(); }
+    if(m){ var id2 = m.getAttribute('data-compare'), j = compare.indexOf(id2);
       if(j > -1) compare.splice(j, 1); else { if(compare.length >= 3) compare.shift(); compare.push(id2); }
       syncButtons(); }
   });
-  var fold = $('tray-open');
-  function unfold(on){
-    var held = !on && $('tray-more').contains(document.activeElement) && fold.offsetWidth;
-    $('tray').classList.toggle('open', on); fold.setAttribute('aria-expanded', on);
-    if(held) fold.focus();
-  }
-  fold.addEventListener('click', function(){ unfold(!$('tray').classList.contains('open')); });
-  document.addEventListener('click', function(e){ if(!$('tray').contains(e.target)) unfold(false); });
-  $('tray').addEventListener('keydown', function(e){ if(e.key === 'Escape') unfold(false); });
-  $('tray').addEventListener('focusout', function(e){ if(e.relatedTarget && !this.contains(e.relatedTarget)) unfold(false); });
-  $('show-saved').addEventListener('click', function(){ showOnly = showOnly === 'saved' ? null : 'saved'; unfold(false); filter(); });
-  $('clear-saved').addEventListener('click', function(){ saved = []; store.del(KEY); showOnly = null; unfold(false); filter(); });
-  forget.addEventListener('click', function(){
+  $('show-saved').addEventListener('click', function(){ showOnly = showOnly === 'saved' ? null : 'saved'; apply(); });
+  $('clear-saved').addEventListener('click', function(){ saved = []; store.del(KEY); showOnly = null; apply(); });
+  $('forget').addEventListener('click', function(){
     saved = []; compare = []; store.del(KEY); showOnly = null; apply();
-    forgotten();
+    this.textContent = T('Deleted. Nothing from this site is stored in this browser now.');
   });
   var box = $('compare-box');
   $('show-compare').addEventListener('click', function(){
-    var rows = [[T('Kind'), function(o){ return o.kind; }], [T('Status'), function(o){ return T(STATUS_LABEL[o.status]); }],
+    var rows = [[T('Kind'), function(o){ return T(o.type.charAt(0).toUpperCase() + o.type.slice(1)); }], [T('Status'), function(o){ return T(STATUS_LABEL[o.status]); }],
       [T('Deadline'), function(o){ return o.deadline; }], [T('Who'), function(o){ return o.who; }], [T('Age'), function(o){ return o.age; }],
       [T('Where'), function(o){ return o.where; }], [T('Cost'), function(o){ return o.cost; }],
-      [T('Funding'), function(o){ return T(FUNDING[o.funding] || FUNDING.unknown); }]];
-    var list = compare.map(function(id){ return byId[id]; }), slim = matchMedia('(max-width:640px)').matches;
-    var t = document.createElement('table'), thead = t.createTHead().insertRow();
-    t.className = 'compare'; if(!slim) thead.insertCell();
+      [T('Funding'), function(o){ return T(o.derived.fully_funded ? 'Fully funded' : (o.funding ? o.funding.charAt(0).toUpperCase() + o.funding.slice(1) : 'Not stated')); }]];
+    var list = compare.map(function(id){ return byId[id]; });
+    var t = document.createElement('table'), thead = t.createTHead().insertRow(), th0 = document.createElement('th');
+    th0.scope = 'col'; th0.textContent = ''; thead.appendChild(th0);
     list.forEach(function(o){ var th = document.createElement('th'); th.scope = 'col'; var a = document.createElement('a'); a.href = D.prefix + 'opportunities/' + o.id + '/'; a.textContent = o.title; th.appendChild(a); thead.appendChild(th); });
-    rows.forEach(function(r){ var tb = t.createTBody(), tr = tb.insertRow(), th = document.createElement('th'); th.scope = slim ? 'rowgroup' : 'row'; th.textContent = r[0]; tr.appendChild(th);
-      if(slim){ th.colSpan = list.length; tr = tb.insertRow(); }
+    var tb = t.createTBody();
+    rows.forEach(function(r){ var tr = tb.insertRow(), th = document.createElement('th'); th.scope = 'row'; th.textContent = r[0]; tr.appendChild(th);
       list.forEach(function(o){ tr.insertCell().textContent = r[1](o); }); });
     var wrap = $('compare-table'); wrap.innerHTML = ''; wrap.appendChild(t);
     if(box.showModal) box.showModal(); else box.setAttribute('open', '');
@@ -347,75 +304,24 @@
   });
   $('compare-close').addEventListener('click', function(){ if(box.close) box.close(); else box.removeAttribute('open'); $('show-compare').focus(); });
 
-  /* ---- the tide: how the list changes when a filter does ---- */
-  var finder = form.closest('.finder'), root = document.documentElement;
-  function fetchTide(){
-    if(root.hasAttribute('data-light') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    var s = document.createElement('script');
-    s.src = new URL(D.tide, document.querySelector('link[rel=icon]').href);
-    document.head.appendChild(s);
-  }
-  ['pointerover', 'pointerdown', 'focusin'].forEach(function(k){ finder.addEventListener(k, function(){ if(fetchTide) fetchTide(); fetchTide = null; }, {passive:true}); });
-  function sift(change, before){
-    if(window.AltioraTide) window.AltioraTide(change, before); else change();
-  }
-  function showing(){ return [].slice.call(cardsBox.children).filter(function(c){ return !c.hidden; }); }
-  function arrangement(){ return showing().map(function(c){ return {card: c, why: c.querySelector('[data-why]').textContent}; }); }
-  function filter(){
-    var was = showing();
-    sift(function(){
-      apply();
-      var over = $('found').getBoundingClientRect().top - parseFloat(getComputedStyle(form).top), now = showing();
-      if(form.classList.contains('stays') && over < -4 && (was.length !== now.length || was.some(function(c){ return c.hidden; }))) window.scrollBy({top: over, behavior: 'instant'});
-    });
-    if(cardsBox.getBoundingClientRect().top < innerHeight - 80) opened = arrangement();
-  }
-
   /* ---- mobile: the search box stays, the other filters fold away behind a button ---- */
-  var tog = $('filters-toggle'), tally = $('tally'), opened = null;
-  function panel(open){ form.classList.toggle('closed', !open); tog.setAttribute('aria-expanded', open); }
-  function shut(e){
-    if(e) e.preventDefault();
-    function fold(){ panel(false); $('found').scrollIntoView({block:'start', behavior:'instant'}); }
-    var was = opened, now = showing(), same = was.length === now.length && was.every(function(o, i){ return o.card === now[i]; });
-    if(same) fold(); else sift(function(){ fold(); apply(); }, function(){
-      fold(); emptyEl.hidden = !!was.length;
-      cards.forEach(function(c){ c.hidden = true; });
-      was.forEach(function(o){ o.card.hidden = false; o.card.querySelector('[data-why]').textContent = o.why; cardsBox.appendChild(o.card); });
-    });
-    countEl.focus({preventScroll:true});
-  }
-  if(!matchMedia('(min-width:961px)').matches) panel(false);
+  var tog = $('filters-toggle');
+  function narrow(){ return window.matchMedia('(max-width:960px)').matches; }
+  if(narrow()) form.classList.add('closed');
   tog.addEventListener('click', function(){
-    if(!form.classList.contains('closed')) return shut();
-    opened = arrangement();
-    panel(true);
-    form.scrollIntoView({block:'start', behavior:'instant'}); form.live.focus({preventScroll:true});
+    var open = form.classList.toggle('closed') === false;
+    tog.setAttribute('aria-expanded', open); tog.textContent = open ? T('Hide filters') : T('More filters');
+    if(open){ form.scrollIntoView({block:'start'}); form.live.focus({preventScroll:true}); }
   });
-  tally.addEventListener('click', shut);
-  $('up').addEventListener('click', function(e){ e.preventDefault(); bring(form, form.live, 'start'); });
-  form.addEventListener('keydown', function(e){ if(e.key === 'Escape' && tally.offsetWidth) shut(); });
-
-  function stay(){ form.classList.toggle('stays', form.offsetHeight + parseFloat(getComputedStyle(form).top) + 16 <= innerHeight); }
-  new ResizeObserver(stay).observe(form);
-  window.addEventListener('resize', stay);
 
   /* ---- events ---- */
   var timer;
-  function typed(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' && !sky ? 200 : 0); }
-  function bring(to, focus, block){
-    focus.focus({preventScroll:true});
-    to.scrollIntoView({block: block, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
-  }
-  function lead(e){ e.preventDefault(); clearTimeout(timer); apply(); bring($('found'), countEl, 'start'); }
-  [form.q, form.age].forEach(function(x){ x.addEventListener('input', typed); });
-  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; filter(); });
-  form.addEventListener('submit', lead);
-  if($('echo')) $('echo').addEventListener('click', lead);
-  if($('again')) $('again').addEventListener('click', function(e){ e.preventDefault(); bring(form.q.closest('.ask'), form.q, 'center'); });
+  form.addEventListener('input', function(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); });
+  form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
+  form.addEventListener('submit', function(e){ e.preventDefault(); apply(); });
   form.addEventListener('reset', function(e){
     e.preventDefault(); showOnly = null;
-    write({q:'', live:'', age:null, where:'', type: D.mode === 'volunteer' ? ['volunteering'] : [], cost:[], open:false, sort:''}); filter();
+    write({q:'', live:'', age:null, where:'', type: D.mode === 'volunteer' ? ['volunteering'] : [], cost:[], open:false, sort:''}); apply();
   });
   if(sortEl) sortEl.addEventListener('change', function(){ apply(); });
   function restore(){
@@ -423,33 +329,10 @@
     write(fromUrl());
     apply();
   }
-  /* ---- back from a listing: the one shown last is in sight and has the focus ---- */
-  var met = false, fresh = true;
-  function returned(){
-    if(met) return;
-    met = true;
-    var act = nav && nav.activation, was = act && act.from && act.navigationType === 'traverse' && act.from.getState(), o = was && byId[was.listing], mine = kept();
-    if(!o || box.open) return;
-    var card = $('o-' + o.id), star = mine.star && document.querySelector('[data-star="' + o.id + '"]'), door = star || card;
-    if(!card || card.hidden) return;
-    if(fresh && mine.y >= 0){ history.scrollRestoration = 'manual'; window.scrollTo({top:mine.y, behavior:'instant'}); }
-    var at = door.getBoundingClientRect();
-    if(at.bottom < 80 || at.top > innerHeight - 80) door.scrollIntoView({block:'center', behavior:'instant'});
-    if(!door.contains(document.activeElement)) (star || $('t-' + o.id)).focus({preventScroll:true, focusVisible:!!was.keys});
-  }
-  document.addEventListener('click', function(e){
-    var a = e.target.closest && e.target.closest('a[href]');
-    if(a) keep({star: a.hasAttribute('data-star')});
-  }, true);
-  window.addEventListener('pageswap', function(){ keep({y: window.scrollY}); });
-  ['arriving', 'pagereveal'].forEach(function(k){ window.addEventListener(k, returned); });
-  window.addEventListener('pagehide', function(){ met = fresh = false; });
   window.addEventListener('popstate', restore);
   window.addEventListener('pageshow', function(e){
     var st = read();
     if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
-    if(!e.persisted || !('onpagereveal' in window)) returned();
-    setTimeout(function(){ history.scrollRestoration = 'auto'; });
   });
   restore();
 })();

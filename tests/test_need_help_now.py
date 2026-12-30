@@ -39,7 +39,6 @@ class Built(unittest.TestCase):
     def setUp(self):
         self.tc = TempContent()
         self.addCleanup(self.tc.cleanup)
-        self.tc.publish('opportunities', 'harvard-cs50x')
 
     def pages(self, *helps):
         for rid in helps:

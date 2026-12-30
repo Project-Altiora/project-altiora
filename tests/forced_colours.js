@@ -1,7 +1,7 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { all, borders, walk } = require('./page_checks.js');
 
-const FLOATING = ':is(.hold, .langs-bar[open], .tray) > .glass, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
+const FLOATING = ':is(header, .langs-bar[open], .tray) > .glass, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const clean = (html) => html.replace(/ data-stop="\d+"/, '').slice(0, 110);
 
@@ -72,7 +72,7 @@ const through = () => {
   const found = [], box = (e) => e.getBoundingClientRect();
   for (const e of document.querySelectorAll('header.top, .langs-bar[open], .tray, .profile, #compare-box')) {
     if (!e.checkVisibility()) continue;
-    const glass = e.querySelector(e.matches('header') ? '.hold > .glass' : ':scope > .glass') || e, list = e.querySelector(e.matches('header') ? '.menu[open] .menu-box' : e.matches('.tray') ? '.btns' : 'ul'), what = e.outerHTML.slice(0, 90);
+    const glass = e.querySelector(':scope > .glass') || e, list = e.querySelector(e.matches('header') ? '.menu[open] .menu-box' : 'ul'), what = e.outerHTML.slice(0, 90);
     if (/^rgba\(.*, 0?(\.\d+)?\)$/.test(getComputedStyle(glass).backgroundColor)) found.push('lets the page show through: ' + what);
     if (glass === e || !list || !list.checkVisibility()) continue;
     const g = box(glass), l = box(list);
@@ -103,9 +103,6 @@ const USED = {
     const { page } = v, more = page.locator('.filters-toggle'); if (await more.isVisible()) await more.click();
     await page.locator('.opp [data-save]').first().click(); for (const which of ['first', 'last']) await page.locator('.opp [data-compare]')[which]().click();
     await page.waitForSelector('#tray:not([hidden])'); await check(v, '/opportunities/ with the tray ' + v.width); await v.shot('tray', '.opp:nth-of-type(2)');
-    const row = page.locator('#tray-open[aria-expanded=false]');
-    if (await row.isVisible()) { await row.click(); await page.waitForTimeout(300); await check(v, '/opportunities/ with the tray open ' + v.width); await v.shot('tray-open'); }
-    if (await row.isVisible()) await row.click();
     await page.click('#show-compare'); await page.waitForSelector('#compare-table td');
   },
 };

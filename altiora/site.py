@@ -15,7 +15,6 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC = os.path.join(HERE, 'static')
 MANIFEST = '.altiora-build.json'
 SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Opportunity'}
-PASSAGE = os.path.join(HERE, 'src', 'passage')
 HEADER = os.path.join(HERE, 'src', 'header')
 LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
 LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
@@ -171,16 +170,13 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     for part in (x for page in legal.values() if isinstance(page, dict) for s in page['sections'] for x in [s] + [y for b in s['body'] for y in (b if isinstance(b, list) else [b])]):
         if isinstance(part, dict) and part.get('only', 'contact').removeprefix('no-') not in ('cloudflare', 'contact'):
             problems.append('content/legal.json: "only" can be cloudflare, no-cloudflare, contact or no-contact, not "%s".' % part['only'])
-    heights = load_json(os.path.join(content_dir, 'heights.json'))['heights']
-    problems += ['heights.json: %s needs a height in whole metres, from 0 up' % (name or 'the home page') for name, v in heights.items() if type(v) is not int or v < 0]
-    problems += ['heights.json: %s is missing' % name for name in ('', '*') if name not in heights]
     spoken = mods.get('search-languages')
     words = search_words(content_dir, preview) if spoken and spoken['on'] else None
     if words and not words['languages']:
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'heights': heights, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -215,44 +211,42 @@ NE_SVG = ICON('<path d="M5 19 19 5M6 5h13v13"/>')            # the home page's a
 MENU_SVG = ICON('<path d="M2 9h20M2 15h20"/>')
 
 
-def nav_items(ctx, prefix, active=None, sector=None):
+def nav_items(ctx, prefix, active=None):
     """The home page's six header links, in its order: the three foundations (each opens its view on the
-    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current).
-    A page without a link of its own is marked at the foundation it belongs to."""
-    home, own = prefix or './', active in ('programmes', 'team', 'start')
-    items = [(v, '%s#%s' % (home, k), k, 'true' if k == sector and not own else '') for k, v in SECTOR_LABEL.items()]
-    items.append(('What we do', prefix + 'programmes/', None, 'page' if active == 'programmes' else ''))
+    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current)."""
+    home = prefix or './'
+    items = [(v, '%s#%s' % (home, k), k, False) for k, v in SECTOR_LABEL.items()]
+    items.append(('What we do', prefix + 'programmes/', None, active == 'programmes'))
     for mid in ('team', 'start'):
         m = ctx['mods'].get(mid)
         if m and m['on'] and m.get('route'):
-            items.append((m['title'], prefix + m['route'], None, 'page' if active == mid else ''))
+            items.append((m['title'], prefix + m['route'], None, active == mid))
     return items
 
 
-def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, over=False, styles=()):
+def layout(ctx, assets, route, title, body, description='', scripts=(), data=None, sector=None, active=None, noindex=False, prefix=None, head_extra='', night=False, styles=()):
     depth = route.count('/') if route else 0
     if prefix is None:
         prefix = '../' * depth
     site = ctx['site']
-    items = nav_items(ctx, prefix, active, sector)
-    cur = lambda c: ' aria-current="%s"' % c if c else ''
+    items = nav_items(ctx, prefix, active)
+    cur = lambda c: ' aria-current="page"' if c else ''
     dot = lambda k: '<i data-sector="%s"></i>' % k if k else ''
     nav = ''.join('<a href="%s"%s%s>%s%s</a>' % (h(u), ' data-page="start"' if t == 'Start here' else '', cur(c), dot(k), h(t)) for t, u, k, c in items)
-    menu = '<a class="home" href="%s"><span>Home</span></a>' % (prefix or './')
-    menu += ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
+    menu = ''.join('<a href="%s"%s><span>%s%s</span>%s</a>' % (h(u), cur(c), dot(k), h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
     if on(ctx, 'analytics'):
         scripts = list(scripts) + ['stats.js']
-    script_tags = ''.join('<script src="%s%s"%s></script>' % (prefix, assets[s], ' defer' * (s == 'stats.js')) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
+    script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['glass.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     return TEMPLATE % {
-        'night': (' data-tone="dark"' if night else '') + (' data-top="dark"' if over else ''), 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
+        'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
-        'home': prefix or './', 'passage': assets['passage'], 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
+        'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
         'motto': h(site.get('motto', '')), 'disc': h(site.get('disclaimer', '')),
         'data': data_tag, 'scripts': script_tags,
         'robots': '<meta name="robots" content="noindex">\n' if (noindex or ctx['preview']) else '',
@@ -277,31 +271,26 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font_display)s" as="font" type="font/woff2" crossorigin data-decoration>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
-%(styles)s<script>%(passage)s</script>
-<script>document.documentElement.classList.add('js');
+%(styles)s<script>document.documentElement.classList.add('js');
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
 %(preview)s<a class="skip" href="#main">Skip to content</a>
 <header class="top bar">
-  <span class="edge" aria-hidden="true"></span>
-  <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
-  <div class="hold">
-  <span class="glass" aria-hidden="true"><i></i></span>
+  <span class="edge" aria-hidden="true"></span><span class="glass" aria-hidden="true"><i></i></span>
+  <a class="brand" href="%(home)s#health"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <details class="menu"><summary>Menu%(menu_icon)s</summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
   </details>
-  </div>
 </header>
 <main id="main" tabindex="-1">
 %(body)s
 </main>
-<div class="dusk"></div>
-<footer class="site-foot" id="foot">
+<footer class="site-foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span><span class="name">Project Altiora</span></a>
+      <a class="foot-brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
       <p class="foot-motto">%(motto)s</p>
     </div>
     %(foot)s
@@ -311,7 +300,6 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
   </div>
 </footer>
 %(data)s%(scripts)s
-<i id="end" hidden></i>
 </body>
 </html>
 '''
@@ -338,12 +326,12 @@ def crumbs_html(crumbs):
         ('<a href="%s">%s</a>' % (h(u), h(t)) if u else '<span aria-current="page">%s</span>' % h(t)) for t, u in crumbs) + '</nav>'
 
 
-def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra='', night=False, beside=''):
+def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
     """The top of an ordinary page: the warm gradient of the home page's Team view and a large display
     title. title_html may set a word in italics, as the home page does (What we <em>do</em>)."""
-    return '<div class="page-head%s"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>%s' % (
-        ' night' if night else '', crumbs_html(crumbs) + beside, '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
-        '<p class="lede">%s</p>' % lede if lede else '', extra, '<div class="daybreak"></div>' if night else '')
+    return '<div class="page-head"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>' % (
+        crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
+        '<p class="lede">%s</p>' % lede if lede else '', extra)
 
 
 # ---------------------------------------------------------------- build
@@ -381,20 +369,12 @@ def optional_script_on(ctx, name):
     return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
 
 
-def lean_script(text):
-    if any(line.count('`') % 2 for line in text.split('\n')):
-        return text
-    return re.sub(r'\n[ \t]+', '\n', re.sub(r'^[ \t]*/\*.*?\*/[ \t]*\n', '', text, flags=re.S | re.M))
-
-
 def static_assets(ctx, asset):
     """Shared CSS and scripts, fingerprinted. The CSS refers to the fonts by their fingerprinted names."""
     a = {}
     fonts = os.path.join(ctx['src'], 'media', 'fonts')
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
-    css = css.replace('/*INCLUDE:door.css*/\n', open(os.path.join(PASSAGE, 'door.css'), encoding='utf-8').read())
-    css = css.replace('/*INCLUDE:day.css*/\n', open(os.path.join(HERE, 'src', 'day', 'day.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
     for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
@@ -404,20 +384,11 @@ def static_assets(ctx, asset):
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
-    with open(os.path.join(STATIC, 'rows.css'), encoding='utf-8') as f:
-        rows = f.read()
-    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css'), os.path.join(STATIC, 'listing.css')):
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
         with open(path, encoding='utf-8') as f:
-            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read().replace('/*INCLUDE:rows.css*/\n', rows)))
-    with open(os.path.join(HERE, 'src', 'day', 'night.css'), encoding='utf-8') as f:
-        night = f.read()
-    for path in (os.path.join(HERE, 'src', 'sky', 'sky.css'), os.path.join(STATIC, 'team.css')):
-        with open(path, encoding='utf-8') as f:
-            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), re.sub(r'\n\s*', '', f.read().replace('/*INCLUDE:night.css*/\n', night)).encode('utf-8'))
+            a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
     with open(os.path.join(HEADER, 'glass.js'), encoding='utf-8') as f:
-        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % lean_script(f.read())).encode('utf-8'))
-    a['passage'] = passage(ctx, asset)
-    a['tide'] = tide(asset)
+        a['glass.js'] = asset.add_bytes('glass.js', ('(()=>{\'use strict\';\n%screateGlass();\n})();\n' % f.read()).encode('utf-8'))
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     if os.path.isdir(PAGE_ART):
@@ -430,25 +401,11 @@ def static_assets(ctx, asset):
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
-            with open(os.path.join(STATIC, n), encoding='utf-8') as f:
-                a[n] = asset.add_bytes(n, lean_script(f.read()).encode('utf-8'))
+            with open(os.path.join(STATIC, n), 'rb') as f:
+                a[n] = asset.add_bytes(n, f.read())
     if on(ctx, 'search-languages'):
         a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a
-
-
-def passage(ctx, asset):
-    part = lambda n: open(os.path.join(PASSAGE, n), encoding='utf-8').read()
-    lean = lambda text: re.sub(r'\n\s*', '', text)
-    code = part('passage.js').replace("/*STYLE*/''", js_json(lean(part('passage.css')))).replace('/*HEIGHTS*/{}', js_json(ctx['heights']))
-    code = code.replace('/*BANK*/', asset(os.path.join(HERE, 'src', 'media', 'passage', 'bank.avif')))
-    return re.sub(r'\n\s*', ' ', part('stub.js').strip()).replace('PASSAGE', asset.add_bytes('passage.js', code.encode('utf-8')).split('/')[-1])
-
-
-def tide(asset):
-    part = lambda n: open(os.path.join(HERE, 'src', 'tide', n), encoding='utf-8').read()
-    code = lean_script(part('tide.js')).replace("/*STYLE*/''", js_json(re.sub(r'\n\s*', '', part('tide.css'))))
-    return asset.add_bytes('tide.js', code.encode('utf-8')).split('/')[-1]
 
 
 def write(out, rel, text, written):
@@ -466,7 +423,7 @@ def try_records(ctx, asset):
     assets, problems = static_assets(ctx, asset), []
 
     def listing(r):
-        out = [pages.opp_detail(dict(ctx, opps=[r]), assets, r)[1], pages.opp_card(ctx, r, '../'), json.dumps(pages.finder_data(ctx, [r]), ensure_ascii=False),
+        out = [pages.opp_detail(ctx, assets, r)[1], pages.opp_card(ctx, r, '../'), json.dumps(pages.finder_data(ctx, [r]), ensure_ascii=False),
                json.dumps(pages.search_index(dict(ctx, opps=[r])), ensure_ascii=False)]
         R.urgency(r, ctx['now'])
         return out + ([pages.ics(ctx, r)] if r['derived']['deadline_utc'] else [])

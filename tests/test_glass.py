@@ -45,7 +45,7 @@ class Numbers(unittest.TestCase):
         for start, tint in (('.bar,.tray{', self.tints[0]), ('.tray[data-tone="dark"]){', self.tints[3])):
             self.assertEqual([x for n in ('tint', 'base', 'core') for x in numbers(self.style(start, n))], tint)
         slim, thick = (float(re.search(r'%s = \{ band: ([\d.]+)' % n, self.script)[1]) for n in ('SLIM', 'THICK'))
-        self.assertEqual(self.style('.glass{', 'band'), 'calc(var(--tall)*%s)' % ('%g' % slim).lstrip('0'))
+        self.assertEqual(self.style('.glass{', 'band'), 'calc(var(--bar-h)*%s)' % ('%g' % slim).lstrip('0'))
         self.assertEqual(self.style('.langs-bar .glass{display', 'band'), '%gpx' % thick)
         radius, band = (numbers(self.style('.tray .glass{', n))[0] for n in ('r', 'band'))
         self.assertLess(abs(band - slim * 2 * radius), 1)
