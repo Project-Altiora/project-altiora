@@ -64,9 +64,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       await page.setViewportSize({ width, height: 900 });
       await page.goto('about:blank');
       await page.goto(base + '/team/');
-      await page.waitForSelector('.crew.orbit .view');
+      await page.waitForSelector('.crew.orbit.set');
       await page.click('.view');
-      await page.waitForFunction(() => !document.querySelector('.crew').classList.contains('orbit') && !document.getAnimations().some((a) => a.effect.getComputedTiming().endTime < 1e6));
+      await page.waitForFunction(() => !document.querySelector('.crew').classList.contains('orbit') && !document.getAnimations().some((a) => a.playState === 'running'));
       await page.click('[data-show-email]', { timeout: 5000 });
       assert.strictEqual(await page.locator('dialog[open]').count(), 0, 'pressing Show email does not open the profile');
       await page.click('.profile-link', { position: { x: 20, y: 20 } });

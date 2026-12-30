@@ -11,7 +11,7 @@ from tests.browser_kit import drive, missing
 from tests.helpers import REPO, load
 from tests.test_every_page import LANGUAGES, preview, serve
 
-LOADED = ('account/', 'forms/', 'planner/')
+LOADED = ('account/', 'climb/', 'forms/', 'planner/')
 
 
 def built():

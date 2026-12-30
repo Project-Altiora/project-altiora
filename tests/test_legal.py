@@ -47,7 +47,8 @@ class LegalPages(unittest.TestCase):
         self.assertIn(api.COOKIE, page)
         self.assertIn('up to %d days' % accounts.SESSION_DAYS, page)
         keys = set()
-        scripts = [os.path.join(folder, fn) for top in ('static', 'src') for folder, _, files in os.walk(os.path.join(REPO, top)) for fn in files if fn.endswith(('.js', '.html'))]
+        scripts = [os.path.join(folder, fn) for top in ('static', 'src') for folder, _, files in os.walk(os.path.join(REPO, top)) for fn in files
+                   if fn.endswith(('.js', '.html')) and not folder.startswith(os.path.join(REPO, 'src', 'climb'))]
         self.assertGreater(len(scripts), 40)
         for path in scripts:
             js = source(path)

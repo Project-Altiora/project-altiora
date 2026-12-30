@@ -45,8 +45,10 @@ function look() {
     if (x > 3 && y > .45 * Math.min(a.r.height, b.r.height)) say('lies over "' + b.n.data.trim().slice(0, 40) + '"', a.n);
   } });
   for (const s of document.querySelectorAll('a:not(.onward) svg, .arrow')) if (s.checkVisibility() && (getComputedStyle(s).scale === '-1 1' || new DOMMatrix(getComputedStyle(s).transform).a < 0) !== rtl) found.push('an arrow points the wrong way: ' + s.parentElement.textContent.trim().slice(0, 40));
-  const over = root.scrollWidth - W, brand = document.querySelector('header .brand').getBoundingClientRect();
+  const over = root.scrollWidth - W;
   if (over > 0) found.push('scrolls sideways by ' + over + 'px');
+  if (location.pathname.startsWith('/climb/')) return [...new Set(found)]; // The Climb has a design of its own, without the site's header (docs/CLIMB.md)
+  const brand = document.querySelector('header .brand').getBoundingClientRect();
   if (((brand.left + brand.right) / 2 > W / 2) !== rtl) found.push('the logo is on the wrong side');
   return [...new Set(found)];
 }

@@ -149,6 +149,8 @@ class EveryRequest(Served):
         with open(os.path.join(self.tc.out, '.altiora-build.json'), encoding='utf-8') as f:
             inner = [x[:-10] for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
         pages = ['/' + x for x in inner if (x.split('/')[0] in LANGUAGES) == translated] + ([] if translated else ['/no-such-page/'])
+        if not self.SAVES:   # its mountain weighs about 2 MB on a phone (docs/CLIMB.md); with Save-Data on it keeps the rule like every other page
+            pages = [x for x in pages if x != '/climb/']
         self.assertGreater(len(pages), 150 if translated else 30)
         self.assertEqual('/account/admin/' in pages, not translated)
         got = drive(self, 'light_pages.js', base='http://127.0.0.1:%d' % self.httpd.server_port, pages=pages, limit=LIMIT, people=len(PICTURES), saves=self.SAVES, more=not translated)

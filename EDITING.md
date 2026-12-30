@@ -220,6 +220,7 @@ Switched off on 17 December 2026, at the project lead's request:
 |---|---|---|
 | Learn for free | The four guides need a check by the Knowledge programme. | `content/learn/_README.md` |
 | Start a local project | The templates need a check, and an adult must review the permission questions. | `content/planner/_README.md` |
+| The Climb (`climb`) | A youth mental health course, added on 30 December 2026. A psychologist or school counsellor has not read the wording yet, and five claims still need a source. | `docs/CLIMB.md` |
 | Apps | No apps exist yet. Apps appear on their own programme page, not a separate apps page. | `content/apps/_README.md` |
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |

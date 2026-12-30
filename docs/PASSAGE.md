@@ -26,10 +26,10 @@ speed it has, and scrolling or typing while something folds ends the folding.
 
 ## When a page is loaded the ordinary way
 
-The first page of a visit, always. After that: an account, form or planner page, another language, a file, another site, a new tab
-(also with Ctrl, Shift or the middle button), reduced motion and forced colours. Also when anything goes wrong: the server does not
-answer within nine seconds or answers with an error, the site was built anew in the meantime (the header's script has another name), or
-the browser is too old. The address is already the new one then, so the visitor always arrives.
+The first page of a visit, always. After that: an account, form or planner page, The Climb (`docs/CLIMB.md`), another language, a file,
+another site, a new tab (also with Ctrl, Shift or the middle button), reduced motion and forced colours. Also when anything goes wrong: the
+server does not answer within nine seconds or answers with an error, the site was built anew in the meantime (the header's script has
+another name), or the browser is too old. The address is already the new one then, so the visitor always arrives.
 
 `content/heights.json` decides which pages take part: a page without a height is loaded the ordinary way.
 
