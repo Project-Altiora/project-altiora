@@ -159,7 +159,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(people(files['team/index.html'], files['index.html']), ([], []))
         self.assertNotIn('class="member', files['team/index.html'])
         self.assertIn('Introductions appear here once', files['team/index.html'])
-        self.assertIn('class="orbs"', files['index.html'])
+        self.assertNotIn('class="faces"', files['index.html'])
 
     def groups(self, team):
         return [(html.unescape(title), ONE.findall(rows)) for title, rows in GROUP.findall(team)]
@@ -174,7 +174,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(self.groups(team), [('Founder', ['zz-founder-2']), (MIND, ['synthetic-two']), ('Team members', ['synthetic-one'])])
         self.assertEqual(people(team, home), (['zz-founder-2', 'synthetic-two', 'synthetic-one'], ['zz-founder-2', 'synthetic-one', 'synthetic-two']))
         for page in (team, home):
-            for absent in ('Synthetic Title', 'Synthetic Waiting', 'class="orbs"', 'Executives', 'Heads'):
+            for absent in ('Synthetic Title', 'Synthetic Waiting', 'Executives', 'Heads'):
                 self.assertNotIn(absent, page)
         self.assertNotIn('Introductions appear here once', team)
         self.assertNotRegex(team, '(?i)no programme|without a programme|not yet')
@@ -242,11 +242,13 @@ class Pages(unittest.TestCase):
         files = self.built()
         rows = re.findall(r'<a href="team/#[a-z0-9-]+">(.*?)</a>', files['index.html'], re.S)
         self.assertIn('Synthetic &lt;One&gt;', rows[0])
-        pictures = [re.search(r'<img src="(assets/[^"]+)"', row).group(1) for row in rows]
-        small = re.search(r'<img src="\.\./(assets/[^"]+)"', files['team/index.html']).group(1)
-        self.assertEqual(pictures[0], small)
-        for picture in pictures:
+        card = re.search(r'<article class="member" id="synthetic-one".*?</article>', files['team/index.html'], re.S).group(0)
+        large, small = (re.search(r'%s="\.\./(assets/[^"]+)"' % name, card).group(1) for name in ('data-full', 'src'))
+        self.assertIn('<img src="%s" srcset="%s 128w, %s 512w"' % (small, small, large), rows[0])
+        for picture in (small, large):
             self.assertTrue(os.path.exists(os.path.join(self.site.out, picture)), picture)
+        self.assertNotIn('<img', rows[1])
+        self.assertIn('<b aria-hidden="true"><i>S</i></b>', rows[1])
 
 
 if HAVE_AREA:

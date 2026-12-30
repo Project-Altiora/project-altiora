@@ -736,7 +736,7 @@ def team_groups(ctx, asset, shown):
 
 
 PROFILE = '''<template id="profile"><button type="button" class="profile-close" aria-label="Close profile">Close<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
-<div class="profile-steps"><button type="button" class="profile-prev"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M21 8H1.5M8 1.5 1.5 8 8 14.5"/></svg><span class="sr-only">Previous profile</span><span dir="auto"></span></button><button type="button" class="profile-next"><span class="sr-only">Next profile</span><span dir="auto"></span><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 8h19.5M14 1.5 20.5 8 14 14.5"/></svg></button></div></template>'''
+<div class="profile-steps"><button type="button" class="profile-prev"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M21 8H1.5M8 1.5 1.5 8 8 14.5"/></svg><span class="sr-only">Previous profile</span><span class="p-name" dir="auto"></span></button><button type="button" class="profile-next"><span class="sr-only">Next profile</span><span class="p-name" dir="auto"></span><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 8h19.5M14 1.5 20.5 8 14 14.5"/></svg></button></div></template>'''
 
 
 def team_page(ctx, assets, asset):

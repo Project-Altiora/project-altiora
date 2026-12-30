@@ -34,7 +34,9 @@
 .profile-steps{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:26px}
 .profile-steps::before{content:none}
 .profile .profile-steps button{display:inline-flex;align-items:center;gap:.55em;max-width:50%;padding:0;text-align:start}
-.profile .profile-steps button:hover span[dir]{text-decoration:underline;text-underline-offset:.2em}
+.profile .profile-steps button:hover .p-name{text-decoration:underline;text-underline-offset:.2em}
+.p-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+[dir=rtl] .profile-text :is(h2,p,li){text-align:right;unicode-bidi:plaintext}
 .profile-close svg{width:14px!important;height:14px!important}
 .profile :focus-visible{outline:3px solid #ffc49c;outline-offset:3px}
 @media (min-width:761px) and (min-aspect-ratio:21/20){

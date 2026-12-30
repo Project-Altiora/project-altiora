@@ -19,7 +19,7 @@
   function gather(el) {
     const card = el.closest('.member'), all = card ? [...document.querySelectorAll('.member[id]')] : [...(el.closest('.faces,.people') || el.parentNode).querySelectorAll(LINK)];
     return all.map((x) => {
-      const at = face(x), img = at.matches('img') ? at : at.querySelector('img'), name = (x.querySelector('h3,span[dir]') || x).textContent.trim();
+      const at = face(x), img = at.matches('img') ? at : at.querySelector('img'), name = (card ? x.querySelector('h3') : x.lastElementChild || x).textContent.trim();
       return { id: card ? x.id : id(x), el: x, name, small: img && (img.currentSrc || img.src), large: at.dataset.full ? new URL(at.dataset.full, document.baseURI).href : img && img.srcset ? new URL(img.srcset.split(',').pop().trim().split(' ')[0], document.baseURI).href : img && img.src };
     });
   }
@@ -196,14 +196,14 @@
     dialog.className = 'profile';
     dialog.dataset.stay = '';
     dialog.setAttribute('aria-labelledby', 'profile-title');
-    dialog.innerHTML = `<style>${STYLE}</style><div class="p-sky" aria-hidden="true"><div class="p-drop"></div><svg class="lanes"></svg><div class="p-ring"></div></div><div class="p-words"><div class="profile-text" aria-live="polite"></div></div>`;
+    dialog.innerHTML = `<style>${STYLE}</style><div class="p-sky" aria-hidden="true"><div class="p-drop"></div><svg class="lanes"></svg><div class="p-ring" data-over></div></div><div class="p-words"><div class="profile-text" aria-live="polite"></div></div>`;
     [drop, lines, ring] = dialog.querySelector('.p-sky').children;
     shell = dialog.lastChild;
     box = shell.firstChild;
     steps = document.createElement('div');
     document.body.append(dialog);
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-    dialog.addEventListener('close', () => { if (folk.length) end(); });
+    dialog.addEventListener('close', () => { if (folk.length && !dialog.open) end(); });
     dialog.addEventListener('keydown', (e) => {
       const to = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (to && !e.target.closest('input,textarea') && folk.length > 1) { e.preventDefault(); step(to * side); }
@@ -268,7 +268,7 @@
     if (mine !== page_ || !dialog.open) return;
     fit(got);
     steps.hidden = folk.length < 2;
-    if (folk.length > 1) for (const [name, to] of [['prev', -1], ['next', 1]]) steps.querySelector(`.profile-${name} [dir]`).textContent = mod(k + to).name;
+    if (folk.length > 1) for (const [name, to] of [['prev', -1], ['next', 1]]) steps.querySelector(`.profile-${name} .p-name`).textContent = mod(k + to).name;
     say(words(person, got));
   }
   function say(parts) {
@@ -379,10 +379,8 @@
       else history.replaceState(state, '', location.pathname + location.search);
     }
     const now = Math.round(P.p1);
-    if (now !== start) {
-      origin = mod(now).el;
-      start = now;
-    }
+    if (mod(now).id !== mod(start).id) origin = mod(now).el;
+    start = now;
     if (plain.matches || how.quick) return end();
     const at = face(origin), b = at && at.isConnected && at.getBoundingClientRect();
     if (b && (b.top < 90 || b.bottom > innerHeight - 90)) at.scrollIntoView({ block: 'center', behavior: 'instant' });

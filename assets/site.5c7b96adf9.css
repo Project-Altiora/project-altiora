@@ -475,7 +475,7 @@ main a:not(.btn){overflow-wrap:anywhere}
   .results:focus-within{scroll-padding:10px}
   .results .result:focus-visible{outline-offset:-1px}
   .result:focus-visible strong{text-decoration:underline}
-  html:has(dialog[open]:not(.profile)),.at-rest{overflow:hidden}
+  html:has(dialog[open]:not(.profile)){overflow:hidden}
   .task strong,.opp h3,.btn{overflow-wrap:anywhere}
   .route,.finder>div,.detail>*,.wrap,.form-card{min-width:0}
   @media(max-width:650px){

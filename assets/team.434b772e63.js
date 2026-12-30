@@ -79,7 +79,7 @@ return Math.min(s <= 1 ? Math.asin(s) : 9, c >= -1 ? Math.acos(c) : 9);
 };
 let t = n % 2 ? 0 : wide / 2 / r <= 1 ? Math.asin(wide / 2 / r) : 9;
 const half = n % 2 ? [] : [t];
-while (half.length < n >> 1) half.push(t = to(t));
+while (half.length < n >> 1 && t < 1.6) half.push(t = to(t));
 if (t > 1.6 || r * Math.sin(t) + wide / 2 > reach || r * Math.cos(t) < low) return null;
 return [...half.map((a) => -a).reverse(), ...(n % 2 ? [0] : []), ...half];
 }
@@ -119,7 +119,7 @@ const foot = Math.min(...mine.filter((b) => b[0] < tw / 2 + 8 && b[2] > -tw / 2 
 head = [-tw / 2, foot - th, tw / 2, foot];
 }
 if (!mine.every((b) => boxes.every((o) => apart(b, o, slim ? 8 : 12))) || (head && (head[1] < globe + (slim ? 12 : 20) || !boxes.every((o) => apart(head, o, slim ? 18 : 26))))) continue;
-boxes.push(...mine, ...(head ? [head] : []));
+boxes.push(...mine, ...(head ? [[...head, 9]] : []));
 out.push({ spots, head });
 rings.push(r);
 lowest = Math.max(...mine.map((b) => b[3]), 0);
@@ -158,7 +158,7 @@ step = Math.min(slim ? 40 : 58, (slim ? 11 : 14) + (r - globe) * .11);
 if (rings.every((o) => Math.abs(o - r) > step * .45)) lines.push([r, 1.15]);
 }
 for (const r of rings) lines.push([r, 2]);
-lanes(sky, { x: width / 2, y: 0, W: width, H: tall, rings: lines, boxes: boxes.map(([a, b, c, d]) => [width / 2 + a - 6, b - 6, width / 2 + c + 6, d + 6]) });
+lanes(sky, { x: width / 2, y: 0, W: width, H: tall, rings: lines, boxes: boxes.map(([a, b, c, d, more = 0]) => [width / 2 + (side > 0 ? a : -c) - 6, b - 6, width / 2 + (side > 0 ? c : -a) + 6, d + 6 + more]) });
 }
 const set = (el, x, y) => { el.style.setProperty('--x', x.toFixed(1)); el.style.setProperty('--y', y.toFixed(1)); };
 

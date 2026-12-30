@@ -20,7 +20,7 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines; left: cost with a slowed processor, stripes, tests in the repo, a document |
 | Star chart (16) | in the site; left: 60 and more than 85 listings, stripes, forced colours, print, tests |
 | The wave (17) | in the site, on wide screens and as a sheet on small ones, with a test (`tests/test_finder.py`) and `docs/FINDER.md`; a press with the processor slowed four times: 33 ms on a phone, 43 ms on a laptop until it is handled, first frame after 57 and 100; left: stripes, 2560 by 1440 |
-| The team in orbit (19) and the portrait (20) | in work: one set of portraits, three arrangements (list, orbit, profile) |
+| The team in orbit (19) and the portrait (20) | in the site, checked in the three engines, with tests (`tests/test_team_page.py`) and `docs/TEAM.md`; a press with the processor slowed four times shows its first frame after about 52 ms on a phone, a turn has no slow step; left: stripes, comparison with the best example, the words "List", "Orbit" and "Previous profile" in ten languages |
 | 11 languages | the new words are still English in the ten copies; phrases that 16 already had can be taken from `origin/claude/happy-volta-92zawx:content/i18n/` |
 | Typefaces | cut to what the site needs (`tools/fonts.py`); the last cut comes when all words are in |
 | Tests | the ones for the old film, the old glass, the old words and the old team list still have to follow, see "Open points" |

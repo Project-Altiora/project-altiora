@@ -922,7 +922,10 @@ return { cloud, ways, get way() { return way; }, get shown() { return shown; }, 
 }
 
 {
-const { state } = history;
-if (window.AbortController && Element.prototype.animate && document.timeline && !(state && state.lost)) window.altioraPassage = createPassage(document.querySelector('.bar'), {"":0,"#health":2,"#knowledge":4800,"#opportunity":400000,"cookies/":40,"terms/":50,"privacy/":60,"accessibility/":80,"corrections/":100,"contact/":150,"about/":260,"start/":640,"help/":900,"volunteer/":1200,"learn/":1500,"learn/*":1550,"programmes/":1800,"programmes/*":2600,"opportunities/":4200,"opportunities/*":5400,"team/":7200});
+const { state } = history, over = document.querySelector('base') && document.querySelector('dialog.profile[open]'), begin = () => { window.altioraPassage = createPassage(document.querySelector('.bar'), {"":0,"#health":2,"#knowledge":4800,"#opportunity":400000,"cookies/":40,"terms/":50,"privacy/":60,"accessibility/":80,"corrections/":100,"contact/":150,"about/":260,"start/":640,"help/":900,"volunteer/":1200,"learn/":1500,"learn/*":1550,"programmes/":1800,"programmes/*":2600,"opportunities/":4200,"opportunities/*":5400,"team/":7200}); };
+if (window.AbortController && Element.prototype.animate && document.timeline && !(state && state.lost)) {
+if (over) over.addEventListener('close', begin, { once: true });
+else begin();
+}
 }
 })();

@@ -41,9 +41,9 @@ history.scrollRestoration = 'auto';
 if ((history.state || {}).y) scrollTo({ top: history.state.y, behavior: 'instant' });
 }
 addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
-addEventListener('load', () => setTimeout(add, 300, 'passage.bedb50d35f.js'));
+addEventListener('load', () => setTimeout(add, 300, 'passage.ae1805f5c3.js'));
 if (window.IntersectionObserver) {
-const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add('person.7535be3335.js'); } }, { rootMargin: '600px' });
+const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add('person.381bc69b02.js'); } }, { rootMargin: '600px' });
 const look = () => { if (!window.altioraPerson) for (const el of document.querySelectorAll('.faces,.people')) near.observe(el); };
 look();
 document.addEventListener('page', look);
