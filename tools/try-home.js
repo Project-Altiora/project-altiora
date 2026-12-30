@@ -10,7 +10,7 @@ const engine = process.argv[2] || 'chromium', only = process.argv[3] ? new RegEx
     await page.addInitScript(() => { Object.defineProperty(window, 'lid', { get: () => window.altioraStage }); });
     await page.goto(url + hash); await ready(page); return page;
   };
-  const ready = async (page) => { await page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 90000 }); await page.evaluate(() => { altioraStage.state.ratio = 0.2; altioraStage.wake(); }); await wait(500); };
+  const ready = async (page) => { await page.mouse.move(5, 5); await page.mouse.move(8, 8); await page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 90000 }); await page.evaluate(() => { altioraStage.state.ratio = 0.2; altioraStage.wake(); }); await wait(500); };
   const rest = async (page) => { await wait(300); for (let last = '', same = 0; same < 3;) { const now = await page.evaluate(() => { const m = altioraStage.motion; return m.x !== m.to || m.v ? 'moving' + Math.random() : String(m.x + ',' + scrollY); }); same = now === last ? same + 1 : 0; last = now; await wait(110); } };
   const at = (page) => page.evaluate(() => [+lid.motion.x.toFixed(2), Math.round(scrollY) > 2]);
   const run = async (name, f) => { if (!only || only.test(name)) await f(); };

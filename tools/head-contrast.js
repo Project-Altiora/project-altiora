@@ -19,7 +19,7 @@ const [engine = 'chromium', size = '1440x900', paths = '/', step = '143', mode =
         const out = [];
         for (const e of document.querySelectorAll('.bar .name, .bar .byline, .nav a, .langs-bar summary > *, .dock .place, .dock .word')) {
           const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), s = getComputedStyle(e);
-          if (e.matches('.sr-only') || (parseFloat((s.clipPath.match(/([\d.]+)px\)$|0(?:px)? ([\d.]+)px/) || []).slice(1).find(Boolean)) || 0) > r.width * .4 || !r.width || s.visibility === 'hidden' || +s.opacity < .5 || r.bottom < 0 || r.top > innerHeight) continue;
+          if (e.matches('.sr-only') || Math.max(0, ...(s.clipPath.match(/[\d.]+(?=px)/g) || []).map(Number)) > r.width * .4 || !r.width || s.visibility === 'hidden' || +s.opacity < .5 || r.bottom < 0 || r.top > innerHeight) continue;
           out.push({ t: e.className && typeof e.className === 'string' ? e.className.split(' ')[0] || e.textContent : e.textContent.trim(), c: s.color, x: r.x, y: r.y + r.height * .18, w: r.width, h: r.height * .64, big: parseFloat(s.fontSize) >= 24 });
         }
         document.documentElement.classList.add('hush'); return out;
