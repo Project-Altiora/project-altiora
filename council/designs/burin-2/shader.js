@@ -416,7 +416,7 @@ void main(){
     foreground(false);
   } else {
     vec4 k=vec4(0.);
-    if(mountOn>0.){ k=textureLod(mountMap,maps.zw,crag); k.g*=mix(1.,k.a,cliff)*mountOn; }
+    if(mountOn>0.){ k=textureLod(mountMap,maps.zw,crag); k.g*=mix(1.,k.a,cliff)*mountOn*step(dot(v,axis),0.); }
     float cov, C, hide=clamp((k.g-.5)*crisp+.5,0.,1.), W=hide*(1.-ramp(k.r,.10,16.)), far=length(here.xy-sun.xy)-sun.z;
     if(k.g>.5){
       octave(wire,1.);
@@ -428,7 +428,7 @@ void main(){
       float hush=max(still,z.y*talk.y), dark=clamp((night.x-here.y)*night.y+r*1.6-.8,0.,1.);
       bool black=dark>.5;
       cov=cover(mix(dark,blank,rag(hush)));
-      C=comb(black?1.-far*corona:air.y,.42);
+      C=comb(black?1.-far*corona-hush:air.y,.42);
       float u=wind.x/(gap*every), n=floor(u+.5);
       r=hash(n*4.);
       float w=black?streams*rag(1.65-length(v*vec2(.62,.80))*.78)*(ball.w>0.?ramp((sqrt(rr)-1.)/ball.z,5.,.125):1.):thin*rag(air.x)*clamp(far*.4-.4,0.,1.);
@@ -457,7 +457,7 @@ void main(){
     vec3 z=texture(quiet,here.zw).rgb;
     float hush=max(dot(z.xy,talk),z.z), far=length(here.xy-sun.xy)-sun.z;
     plain(wind,1.);
-    float C=comb(1.-far*corona,.42), u=wind.x/(gap*every), n=floor(u+.5), a=abs(u-n)*gap*every*inv;
+    float C=comb(1.-far*corona-hush,.42), u=wind.x/(gap*every), n=floor(u+.5), a=abs(u-n)*gap*every*inv;
     r=hash(n*4.);
     float w=line(streams*rag(1.65-length(v*vec2(.62,.80))*.78)*ramp(e,5.,.125)*(1.-rag(hush)),a);
     s=vec4(1.-C,C,0.,0.)*(1.-w);

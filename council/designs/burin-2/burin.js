@@ -145,12 +145,13 @@ const measure = (W, H, key, face) => {
     }
     book.near[n] = book.all[n].map((q) => (face < 0 ? [W - q[2], q[1], W - q[0], q[3]] : q));
   }
-  book.top = boxes(document.querySelector('.top'));
+  book.top = boxes(document.querySelector('.top')).filter((q) => q[3] > 0 && q[1] < H * 0.3);
 };
 const hush = (W, H) => {
   const w = 128, h = Math.max(48, Math.round(128 * H / W)), soft = 0.045 * Math.min(W, H) + 14;
   const near = (list, x, y, pad, wide, high, s) => { let d = 1e9; for (const [a, b, c, e] of list) d = Math.min(d, Math.hypot(Math.max(a - x, 0, x - c) / wide, Math.max(b - y, 0, y - e) / high)); return Math.round(255 * clamp(1 - (d - pad) / s)); };
   const own = [...book.all.map((l) => [l, 10, 2.2, 1, soft]), [book.top, 4, 3.2, 1, 22]].map(([l, ...q]) => { const out = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out[i + j * w] = near(l, (i + 0.5) / w * W, (j + 0.5) / h * H, ...q); return out; }), none = new Uint8Array(w * h);
+  if (W < H * 0.95) { own[0] = own[0].map((v, i) => Math.max(v, own[4][i])); own[4] = none; }
   maps.quiet = [0, 1, 2, 3].map((n) => {
     const texture = maps.quiet ? maps.quiet[n].texture : gl.createTexture(), data = new Uint8Array(w * h * 4), parts = [own[n], n < 3 ? own[n + 1] : none, own[4], none];
     for (let i = 0; i < w * h; i++) for (let k = 0; k < 4; k++) data[i * 4 + k] = parts[k][i];
@@ -206,6 +207,7 @@ const inscribe = (W, H, L, gap, face) => {
 };
 const mix2 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
 const far = (x, y, list) => list.reduce((d, [a, b, c, e]) => Math.min(d, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - e))), 1e9);
+const BAR = 84;
 const layout = (W, H) => {
   const tall = W < H * 0.95, X = W * (tall ? 0.36 : 0.5), words = book.near, low = words.map((l) => Math.max(0, ...l.map((b) => b[3])));
   const hor = H * (tall ? 0.765 : 0.69), r0 = Math.max(Math.min(tall ? W * 0.27 : H * 0.205, far(X, hor, words[0]) - 18), H * 0.1);
@@ -215,8 +217,18 @@ const layout = (W, H) => {
   const mk = tall ? (H - Math.max(H * 0.5, low[2] + 40)) / 665 : Math.max(W / 1420, H / 900) * 1.02, mo = [W * (tall ? 0.64 : 0.715) - 872 * mk, tall ? H - 675 * mk : H - 702 * mk];
   const ry = mo[1] + mk * ridgeline((X - mo[0]) / mk), r2 = Math.max(Math.min(tall ? W * 0.13 : H * 0.115, far(X, ry, words[2]) - 14), H * 0.045);
   const r3 = tall ? Math.min(W * 0.085, H * 0.045) : H * 0.066;
-  let R = tall ? Math.min(W * 0.425, H * 0.2, (H - low[3] - r3 - H * 0.045) / 2) : Math.min(H * 0.385, W * 0.27), c = tall ? [W * 0.53, H - R - H * 0.036] : [Math.min(W * 0.685, W - R * 1.12), H * 0.545];
-  if (!tall) { R = Math.max(Math.min(R, far(c[0], c[1], words[3]) - 30), H * 0.26); c[0] = Math.min(c[0], X + R * 0.8); }
+  let R = Math.min(H * 0.385, W * 0.27), c = [Math.min(W * 0.685, W - R * 1.12), H * 0.545];
+  if (tall) {
+    const ground = H - BAR - 24;
+    let best = -1e9;
+    R = H * 0.08; c = [X + R * 0.7, ground - R];
+    for (let q = 0.53; q < 0.74; q += 0.015) for (let r = Math.min(W * 0.425, H * 0.2, W * (1 - q) - 10); r > H * 0.05 && W * q - X < r * 0.95; r--) {
+      const y = ground - r, up = y - Math.sqrt(r * r - (W * q - X) ** 2) - W * 0.02;
+      if (far(W * q, y, words[3]) < r + 14 || far(X, up, words[3]) < r3 + 20) continue;
+      if (r - W * (q - 0.53) * 0.12 > best) { best = r - W * (q - 0.53) * 0.12; R = r; c = [W * q, y]; }
+      break;
+    }
+  } else { R = Math.max(Math.min(R, far(c[0], c[1], words[3]) - 30), H * 0.26); c[0] = Math.min(c[0], X + R * 0.8); }
   const dx = c[0] - X, Sy = c[1] - Math.sqrt(Math.max(R * R - dx * dx, 0));
   const puff = tall ? clamp(W / 800, 0.42, 0.9) : 0.8 * H / 900, bank = Math.max(H * (tall ? 0.79 : 0.7), low[2] + (tall ? 150 : 40));
   const stand = Math.max(1, (tall ? 44 : 50) / (56 * mk));
@@ -248,13 +260,14 @@ const sunrise = (W, H, light) => {
 const draw = (s) => {
   const { width: W, height: H, x } = s, [w, h] = kit.size(s), face = getComputedStyle(root).direction === 'rtl' ? -1 : 1, key = [W, H, face, root.lang, edition].join(), fresh = key !== book.key;
   if (fresh) measure(W, H, key, face);
-  const L = layout(W, H), i = Math.min(3, Math.floor(x)), f = x - i, u0 = clamp(x), u1 = clamp(x - 1), u2 = clamp(x - 2), u3 = clamp(x - 3), light = lit(s);
+  if (fresh || !book.plan) book.plan = layout(W, H);
+  const L = book.plan, i = Math.min(3, Math.floor(x)), f = x - i, u0 = clamp(x), u1 = clamp(x - 1), u2 = clamp(x - 2), u3 = clamp(x - 3), light = lit(s);
   const pitch = L.tall ? [clamp(W / 95, 3.4, 4.8), clamp(W / 78, 4, 6.5), clamp(W / 106, 3.4, 4.6)] : [clamp(H / 205, 3.6, 4.8), clamp(H / 150, 4.6, 8.5), clamp(H / 214, 3.6, 4.8)], gap = mix(mix(pitch[0], pitch[2], smooth(u2, 0.1, 0.9)), 4.2, smooth(u3, 0.1, 0.8));
   const dt = clamp(s.t - hand.t, 0, 0.05), follow = 1 - Math.exp(-dt * 16);
   hand.t = s.t;
   hand.x = mix(hand.x, hand.tx, follow); hand.y = mix(hand.y, hand.ty, follow);
   const near = Math.round(x), shy = near === 1 ? [[56, 141, 294, 555]].map(([p, q, r, t]) => [L.o[0] + p * L.k, L.o[1] + q * L.k, L.o[0] + r * L.k, L.o[1] + t * L.k]).map((q) => (face < 0 ? [W - q[2], q[1], W - q[0], q[3]] : q)) : [];
-  const busy = near > 3 || Math.abs(x - near) > 0.02 || far(hand.tx, hand.ty - hand.up, [...book.all[near] || [], ...shy]) < (hand.up ? 50 : 26) || hand.ty - hand.up < (L.tall ? 76 : 88);
+  const busy = near > 3 || Math.abs(x - near) > 0.02 || far(hand.tx, hand.ty - hand.up, [...book.all[near] || [], ...shy]) < (hand.up ? 50 : 26) || hand.ty - hand.up < (L.tall ? (near ? 0 : 76) : 88);
   hand.w = mix(hand.w, hand.goal && !busy ? 1 : 0, 1 - Math.exp(-dt * 11));
   const [a, b] = [L.sun[i], L.sun[Math.min(i + 1, 3)]], g = smooth(f), sun = [L.X, mix(a[0], b[0], g), mix(a[1], b[1], g), 0];
   const mid = [L.X, mix(L.sun[0][0], L.sun[1][0], 0.5)], m = smooth(u0, 0.46, 1), k = mix(L.sw / 0.77, L.k, m);
@@ -302,7 +315,7 @@ const draw = (s) => {
   const look = {
     size: [W, H], keen: s.ratio, gap: gap * 2 ** (1.7 * hump), weave: pitch[1] / pitch[0], melt: [deep, mix(0.33, 0, shut), 1 / mix(0.2, 0.09, shut)], thin: L.tall ? 1.1 : 1.2 * clamp(H / 900, 0.85, 1.5), sky: [W * (L.tall ? 0.9 : mix(0.6, 0.46, u1)), H * mix(0.46, 0.34, u1), mix(1.25, 1.1, u1) * (1 - deep) * (1 - smooth(u2, 0.1, 0.4)), mix(1.22, -0.3, smooth(u0, 0.5, 1))],
     personField: fields.person, waveField: fields.wave, mountField: fields.mountain, personMap: maps.person, personInk: maps.pen, waveMap: maps.wave, mountMap: maps.mountain, earthMap: maps.earth, climber: maps.climber, cloudMap: maps.cloud, grain: maps.grain, quiet: maps.quiet[i],
-    person, human, pen: [size * s.ratio, 1 / (size * 1080), bold / size - 2.9, detail(1, k * s.ratio) + 3 * smooth(u1, 0.01, 0.16)], wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn, wake: [1 / (sx * 1500), 1 / (sy * 1000), arrive, detail(0.72, Math.sqrt(sx * sy) * s.ratio)], face,
+    person, human, pen: [size * s.ratio, 1 / (size * 1080), bold / size - 2.9, detail(1, k * s.ratio) + (L.tall ? 3.35 : 3) * smooth(u1, 0.01, L.tall ? 0.14 : 0.16)], wave: [lip[0] - 575 * sx, floor - 960 * sy, sx, sy], waveOn, wake: [1 / (sx * 1500), 1 / (sy * 1000), arrive, detail(0.72, Math.sqrt(sx * sy) * s.ratio)], face,
     sweep: front(i ? mix(-0.2, 1.3, clamp((u1 - 0.36) / 0.28)) : mix(-0.2, 1.3, clamp((u0 - 0.57) / 0.36))), hemline: lines[0], ridge: lines[1], thread: [mix(-W * 0.6, top, climb), mix(W * 1.5, top, smooth(u1, 0.5, 0.66)), mix(bold, L.tall ? 1.4 : 2.2 * H / 900, smooth(u1, 0.6, 0.8)), W * 0.03],
     mountTurn: turn, mountShift: shift, mountOn: x > 1 ? 1 - smooth(u2, 0.86, 0.96) : 0, mountScale: ms, cliff: smooth(u2, 0, 0.12), carve: [turn[0] / 1420, turn[1] / 737, turn[2] / 1420, turn[3] / 737].map((q) => q * (i > 1 ? 1 : Z)), crag: detail(1192 / 1420, unit * s.ratio),
     lensA, lensB, both: [lensA[3], lensB[3]], zero, sun, sea, shore: (sea[0] - (i ? lensA[1] : 0)) / (i ? Z : 1), swell: [0.558 / H * (i ? Z : 1), 0.558 / H * (i ? lensA[0] : 0)],
@@ -374,6 +387,8 @@ window.__again = () => { edition++; if (stage) stage.wake(); };
     draw(now);
     if (!own) return;
     document.body.style.background = s.x > 3 ? '#0b0a2a' : '';
+    root.style.setProperty('--bar', s.x > 2.46 || light < 0.9 ? '#2a2752' : '#fffaf0');
+    document.querySelector('.name').style.transform = s.width < s.height * 0.95 ? `translateY(${-clamp(s.x) * s.height}px)` : '';
     for (const el of document.querySelectorAll('.top,.words.first')) { const b = el.getBoundingClientRect(); el.style.clipPath = light < 1 ? `circle(${sun.r}px at ${sun.x - b.left}px ${sun.y - b.top}px)` : ''; }
   };
   stage = createStage({ draw: first, last: 4, room: 0.18, settle: 2, time: (leg, way) => (way > 0 ? [2.2, 2.2, 2.2, 2.2] : [1.6, 1.6, 1.6, 1.6])[leg] });

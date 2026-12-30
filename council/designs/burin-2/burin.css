@@ -29,7 +29,8 @@ h1,h2,.label,.third,.plain{margin:0}
 a:focus-visible,button:focus-visible{outline:2.5px solid currentColor;outline-offset:5px;border-radius:3px}
 @media (max-aspect-ratio:95/100){
 .words.first{width:auto;padding-top:0}
-.top{height:72px}.top nav{display:none}.menu{display:block}
+.top{position:absolute;height:72px}.top nav{display:none}
+.menu{display:block;position:fixed;inset:auto 12px 12px;height:58px;padding:0;border-radius:99px;font-weight:600;background:color-mix(in srgb,var(--bar,#fffaf0) 62%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .words,.words.high{top:92px;bottom:auto;width:auto;inset-inline-end:var(--side);padding-top:0;justify-content:flex-start}
 h1{font-size:calc(clamp(34px,min(11.5vw,6.8vh),112px) * var(--s,1))}
 h2{font-size:calc(clamp(32px,min(10.2vw,5.6vh),88px) * var(--s,1))}
