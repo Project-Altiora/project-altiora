@@ -17,7 +17,7 @@ const phone = w < 700, AFTER = +(process.env.AFTER || 1400), SECOND = process.en
   await p.evaluate((s) => document.querySelector(s).click(), link);
   if (SECOND) { await p.waitForTimeout(AT); await p.evaluate((s) => { if (s === 'back') history.back(); else document.querySelector(s).click(); }, SECOND); }
   await p.waitForTimeout(AFTER);
-  console.log(engine, await p.evaluate(() => [location.pathname + location.hash, altioraPassage.cloud.state, altioraPassage.door.state, scrollY].join(' | ')));
+  console.log(engine, await p.evaluate(() => [location.pathname + location.hash, altioraPassage.cloud.state, altioraPassage.ways.map((w) => w.state).join(), scrollY].join(' | ')));
   await ctx.close();
   const film = dir + '/' + fs.readdirSync(dir)[0], total = at + (SECOND ? AT : 0) + AFTER, from0 = Math.max(0, (at + (SECOND ? AT : 0) - 80) / 1000);
   execFileSync(FF, ['-v', 'error', '-i', film, '-ss', String(from0), '-t', String((AFTER + 80) / 1000), '-vf', `select=not(mod(n\\,${STEP})),scale=${EACH * 2}:-1`, '-fps_mode', 'passthrough', dir + '/f-%03d.png']);

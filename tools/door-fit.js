@@ -11,7 +11,7 @@ const S = '/tmp/claude-0/s/060437587266/scratchpad/';
       const r = await p.evaluate(() => { const a = document.querySelector('.prog-hero .art').getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return { x: Math.max(0, a.left), y: innerWidth > 1020 ? bar.bottom + 30 : 80, w: a.width, b: Math.min(a.bottom, innerHeight - (innerWidth > 1020 ? 0 : 110)) }; });
       const clip = { x: Math.ceil(r.x), y: Math.ceil(r.y), width: Math.floor(r.w), height: Math.floor(r.b - r.y) };
       await p.screenshot({ path: S + 'runs/fit-a.png', clip });
-      await p.evaluate(async () => { const d = altioraPassage.door; await d.shut(0); }); await p.waitForTimeout(200);
+      await p.evaluate(async () => { const d = altioraPassage.ways[0]; await d.shut(0); }); await p.waitForTimeout(200);
       await p.screenshot({ path: S + 'runs/fit-b.png', clip });
       const out = execFileSync(S + 'venv/bin/python', ['-c', `
 from PIL import Image, ImageChops

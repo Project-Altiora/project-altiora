@@ -6,7 +6,7 @@ const { open } = require('./three.js');
   const link = '.programme-link[href*="mental"]';
   if (!process.env.COLD) { await p.evaluate((s) => document.querySelector(s).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), link); await p.waitForTimeout(+(process.env.WAIT || 110)); }
   const log = await p.evaluate(async (s) => {
-    const d = altioraPassage.door, out = [], a = document.querySelector(s);
+    const d = altioraPassage.ways[0], out = [], a = document.querySelector(s);
     d.cover(a);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (const x of document.querySelector('.door').getAnimations({ subtree: true })) { x.pause(); x.currentTime = 300; }

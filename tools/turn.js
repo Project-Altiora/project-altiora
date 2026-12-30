@@ -23,7 +23,7 @@ const phone = w < 700, D = +(process.env.DSF || 1), EACH = +(process.env.EACH ||
   if (SECOND) setTimeout(() => p.evaluate((s) => { if (s === 'back') history.back(); else document.querySelector(s).click(); }, SECOND), AT);
   await p.waitForTimeout(AFTER);
   await cdp.send('Page.stopScreencast');
-  console.log('same document', await p.evaluate(() => !!document.__same), await p.evaluate(() => [location.pathname + location.hash, document.title, altioraPassage.cloud.state, altioraPassage.door && altioraPassage.door.state, document.activeElement.className, scrollY].join(' | ')), 'frames', shots.length);
+  console.log('same document', await p.evaluate(() => !!document.__same), await p.evaluate(() => [location.pathname + location.hash, document.title, altioraPassage.cloud.state, (altioraPassage.ways ? altioraPassage.ways.map((w) => w.state).join() : ''), document.activeElement.className, scrollY].join(' | ')), 'frames', shots.length);
   const took = shots.map(([t, d]) => [Math.round(t - t0), d]).filter(([t]) => t > -40), pick = [];
   for (let i = 0; i < MANY; i++) { const from = +(process.env.START || 0), want = from + (AFTER - from) * i / (MANY - 1), best = took.reduce((a, c) => Math.abs(c[0] - want) < Math.abs(a[0] - want) ? c : a); if (!pick.includes(best)) pick.push(best); }
   for (const f of (process.env.FULL || '').split(',').filter(Boolean)) { const c = took.reduce((a, c) => Math.abs(c[0] - f) < Math.abs(a[0] - f) ? c : a); require('fs').writeFileSync(out.replace(/\.jpg$/, '-' + f + '.jpg'), Buffer.from(c[1], 'base64')); console.log('frame', f, 'is', c[0]); }
