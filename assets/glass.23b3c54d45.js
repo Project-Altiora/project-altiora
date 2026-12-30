@@ -5,7 +5,7 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
   canvas.style.display = 'none';
   document.body.append(canvas);
   const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
-  let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null;
+  let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null, mirror = null;
   const num = (v) => parseFloat(v) || 0;
   const clear = (c) => !c || c === 'transparent' || /, 0\)$|\/ 0\)$/.test(c);
   const part = (v, whole) => (/%$/.test(v) ? num(v) / 100 * whole : num(v));
@@ -32,6 +32,7 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
   };
   function flat(b) {
     let w = b.width, h = b.height, x = b.left + x0 + w / 2, y = b.top + y0 + h / 2;
+    if (mirror !== null) x = 2 * mirror - x;
     if (tilt) {
       const { cos, sin } = tilt, s = Math.abs(sin), k = cos * cos - s * s, dx = x - tilt.x, dy = y - tilt.y;
       [w, h] = [(w * cos - h * s) / k, (h * cos - w * s) / k];
@@ -246,7 +247,13 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;
     const angle = tilt ? 0 : turned(cs);
-    if (angle) {
+    if (mirror === null && num(cs.scale) < 0) {
+      const o = mirror = b.left + x0 + b.width / 2;
+      ops.push(() => { g.save(); g.translate(2 * o, 0); g.scale(-1, 1); });
+      paint(el, cs, b, line, fade);
+      ops.push(() => { g.restore(); });
+      mirror = null;
+    } else if (angle) {
       const o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle) };
       ops.push(() => { g.save(); g.translate(o.x, o.y); g.rotate(angle); g.translate(-o.x, -o.y); });
       paint(el, cs, b, line, fade);
@@ -964,7 +971,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   sky.setAttribute('aria-hidden', 'true');
   sky.append(sun);
   host.append(sky);
-  let small = false, at = null, vx = 0, up = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
+  let small = false, at = null, vx = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
 
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };

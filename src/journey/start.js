@@ -9,6 +9,7 @@ function sizes({ height }) {
     stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
+const shape = () => [...document.querySelectorAll('.words > *')].map((el) => el.offsetWidth + 'x' + el.offsetHeight).join();
 function fitWords({ width, seen }) {
   const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
   return [...document.querySelectorAll('.words')].every((el) => {
@@ -18,7 +19,7 @@ function fitWords({ width, seen }) {
       if (high < most && el.scrollWidth <= el.clientWidth + 1) return true;
     }
     return false;
-  });
+  }) && shape();
 }
 const mark = (name) => {
   for (const a of document.querySelectorAll('.nav a[data-scene],.menu-box a[data-scene]')) a.classList.toggle('here', a.dataset.scene === name);
@@ -42,6 +43,10 @@ function startStage() {
     time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], sizes, fits: fitWords, tint: (c) => { document.querySelector('meta[name="theme-color"]').content = `rgb(${c})`; }, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
   });
   quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
+  const eye = new ResizeObserver(() => { if (shape() !== lid.state.text) lid.fit(); });
+  for (const el of document.querySelectorAll('.words > *')) eye.observe(el);
+  lid.signal.addEventListener('abort', () => eye.disconnect());
+  if (lid.signal.aborted) eye.disconnect();
   return lid;
 }
 if (document.documentElement.classList.contains('film')) {

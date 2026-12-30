@@ -4,7 +4,7 @@ const { look, all, sizes, borders, names, reach, ring, tall, walk, SPACED } = re
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const quiet = (list) => list.filter((x) => !/^(is spaced|has no language)/.test(x));
 const home = (at) => /^\/([a-z]{2}\/)?$/.test(at);
-const FILM = () => { WebGL2RenderingContext.prototype.drawArrays = () => {}; };
+const FILM = () => { for (const name of ['drawArrays', 'drawElements']) WebGL2RenderingContext.prototype[name] = () => {}; };
 
 async function check(v, what, name) {
   const { page } = v;
@@ -69,7 +69,7 @@ const everyPage = (browser) => all(cfg.widths.flatMap((width) => cfg.pages.flatM
       await page.evaluate(() => dispatchEvent(new Event('pointermove')));
       const shows = await (await page.waitForFunction(() => {
         const root = document.documentElement;
-        return root.classList.contains('film') ? document.querySelector('.picture').classList.contains('shown') && !root.dataset.scene && 'the film' : 'the stills';
+        return root.classList.contains('film') ? window.altioraStage && altioraStage.ready && root.dataset.at === 'hero' && 'the film' : 'the stills';
       }, null, { timeout: 45000 })).jsonValue();
       expect(width === 320 || shows === 'the film', 'the home page shows ' + shows + ' where the film has room');
     }

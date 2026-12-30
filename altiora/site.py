@@ -243,9 +243,10 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         scripts = list(scripts) + ['stats.js']
     script_tags = ''.join('<script src="%s%s" defer></script>' % (prefix, assets[s]) for s in ['header.js'] + (['arabic.js'] if scripts else []) + (['password.js'] if 'desk.js' in scripts else []) + list(scripts))
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
-    place = next((t for t, u, k, c in items if c), title or site['name'])
+    mark = next((i for i, (t, u, k, c) in enumerate(items) if c), None)
+    place = title or site['name'] if mark is None else items[mark][0]
     return TEMPLATE % {
-        'place': h(place), 'theme': THEMES.get(sector, '#ffc49c'),
+        'place': h(place), 'at': '' if mark is None else ' style="--at:%.4g"' % (mark / (len(items) - 1)), 'theme': THEMES.get(sector, '#ffc49c'),
         'night': ' data-tone="dark"' if night or sector == 'opportunity' else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
         'font': assets['font'], 'font_display': assets['font:noto-serif-display-latin'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
@@ -286,7 +287,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
 <header class="top bar">
   <a class="brand" href="%(home)s"><span class="logo" aria-hidden="true"></span>Project Altiora</a>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
-  <div class="dock"><details class="menu"><summary><span class="place" aria-hidden="true">%(place)s</span><span class="word">Menu%(menu_icon)s</span></summary>
+  <div class="dock"%(at)s><details class="menu"><summary><span class="place" aria-hidden="true">%(place)s</span><span class="word">Menu%(menu_icon)s</span></summary>
     <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
   </details></div>
 </header>

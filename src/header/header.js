@@ -10,7 +10,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   sky.setAttribute('aria-hidden', 'true');
   sky.append(sun);
   host.append(sky);
-  let small = false, at = null, vx = 0, up = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
+  let small = false, at = null, vx = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
 
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };

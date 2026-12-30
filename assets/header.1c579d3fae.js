@@ -30,7 +30,7 @@ function createMenus(bar) {
   const load = () => {
     for (const s of signs) removeEventListener(s, load);
     const s = document.createElement('script');
-    s.src = here.replace(/[^/]*$/, 'glass.5e8f488510.js');
+    s.src = here.replace(/[^/]*$/, 'glass.23b3c54d45.js');
     document.body.append(s);
   };
   if (window.altioraStage) load();

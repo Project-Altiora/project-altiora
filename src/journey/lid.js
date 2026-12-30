@@ -187,7 +187,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     const width = stage.offsetWidth, height = stage.offsetHeight;
     Object.assign(state, { width, height, seen: height, base: height, face: getComputedStyle(root).direction === 'rtl' ? -1 : 1, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
     Object.assign(state, sizes(state));
-    if (!fits(state)) return end();
+    if (!(state.text = fits(state))) return end();
     if (look.done && film && film.land) film.land(state);
     wake();
   }

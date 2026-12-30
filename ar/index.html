@@ -33,7 +33,8 @@ ul{list-style:none}
 em{font-style:normal}
 a{color:inherit;text-decoration:none}
 svg{display:block;fill:none;stroke:currentColor}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:3px}
+:focus-visible{outline:3px solid var(--ring,currentColor);outline-offset:4px;border-radius:3px}
+.solid,.print{--ring:var(--cream)}
 #main:focus{outline:none}
 .skip{position:fixed;left:12px;top:-90px;z-index:60;background:var(--night);color:var(--cream);padding:12px 18px;border-radius:8px;font-weight:540}
 .skip:focus{top:12px}
@@ -45,12 +46,17 @@ svg{display:block;fill:none;stroke:currentColor}
 .bar{z-index:30;height:var(--bar-h);padding-inline:calc(34*var(--w)) calc(20*var(--w));display:flex;align-items:center;gap:calc(30*var(--w));letter-spacing:0}
 .bar::before,.dock::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:99px;background:rgb(var(--pane)/.74);box-shadow:0 4px 18px rgb(18 13 64/.12);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s;pointer-events:none}
 .glassy::before{opacity:0}
+.glassy .nav a::after,.glassy.dock::after{content:none!important}
 .dock,.sky{display:none}
 .bar a,.bar a:hover{color:inherit;text-decoration:none}
+.bar :focus-visible{outline:3px solid #1d155c;outline-offset:2px;box-shadow:0 0 0 2px #fbf3e6,0 0 0 8px #fbf3e6}
 .brand{display:flex;align-items:center;gap:calc(13*var(--w));min-height:44px;white-space:nowrap;font:600 clamp(23px,33*var(--w),45px)/1 var(--display);letter-spacing:-.012em}
 .brand .logo{width:calc(var(--logo)*263/180);height:var(--logo);background:var(--mark)}
 .nav{display:flex;align-items:center;gap:calc(44*var(--w));margin-inline-start:auto;font-size:clamp(14px,19*var(--w),25px);line-height:1.5;font-weight:560}
-.nav a{display:flex;align-items:center;min-width:24px;min-height:44px;white-space:nowrap;-webkit-user-drag:none}
+.nav a{position:relative;display:flex;align-items:center;min-width:24px;min-height:44px;white-space:nowrap;-webkit-user-drag:none}
+.nav a:is([aria-current="page"],.here)::after,.dock[style*="--at"]::after{content:"";position:absolute;width:18px;height:8.6px;border-radius:9px 9px 0 0;background:#ee4a2f;pointer-events:none}
+.nav a:is([aria-current="page"],.here)::after{left:calc(50% - 9px);bottom:calc(23.2px - var(--bar-h)/2)}
+.dock[style*="--at"]::after{inset-inline-start:calc(25px + (100% - 68px)*var(--at));bottom:1.2px}
 .nav a:is(:hover,.near){text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:1.5px}
 .bar summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;border-radius:99px}
 .bar summary::-webkit-details-marker{display:none}
@@ -88,11 +94,11 @@ svg{display:block;fill:none;stroke:currentColor}
  :root{--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
  .bar{padding-inline:12px}
  .bar::before,.nav,.langs-bar{display:none}
- .brand{font-size:26px;gap:8px}
+ .brand{font-size:clamp(23px,6.9vw,26px);gap:8px}
  [data-tone="dark"] .brand{color:#fbf3e6;--mark:#ff9c78}
  .dock{display:block;position:fixed;z-index:40;--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),50vw - 220px);left:var(--side);right:var(--side);bottom:calc(12px + env(safe-area-inset-bottom));height:56px;touch-action:none;-webkit-user-select:none;user-select:none}
  .dock .menu>summary{justify-content:space-between;gap:16px;height:56px;padding:0 22px;-webkit-tap-highlight-color:transparent}
- .place{min-width:0;overflow:hidden;font:600 22px/1.3 var(--display);white-space:nowrap;text-overflow:ellipsis}
+ .place{min-width:0;overflow-wrap:anywhere;font:600 clamp(18px,5.7vw,22px)/1.1 var(--display);text-wrap:balance}
  .word{display:flex;flex:none;align-items:center;gap:9px;font-size:16px;font-weight:600}
  .word svg{width:23px;height:22px;stroke-width:1.7}
  .menu-box{bottom:calc(100% + 8px);left:0;right:0;max-height:calc(100svh - 90px - env(safe-area-inset-bottom))}
@@ -233,7 +239,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 [dir="rtl"] .print:is(.person,.wave,.mountain) img{scale:-1 1}
 .print small{position:relative;display:block;font:650 clamp(14px,1.05vw,24px)/1.3 var(--text)}
-.print h3{position:relative;margin-top:.35em;font-size:clamp(20px,1.95vw,48px);line-height:1.06;text-wrap:balance}
+.print h3{position:relative;margin-top:.35em;font-size:clamp(20px,1.95vw,48px);line-height:1.06;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
 .print:hover h3{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.14em}
 
 .tools{background:var(--ember);color:var(--ink)}
@@ -283,6 +289,11 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
  .tool svg{grid-column:2}
  .faces{grid-template-columns:repeat(3,minmax(0,1fr))}
  .faces li:last-child:nth-child(3n+1){grid-column:2}
+}
+@media (max-width:349px){
+ .cards{grid-template-columns:1fr}
+ .print{aspect-ratio:3/4}
+ .print h3{font-size:26px}
 }
 @media (prefers-contrast:more),(forced-colors:active){.sheet,.print{outline:1px solid}}
 </style>
@@ -384,7 +395,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="../assets/film.e7b417ad34.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="../assets/film.ce19430bde.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -701,7 +712,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     const width = stage.offsetWidth, height = stage.offsetHeight;
     Object.assign(state, { width, height, seen: height, base: height, face: getComputedStyle(root).direction === 'rtl' ? -1 : 1, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
     Object.assign(state, sizes(state));
-    if (!fits(state)) return end();
+    if (!(state.text = fits(state))) return end();
     if (look.done && film && film.land) film.land(state);
     wake();
   }
@@ -753,6 +764,7 @@ function sizes({ height }) {
     stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
+const shape = () => [...document.querySelectorAll('.words > *')].map((el) => el.offsetWidth + 'x' + el.offsetHeight).join();
 function fitWords({ width, seen }) {
   const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
   return [...document.querySelectorAll('.words')].every((el) => {
@@ -762,7 +774,7 @@ function fitWords({ width, seen }) {
       if (high < most && el.scrollWidth <= el.clientWidth + 1) return true;
     }
     return false;
-  });
+  }) && shape();
 }
 const mark = (name) => {
   for (const a of document.querySelectorAll('.nav a[data-scene],.menu-box a[data-scene]')) a.classList.toggle('here', a.dataset.scene === name);
@@ -786,6 +798,10 @@ function startStage() {
     time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], sizes, fits: fitWords, tint: (c) => { document.querySelector('meta[name="theme-color"]').content = `rgb(${c})`; }, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
   });
   quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
+  const eye = new ResizeObserver(() => { if (shape() !== lid.state.text) lid.fit(); });
+  for (const el of document.querySelectorAll('.words > *')) eye.observe(el);
+  lid.signal.addEventListener('abort', () => eye.disconnect());
+  if (lid.signal.aborted) eye.disconnect();
   return lid;
 }
 if (document.documentElement.classList.contains('film')) {
@@ -794,7 +810,7 @@ if (document.documentElement.classList.contains('film')) {
   if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.78facf865c.js" defer></script>
+<script src="../assets/header.1c579d3fae.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

@@ -67,6 +67,7 @@ main{text-wrap:pretty}
 .join li:last-child{border-bottom:1.5px solid rgb(246 236 220/.4)}
 .join .way{margin-top:8px}
 .join .btn{min-height:52px;background:var(--cream);border-color:var(--cream);color:var(--deep)}
+.join .btn:focus-visible{outline-color:var(--cream)}
 .section.join,.join+.section{border-top:0}
 .section>.wrap>.h2+.steps{margin-top:clamp(20px,3vh,34px)}
 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 28px;border-top:2px solid var(--ink)}

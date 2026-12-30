@@ -72,10 +72,7 @@
  "work": {
   "title": "What we do",
   "text": "Fifteen initiatives in four programmes. One is open. We are building the rest.",
-  "keep_together": [
-   "Digital Literacy",
-   "& Entrepreneurship"
-  ],
+  "keep_together": ["Digital Literacy"],
   "opportunities": {
    "title": "The list",
    "text": "Scholarships, competitions, internships, courses, volunteering. We never guess that something is free."

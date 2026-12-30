@@ -272,9 +272,9 @@ def finder_page(ctx, assets, mode):
   <div id="now" aria-live="polite"></div>
   <div id="suggest" class="suggest" hidden></div>
   <h2 class="sr-only">Listings</h2>
-  <div class="cards" id="cards">%(cards)s</div>
+  <div class="shelf"><div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div></div>
   <dialog id="compare-box" aria-labelledby="compare-h" class="compare-box"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>

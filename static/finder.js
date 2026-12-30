@@ -8,13 +8,18 @@
   var form = document.getElementById('filters'), cardsBox = document.getElementById('cards');
   if(!form || !cardsBox) return;
   if(window.ResizeObserver) (function(){
-    var at = null, was = scrollY, bar = document.querySelector('.bar');
-    function place(){
-      var high = Math.round(bar.getBoundingClientRect().bottom) + 24, low = Math.min(high, innerHeight - form.offsetHeight - 16);
-      var next = Math.max(low, Math.min(high, (at === null ? high : at) + was - scrollY));
-      was = scrollY;
+    var at = null, was = scrollY, bar = document.querySelector('.bar'), tray = document.getElementById('tray');
+    function top(){ return Math.round(bar.getBoundingClientRect().bottom) + 24; }
+    function floor(){ return (tray.hidden ? innerHeight : tray.getBoundingClientRect().top) - 16; }
+    function shift(by){
+      var high = top(), low = Math.min(high, floor() - form.offsetHeight), next = Math.max(low, Math.min(high, (at === null ? high : at) + by));
       if(next !== at) form.style.top = (at = next) + 'px';
     }
+    function place(){ var by = was - scrollY; was = scrollY; shift(by); }
+    form.addEventListener('focusin', function(e){
+      var r = e.target.getBoundingClientRect(), over = top() - r.top, under = r.bottom - floor();
+      if(getComputedStyle(form).position === 'sticky' && (over > 0 || under > 0)) shift(over > 0 ? over : -under);
+    });
     new ResizeObserver(place).observe(form);
     addEventListener('scroll', place, {passive:true});
     addEventListener('resize', place);

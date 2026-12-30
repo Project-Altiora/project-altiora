@@ -931,7 +931,7 @@ function engrave(canvas, lid) {
   const hand = { x: 0, y: 0, w: 0, goal: 0, tx: 0, ty: 0, up: 0, t: 0 };
   const share = (name, t, time = 0.6) => (came[name] ? smooth((t - came[name]) / time) : 0);
   function plan(s) {
-    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, s.ratio, root.lang, edition].join();
+    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, s.ratio, s.text, root.lang, edition].join();
     if (key === book.key) return book.plan;
     book.key = key;
     measure(W, V, face);

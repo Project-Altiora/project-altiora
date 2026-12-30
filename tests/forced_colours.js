@@ -1,7 +1,7 @@
 const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { all, borders, walk } = require('./page_checks.js');
 
-const FLOATING = ':is(header, .langs-bar[open], .tray) > .glass, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
+const FLOATING = (page) => (page.viewportSize().width > 1020 ? '.bar' : '.dock') + ', .tray, .langs-bar[open] ul, .menu[open] .menu-box, .results, dialog[open]:not(.desk-dialog), .desk-dialog[open] > *';
 const say = (what, list) => { for (const x of list) out.problems.push(what + ' ' + x); };
 const clean = (html) => html.replace(/ data-stop="\d+"/, '').slice(0, 110);
 
@@ -60,7 +60,7 @@ async function states(page) {
 function onPictures() {
   const found = [], modal = document.querySelector('dialog[open]'), solid = (e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); return m.length < 4 || +m[3] === 1; };
   for (const e of document.querySelectorAll('main h1, main h2, main h3, main p, main a, main button, main li, main small, main strong, main span, main svg, main label')) {
-    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .avatar') || (modal && !modal.contains(e))) continue;
+    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .avatar, .stamp') || (modal && !modal.contains(e))) continue;
     e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); const r = e.getBoundingClientRect(), under = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     for (const u of under) { if (u.matches('img, video')) { found.push('lies on a picture: ' + e.outerHTML.slice(0, 90)); break; } if (solid(u)) break; }
   }
@@ -69,22 +69,23 @@ function onPictures() {
 }
 
 const through = () => {
-  const found = [], box = (e) => e.getBoundingClientRect();
-  for (const e of document.querySelectorAll('header.top, .langs-bar[open], .tray, .profile, #compare-box')) {
-    if (!e.checkVisibility()) continue;
-    const glass = e.querySelector(':scope > .glass') || e, list = e.querySelector(e.matches('header') ? '.menu[open] .menu-box' : 'ul'), what = e.outerHTML.slice(0, 90);
-    if (/^rgba\(.*, 0?(\.\d+)?\)$/.test(getComputedStyle(glass).backgroundColor)) found.push('lets the page show through: ' + what);
-    if (glass === e || !list || !list.checkVisibility()) continue;
-    const g = box(glass), l = box(list);
-    if (g.left > l.left + 1 || g.right < l.right - 1 || g.top > l.top + 1 || g.bottom < l.bottom - 1) found.push('leaves part of its list without a ground: ' + what);
+  const found = [], thin = (style) => /^rgba\(.*, 0?(\.\d+)?\)$/.test(style.backgroundColor), looked = [];
+  for (const [which, pane] of [['.bar', '::before'], ['.dock', '::before'], ['.tray', '::before'], ['.langs-bar[open] ul'], ['.menu[open] .menu-box'], ['.profile'], ['#compare-box']]) {
+    const e = document.querySelector(which), style = e && getComputedStyle(e, pane);
+    if (!e || !e.checkVisibility() || style.display === 'none') continue;
+    looked.push(which);
+    if (thin(style)) found.push('lets the page show through: ' + e.outerHTML.slice(0, 90));
+    if (pane && (['top', 'right', 'bottom', 'left'].some((side) => style[side] !== '0px') || style.content === 'none')) found.push('leaves part of itself without a ground: ' + e.outerHTML.slice(0, 90));
+    if (e.querySelector('canvas')) found.push('is glass although the colours are forced: ' + e.outerHTML.slice(0, 90));
   }
+  if (!looked.some((x) => x === '.bar' || x === '.dock')) found.push('has no header to look at');
   return found;
 };
 
 async function check(v, what) {
   const { page } = v;
   expect(await page.evaluate(forced), 'forced colours are not on');
-  await v.axe(what); say(what, await drawn(page)); say(what, await borders(page)); say(what, await borders(page, FLOATING)); say(what, await states(page)); say(what, await page.evaluate(onPictures)); say(what, await page.evaluate(through));
+  await v.axe(what); say(what, await drawn(page)); say(what, await borders(page)); say(what, await borders(page, FLOATING(page))); say(what, await states(page)); say(what, await page.evaluate(onPictures)); say(what, await page.evaluate(through));
   const w = await walk(page); out.data.stops += w.stops; say(what, w.found);
   expect(await page.evaluate(forced), 'forced colours went off on the way');
 }
@@ -115,13 +116,13 @@ const pages = (browser) => all(LOOKS.flatMap(([width, scheme]) => cfg.pages.map(
     if (USED[at]) { await USED[at](v); await page.waitForTimeout(300); await check(v, at + ' in use ' + width); await v.shot(shoot + '-used'); await page.keyboard.press('Escape'); }
     if (cfg.menu.includes(at) && await page.locator('.menu > summary').isVisible()) {
       await page.goto(cfg.base + at); await page.waitForLoadState('networkidle'); await page.locator('.menu > summary').click(); await page.waitForTimeout(150);
-      say(at + ' menu ' + width, await borders(page, FLOATING)); say(at + ' menu ' + width, await states(page)); say(at + ' menu ' + width, await page.evaluate(through)); await v.shot('menu');
+      say(at + ' menu ' + width, await borders(page, FLOATING(page))); say(at + ' menu ' + width, await states(page)); say(at + ' menu ' + width, await page.evaluate(through)); await v.shot('menu');
     }
     if (cfg.menu.includes(at)) {
       await page.goto(cfg.base + at); await page.waitForLoadState('networkidle');
       const wide = await page.locator('.langs-bar > summary').isVisible(); if (!wide) await page.locator('.menu > summary').click();
       await page.locator(wide ? '.langs-bar > summary' : '.langs-box > summary').click(); await page.waitForTimeout(150);
-      say(at + ' languages ' + width, await borders(page, FLOATING)); say(at + ' languages ' + width, await states(page)); say(at + ' languages ' + width, await page.evaluate(through)); await v.shot('languages');
+      say(at + ' languages ' + width, await borders(page, FLOATING(page))); say(at + ' languages ' + width, await states(page)); say(at + ' languages ' + width, await page.evaluate(through)); await v.shot('languages');
     }
   });
   await v.close();

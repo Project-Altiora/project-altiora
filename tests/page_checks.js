@@ -152,18 +152,21 @@ async function ring(page) {
   return changed >= .5 * Math.min(box.round, 2 * (box.width + box.height)) * k * k * .9;
 }
 
-function reach() {
-  const found = [], root = document.documentElement;
+async function reach() {
+  const found = [], root = document.documentElement, frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
   for (const e of document.querySelectorAll('a[href], button:not(:disabled), input:not([type=hidden]), select, textarea, summary')) {
     if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .skip, header, dialog')) continue;
     for (const [from, way] of [[0, 'down'], [root.scrollHeight, 'up']]) {
       window.scrollTo(0, from); e.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      const r = e.getBoundingClientRect(); let clear = false;
-      for (let i = 0; i < 25 && !clear; i++) {
-        const x = r.left + r.width * (.1 + .2 * (i % 5)), y = r.top + r.height * (.1 + .2 * Math.floor(i / 5)), over = document.elementFromPoint(x, y);
-        clear = !!over && (e.contains(over) || over.contains(e));
-      }
-      if (!clear) found.push('is covered when the page scrolls ' + way + ' to it: ' + e.outerHTML.slice(0, 100));
+      const seen = () => {
+        const r = e.getBoundingClientRect();
+        for (let i = 0; i < 25; i++) {
+          const x = r.left + r.width * (.1 + .2 * (i % 5)), y = r.top + r.height * (.1 + .2 * Math.floor(i / 5)), over = document.elementFromPoint(x, y);
+          if (over && (e.contains(over) || over.contains(e))) return true;
+        }
+        return false;
+      };
+      if (!seen() && (await frames(), !seen())) found.push('is covered when the page scrolls ' + way + ' to it: ' + e.outerHTML.slice(0, 100));
     }
   }
   window.scrollTo(0, 0);
@@ -177,7 +180,7 @@ function tall() {
 }
 
 const rest = (page) => page.evaluate(() => new Promise((done) => {
-  let was = scrollY, still = 0; const until = performance.now() + 9000, words = document.activeElement.closest('.words, .onward');
+  let was = scrollY, still = 0; const until = performance.now() + 9000, words = document.activeElement.closest('.scene');
   const step = () => { still = scrollY === was && (!words || +words.style.opacity === 1) ? still + 1 : 0; was = scrollY; if (still > 8 || performance.now() > until) done(); else requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }));
