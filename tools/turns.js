@@ -19,7 +19,7 @@ const ok = (name, yes, extra = '') => { if (yes) good++; else { bad++; console.l
     if (await p.evaluate(() => !!document.querySelector('.film .stage'))) await p.waitForFunction(() => document.querySelector('.drawn'), null, { timeout: 60000 });
     await p.evaluate(() => { document.__same = true; });
   };
-  const still = (p) => p.waitForFunction(() => window.altioraPassage && !altioraPassage.goal && !altioraPassage.moving && altioraPassage.cloud.state === 'off', null, { timeout: 40000 });
+  const still = (p) => p.waitForFunction(() => window.altioraPassage && !altioraPassage.goal && !altioraPassage.moving && altioraPassage.cloud.state === 'off' && altioraPassage.door.state === 'off', null, { timeout: 40000 });
   const press = (p, s) => p.evaluate((s) => { const a = document.querySelector(s); a.focus({ preventScroll: true }); a.click(); }, s);
   const state = (p) => p.evaluate(() => ({ path: location.pathname + location.search + location.hash, same: !!document.__same, title: document.title, h1: (document.querySelector('h1') || {}).textContent, mains: document.querySelectorAll('main').length, foots: document.querySelectorAll('footer').length, heads: document.querySelectorAll('header').length, mark: [...document.querySelectorAll('header [aria-current="page"]')].map((a) => a.pathname), y: Math.round(scrollY), focus: document.activeElement.className + '|' + document.activeElement.textContent.slice(0, 60), base: document.querySelectorAll('base').length, titles: document.head.querySelectorAll('title').length, canon: document.querySelectorAll('link[rel=canonical]').length, sheets: [...document.querySelectorAll('link[rel=stylesheet],style')].filter((l) => l.media !== 'not all').map((l) => (l.href || 'home').split('/').pop().split('.')[0]).join(), glassy: document.querySelectorAll('.glassy').length, length: history.length }));
   const wait = (p, ms) => p.waitForTimeout(ms);
@@ -87,6 +87,28 @@ const ok = (name, yes, extra = '') => { if (yes) good++; else { bad++; console.l
       await press(p, nav('start')); await still(p); await press(p, '.brand'); await still(p); s = await state(p);
       ok('logo to the top', /\/$/.test(s.path) && s.y === 0 && await p.evaluate(() => altioraStage.motion.x === 0 && !document.documentElement.classList.contains('opened')), [s, await p.evaluate(() => [altioraStage.motion.x, document.documentElement.className])]);
       ok('one stage', await p.evaluate(() => document.querySelectorAll('.stage').length) === 1);
+      ok('no errors', !p.errors.length, p.errors); await p.context().close();
+    },
+    async doors() {
+      const p = await make(); await start(p, '/programmes/');
+      const ways = () => p.evaluate(() => [altioraPassage.door.state, altioraPassage.cloud.state]);
+      const rest = (p) => p.waitForFunction(() => !altioraPassage.goal && !altioraPassage.moving && altioraPassage.cloud.state === 'off' && altioraPassage.door.state === 'off', null, { timeout: 40000 });
+      const clean = async (name) => { const v = await p.evaluate(() => [...document.querySelectorAll('.prog-hero .art')].map((a) => getComputedStyle(a).visibility).concat(getComputedStyle(document.querySelector('.door')).visibility, document.querySelector('.door').className, document.querySelectorAll('header .cover a').length)); ok(name + ' clean', v.slice(-3).join() === 'hidden,cover door,0' && v.slice(0, -3).every((x) => x === 'visible'), v); };
+      const row = '.programme-link[href*="global-health"]';
+      await press(p, row); await wait(p, 150); let w = await ways(); ok('row opens by the door', w[0] === 'in' && w[1] === 'off', w); await rest(p); let s = await state(p); ok('there', s.same && /global-health/.test(s.path) && s.y === 0, s); await clean('there');
+      await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await wait(p, 400);
+      await p.evaluate(() => history.back()); await wait(p, 80); w = await ways(); ok('back by the door', w[0] === 'in' && w[1] === 'off', w); await rest(p); s = await state(p); ok('folded', /programmes\/$/.test(s.path) && /row-link/.test(s.focus), s); await clean('folded');
+      await p.evaluate(() => history.forward()); await wait(p, 80); w = await ways(); ok('forward by the door', w[0] === 'in', w); await rest(p); s = await state(p); ok('forward', /global-health/.test(s.path) && Math.abs(s.y - 700) < 3, s); await clean('forward');
+      await p.evaluate(() => history.back()); await wait(p, 60); await rest(p);
+      await press(p, row); await wait(p, 200); await p.evaluate(() => history.back()); await wait(p, 60); await rest(p); s = await state(p); ok('back while it opens', /programmes\/$/.test(s.path) && s.mains === 1 && s.base === 0, s); await clean('undone');
+      await press(p, row); await wait(p, 200); await press(p, nav('team')); await rest(p); s = await state(p); ok('another page while it opens', /team\/$/.test(s.path) && s.mains === 1, s); await clean('other');
+      await p.evaluate(() => history.back()); await wait(p, 60); await rest(p); s = await state(p); ok('back from there', /programmes\/$/.test(s.path), s);
+      await press(p, row); await p.waitForFunction(() => altioraPassage.door.state === 'out'); await p.evaluate(() => history.back()); await wait(p, 40); await rest(p); s = await state(p); ok('back while it lands', /programmes\/$/.test(s.path) && s.mains === 1, s); await clean('landed back');
+      await press(p, row); await rest(p); await p.evaluate(() => history.back()); await p.waitForFunction(() => altioraPassage.door.state === 'out'); await press(p, '.programme-link[href*="youth"]'); await rest(p); s = await state(p); ok('another row while it folds', /youth/.test(s.path) && s.mains === 1, s); await clean('second row');
+      await p.evaluate(() => document.querySelector('.rows .row-link[href*="mental"]').scrollIntoView({ block: 'center', behavior: 'instant' })); await wait(p, 400); await press(p, '.rows .row-link[href*="mental"]'); await rest(p); s = await state(p); ok('row at the end of a page', /mental/.test(s.path) && s.y === 0, s); await clean('chain');
+      await p.evaluate(() => history.back()); await wait(p, 60); await rest(p); s = await state(p); ok('back down the chain', /youth/.test(s.path) && s.y > 300, s); await clean('chain back');
+      await p.evaluate(() => history.back()); await wait(p, 90); await p.evaluate(() => history.forward()); await wait(p, 60); await rest(p); s = await state(p); ok('back and forward at once', /youth/.test(s.path) && s.mains === 1, s); await clean('at once');
+      await press(p, '.crumbs a[href$="programmes/"], .crumb a[href$="programmes/"]'); await wait(p, 100); w = await ways(); ok('crumb takes the cloud', w[1] === 'in', w); await rest(p);
       ok('no errors', !p.errors.length, p.errors); await p.context().close();
     },
     async arrive() {

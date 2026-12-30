@@ -1,0 +1,21 @@
+const { open } = require('./three.js'), fs = require('fs');
+const [from = '/team/', link = '.menu-box > a[href*="programmes"]', size = '390x844', cpu = '4'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), phone = w < 700;
+(async () => {
+  const b = await open('chromium'), ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DSF || 1), ...(phone ? { isMobile: true, hasTouch: true } : {}) }), p = await ctx.newPage();
+  await p.goto('http://127.0.0.1:4820' + from);
+  await p.mouse.move(w / 2, h * .7); await p.mouse.move(w / 2 + 9, h * .7 + 5);
+  await p.waitForFunction(() => window.altioraPassage && altioraPassage.cloud.mirror && window.altioraGuide, null, { timeout: 30000 });
+  if (await p.evaluate(() => !!document.querySelector('.film .stage'))) await p.waitForFunction(() => document.querySelector('.drawn') && altioraStage.ready, null, { timeout: 60000 });
+  await p.waitForTimeout(1500);
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: +cpu });
+  await p.evaluate((link) => document.querySelector(link).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), link); await p.waitForTimeout(600);
+  await b.startTracing(p, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', 'toplevel'], path: S = '/tmp/claude-0/s/060437587266/scratchpad/runs/turn-trace.json' });
+  await p.evaluate((link) => { performance.mark('press'); document.querySelector(link).click(); }, link);
+  await p.waitForFunction(() => altioraPassage.cloud.state === 'off', null, { timeout: 30000 });
+  await b.stopTracing(); await b.close();
+  const { traceEvents: ev } = JSON.parse(fs.readFileSync(S)), press = ev.find((e) => e.name === 'press'), t0 = press.ts, main = ev.filter((e) => e.pid === press.pid && e.tid === press.tid && e.ph === 'X' && e.ts >= t0 - 1000);
+  const show = (list) => list.map((e) => `${((e.ts - t0) / 1000).toFixed(0)}:${e.name}${e.args && e.args.data && e.args.data.functionName ? '(' + e.args.data.functionName + ')' : ''} ${(e.dur / 1000).toFixed(1)}`).join('  ');
+  const tops = main.filter((e) => e.name === 'RunTask' || e.name === 'ThreadControllerImpl::RunTask').filter((e) => e.dur > 14000);
+  for (const t of tops) console.log(((t.ts - t0) / 1000).toFixed(0), 'ms: task', (t.dur / 1000).toFixed(0), '|', show(main.filter((e) => e !== t && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur && e.dur > 2500 && !/RunTask|Receive|SimpleWatcher/.test(e.name))).slice(0, 700));
+})();

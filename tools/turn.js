@@ -10,20 +10,23 @@ const phone = w < 700, D = +(process.env.DSF || 1), EACH = +(process.env.EACH ||
   await p.mouse.move(w / 2, h * .7); await p.mouse.move(w / 2 + 9, h * .7 + 5);
   await p.waitForFunction(() => window.altioraPassage && altioraPassage.cloud.mirror && window.altioraGuide, null, { timeout: 20000 });
   if (await p.evaluate(() => !!document.querySelector('.film .stage'))) await p.waitForFunction(() => document.querySelector('.drawn') && altioraStage.ready, null, { timeout: 60000 });
+  if (process.env.CARDS) { await p.evaluate(() => altioraStage.lift()); await p.waitForFunction(() => altioraStage.motion.x === 4 && document.documentElement.classList.contains('lifted'), null, { timeout: 60000 }); await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), process.env.CARDS); await p.waitForTimeout(700); }
   if (process.env.SCROLL) await p.evaluate((y) => scrollTo({ top: +y, behavior: 'instant' }), process.env.SCROLL);
   await p.waitForTimeout(700);
   await p.evaluate(() => { document.__same = true; });
   const cdp = await ctx.newCDPSession(p), shots = [];
   cdp.on('Page.screencastFrame', (f) => { shots.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, everyNthFrame: 1 });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   await p.waitForTimeout(200);
+  if (!process.env.COLD) { await p.evaluate((s) => document.querySelector(s).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), link); await p.waitForTimeout(110); }
   const t0 = await p.evaluate((s) => { const a = document.querySelector(s); a.click(); return Date.now(); }, link);
   if (SECOND) setTimeout(() => p.evaluate((s) => { if (s === 'back') history.back(); else document.querySelector(s).click(); }, SECOND), AT);
   await p.waitForTimeout(AFTER);
   await cdp.send('Page.stopScreencast');
-  console.log('same document', await p.evaluate(() => !!document.__same), await p.evaluate(() => [location.pathname + location.hash, document.title, altioraPassage.cloud.state, document.activeElement.className, scrollY].join(' | ')), 'frames', shots.length);
+  console.log('same document', await p.evaluate(() => !!document.__same), await p.evaluate(() => [location.pathname + location.hash, document.title, altioraPassage.cloud.state, altioraPassage.door && altioraPassage.door.state, document.activeElement.className, scrollY].join(' | ')), 'frames', shots.length);
   const took = shots.map(([t, d]) => [Math.round(t - t0), d]).filter(([t]) => t > -40), pick = [];
-  for (let i = 0; i < MANY; i++) { const want = AFTER * i / (MANY - 1), best = took.reduce((a, c) => Math.abs(c[0] - want) < Math.abs(a[0] - want) ? c : a); if (!pick.includes(best)) pick.push(best); }
+  for (let i = 0; i < MANY; i++) { const from = +(process.env.START || 0), want = from + (AFTER - from) * i / (MANY - 1), best = took.reduce((a, c) => Math.abs(c[0] - want) < Math.abs(a[0] - want) ? c : a); if (!pick.includes(best)) pick.push(best); }
+  for (const f of (process.env.FULL || '').split(',').filter(Boolean)) { const c = took.reduce((a, c) => Math.abs(c[0] - f) < Math.abs(a[0] - f) ? c : a); require('fs').writeFileSync(out.replace(/\.jpg$/, '-' + f + '.jpg'), Buffer.from(c[1], 'base64')); console.log('frame', f, 'is', c[0]); }
   const q = await (await b.newContext({ viewport: { width: COLS * (EACH + 6) + 6, height: 100 } })).newPage();
   await q.setContent(`<body style="margin:4px;background:#222;color:#fff;font:12px Arial;display:grid;grid-template-columns:repeat(${COLS},${EACH}px);gap:6px">` + pick.map(([t, d]) => `<div>${t} ms<img src="data:image/jpeg;base64,${d}" style="display:block;width:100%"></div>`).join('') + '</body>');
   await q.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
