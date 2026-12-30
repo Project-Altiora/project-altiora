@@ -1,42 +1,51 @@
 Home
 
-Hero title: Project Altiora
+Hero title: Young people run Project Altiora.
 
-Hero text: A global, youth-led organisation developing educational programmes, accessible digital tools, and community initiatives to improve health literacy, expand access to education, and connect young people with opportunities worldwide.
+Hero text: It is an education project with three sectors:
+
+Beside the name: an education project run by young people
 
 Health
 
-Question: Should the same illness mean different futures?
+Large: Brain cancer comes with hard words. Anxiety comes with silence.
 
-We develop community-based cancer education programmes, making medical information more accessible, connecting patients with survivors and individuals with shared experiences, and advancing mental health advocacy.
+Young people are putting both into plain words.
 
-Our initiatives
+Button: Read the plans
 
-Cancer education & community workshops
-Accessible brain cancer platform
-Mental health campaigns & resources
+Link: Need help now?
+
 Knowledge
 
-Question: What if knowledge knew no borders?
+Large: Money comes without instructions. So does AI.
 
-We’re creating free, accessible courses and interactive learning resources that teach individuals how to manage their finances, navigate technology and explore the global ethical, legal and societal implications of artificial intelligence.
+Young people are writing them.
 
-Our initiatives
+Button: Read the course plan
 
-Financial Education & Economic Literacy
-Digital & Artificial Intelligence Education
-Global AI Policy, Ethics & Governance
 Opportunity
 
-Question: What could you become?
+Large: “Free” comes with small print. Young people print it large.
 
-We’re building a global platform that connects young people with scholarships, competitions, research programmes and educational opportunities, regardless of their circumstances.
+Scholarships, competitions, internships: one at a time.
 
-Our initiatives
+Button: Open the list
 
-Global Youth Opportunity Platform
-Conversations with changemakers interview series
-International Youth Literary Magazine
+Letter from the founder, on the home page
+
+Project Altiora began with a question I found myself returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?
+
+Our name, derived from Latin, reflects a pursuit of higher things.
+
+We do not need to wait until we are older to begin contributing to the world we want to live in.
+
+Towards higher, always.
+
+Neyhandah Weekes Founder, Project Altiora
+
+Link: Read the whole letter
+
 Letter from the founder
 
 Project Altiora began with a question I found myself continuously returning to: how much of a person’s potential is determined not by their ability, but by what they have access to?
@@ -89,7 +98,9 @@ Local communities: Communities with limited access to reliable health informatio
 
 Core initiatives
 
-Initiative I: Digital Health & Accessibility Platform A digital platform designed around the neurological, cognitive and everyday needs of individuals affected by brain cancer.
+Initiative I: Digital Health & Accessibility Platform
+In one sentence: For people with brain cancer we are building a platform that adjusts to how they read and think.
+A digital platform designed around the neurological, cognitive and everyday needs of individuals affected by brain cancer.
 
 What we’re developing
 
@@ -98,7 +109,9 @@ Adjustable interfaces for different neurological and accessibility needs
 Practical tools supporting everyday organisation
 Resources connecting patients, caregivers and survivors
 
-Initiative II: Cancer Education & Community Outreach A structured educational programme designed to be delivered by our international team within their local communities.
+Initiative II: Cancer Education & Community Outreach
+In one sentence: We have planned four half-hour lessons on brain cancer, to teach in the places where we live.
+A structured educational programme designed to be delivered by our international team within their local communities.
 
 4 Core lessons / 30 min Per lesson / 2 hrs Full programme
 
@@ -107,13 +120,17 @@ Initiative II: Cancer Education & Community Outreach A structured educational pr
 03 Invisible Disabilities, Art & Music
 04 Survivorship, Ethics & Public Health
 
-Initiative III: Bioengineering in a Box Making biomedical science and engineering more accessible to young people through practical learning experiences, particularly in under-resourced communities.
+Initiative III: Bioengineering in a Box
+In one sentence: We are putting experiments in a box, so young people can try medical engineering with their own hands.
+Making biomedical science and engineering more accessible to young people through practical learning experiences, particularly in under-resourced communities.
 
 Hands-on biomedical education kits
 Scientific experiments and workshops
 Assistive technology and engineering challenges
 
-Initiative IV: Research, Patient Perspectives & Advocacy Exploring cancer through scientific research and the experiences of those affected by it, bringing greater attention to the challenges that extend beyond diagnosis and treatment.
+Initiative IV: Research, Patient Perspectives & Advocacy
+In one sentence: We want to ask patients and survivors about life after the diagnosis, and publish what they say.
+Exploring cancer through scientific research and the experiences of those affected by it, bringing greater attention to the challenges that extend beyond diagnosis and treatment.
 
 Patient and survivor interviews
 Literature reviews and scientific communication
@@ -150,7 +167,9 @@ Local communities: Communities with limited access to mental health education, r
 
 Core initiatives
 
-Initiative I: Digital Mental Health & Resource Platform An accessible digital platform designed to help individuals better understand mental health, navigate everyday challenges and identify appropriate sources of support.
+Initiative I: Digital Mental Health & Resource Platform
+In one sentence: We are building a platform with guides on stress and a list of helplines, country by country.
+An accessible digital platform designed to help individuals better understand mental health, navigate everyday challenges and identify appropriate sources of support.
 
 What we’re developing
 
@@ -160,7 +179,9 @@ An international directory of country-specific crisis helplines and professional
 Resources addressing cultural and societal barriers to seeking support
 Educational materials specifically addressing youth and men’s mental health
 
-Initiative II: Mental Health Education & Community Outreach A community-based educational programme designed to be delivered by our international team within their local communities, accounting for cultural differences in how mental health is understood and discussed.
+Initiative II: Mental Health Education & Community Outreach
+In one sentence: We plan to teach how to spot stress and anxiety, and when a friend needs professional help.
+A community-based educational programme designed to be delivered by our international team within their local communities, accounting for cultural differences in how mental health is understood and discussed.
 
 Potential areas of education
 
@@ -170,7 +191,9 @@ Men’s mental health and societal expectations
 Supporting others and recognising when professional help is needed
 Challenging misconceptions and stigma surrounding mental health
 
-Initiative III: Global Mental Health Campaigns & Fundraising Internationally coordinated campaigns bringing young people and communities together to raise awareness of mental health challenges and support organisations working to address them.
+Initiative III: Global Mental Health Campaigns & Fundraising
+In one sentence: We plan campaigns that get people in different countries talking and raise money for mental health organisations.
+Internationally coordinated campaigns bringing young people and communities together to raise awareness of mental health challenges and support organisations working to address them.
 
 International fundraising events in support of mental health organisations
 Coordinated social media campaigns and community challenges
@@ -178,7 +201,9 @@ Creative initiatives using art, storytelling and personal experiences to encoura
 Locally organised awareness events and activities
 Collaboration with mental health organisations across different countries
 
-Initiative IV: Research, Global Perspectives & Advocacy Exploring how cultural expectations, socioeconomic circumstances and societal attitudes influence mental health and access to support across different regions of the world.
+Initiative IV: Research, Global Perspectives & Advocacy
+In one sentence: We want to know why mental health is easier to talk about in some places than in others.
+Exploring how cultural expectations, socioeconomic circumstances and societal attitudes influence mental health and access to support across different regions of the world.
 
 Research into cultural differences in mental health perceptions and stigma
 Interviews with mental health professionals and individuals willing to share their experiences
@@ -216,7 +241,9 @@ Educators & lifelong learners: Individuals seeking to expand their knowledge of 
 
 Core initiatives
 
-Initiative I: Financial Education & Economic Literacy Accessible educational programmes designed to help individuals understand financial systems, make informed decisions and develop practical money management skills.
+Initiative I: Financial Education & Economic Literacy
+In one sentence: We are writing free courses on saving, debt, tax and how to spot a scam.
+Accessible educational programmes designed to help individuals understand financial systems, make informed decisions and develop practical money management skills.
 
 What we’re developing
 
@@ -226,7 +253,9 @@ Financial safety education, including fraud and scam prevention
 Interactive activities exploring real-world financial decisions
 Educational resources accounting for differences in financial systems across countries
 
-Initiative II: Digital Literacy & Technological Accessibility Interactive educational resources designed to help individuals of different ages and technological abilities navigate the digital world with greater confidence.
+Initiative II: Digital Literacy & Technological Accessibility
+In one sentence: We are building tutorials on everyday apps and online safety, for teenagers and grandparents alike.
+Interactive educational resources designed to help individuals of different ages and technological abilities navigate the digital world with greater confidence.
 
 Foundational technology and digital literacy courses
 Interactive tutorials covering everyday digital tools
@@ -234,7 +263,9 @@ Online safety, cybersecurity and data privacy education
 Accessible learning materials for older generations
 Community-based digital education workshops
 
-Initiative III: Artificial Intelligence Education Educational programmes exploring the foundations, applications and limitations of artificial intelligence, encouraging individuals to engage critically with emerging technologies.
+Initiative III: Artificial Intelligence Education
+In one sentence: We are writing courses on how AI works, what it can do and where it goes wrong.
+Educational programmes exploring the foundations, applications and limitations of artificial intelligence, encouraging individuals to engage critically with emerging technologies.
 
 Introduction to artificial intelligence and its underlying principles
 Practical applications of AI in education, employment and everyday life
@@ -242,7 +273,9 @@ Interactive activities exploring different AI tools
 Understanding misinformation, algorithmic bias and technological limitations
 Exploration of the relationship between artificial intelligence and human creativity
 
-Initiative IV: Global AI Policy, Ethics & Governance An educational and research initiative exploring how artificial intelligence is understood, regulated and integrated into societies around the world.
+Initiative IV: Global AI Policy, Ethics & Governance
+In one sentence: We want to compare AI laws from country to country and explain them in plain words.
+An educational and research initiative exploring how artificial intelligence is understood, regulated and integrated into societies around the world.
 
 Comparative research into international AI laws and regulatory frameworks
 Accessible explanations of AI legislation and policy developments
@@ -259,6 +292,17 @@ Schools & educational institutions
 Developers & digital accessibility specialists
 
 Button: Connect with us
+
+Programme: Youth Innovation & Entrepreneurship
+
+Initiative I: Global Youth Opportunity Platform
+In one sentence: Our list of scholarships, competitions and internships is open, and we are still building it.
+
+Initiative II: Knowledge & Resource Accessibility
+In one sentence: We plan guides to applying for a scholarship and starting a business, with advice from students and professionals.
+
+Initiative III: Global Youth Network
+In one sentence: We want to bring young people from different countries together, with mentors, to start projects of their own.
 
 Team
 

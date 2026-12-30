@@ -1,4 +1,5 @@
-"""The founder's words, as she wrote them in tests/new_copy.txt, against the English pages the build makes: nothing missing, nothing changed."""
+"""The words in tests/new_copy.txt against the English pages the build makes: nothing missing, nothing changed. The letter on the home page may
+only leave words of the whole letter out."""
 import html
 import os
 import re
@@ -7,6 +8,8 @@ import unittest
 from tests.helpers import REPO, TempContent
 
 PLAN = 'What we’re developing'
+LETTER = 'Letter from the founder'
+SHORT = LETTER + ', on the home page'
 REPEATED = {'Global Health Literacy & Engagement': ['III', 'IV'],
             'Mental Health & Psychological Wellbeing': ['III', 'IV'],
             'Financial & Digital Literacy': ['II', 'III', 'IV']}
@@ -52,25 +55,31 @@ class NewCopy(unittest.TestCase):
         return rest[:rest.index('Button: Connect with us') + 1]
 
     def test_the_first_screen(self):
-        title, text = self.copy('Home', 'Health')
-        hero = part(self.main('index.html'), 'section', 'scene hero')
-        self.assertEqual(words(hero), ' '.join([title.replace('Hero title: ', ''), text.replace('Hero text: ', ''), 'Ad Altiora, Towards higher']))
+        title, text, beside = [x.split(': ', 1)[1] if ': ' in x else x for x in self.copy('Home', 'Health')]
+        whole = '%s %s Health Knowledge Opportunity' % (title, text)
+        self.assertEqual(words(part(self.main('index.html'), 'section', 'scene hero')), whole)
+        self.assertEqual(re.findall(r'<p class="byline">(.*?)</p>', self.pages['index.html']), [beside])
+        for name in ('name="description"', 'property="og:description"'):
+            said = re.search(r'<meta %s content="(.*?)"' % name, self.pages['index.html'])[1]
+            self.assertEqual(html.unescape(said), whole.replace('Health Knowledge Opportunity', 'Health, Knowledge and Opportunity.'), name)
 
-    def test_the_three_pillars(self):
+    def test_the_three_sectors(self):
         home, wide = self.main('index.html'), self.main('programmes/index.html')
-        for name, after in (('Health', 'Knowledge'), ('Knowledge', 'Opportunity'), ('Opportunity', 'Letter from the founder')):
-            question, text, *rest = self.copy(name, after)
-            question = question.replace('Question: ', '')
-            scene = part(home, 'section', 'scene ' + name.lower())
-            self.assertEqual(words(re.sub(r'<div class="ways">.*?</div>', '', scene, flags=re.S)), ' '.join([name, question, text] + rest), name)
-            self.assertEqual([words(x) for x in re.findall(r'<li>(.*?)</li>', scene)], rest[1:], name)
+        for name, after in (('Health', 'Knowledge'), ('Knowledge', 'Opportunity'), ('Opportunity', SHORT)):
+            large, answer, *ways = self.copy(name, after)
+            large = large.replace('Large: ', '')
+            ways = [re.sub('^(Button|Link): ', '', x) for x in ways]
+            self.assertEqual(words(part(home, 'section', 'scene ' + name.lower())), ' '.join([name, large, answer] + ways), name)
             pillar = re.search(r'<section[^>]* id="%s".*?</section>' % name.lower(), wide, re.S).group(0)
-            self.assertIn(' '.join([name, question, text]), words(pillar), name)
+            self.assertIn(' '.join([name, large, answer]), words(pillar), name)
 
-    def test_the_letter_on_the_home_page_and_on_about(self):
-        letter = ' '.join(['Letter from the founder'] + self.copy('Letter from the founder', 'What we do'))
-        for page in ('index.html', 'about/index.html'):
-            self.assertEqual(words(part(self.main(page), 'section', 'letter')), letter, page)
+    def test_the_letter_on_about_and_the_short_one_on_the_home_page(self):
+        whole = ' '.join([LETTER] + self.copy(LETTER, 'What we do'))
+        self.assertEqual(words(part(self.main('about/index.html'), 'section', 'letter')), whole)
+        *short, link = self.copy(SHORT, LETTER)
+        self.assertEqual(words(part(self.main('index.html'), 'section', 'letter')), ' '.join([LETTER] + short + [link.replace('Link: ', '')]))
+        rest = iter(whole.split())
+        self.assertEqual([w for w in ' '.join(short).split() if w not in rest], [], 'the short letter says something the whole one does not')
 
     def test_what_we_do(self):
         page = self.main('programmes/index.html')
@@ -88,24 +97,27 @@ class NewCopy(unittest.TestCase):
             self.assertIn(entry[0], block, title)
             if title in REPEATED:
                 mission, focus = self.programme(title)[:2]
-                names = [words(x).split(' ', 2)[2] for x in re.findall(r'<h3>(<small>.*?)</h3>', self.main('programmes/%s/index.html' % PAGES[title]), re.S)]
+                names = [words(x) for x in re.findall(r'</b><h3>(.*?)</h3>', self.main('programmes/%s/index.html' % PAGES[title]))]
                 self.assertEqual(words(entry[0]), ' '.join([title, focus.replace(': ', ' '), mission.replace('Our mission: ', ''), 'Core initiatives'] + names))
 
     def test_each_programme_page_says_exactly_this(self):
         repeated = 0
         for title, among in REPEATED.items():
-            said, wait, people = [], False, False
+            said, left, people = [], 0, False
             for line in self.programme(title):
                 if line in ('Who we’re here for', 'Core initiatives'):
                     people = line == 'Who we’re here for'
                 elif people:
                     line = line.replace(': ', ' ', 1)
-                line = re.sub(r'^(Our mission|Primary focus|Initiative [IV]+): ', r'\1 ', re.sub('^Button: ', '', line)).replace(' / ', ' ')
-                if wait:
-                    said.append(PLAN)
-                    repeated += 1
-                number = re.match(r'Initiative ([IV]+) ', line)
-                wait = bool(number) and number[1] in among
+                number = re.match(r'Initiative ([IV]+): ', line)
+                line = re.sub('^(Button|In one sentence|Initiative(?= [IV])):? ', '', re.sub(r'^(Our mission|Primary focus|Initiative [IV]+): ', r'\1 ', line)).replace(' / ', ' ')
+                if number:
+                    left = 3 if number[1] in among else 0
+                elif left:
+                    left -= 1
+                    if not left:
+                        said.append(PLAN)
+                        repeated += 1
                 said.append(line)
             page = words(self.main('programmes/%s/index.html' % PAGES[title]))
             start, end = page.index('Our mission'), page.index('Connect with us') + len('Connect with us')
@@ -113,6 +125,17 @@ class NewCopy(unittest.TestCase):
             self.assertRegex(page[:start], r'^Home / What we do / %s (Health|Knowledge) %s $' % ((re.escape(title),) * 2))
             self.assertRegex(page[end:], r'^ Please note\..* More programmes ')
         self.assertEqual(repeated, 7)
+
+    def test_the_fifteen_initiatives_in_one_sentence_each(self):
+        seen = 0
+        for title, slug in PAGES.items():
+            start = self.lines.index('Programme: ' + title)
+            told = [(a.split(': ', 1)[1], b.split(': ', 1)[1]) for a, b in zip(self.lines[start:], self.lines[start + 1:]) if b.startswith('In one sentence: ')]
+            count = {'youth-innovation-entrepreneurship': 3}.get(slug, 4)
+            found = re.findall(r'<summary><b aria-hidden="true">[IV]+</b><h3>(.*?)</h3> <span class="line">(.*?)</span>', self.main('programmes/%s/index.html' % slug))
+            self.assertEqual([(words(a), words(b)) for a, b in found], told[:count], title)
+            seen += len(found)
+        self.assertEqual(seen, 15)
 
     def test_the_team_and_the_opportunities_page(self):
         headline, intro, own, enquiries = self.copy('Team', 'Opportunities')

@@ -8,6 +8,7 @@ from tests.helpers import REPO, TempContent, load, save
 
 MOTTO = 'Ad Altiora, Towards higher'
 NOTE = 'EDITOR-ONLY-NOTE: this sentence must never be published anywhere.'
+LANGUAGE_CODES = {x['code'] for x in load(os.path.join(REPO, 'content', 'site.json'))['languages'] if x['code'] != 'en'}
 
 
 class Production(unittest.TestCase):
@@ -119,21 +120,40 @@ class Production(unittest.TestCase):
 
     def test_home_keeps_its_pictures_in_local_fingerprinted_files(self):
         html = self.files['index.html']
-        self.assertIn('<title>Project Altiora · From morning to night</title>', html)
+        self.assertIn('<title>Project Altiora · Run by young people</title>', html)
         self.assertNotIn('base64', html)
         self.assertIsNone(re.search(r'/\*[A-Z_]+(:[a-z-]+)?\*/|<!--[A-Z]+(:[a-z]+)?-->|\{\{', html))
-        film = re.search(r'<script src="(assets/film\.[0-9a-f]{10}\.js)"', html).group(1)
+        film = re.search(r'<template class="film-script"><script src="(assets/film\.[0-9a-f]{10}\.js)"></script></template>', html).group(1)
         with open(os.path.join(self.tc.out, film), encoding='utf-8') as f:
-            code = f.read()
-        media = json.loads(re.search(r'MEDIA=.*?return m\}\)\((\{.*?\}),', code).group(1))
-        self.assertIn('person', media)
-        for url in list(media.values()) + re.findall(r'(?:src|srcset)="(assets/[^"]+)"', html):
+            media = json.loads(re.search(r'MEDIA=.*?return m\}\)\((\{.*?\}),', f.read()).group(1))
+        self.assertLessEqual({'person-lines', 'person-ink', 'wave-lines', 'mountain-lines', 'climber', 'earth-land'}, set(media))
+        named = list(media.values()) + re.findall(r'\b(?:src|srcset|data-rtl)="(assets/[^"]+)"', html)
+        self.assertGreater(len(named), 40)
+        for url in named:
             self.assertRegex(url, r'^assets/[a-z0-9-]+\.[0-9a-f]{10}\.[a-z0-9]+$')
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
         for url in re.findall(r'url\((assets/[^)]+)\)', html):
             self.assertTrue(os.path.exists(os.path.join(self.tc.out, url)), url)
         self.assertNotIn('target="_blank"', html)
         self.assertNotIn('project-altiora-production', html.split('<script>')[0])
+
+    def test_right_to_left_copies_take_the_pictures_made_for_them(self):
+        swaps = 0
+        for rel, text in self.files.items():
+            if not rel.endswith('.html') or rel.split('/')[0] in LANGUAGE_CODES:
+                continue
+            for tag in re.findall(r'<(?:img|source|link)\b[^>]*\bdata-(?:rtl|ru)="[^>]*>', text):
+                was = re.search(r'\b(?:src|srcset|href)="([^"]+)"', tag).group(1)
+                for code in ('ar', 'ur', 'ru', 'es'):
+                    copy = self.files.get('%s/%s' % (code, rel))
+                    if copy is None:
+                        continue
+                    own = re.search(r'\bdata-%s="([^"]+)"' % ('ru' if code == 'ru' else 'rtl' if code in ('ar', 'ur') else 'none'), tag)
+                    want = '../' + (own.group(1) if own else was)
+                    self.assertRegex(copy, r'\b(?:src|srcset|href)="%s"' % re.escape(want), '%s/%s' % (code, rel))
+                    self.assertTrue(os.path.exists(os.path.normpath(os.path.join(self.tc.out, code, os.path.dirname(rel), want))), want)
+                    swaps += bool(own)
+        self.assertGreater(swaps, 8)
 
     def test_what_we_do_and_the_four_programme_pages(self):
         page = self.files['programmes/index.html']

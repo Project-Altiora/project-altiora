@@ -419,7 +419,7 @@ if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
 float held = min(tone.y, 1.), calmed = max(mid, max(tone.y - 1., 0.) * smoothstep(.06, .36, t) * form);
 float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., calmed) * held, veil = share * thick, film = mix(.08, .22, held) + .46 * veil;
 float lit = max(mix(.05, film, calmed), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .375) / max(luma - rims.y, .001), 0., .92) * hold);
 vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
 float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
 float spark = front * front * front + .6 * rear * rear * rear * rear;
@@ -910,7 +910,7 @@ if (three.el) three.el.toggleAttribute('data-night', !!night);
 if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
 deep = night;
 }
-const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w, line = live.find((i) => i.low);
+const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w, tall = live.filter((i) => Array.isArray(i.kin));
 for (const i of live) {
 i.sum = i.n = 0;
 for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); i.sum += seen[c] * w; i.n += w; }
@@ -926,7 +926,7 @@ if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !
 for (let c = 0; c < GLASS_COLS; c++) {
 let best = 1e9, night = 0;
 for (const i of live) { const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
-const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach)), away = line ? Math.max(line.a - c - .5, c + .5 - line.b, 0) / reach : 1;
+const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach)), away = Math.min(1, ...tall.map((i) => Math.max(i.a - c - .5, c + .5 - i.b, 0) / reach));
 goal[c * 2] = night;
 goal[c * 2 + 1] = s * s * (3 - 2 * s) + Math.max(0, 1 - away * 3);
 }

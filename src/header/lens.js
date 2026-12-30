@@ -29,7 +29,7 @@ vec3 glass(vec2 p, vec3 f, vec2 tone) {
   float held = min(tone.y, 1.), calmed = max(mid, max(tone.y - 1., 0.) * smoothstep(.06, .36, t) * form);
   float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., calmed) * held, veil = share * thick, film = mix(.08, .22, held) + .46 * veil;
   float lit = max(mix(.05, film, calmed), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-  float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+  float sunk = max(mix(.06, film + .02, calmed), clamp((luma - .375) / max(luma - rims.y, .001), 0., .92) * hold);
   vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
   float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
   float spark = front * front * front + .6 * rear * rear * rear * rear;
