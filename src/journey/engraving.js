@@ -219,8 +219,9 @@ function engrave(canvas, lid) {
       yield;
     }
   };
-  const chores = new Map(), idle = [];
-  let shift = 0;
+  const chores = new Map();
+  let shift = 0, full = false;
+  const tell = () => { lid.ready = full && !chores.size; };
   const work = () => {
     shift = 0;
     if (signal.aborted) return;
@@ -231,9 +232,9 @@ function engrave(canvas, lid) {
       else if (value) break;
     }
     if (chores.size) shift = setTimeout(work, calm ? 12 : 90);
-    else for (const done of idle.splice(0)) done();
+    else tell();
   };
-  const chore = (name, job) => { chores.set(name, job); if (!shift) shift = setTimeout(work, 0); };
+  const chore = (name, job) => { chores.set(name, job); tell(); if (!shift) shift = setTimeout(work, 0); };
 
   const weave = (w, h) => {
     const step = w < h * 0.95 ? 5 : 7, cols = Math.ceil(w / step), rows = Math.ceil(h / step), key = cols + 'x' + rows;
@@ -339,7 +340,7 @@ function engrave(canvas, lid) {
   const hand = { x: 0, y: 0, w: 0, goal: 0, tx: 0, ty: 0, up: 0, t: 0 };
   const share = (name, t, time = 0.6) => (came[name] ? smooth((t - came[name]) / time) : 0);
   function plan(s) {
-    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, root.lang, edition].join();
+    const { width: W, height: H, seen: V, base, face } = s, key = [W, H, V, base, face, s.ratio, root.lang, edition].join();
     if (key === book.key) return book.plan;
     book.key = key;
     measure(W, V, face);
@@ -402,7 +403,7 @@ function engrave(canvas, lid) {
       corona: 1 / corona, crisp: Math.max(1, 1.8 * unit * s.ratio), folk: [0, 1 / L.stand], grit: [4 * unit * s.ratio * L.stand, detail(4, unit * s.ratio * L.stand), maps.cloud ? detail(maps.cloud.k, L.puff * s.ratio) : 0], cloud: [W * (L.tall ? 0.5 : 0.62) - 742 * L.puff + (x - 2) * W * 0.12, L.bank - 66 * L.puff + sink * H * (i > 1 ? 0.85 : 0.5), ...fades],
       thaw: front(mix(-0.25, 1.25, thaw)), night: [H * mix(-0.15, 1.2, clamp((u2 - 0.4) / 0.32)), 9 / H],
       globe: [c[0], c[1], R, x > 2 ? smooth(u2, 0, 0.22) : 0], ball: [c[0], c[1], 1 / R, x > 2 ? scale : 0], drift, crust: [scale / R, 1 / mix(0.13, 0.17, u3), detail(1024 / 2.04, R * s.ratio) + 1.6 * soft(u3, 0.3, 1), 1 - soft(u3, 0.2, 0.9)],
-      axis, spin: [Math.cos(tilt), Math.sin(tilt)], tile: [face / 2.04, 1 / 2.04], day: day.map((q) => q / Math.hypot(...day)), bite: mix(0.28, 0.55, soft(u3, 0.3, 1)), streams: 1.15 * clamp(V / 900, 0.9, 1.4) * (1 - smooth(u3, 0.02, 0.45)), every: mix(4, 6, smooth(u2, 0.1, 0.4)), blank: smooth(x, 2.42, 2.49), slit: [mix(R * 0.8, 1.15 * Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])), clamp((u3 - 0.1) / 0.5) ** 1.5), smooth(u3, 0.3, 0.6), 1 / (V * 0.14), 0], breath: [gust, t * 4.2],
+      axis, spin: [Math.cos(tilt), Math.sin(tilt)], tile: [face / 2.04, 1 / 2.04], day: day.map((q) => q / Math.hypot(...day)), bite: mix(0.28, 0.55, soft(u3, 0.3, 1)), streams: 1.15 * clamp(V / 900, 0.9, 1.4) * (1 - smooth(u3, 0.02, 0.45)), every: mix(4, 6, smooth(u2, 0.1, 0.4)), blank: smooth(x, 2.42, 2.49), slit: [mix(R * 0.9 - V * 0.07, 1.15 * Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])), clamp((u3 - 0.1) / 0.5) ** 1.5), smooth(u3, 0.3, 0.6), 1 / (V * 0.14), 0], breath: [gust, t * 4.2],
       dawn: [L.X, L.hor, dawn.r, 1 / Math.min(V * (L.tall ? 0.055 : 0.08), dawn.r * 0.5 + 1)], push: [sun[0], sun[1], sun[2], sun[3] * up], high, deepInk: NIGHT, dusk: [PALE, [1, 0.8, 0.66], NIGHT].flatMap((q) => q.map((v, j) => v - NIGHT[j])), ember: [L.X, 1 / (W * (L.tall ? 0.34 : 0.2))],
       glass: [0, 0, 0, 0], lens: [0, 0], talk: [talk[i], talk[i + 1]], reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
       paper: colours[0], tint: [colours[1], colours[2], WHITE].flatMap((q) => q.map((v, j) => v - colours[0][j])),
@@ -505,7 +506,7 @@ function engrave(canvas, lid) {
   const patient = (name) => fetched(name).catch(() => new Promise((done) => setTimeout(done, 1200)).then(() => fetched(name)));
   const order = [['wave', 'person', 'mountain', 'earth'], ['person', 'mountain', 'wave', 'earth'], ['mountain', 'earth', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave']][Math.round(lid.motion.to)];
   chore('compile', compile());
-  const loaded = Promise.all([new Promise((done) => idle.push(done)), order.reduce((before, name) => before.then(() => patient(name)), Promise.resolve())]);
+  const loaded = order.reduce((before, name) => before.then(() => patient(name)), Promise.resolve()).then(() => { full = true; tell(); });
   return Promise.resolve({ gl, draw, land, loaded });
 }
 function playFilm(lid) {
@@ -515,7 +516,7 @@ function playFilm(lid) {
     lid.play({ ...film, draw: createDawn(lid, film.draw) }, 2);
     on.classList.add('drawn');
     return film.loaded;
-  }).then(() => { lid.ready = true; }, () => { if (on.isConnected) lid.end(); });
+  }).catch(() => { if (on.isConnected) lid.end(); });
   const watch = (on) => on.addEventListener('webglcontextlost', () => {
     if (lid.signal.aborted) return;
     if (++tries > 3) return lid.end();

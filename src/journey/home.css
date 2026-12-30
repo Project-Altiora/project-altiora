@@ -126,7 +126,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .sign b{display:block}
 .last .ways{margin:0;margin-inline-start:auto;font-size:inherit}
 .stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center;background:url(/*SKY:stamp*/) center/100% 100% no-repeat;transform:rotate(3deg)}
-.stamp img{display:block;width:80%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
+.stamp img{display:block;width:83%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
 .stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-9deg)}
 .stamp canvas{position:absolute;transform:rotate(-3deg)}
 .stamp.landed img,.film:not(.lifted) .stamp :is(img,canvas){visibility:hidden}

@@ -14,7 +14,7 @@
 .sign{grid-column:2}
 .sign b{display:block}
 .stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center;background:url(stamp.6513ad37b5.svg) center/100% 100% no-repeat;transform:rotate(3deg)}
-.stamp img{display:block;width:80%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
+.stamp img{display:block;width:83%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
 .stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;fill:none;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-9deg)}
 @media (max-width:760px){
   .leaf,.last{grid-template-columns:minmax(0,1fr)}

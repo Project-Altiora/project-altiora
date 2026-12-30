@@ -14,7 +14,7 @@ from PIL import Image
 FINE = 10
 LEVEL = .34
 STRIP = 125
-THREE = (('person', 88), ('mountain', 168), ('earth', 128))
+THREE = (('person', 112), ('mountain', 168), ('earth', 128))
 
 
 def palette(im, least=.004):
@@ -27,6 +27,7 @@ def palette(im, least=.004):
             break
         if all(np.abs(c - k).sum() > 40 for k in out):
             out.append(c)
+    out.sort(key=lambda c: np.abs(c - im[0, 0]).sum() > 40)
     return np.array(out, np.float32)
 
 

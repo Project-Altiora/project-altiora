@@ -33,7 +33,7 @@ def letter(ctx, picture, spare=''):
 %s<div class="last"><p class="farewell">%s</p>
 <p class="sign"><b>%s</b> <span>%s</span></p></div>
 </div>
-</div></section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare, postmark(), leaves, rich(copy['close']), rich(copy['name']), rich(copy['role']))
+</div></section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-stamp.svg')), spare, postmark(), leaves, rich(copy['close']), rich(copy['name']), rich(copy['role']))
 
 
 def postmark():
@@ -55,7 +55,7 @@ def short_letter(ctx, picture):
 <p class="sign"><b>%s</b> <span>%s</span></p>
 %s</div>
 </div>
-</section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), postmark(), rich(few['opening']), rich(few['text']), rich(few['large']),
+</section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-stamp.svg')), postmark(), rich(few['opening']), rich(few['text']), rich(few['large']),
                 rich(copy['close']), rich(copy['name']), rich(copy['role']),
                 '<p class="ways"><a class="way" href="%s">%s</a></p>' % (h(ctx['mods']['about']['route']), rich(few['link'])) if on(ctx, 'about') else '')
 

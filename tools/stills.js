@@ -14,10 +14,11 @@ const STILLS = [
 ];
 const LARGE = 6;
 const PRINTS = [
-  { name: 'person', x: 1, view: [360, 640], cut: [0, 118, 360, 480], calm: [[18, 132, 324, 118]], margin: [[356, 0, 400, 640]] },
-  { name: 'wave', x: 0.52, view: [360, 540], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 130]], margin: [[356, 0, 400, 540]] },
-  { name: 'mountain', x: 2, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]], margin: [[356, 0, 400, 480]] },
-  { name: 'earth', x: 3, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]], margin: [[-40, 0, 4, 480], [356, 0, 400, 480]] },
+  { name: 'person', x: 1, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 144, 324, 110]] },
+  { name: 'wave', x: 0.33, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 144, 324, 66]] },
+  { name: 'mountain', x: 2, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 94, 324, 130]] },
+  { name: 'earth', x: 3, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 94, 324, 110]], margin: [[-40, 0, 4, 560], [356, 0, 400, 560]] },
+  { name: 'stamp', x: 4, view: [360, 480], stamp: { x: 80, y: 122, w: 200, h: 236 }, cut: [97, 157, 166, 166], calm: [[18, 14, 324, 60]] },
 ];
 const PACK = `
 import os, sys
@@ -42,24 +43,31 @@ async function studio() {
   const server = http.createServer((request, reply) => {
     const [address, calm] = request.url.split('?'), file = path.join(root, decodeURIComponent(address).replace(/\/$/, '/index.html'));
     fs.readFile(file, (error, data) => {
-      if (error) return reply.writeHead(404).end();
+      if (error || /\/glass\.\w+\.js$/.test(file)) return reply.writeHead(404).end();
       reply.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream').end(calm ? quiet(String(data), JSON.parse(decodeURIComponent(calm))) : data);
     });
   }).listen(0, '127.0.0.1');
   await new Promise((go) => server.once('listening', go));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
-  const shoot = async (name, x, { view: [width, height], sharp, cut = [0, 0, width, height], margin = [] }, calm, language = '') => {
+  const shoot = async (name, x, { view: [width, height], sharp, cut = [0, 0, width, height], margin = [], stamp }, calm, language = '') => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: sharp }), page = await context.newPage();
-    await page.goto(`http://127.0.0.1:${server.address().port}/${language}?${encodeURIComponent(JSON.stringify({ calm, margin }))}`);
-    await page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 60000 });
+    const base = `http://127.0.0.1:${server.address().port}/`, ready = () => page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 60000 });
+    await page.goto(`${base}${language}?${encodeURIComponent(JSON.stringify({ calm, margin }))}`, { referer: base });
+    await ready();
+    await page.evaluate(([x, sharp, stamp]) => {
+      Object.assign(altioraStage.state, { ratio: sharp }, x % 1 && { talk: [1, 0, 0, 0] }, stamp && { stamp });
+      altioraStage.seek(x);
+    }, [x, sharp, stamp]);
+    await ready();
     const data = await page.evaluate(([x, cut, sharp]) => {
-      if (x % 1) altioraStage.state.talk = [1, 0, 0, 0];
-      altioraStage.state.ratio = sharp;
       altioraStage.seek(x);
       const sheet = document.createElement('canvas');
       [sheet.width, sheet.height] = [cut[2] * sharp, cut[3] * sharp];
-      sheet.getContext('2d').drawImage(document.querySelector('.picture'), ...cut.map((v) => v * sharp), 0, 0, sheet.width, sheet.height);
+      const pen = sheet.getContext('2d');
+      pen.fillStyle = '#0b0a2a';
+      pen.fillRect(0, 0, sheet.width, sheet.height);
+      pen.drawImage(document.querySelector('.picture'), ...cut.map((v) => v * sharp), 0, 0, sheet.width, sheet.height);
       return sheet.toDataURL('image/png');
     }, [x, cut, sharp]);
     await context.close();
