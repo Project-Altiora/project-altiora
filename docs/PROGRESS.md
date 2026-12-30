@@ -220,6 +220,29 @@ What browsers allow, checked again on 29 December: WebKit's bug 245510 is still 
 
 Still open: the logo of the phone layout over dark pictures, the sun beside the current entry in the open menu, the saved bar standing above the phone's bar, room for the bar at the end of a page, the solid bar for more contrast, tests, and the move into the site. The glass must not count in the first load of an inner page (17 to 18 KB compressed against 8.5 KB of the live one).
 
+### Changing pages (picks 10 and 11, later 18 and 20)
+
+Decided on 30 December. Firefox has no page transitions between two documents, and a real page load freezes the picture for 100 to 250 ms in the middle of the move, lets the glass flicker and starts the film again. So the next page is **fetched and put into the same document while a cover lies over the whole window**, the same way in the three engines. The glass header stays and its sun glides to the new place.
+
+- It is only an extra. Links stay links. The browser loads the page itself with reduced motion, without the script, for another language, for forms, accounts and the admin area, for new tabs and downloads, after a deploy in between, and whenever a page takes too long or anything goes wrong.
+- `src/passage/`: `passage.js` (links, history, fetching, the swap, the header), `cloud.js` (pick 11), `door.js` (pick 10). Loaded after the page, when the browser is idle.
+- A page that is left is parked with everything in it (scroll position, filled-in fields, the film), so Back shows it at once and as it was, like the browser's own memory. The help page is always fresh because it promises to keep no choice, the team page because someone may have been taken down.
+- Page-wide listeners hang on `leaf`, an abort controller for each page. A parked page's handlers look whether they still stand in the document.
+- Under the cover: title, description, address for sharing, colours, styles, `main`, footer, scripts, header links, scroll position, focus on a hidden line that names the new page.
+- **The cloud:** one bank of engraved cumulus, heads on top, flat underside below. Going up it comes down over the page, underside first, and falls away below; going down the other way round. Rush in, drift for as long as the new page needs, come out with a soft landing. Pages and words never move. A second press counts at once, Back during the move plays it backwards.
+- **The heights** stand in one list for approval and show only on a scale like the margin of an old engraved chart, only while the cloud passes.
+- **The door:** the card's paper grows to the whole window while its print travels to its place at the head of the page; then the words fade in, standing still. Back folds it into the same card.
+- The glass sees the cover too: its picture is laid into the lens as one more layer.
+
+### Open points from the checks (30 December)
+
+- Russian pages weigh too much: `/ru/start/` 160 KB, `/ru/programmes/` 160, `/ru/programmes/financial-digital-literacy/` 163, `/ru/opportunities/` 155, `/ru/programmes/mental-health-wellbeing/` 150 (the limit is 150).
+- With data saving at 1440 every inner page is 1,066 px too wide after the window shrinks to 320.
+- In forced colours at 390 the languages in the menu cannot be opened by the check; the search box on Start here and the smallest tick box in the finder with the saved bar are not clear enough at 1440.
+- While the film lifts off, its words still catch taps meant for the letter.
+- `tests/names.js` and `tests/test_team_page.py` still look for the old list of people on the home page.
+- The seven older languages show some English until the translations are done; at 320 px the check of the logo's side and of the word beside the menu need a look.
+
 ## Decisions
 
 - 29 December 2026: work on this branch starts from `351bb64` plus the two-step commit. Before the pull request, the branch of pull request 18 (which holds main with 16 taken out) is merged in, so that merging in any order never brings 16 back.
