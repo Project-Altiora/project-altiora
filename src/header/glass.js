@@ -135,18 +135,22 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
       if (three.first && grown < .5) { three.first = false; lens.look.second = night; }
       deep = night;
     }
-    for (const i of items) {
-      if (!i.here) continue;
-      let sum = 0, n = 0;
-      for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); sum += seen[c] * w; n += w; }
-      const v = n ? sum / n : 1, night = i.night ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
-      if (night !== i.night) { i.night = night; i.el.toggleAttribute('data-night', !!night); }
+    const live = items.filter((i) => i.here), together = P.full.w < 480, reach = 48 * GLASS_COLS / P.full.w;
+    for (const i of live) {
+      i.sum = i.n = 0;
+      for (let c = Math.max(0, Math.floor(i.a)); c < Math.min(GLASS_COLS, Math.ceil(i.b)); c++) { const w = Math.min(c + 1, i.b) - Math.max(c, i.a); i.sum += seen[c] * w; i.n += w; }
     }
+    for (const i of live) {
+      const of = together ? live : [i], n = of.reduce((s, o) => s + o.n, 0), v = n ? of.reduce((s, o) => s + o.sum, 0) / n : 1, was = of[0].night, night = was ? (v > .56 ? 0 : 1) : (v < .43 ? 1 : 0);
+      i.next = night;
+    }
+    for (const i of live) if (i.next !== i.night) { i.night = i.next; i.el.toggleAttribute('data-night', !!i.night); }
     for (let c = 0; c < GLASS_COLS; c++) {
       let best = 1e9, night = 0;
-      for (const i of items) { if (!i.here) continue; const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
+      for (const i of live) { const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
+      const s = together ? 1 : Math.min(1, Math.max(0, 1 - (best - 1) / reach));
       goal[c * 2] = night;
-      goal[c * 2 + 1] = best < 1 ? 1 : 0;
+      goal[c * 2 + 1] = s * s * (3 - 2 * s);
     }
   }
 

@@ -136,11 +136,11 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
     if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer), parts(outer).panel);
   }, { capture: true, signal });
   glass = createGlass(host, { words: [brand, ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => host.contains(e)), plan, step });
-  const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
+  const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) { host.classList.toggle('slim', small); glass.split(); } };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
   const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
-  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
+  return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
     aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
     turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
     get state() { return { at, up, goal, small, stops, drag }; } };

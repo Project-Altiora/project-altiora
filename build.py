@@ -102,7 +102,7 @@ def build_home(asset, ctx):
     The scroll engine stands inside the page, so the first gesture already counts. The film's code and
     plates load after the first words are on screen. docs/JOURNEY.md explains how it is directed."""
     from altiora import home
-    from altiora.site import FONTS
+    from altiora.site import FONTS, lean
     media = lambda *p: os.path.join(SRC, 'media', *p)
     page = re.sub(r'<!--include:([a-z-]+\.(?:css|js))-->', lambda match: read('journey', match[1]).strip(), read('home.html'))
     page = page.replace('/*HEADER*/', read('header', 'header.css').strip())
@@ -117,12 +117,12 @@ def build_home(asset, ctx):
     page = page.replace('/*LOGO*/', asset(media('home', 'logo-mask.svg')))
     page = re.sub(r'/\*SKY:([a-z]+)\*/', lambda m: asset(media('home', 'sky', m[1] + '.svg')), page)
     page = re.sub(r'<!--STILL:([a-z]+)-->', lambda m: still(asset, media, m[1]), page)
-    part = lambda *names: "(()=>{'use strict';\n%s})();" % '\n'.join(read('journey', n + '.js') for n in names)
+    part = lambda *names: lean("(()=>{'use strict';\n%s})();" % '\n'.join(read('journey', n + '.js') for n in names))
     page = page.replace('<!--LID-->', part('maths', 'motion', 'lid', 'start'))
     files = json.dumps({n.rsplit('.', 1)[0]: asset(media('home', 'film', n)) for n in FILM}, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst MEDIA=%s;\n%splayFilm(window.altioraStage);\n})();\n" % (
         FILM_FILES % files, '\n'.join(read('journey', n + '.js') for n in ('maths', 'gl', 'shader', 'engraving', 'dawn')))
-    page = page.replace('<!--FILM-->', '<template class="film-script"><script src="%s"></script></template>' % asset.add_bytes('film.js', code.encode('utf-8')))
+    page = page.replace('<!--FILM-->', '<template class="film-script"><script src="%s"></script></template>' % asset.add_bytes('film.js', lean(code).encode('utf-8')))
     preload = []
     if not asset.inline:
         font = lambda n: asset(media('fonts', n + '.woff2'))
@@ -131,7 +131,7 @@ def build_home(asset, ctx):
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
     page = page.replace('<!--HEADER-->', '' if asset.inline else '<script src="%s" defer></script>' % sitegen_header(ctx, asset))
     if sitegen_on(ctx, 'analytics') and not asset.inline:
-        page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset(os.path.join(HERE, 'static', 'stats.js')), 1)
+        page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset.add_bytes('stats.js', lean(open(os.path.join(HERE, 'static', 'stats.js'), encoding='utf-8').read()).encode('utf-8')), 1)
     return page
 
 

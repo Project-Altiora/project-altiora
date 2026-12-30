@@ -355,6 +355,7 @@ def translate(page, lang, rel, exists, scripts):
             h(lang.get(LEGAL_NOTE) or LEGAL_NOTE),
             ''.join(links(x) if x.startswith('<') and not x.startswith('<!--') else x for x in TOKEN.split(rest[at:end])))
         rest = rest[:at] + '<!--LEGAL-->' + rest[end:]
+    countries = [(code, html.unescape(name)) for code, name in re.findall(r'<option value="([A-Z]{2})">([^<]*)</option>', rest)]
     options = lambda m: m[1] + h(lang.get(html.unescape(m[2]).strip()) or html.unescape(m[2]).strip()) + m[3]
     kept = {}
 
@@ -370,7 +371,7 @@ def translate(page, lang, rel, exists, scripts):
     rest = re.sub(r'(<script\b[^>]*\bsrc=")([^"]+)(")', lambda m: m[1] + address(m[2]) + m[3], rest)
     if data:
         rest = re.sub(r'(<script type="application/json" id="page-data">).*?(</script>)',
-                      lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang)) + m[2], rest, count=1, flags=re.S)
+                      lambda m: m[1] + js_json(page_data(json.loads(data[1]), lang, countries)) + m[2], rest, count=1, flags=re.S)
         words = script_words(lang, scripts, rest)
         rest = rest.replace('<script type="application/json" id="page-data">',
                             '<script type="application/json" id="i18n">%s</script><script type="application/json" id="page-data">' % js_json(words), 1)
@@ -393,8 +394,7 @@ def script_words(lang, scripts, page):
     return {k: v for k, v in lang.strings.items() if any(k in lang.said[n] for n in used)}
 
 
-def page_data(d, lang):
-    say = lambda t: lang.part(t) if isinstance(t, str) else t
+def page_data(d, lang, countries=()):
     for c in d.get('countries') or []:
         c['aliases'] = c.get('aliases', []) + [c['name']]     # the English name still finds the country
         c['name'] = lang.countries.get(c['name'], c['name'])
@@ -402,10 +402,9 @@ def page_data(d, lang):
         if it['type'] in ('programme', 'page'):
             it['words'] = ' '.join([it.get('words') or '', it['title']])
             it['title'], it['summary'] = lang.get(it['title']) or it['title'], lang.get(it['summary']) or it['summary']
-    for o in d.get('opps') or []:
-        o['search'] = ' '.join(str(o.get(k) or '') for k in ('where', 'who'))
-        for k in ('who', 'age', 'where', 'cost', 'deadline'):
-            o[k] = say(o.get(k))
+    if 'aliases' in d:
+        for code, name in countries:
+            d['aliases'].setdefault(code, []).append(name)
     if 'api' in d:
         d['api'] = '../' + d['api']
     return d

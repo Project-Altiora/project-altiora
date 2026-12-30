@@ -17,6 +17,7 @@ function createDoor(host, ready = () => {}) {
     W = root.clientWidth;
     H = layer.offsetHeight || innerHeight;
     rtl = root.dir === 'rtl';
+    layer.classList.add('cut');
     hall.className = 'd-hall ' + name;
   }
   function fill({ left, top, right, bottom }, how) {

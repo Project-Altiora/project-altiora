@@ -383,10 +383,15 @@ def optional_script_on(ctx, name):
     return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
 
 
+def lean(code):
+    """A script as it is sent: without indentation, and without notes that stand on lines of their own."""
+    return re.sub(r'(?m)^[ \t]+', '', re.sub(r'(?m)^[ \t]*/\*(?:(?!\*/)[\s\S])*\*/[ \t]*\n', '', code))
+
+
 def header_script(ctx, asset):
     """The small script every page starts with: the menus, the glass once someone scrolls, points or presses, and
     the way from one page to the next once the page has loaded."""
-    part = lambda *names: "(()=>{'use strict';\n%s})();\n" % '\n'.join(open(os.path.join(HEADER, n + '.js'), encoding='utf-8').read() for n in names)
+    part = lambda *names: lean("(()=>{'use strict';\n%s})();\n" % '\n'.join(open(os.path.join(HEADER, n + '.js'), encoding='utf-8').read() for n in names))
     glass = asset.add_bytes('glass.js', part('echo', 'lens', 'glass', 'header', 'start').encode('utf-8'))
     turn = part(*('../passage/' + n for n in ('swing', 'bank', 'cloud', 'door', 'sheet', 'passage', 'start')))
     turn = asset.add_bytes('passage.js', turn.replace('HEIGHTS', js_json(ctx['heights'])).encode('utf-8'))
@@ -425,8 +430,8 @@ def static_assets(ctx, asset):
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
-            with open(os.path.join(STATIC, n), 'rb') as f:
-                a[n] = asset.add_bytes(n, f.read())
+            with open(os.path.join(STATIC, n), encoding='utf-8') as f:
+                a[n] = asset.add_bytes(n, lean(f.read()).encode('utf-8'))
     if on(ctx, 'search-languages'):
         a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a

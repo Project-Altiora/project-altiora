@@ -153,6 +153,9 @@ def stamp(across=11, down=13, bite=31, edge=78):
     print('stamp: %d by %d, %.1f KB' % (w, t, len(text) / 1024))
 
 
+FINE = 5
+
+
 def burin(spots):
     """One line of the star chart as a closed shape with soft bends: a point only where the line turns or grows."""
     kept, last, bend = [spots[0]], spots[0], 0.0
@@ -168,18 +171,23 @@ def burin(spots):
         size = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
         for side, way in zip(sides, (1, -1)):
             side.append((x + way * (b[1] - a[1]) / size * t / 2, y - way * (b[0] - a[0]) / size * t / 2))
-    at, text = [round(v * 10) for v in sides[0][0]], ''
+    at = [round(v * FINE) for v in sides[0][0]]
     text = 'M%d %d' % tuple(at)
+
+    def go(way, *ends):
+        nonlocal at, text
+        text += way + ' '.join('%d %d' % (x - at[0], y - at[1]) for x, y in ends)
+        at = ends[-1]
     for side in (sides[0], sides[1][::-1]):
-        half = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(side, side[1:])]
-        for point in [('l', half[0])] + [('q', c, e) for c, e in zip(side[1:-1], half[1:])] + [('l', side[-1])]:
-            ends = [[round(v * 10) for v in p] for p in point[1:]]
-            text += point[0] + ' '.join('%d %d' % (x - at[0], y - at[1]) for x, y in ends)
-            at = ends[-1]
-        if side is sides[0]:
-            to = [round(v * 10) for v in sides[1][-1]]
-            text += 'l%d %d' % (to[0] - at[0], to[1] - at[1])
-            at = to
+        if side is not sides[0]:
+            go('l', [round(v * FINE) for v in side[0]])
+        go('l', [round((a + b) / 2 * FINE) for a, b in zip(*side[:2])])
+        pull = [round(v * FINE) for v in side[1]]
+        for i, (near, far) in enumerate(zip(side[1:-1], side[2:])):
+            end = [round((p + v * FINE) / 2) for p, v in zip(pull, far)]
+            go(*(('q', pull, end) if not i else ('t', end)))
+            pull = [2 * e - p for e, p in zip(end, pull)]
+        go('l', [round(v * FINE) for v in side[-1]])
     return text.replace(' -', '-') + 'z'
 
 
@@ -216,7 +224,7 @@ def chart(name, calm, seed=19, radius=300, side=1400, tall=560):
             c += 9 + .085 * c + rnd.uniform(-1.5, 2.5)
             r += 1
     with open(os.path.join(OUT, name + '.svg'), 'w', encoding='utf-8') as f:
-        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path fill="#f6ecdc" d="%s"/></svg>\n' % (side * 2, tall * 2, side * 20, tall * 20, ''.join(shapes)))
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path fill="#f6ecdc" d="%s"/></svg>\n' % (side * 2, tall * 2, side * 2 * FINE, tall * 2 * FINE, ''.join(shapes)))
     print('%s: %d lines, %.1f KB' % (name, len(shapes), sum(map(len, shapes)) / 1024))
 
 

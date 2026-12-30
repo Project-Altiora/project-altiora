@@ -126,7 +126,15 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 textarea[readonly]{field-sizing:content}
 input:focus-visible,select:focus-visible,textarea:focus-visible,input[type*=date]:focus-within,input[type=time]:focus-within{outline:3px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
 .check{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;font-weight:470}
-.check input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--ink)}
+.check input{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin:1px 0 0;flex:none;border:1.5px solid var(--field);border-radius:3px;background:var(--paper) no-repeat 50%/19px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.check input:checked{border-color:var(--ink);background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' fill='none' stroke='%23fffaf0' stroke-width='2.4'%3E%3Cpath d='M3.6 10l4.2 4.2 7.8-9.4'/%3E%3C/svg%3E")}
+.check input[type=radio]{border-radius:99px}
+.check input[type=radio]:checked{border-width:7px;background:var(--paper)}
+.check input:disabled{opacity:.45}
+select{-webkit-appearance:none;appearance:none;padding-inline-end:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%231d155c' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px top 52%;background-size:14px 9px;text-overflow:ellipsis}
+[dir="rtl"] select{background-position:left 14px top 52%}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{font-weight:600;padding:0;margin-bottom:4px}
 .field-error{color:var(--bad);font-size:15px;font-weight:600}
@@ -191,10 +199,10 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .js .filters-toggle{display:inline-flex}
 .filters-toggle{display:none}
 @media (min-width:961px){.js .filters-toggle{display:none}}
-@media (max-width:960px){.js .filters.closed>:not(.field-search){display:none}}
-.found{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+@media (max-width:960px){.js .filters.closed:not(.held)>:not(.field-search){display:none}}
+.found{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
 .found p{font-weight:640}
-.found label{min-width:0}
+.found label{display:flex;align-items:center;gap:10px;min-width:0}
 .found select{width:auto;max-width:100%;min-height:44px}
 .cards{display:flex;flex-direction:column}
 .opp{position:relative;padding:clamp(24px,3.6vh,40px) 0;border-bottom:2px solid var(--ink)}
@@ -214,7 +222,7 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .empty{padding:32px 0}
 .empty h2,.empty h3{font-size:clamp(30px,2.9vw,58px);line-height:1.06;text-wrap:balance}
 .empty p{margin-top:12px;color:var(--body)}
-.shelf{--room:min(52px,var(--side));margin-inline:calc(-1*var(--room));padding-inline:var(--room);overflow-x:clip}
+.shelf{--room:min(52px,var(--gut));position:relative;margin-inline:calc(-1*var(--room));padding-inline:var(--room);overflow-x:clip}
 .tray{position:sticky;bottom:calc(12px + var(--low));z-index:15;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:16px;padding-block:9px;padding-inline:24px 11px;border-radius:34px;color:var(--deep);--pane:255 250 243}
 .tray::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;background:rgb(var(--pane)/.8);box-shadow:0 4px 18px rgb(18 13 64/.16);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s;pointer-events:none}
 .tray.glassy::before{opacity:0}
@@ -414,6 +422,8 @@ main a:not(.btn){overflow-wrap:anywhere}
   .ask:focus-within{outline:2px solid Highlight;outline-offset:3px}
   .ask button:focus-visible{outline-offset:-3px}
   .btn[disabled],.btn[aria-disabled="true"]{opacity:1;color:GrayText;border-color:GrayText}
+  select,.check input{-webkit-appearance:auto;appearance:auto;background-image:none}
+  select{padding-inline-end:14px}
   .start-hero .starter{box-sizing:content-box;margin:-18px;padding:18px;background:Canvas}
   .tray{color:CanvasText}
   .tray::before{background:Canvas;border-color:CanvasText}

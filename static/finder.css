@@ -70,6 +70,33 @@
   .seek-line input{font-size:clamp(28px,7.4vw,54px)}
   .seek-line input::placeholder{font-size:.8em}
   .chart{--r:min(61vw,max(36vh,200px));position:relative;top:auto;inset-inline-end:auto;margin-block:calc(.17*var(--r)) 0;margin-inline-start:calc(50% - var(--r));height:calc(1.9*var(--r))}
-  .js .look~.wrap .filters.closed{display:none}
+  .js .look~.wrap .filters.closed:not(.held){display:none}
   .chart .lines{width:calc(var(--r)*660/300)}
+}
+.finder{overflow-anchor:none}
+.finder>div{position:sticky;top:calc(var(--head-h) + 16px)}
+.deep{position:absolute;inset:0 var(--room) auto;height:0;pointer-events:none}
+.ghost{position:absolute;left:0;right:0}
+.ghost>*{overflow-y:clip}
+.wet{border-color:transparent}
+.afloat{z-index:1;background:rgb(246 236 220/.998)}
+.swell{position:absolute;left:0;right:0;height:52px;overflow:hidden;pointer-events:none}
+.swell.keel{bottom:-26px}
+.swell.brim{top:-28px}
+.swell svg{position:absolute;left:0;top:0;fill:currentColor}
+[dir="rtl"] .swell{scale:-1 1}
+@media (max-width:960px){
+  html.js:has(.filters:not(.closed)){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .js .finder{display:block;position:relative}
+  .js .filters{margin-bottom:clamp(28px,4vw,84px)}
+  .js .filters.held{position:absolute;top:var(--at)!important;left:0;right:0;margin:0}
+  .finder>div{position:relative;top:auto;margin-inline:calc(-1*var(--gut));padding-inline:var(--gut)}
+  .js .filters:not(.closed)+div{position:sticky;bottom:calc(var(--peek,68px) + env(safe-area-inset-bottom) - var(--high,0px));z-index:1;background:var(--cream)}
+  .js .found{justify-content:flex-start;gap:calc(16px + env(safe-area-inset-bottom)) 14px;padding-top:12px}
+  .js .found .btn{order:-1}
+  .js .found p{flex:1 1 0;min-width:min-content;line-height:1.25}
+  .js .found label{flex-basis:100%}
+  .js .filters:not(.closed)+div>.found p{padding-inline-end:124px}
+  .js .filters:not(.closed)+div>.found:not(.damp)::before{content:"";position:absolute;inset:0 calc(-1*var(--gut)) auto;height:2px;background:currentColor}
+  .found>.brim{left:calc(-1*var(--gut));right:calc(-1*var(--gut))}
 }

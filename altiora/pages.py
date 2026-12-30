@@ -159,7 +159,7 @@ def badges(r, ctx=None):
 
 def opp_card(ctx, r, prefix):
     url = '%sopportunities/%s/' % (prefix, r['id'])
-    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s">
+    return '''<article class="opp" id="o-%(id)s" data-id="%(id)s"><div class="opp-in">
 <div class="opp-top">%(badges)s</div>
 <h3><a href="%(url)s" id="t-%(id)s">%(title)s</a></h3>
 <p class="by">%(prov)s</p>
@@ -167,28 +167,27 @@ def opp_card(ctx, r, prefix):
 <div class="facts-row"><span><b>Who:</b> %(who)s</span><span><b>Age:</b> %(age)s</span><span><b>Where:</b> %(where)s</span><span><b>Cost:</b> %(cost)s</span><span><b>Deadline:</b> <span data-deadline>%(dl)s</span></span></div>
 <p class="why" data-why></p>%(checked)s
 <div class="opp-actions"><a class="btn small dark" href="%(url)s" id="d-%(id)s" aria-labelledby="d-%(id)s t-%(id)s">Details and how to apply</a><button type="button" class="btn small no-js-hide" data-save="%(id)s" aria-pressed="false" id="s-%(id)s" aria-labelledby="s-%(id)s t-%(id)s">Save</button><button type="button" class="btn small no-js-hide" data-compare="%(id)s" aria-pressed="false" id="c-%(id)s" aria-labelledby="c-%(id)s t-%(id)s">Compare</button></div>
-</article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
+</div></article>''' % {'id': h(r['id']), 'badges': badges(r, ctx), 'url': h(url), 'title': h(r['title']), 'prov': h(r['provider']['name']),
                   'sum': h(r['summary']), 'who': h(who_line(ctx, r)), 'age': h(age_line(r)), 'where': h(where_line(ctx, r)),
                   'cost': h(cost_line(r)), 'dl': h(deadline_text(r)),
                   'checked': '\n<p class="checked small">%s</p>' % h(checked_line(r)) if on(ctx, 'deadlines') else ''}
 
 
 def finder_data(ctx, opps):
-    """What the finder script needs, and nothing more."""
+    """What the finder script needs and cannot read from the cards. The search words stay English in every language."""
     rows = []
     for r in opps:
-        rows.append({
-            'id': r['id'], 'title': r['title'], 'provider': r['provider']['name'], 'type': r['type'], 'summary': r['summary'],
-            'interests': r.get('interests') or [], 'age_min': (r.get('audience') or {}).get('age_min'),
-            'age_max': (r.get('audience') or {}).get('age_max'), 'residence': r.get('residence'),
-            'nationality_mode': (r.get('nationality') or {}).get('mode'), 'format': r.get('format'),
-            'location': (r.get('location') or {}).get('countries') or [], 'opens': (r.get('dates') or {}).get('opens'),
-            'rolling': bool((r.get('dates') or {}).get('rolling')), 'derived': r['derived'], 'cost': cost_line(r),
-            'deadline': deadline_text(r), 'where': where_line(ctx, r), 'who': who_line(ctx, r), 'age': age_line(r),
-            'funding': (r.get('funding') or {}).get('type'), 'review': r.get('in_review', False),
-        })
+        age, live, dates = r.get('audience') or {}, r.get('residence') or {}, r.get('dates') or {}
+        row = {
+            'id': r['id'], 'type': r['type'], 'interests': r.get('interests'), 'age_min': age.get('age_min'), 'age_max': age.get('age_max'),
+            'residence': {k: v for k, v in live.items() if k in ('mode', 'countries') and v}, 'format': r.get('format'),
+            'location': (r.get('location') or {}).get('countries'), 'opens': dates.get('opens'), 'rolling': bool(dates.get('rolling')),
+            'derived': {k: v for k, v in r['derived'].items() if k not in ('unknown_costs', 'required_costs') and v},
+            'funding': (r.get('funding') or {}).get('type'), 'search': '%s %s' % (where_line(ctx, r), who_line(ctx, r)),
+        }
         if on(ctx, 'deadlines'):
-            rows[-1]['apply_url'] = r['apply_url']
+            row['apply_url'] = r['apply_url']
+        rows.append({k: v for k, v in row.items() if v})
         if on(ctx, 'language-filter'):
             rows[-1]['languages'] = list(languages(ctx, r))
     return rows
@@ -274,9 +273,9 @@ def finder_page(ctx, assets, mode):
   <p class="small muted js-hide">Filters need JavaScript. Every listing is shown below.</p>
 </form>
 <div>
-  <div class="found" id="found"><p id="count" aria-live="polite">%(n)d listing%(s)s</p>
-  <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label>
-  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button></div>%(silent)s
+  <div class="found" id="found"><p id="count" aria-live="polite" tabindex="-1">%(n)d listing%(s)s</p>
+  <button type="button" class="btn small filters-toggle" aria-controls="filters" aria-expanded="false" id="filters-toggle">More filters</button>
+  <label class="no-js-hide small">Sort <select id="sort" name="sort"><option value="">Open first</option><option value="deadline">Closing soonest</option><option value="az">A to Z</option></select></label></div>%(silent)s
   %(now)s
   <div id="suggest" class="suggest" hidden></div>
   <h2 class="sr-only">Listings</h2>
@@ -286,7 +285,8 @@ def finder_page(ctx, assets, mode):
   <dialog id="compare-box" aria-labelledby="compare-h" class="compare-box"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>
-</div></div>''' % {'search': '<div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n  ' if mode == 'volunteer' else '',
+</div></div>
+<template id="tide"><script src="%(tide)s"></script></template>''' % {'tide': prefix + assets['tide.js'], 'search': '<div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n  ' if mode == 'volunteer' else '',
                    'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
                    's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': tell and '  %s\n' % tell, 'now': now if mode == 'volunteer' else '',
@@ -294,7 +294,7 @@ def finder_page(ctx, assets, mode):
                    'language': '\n  <div class="field"><label for="language">Language it runs in</label><select id="language" name="language"><option value="">Any language</option>%s</select></div>' % ''.join(
                        '<option value="%s">%s</option>' % (h(code), h(name)) for code, name in spoken.items()) if spoken else '',
                    'silent': '\n  <p class="small muted" id="language-note" role="status" style="margin-top:12px" hidden></p>' if spoken else ''}
-    data = {'mode': mode, 'opps': finder_data(ctx, opps), 'countries': countries_data(ctx),
+    data = {'mode': mode, 'opps': finder_data(ctx, shown), 'aliases': {c['code']: c['aliases'] for c in ctx['countries'] if c.get('aliases')},
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
     if spoken:
         data['languages'] = spoken

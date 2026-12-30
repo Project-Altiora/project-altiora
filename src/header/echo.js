@@ -30,18 +30,30 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     }
     return p.ok ? p : null;
   };
-  function flat(b) {
+  function flat(b, cs) {
     let w = b.width, h = b.height, x = b.left + x0 + w / 2, y = b.top + y0 + h / 2;
     if (mirror !== null) x = 2 * mirror - x;
     if (tilt) {
       const { cos, sin } = tilt, s = Math.abs(sin), k = cos * cos - s * s, dx = x - tilt.x, dy = y - tilt.y;
-      [w, h] = [(w * cos - h * s) / k, (h * cos - w * s) / k];
+      [w, h] = cs && /px$/.test(cs.width) ? [num(cs.width) * tilt.wide, num(cs.height) * tilt.tall] : [(w * cos - h * s) / k, (h * cos - w * s) / k];
       x = tilt.x + dx * cos + dy * sin;
       y = tilt.y + dy * cos - dx * sin;
     }
     return { x: x - w / 2, y: y - h / 2, w, h };
   }
-  const turned = (cs) => { const m = cs.transform.match(/^matrix\(([^,]+), ([^,]+)/), a = (m ? Math.atan2(+m[2], +m[1]) : 0) + (/deg$/.test(cs.rotate) ? num(cs.rotate) * Math.PI / 180 : 0); return Math.abs(a) > .002 && Math.abs(a) < .7 ? a : 0; };
+  function turned(cs) {
+    const [, a = 1, b = 0, c = 0, d = 1] = (cs.transform.match(/^matrix\((.*)\)$/) || ['', ''])[1].split(',').reduce((all, v) => (v ? [...all, +v] : all), [0]);
+    const angle = Math.atan2(b, a) + (/deg$/.test(cs.rotate) ? num(cs.rotate) * Math.PI / 180 : 0);
+    return Math.abs(angle) > .002 ? { angle, wide: Math.hypot(a, b), tall: Math.hypot(c, d) } : null;
+  }
+  function trimmed(cs, x, y, w, h, draw) {
+    const cut = (cs.clipPath || '').match(/^polygon\((?:nonzero, )?([^a-z].*)\)$/);
+    if (!cut) return draw();
+    const points = split(cut[1]).map((p) => p.split(' ')).map(([a, b]) => [x + part(a, w), y + part(b, h)]);
+    ops.push(() => { g.save(); g.beginPath(); for (const p of points) g.lineTo(...p); g.closePath(); g.clip(); });
+    draw();
+    ops.push(() => { g.restore(); });
+  }
   const inked = (c, alpha) => { const m = c.match(/[\d.]+/g); return m && m.length > 2 ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : c; };
   function shades(list, length) {
     const all = list.map((s) => { const m = s.match(/^(.*?)(?:\s+(-?[\d.]+(?:px|%)))?$/); return [m[1], m[2] === undefined ? null : part(m[2], length) / length]; });
@@ -109,12 +121,12 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     return c;
   }
   function tiled(p, x, y, w, h, size, repeat, spot) {
-    const iw = p.naturalWidth, ih = p.naturalHeight, [sw, sh = 'auto'] = size.split(' '), [px, py = '50%'] = spot.split(' ');
+    const iw = p.naturalWidth, ih = p.naturalHeight, [sw, sh = 'auto'] = size.split(' '), [px, py = '50%'] = spot.match(/calc\(.*?\)|\S+/g);
     let tw = sw === 'auto' ? 0 : part(sw, w), th = sh === 'auto' ? 0 : part(sh, h);
     if (!tw && !th) { tw = iw; th = ih; }
     tw ||= th * iw / ih;
     th ||= tw * ih / iw;
-    const place = (v, whole, own) => (/%$/.test(v) ? (whole - own) * num(v) / 100 : num(v)), across = /^repeat(-x)?$/.test(repeat), down = /^repeat(-y)?$/.test(repeat), one = sheet(p, tw, th, g.getTransform().a);
+    const place = (v, whole, own) => { const [, share, sign = '+', px = 0] = /(-?[\d.]+)%(?: ([+-]) ([\d.]+)px)?/.exec(v) || []; return share ? (whole - own) * share / 100 + +(sign + px) : num(v); }, across = /^repeat(-x)?$/.test(repeat), down = /^repeat(-y)?$/.test(repeat), one = sheet(p, tw, th, g.getTransform().a);
     let x1 = x + place(px, w, tw), y1 = y + place(py, h, th);
     if (across) x1 -= Math.ceil((x1 - x) / tw) * tw;
     if (down) y1 -= Math.ceil((y1 - y) / th) * th;
@@ -190,8 +202,9 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     let src = drawn.get(key);
     if (!src) {
       const copy = svg.cloneNode(true), from = [svg, ...svg.querySelectorAll('*')], to = [copy, ...copy.querySelectorAll('*')];
-      from.forEach((e, i) => { const s = getComputedStyle(e); for (const n of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity']) to[i].setAttribute(n, s.getPropertyValue(n)); });
+      from.forEach((e, i) => { const s = getComputedStyle(e); for (const n of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity']) to[i].setAttribute(n, s.getPropertyValue(n)); });
       copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      copy.style.rotate = copy.style.transform = 'none';
       copy.setAttribute('width', w);
       copy.setAttribute('height', h);
       src = 'data:image/svg+xml,' + encodeURIComponent(copy.outerHTML);
@@ -224,8 +237,9 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
       if (!pw || !ph) return;
       let home = el;
       while (home && getComputedStyle(home).position === 'static' && home !== document.body) home = home.parentElement;
-      const b = home.getBoundingClientRect(), hs = getComputedStyle(home);
-      box(s, b.left + x0 + num(hs.borderLeftWidth) + num(s.left), b.top + y0 + num(hs.borderTopWidth) + num(s.top), pw + (s.boxSizing === 'border-box' ? 0 : 2 * num(s.borderLeftWidth)), ph);
+      const hs = getComputedStyle(home), at = flat(home.getBoundingClientRect(), hs), k = at.w / num(hs.width) || 1;
+      const area = [at.x + (num(hs.borderLeftWidth) + num(s.left)) * k, at.y + (num(hs.borderTopWidth) + num(s.top)) * k, (pw + (s.boxSizing === 'border-box' ? 0 : 2 * num(s.borderLeftWidth))) * k, ph * k];
+      trimmed(s, ...area, () => box(s, ...area));
     } else if (pw && ph && /flex/.test(cs.display)) {
       const start = (which === '::before') === (cs.direction !== 'rtl');
       box(s, start ? x + num(cs.paddingLeft) : x + w - num(cs.paddingRight) - pw, cs.alignItems === 'center' ? y + (h - ph) / 2 : y + num(cs.paddingTop), pw, ph);
@@ -246,15 +260,15 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     if (el.matches(skip)) return;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || !+cs.opacity) return;
-    const angle = tilt ? 0 : turned(cs);
+    const turn = tilt ? null : turned(cs);
     if (mirror === null && num(cs.scale) < 0) {
       const o = mirror = b.left + x0 + b.width / 2;
       ops.push(() => { g.save(); g.translate(2 * o, 0); g.scale(-1, 1); });
       paint(el, cs, b, line, fade);
       ops.push(() => { g.restore(); });
       mirror = null;
-    } else if (angle) {
-      const o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle) };
+    } else if (turn) {
+      const { angle, wide, tall } = turn, o = tilt = { x: b.left + x0 + b.width / 2, y: b.top + y0 + b.height / 2, cos: Math.cos(angle), sin: Math.sin(angle), wide, tall };
       ops.push(() => { g.save(); g.translate(o.x, o.y); g.rotate(angle); g.translate(-o.x, -o.y); });
       paint(el, cs, b, line, fade);
       ops.push(() => { g.restore(); });
@@ -262,7 +276,7 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
     } else paint(el, cs, b, line, fade);
   }
   function paint(el, cs, b, line, fade) {
-    const { x, y, w, h } = flat(b);
+    const { x, y, w, h } = flat(b, cs);
     if (cs.position === 'sticky' || cs.position === 'fixed') moving = true;
     const own = +cs.opacity, all = fade * own, name = el.localName;
     if (own < 1) ops.push(() => { g.globalAlpha = all; });
