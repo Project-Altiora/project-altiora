@@ -153,6 +153,73 @@ def stamp(across=11, down=13, bite=31, edge=78):
     print('stamp: %d by %d, %.1f KB' % (w, t, len(text) / 1024))
 
 
+def burin(spots):
+    """One line of the star chart as a closed shape with soft bends: a point only where the line turns or grows."""
+    kept, last, bend = [spots[0]], spots[0], 0.0
+    for a, b, c in zip(spots, spots[1:], spots[2:]):
+        bend += abs(math.remainder(math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0]), math.tau))
+        if bend > .16 or math.hypot(b[0] - last[0], b[1] - last[1]) > 190:
+            kept.append(b)
+            last, bend = b, 0.0
+    kept.append(spots[-1])
+    sides = [[], []]
+    for i, (x, y, t) in enumerate(kept):
+        a, b = kept[max(0, i - 1)], kept[min(len(kept) - 1, i + 1)]
+        size = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
+        for side, way in zip(sides, (1, -1)):
+            side.append((x + way * (b[1] - a[1]) / size * t / 2, y - way * (b[0] - a[0]) / size * t / 2))
+    at, text = [round(v * 10) for v in sides[0][0]], ''
+    text = 'M%d %d' % tuple(at)
+    for side in (sides[0], sides[1][::-1]):
+        half = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(side, side[1:])]
+        for point in [('l', half[0])] + [('q', c, e) for c, e in zip(side[1:-1], half[1:])] + [('l', side[-1])]:
+            ends = [[round(v * 10) for v in p] for p in point[1:]]
+            text += point[0] + ' '.join('%d %d' % (x - at[0], y - at[1]) for x, y in ends)
+            at = ends[-1]
+        if side is sides[0]:
+            to = [round(v * 10) for v in sides[1][-1]]
+            text += 'l%d %d' % (to[0] - at[0], to[1] - at[1])
+            at = to
+    return text.replace(' -', '-') + 'z'
+
+
+def chart(name, calm, seed=19, radius=300, side=1400, tall=560):
+    """The night over the finder: lines that part round the dial of the star chart, as they part round the Earth in the film."""
+    rnd, noise, shapes, room, turn = random.Random(seed), Noise(seed, ((1, .5), (2, .35), (3, .2))), [], (radius + 20) ** 2, math.radians(-11)
+    for way in (-1, 1):
+        c, r = 5.0, 0
+        while c < 640:
+            spots, x, early = [], -side * 1.15, rnd.uniform(-70, 60)
+            while x < side * 1.15:
+                lo, hi = math.sqrt(max(0, room - x * x)), 1500.0
+                for _ in range(40):
+                    y = (lo + hi) / 2
+                    if y * (1 - room / max(x * x + y * y, 1)) < c:
+                        lo = y
+                    else:
+                        hi = y
+                away = math.hypot(x, lo)
+                y = way * lo + 17 * noise(x + 900, r * .16 + way) * smooth(away, radius * 1.1, radius * 2.4)
+                px, py = x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)
+                close = 1 - smooth(away, radius, radius * 1.9)
+                thick = (1.2 + 1.5 * close) * (.7 + .5 * noise(x * 1.5 + 200, r * .53 + way * 3)) * (1 - calm(px, py, early)) * smooth(px + side * .92 + early * 4, 0, 320)
+                spots.append((px + side, py + tall, thick) if abs(px) < side + 40 and abs(py) < tall + 40 else None)
+                x += 4 if abs(x) < radius * 1.35 else 20
+            run = []
+            for spot in spots + [None]:
+                if spot and spot[2] > .22:
+                    run.append(spot)
+                else:
+                    if len(run) > 9:
+                        shapes.append(burin(run))
+                    run = []
+            c += 9 + .085 * c + rnd.uniform(-1.5, 2.5)
+            r += 1
+    with open(os.path.join(OUT, name + '.svg'), 'w', encoding='utf-8') as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path fill="#f6ecdc" d="%s"/></svg>\n' % (side * 2, tall * 2, side * 20, tall * 20, ''.join(shapes)))
+    print('%s: %d lines, %.1f KB' % (name, len(shapes), sum(map(len, shapes)) / 1024))
+
+
 def teeth(seed=77, wide=130, tall=640):
     """The ragged side of a big print beside words: cuts of bare paper, each as long as the burin happened to run."""
     rnd, d, y = random.Random(seed), '', 0
@@ -173,3 +240,5 @@ if __name__ == '__main__':
     sea()
     stamp()
     teeth()
+    chart('chart', lambda x, y, early: smooth(-x + early * .9 - 26 * math.cos(y / 150), 318, 420) * smooth(330 - abs(y + 12) + early * .4, 0, 90))
+    chart('chart-tall', lambda x, y, early: smooth(-y + early * .3 - .06 * abs(x), 318, 352), side=330, tall=430)

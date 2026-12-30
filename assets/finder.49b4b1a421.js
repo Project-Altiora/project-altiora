@@ -3,7 +3,7 @@
    This script filters, sorts, explains why each card shows, keeps the filters in the address
    (never the age or the country), and keeps a shortlist in this browser only. */
 (function(){
-  var S = window.AltioraSearch, DL = window.AltioraDeadline, D = JSON.parse(document.getElementById('page-data').textContent);
+  var S = window.AltioraSearch, DL = window.AltioraDeadline, chart = window.AltioraChart, D = JSON.parse(document.getElementById('page-data').textContent);
   var byId = {}; D.opps.forEach(function(o){ byId[o.id] = o; });
   var form = document.getElementById('filters'), cardsBox = document.getElementById('cards');
   if(!form || !cardsBox) return;
@@ -26,7 +26,7 @@
   })();
   var cards = [].slice.call(cardsBox.querySelectorAll('.opp'));
   var $ = function(id){ return document.getElementById(id); };
-  var countEl = $('count'), emptyEl = $('empty'), suggestEl = $('suggest'), sortEl = $('sort');
+  var echo = $('echo'), countEl = $('count'), emptyEl = $('empty'), suggestEl = $('suggest'), sortEl = $('sort');
   var countryName = {}; D.countries.forEach(function(c){ countryName[c.code] = c.name; });
   var STATUS_LABEL = {open:'Open now', rolling:'Open all year', upcoming:'Opens soon', closed:'Closed', unconfirmed:'Dates not announced'};
   var STATUS_TONE = {open:'ok', rolling:'ok', upcoming:'warn', closed:'bad', unconfirmed:'warn'};
@@ -57,6 +57,11 @@
     if(!o) return;
     if(D.deadlines){ DL.paint(card.querySelector('.opp-top'), facts(o), now, true); return; }
     if(b && o.status !== o.derived.status){ b.textContent = T(STATUS_LABEL[o.status]); b.className = 'badge ' + STATUS_TONE[o.status]; }
+  });
+
+  if(chart) [].forEach.call(document.querySelectorAll('.star'), function(star){
+    var o = byId[star.getAttribute('data-star')];
+    if(o && o.status !== o.derived.status) star.querySelector('[data-star-status]').textContent = T(STATUS_LABEL[o.status]);
   });
 
   /* ---- read and write the filters ---- */
@@ -189,6 +194,11 @@
     var total = cards.length;
     countEl.textContent = shown.length === total ? T(total === 1 ? '{} listing' : '{} listings', total)
       : T(total === 1 ? '{} of {} listing' : '{} of {} listings', shown.length, total);
+    if(chart){
+      var sought = shown.length < total || st.q || st.live || st.age || st.where || st.language || st.type.length || st.cost.length || st.open;
+      chart.show(sought ? new Set(shown.map(function(o){ return o.id; })) : null, total);
+      echo.hidden = !sought; echo.firstChild.textContent = countEl.textContent;
+    }
     if(D.languages) silent(st, inPage);
     place(words, st);
     empty(shown.length, failCounts, st, total, words.unread);
@@ -360,9 +370,11 @@
 
   /* ---- events ---- */
   var timer;
-  form.addEventListener('input', function(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); });
+  function soon(e){ clearTimeout(timer); timer = setTimeout(apply, e.target.name === 'q' ? 200 : 0); }
+  form.addEventListener('input', soon);
+  if(!form.contains(form.q)) form.q.addEventListener('input', soon);
   form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
-  form.addEventListener('submit', function(e){ e.preventDefault(); apply(); });
+  form.addEventListener('submit', function(e){ e.preventDefault(); clearTimeout(timer); apply(); if(chart) $('found').scrollIntoView({block:'start'}); });
   form.addEventListener('reset', function(e){
     e.preventDefault(); showOnly = null;
     write({q:'', live:'', age:null, where:'', type: D.mode === 'volunteer' ? ['volunteering'] : [], cost:[], open:false, sort:''}); apply();

@@ -336,11 +336,11 @@ def crumbs_html(crumbs):
         ('<a href="%s">%s</a>' % (h(u), h(t)) if u else '<span aria-current="page">%s</span>' % h(t)) for t, u in crumbs) + '</nav>'
 
 
-def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra=''):
+def head(title, lede='', crumbs=(), eyebrow='', title_html=None, extra='', look=''):
     """The top of an ordinary page: the warm gradient of the home page's Team view and a large display
     title. title_html may set a word in italics, as the home page does (What we <em>do</em>)."""
-    return '<div class="page-head"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>' % (
-        crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
+    return '<div class="page-head%s"><div class="wrap">%s%s<h1 class="page-title">%s</h1>%s%s</div></div>' % (
+        look and ' ' + look, crumbs_html(crumbs), '<p class="eyebrow">%s</p>' % h(eyebrow) if eyebrow else '', title_html or h(title),
         '<p class="lede">%s</p>' % lede if lede else '', extra)
 
 
@@ -410,7 +410,7 @@ def static_assets(ctx, asset):
     sky = lambda m: asset(os.path.join(ctx['src'], 'media', 'home', 'sky', m[1] + '.svg')).split('/')[-1]
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', re.sub(r'/\*SKY:([a-z]+)\*/', sky, text), flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
-    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
     a['header.js'] = header_script(ctx, asset)
@@ -418,6 +418,8 @@ def static_assets(ctx, asset):
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     for look in ('person', 'wave', 'mountain', 'earth', 'three', 'three-rtl'):
         a['print:' + look] = asset(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-%s.svg' % look))
+    for name in ('chart', 'chart-tall'):
+        a['sky:' + name] = asset(os.path.join(ctx['src'], 'media', 'home', 'sky', name + '.svg'))
     if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
