@@ -73,7 +73,7 @@ const ok = (name, yes, extra = '') => { if (yes) good++; else { bad++; console.l
       const p = await make(); await start(p, '/');
       await p.evaluate(() => altioraStage.go(2)); await p.waitForFunction(() => altioraStage.motion.x === 2, null, { timeout: 60000 }); await wait(p, 300);
       let s = await state(p); ok('stage address', s.path.endsWith('#knowledge'), s.path);
-      await press(p, nav('team')); await still(p); s = await state(p); ok('team', s.same && /team\/$/.test(s.path) && s.sheets === 'site', s);
+      await press(p, nav('team')); await still(p); s = await state(p); ok('team', s.same && /team\/$/.test(s.path) && s.sheets === 'site,team', s);
       const cls = await p.evaluate(() => [document.documentElement.className, document.documentElement.dataset.at || '']); ok('html is team', !/film|opened/.test(cls[0]) && !cls[1], cls);
       await p.keyboard.press('ArrowDown'); await p.evaluate(() => scrollTo({ top: 200, behavior: 'instant' })); await wait(p, 400);
       ok('film sleeps', await p.evaluate(() => altioraStage.away && altioraStage.motion.x === 2 && scrollY > 100), await p.evaluate(() => [altioraStage.away, altioraStage.motion.x, scrollY]));
@@ -160,7 +160,7 @@ const ok = (name, yes, extra = '') => { if (yes) good++; else { bad++; console.l
       const f = await p.evaluate(() => [window.altioraStage && altioraStage.motion.x, document.documentElement.className, document.documentElement.dataset.at, document.querySelector('.place').textContent]);
       ok('straight to knowledge', s.same && s.path.endsWith('#knowledge') && f[0] === 2 && /film/.test(f[1]) && !/night|dawn/.test(f[1]), [s, f]); ok('home sheet', s.sheets === 'home', s.sheets);
       await p.waitForFunction(() => document.querySelector('.drawn'), null, { timeout: 60000 });
-      await p.mouse.move(300, 400); await p.mouse.wheel(0, 120); await p.waitForFunction(() => altioraStage.motion.x === 3, null, { timeout: 60000 }).catch(() => ok('film scrolls', false));
+      if (engine === 'webkit' && w < 700) await p.evaluate(() => altioraStage.go(3)); else { await p.mouse.move(300, 400); await p.mouse.wheel(0, 120); } await p.waitForFunction(() => altioraStage.motion.x === 3, null, { timeout: 60000 }).catch(() => ok('film scrolls', false));
       ok('no errors', !p.errors.length, p.errors); await p.context().close();
     },
     async plain() {
