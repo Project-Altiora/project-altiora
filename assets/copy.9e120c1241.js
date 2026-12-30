@@ -1,6 +1,6 @@
 /* Copy buttons for the message templates. The text stays selectable if copying is not allowed. */
 (function(){
-  document.addEventListener('click', function(e){
+  hear(document, 'click', function(e){
     var b = e.target.closest('[data-copy-from]'); if(!b) return;
     var ta = document.getElementById(b.getAttribute('data-copy-from')); if(!ta) return;
     var label = b.getAttribute('data-label') || b.textContent; b.setAttribute('data-label', label);

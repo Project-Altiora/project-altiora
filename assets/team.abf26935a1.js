@@ -72,7 +72,7 @@
     const avatar = img.closest('.avatar');
     avatar.textContent = avatar.parentElement.querySelector('h2, h3').textContent.slice(0, 1);
   }
-  document.addEventListener('error', (e) => photoFallback(e.target), true);
+  hear(document, 'error', (e) => photoFallback(e.target), { capture: true });
   cards.forEach((article, i) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -110,9 +110,9 @@
     if (i >= 0) open(i);
     else if (drawer.open) drawer.close();
   }
-  window.addEventListener('hashchange', deepLink);
+  hear(window, 'hashchange', deepLink);
   // Revalidate after a back-forward cache restore, including withdrawals.
-  window.addEventListener('pageshow', (e) => {
+  hear(window, 'pageshow', (e) => {
     if (e.persisted) location.reload();
   });
   deepLink();

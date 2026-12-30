@@ -945,7 +945,7 @@ function resolve(){
   if(!k[0]||!Object.hasOwn(to,k[0])||!to[k[0]])return;
   location.replace('../'+to[k[0]]+location.search+(k[1]?'#'+k[1]:''));
 }
-addEventListener('hashchange',resolve);
+hear(window,'hashchange',resolve);
 resolve();
 })()</script>''' % js_json({k: v for k, v in to.items() if v is not None})
 

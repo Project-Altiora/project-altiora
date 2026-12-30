@@ -1,10 +1,10 @@
 function createGlass(host, { words = [], plan, lazy = false, step = null } = {}) {
   const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const off = new AbortController(), { signal } = off, PAGE = document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer', reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
+  const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
   let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
-  let P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
+  let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
   const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
   const right = (s) => s.x + s.w;
@@ -28,6 +28,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     page = createLens({ host, echo: hear(), reach: plan().reach || 0 });
     if (!page) return;
     page.canvas.style.visibility = 'hidden';
+    page.hold(kept);
     page.canvas.addEventListener('webglcontextlost', () => { lost++; drop(); setTimeout(back, 1200); });
   }
   function begin() {
@@ -184,7 +185,8 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     if (sized) { extent(); sized = false; } else lens.at();
     if (stale) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
     lens.look.below = below;
-    lens.fill(Math.sign(v));
+    const over = veil && !film ? veil() : null;
+    if (!over || !over.full) lens.fill(Math.sign(v));
     const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
     calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
     touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
@@ -195,10 +197,10 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
     if (step && step(dt, { one, two, three, lens })) busy = true;
     const ask = now - asked > 90;
-    lens.draw(P.full, [one, two, three], ask);
+    lens.draw(P.full, [one, two, three], ask, over);
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
     if (v || Math.abs(speed) > 1) settle = now;
-    busy = busy || calmer || form !== formed || touch !== want || !heard;
+    busy = busy || !!over || calmer || form !== formed || touch !== want || !heard;
     if (!form && !formed && gone) { const f = gone; gone = null; f(); }
     if (!film && (busy || now - settle < 240)) wake();
     else if (!busy) early();
@@ -229,7 +231,12 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
 
   const near = (el) => { if (!one) return false; const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(), all = [one, two, three].filter(Boolean); return all.some((s) => r.top < b.top + s.y + s.h && r.bottom > b.top + s.y && r.left < b.left + right(s) && r.right > b.left + s.x); };
   const eye = new MutationObserver((list) => { if (!stale && page && list.some((m) => near(m.target.nodeType === 1 ? m.target : m.target.parentElement || document.body))) change(); else if (echo) echo.forget(); });
-  for (const el of document.querySelectorAll(PAGE)) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+  function turn() {
+    eye.disconnect();
+    for (const el of document.querySelectorAll(document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer')) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+    change();
+  }
+  turn();
   const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
   for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
   addEventListener('load', change, { capture: true, signal });
@@ -249,11 +256,15 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true, signal });
   if (!lazy) begin();
   return {
-    begin, rest, end, place, wake, change,
+    begin, rest, end, place, wake, change, turn,
     run: tick,
     attach(gl, wakeFilm) { reel = { gl, wake: wakeFilm }; begin(); },
     release() { reel = film = null; last = 0; begin(); wake(); },
     hush() { reel = film = null; use(null); },
+    meet(gl) { if (!plain.matches && !reels.has(gl)) reels.set(gl, createFilmLens(gl, host, {}, hear())); },
+    hold(images) { kept = images; if (page) page.hold(images); },
+    veil(next) { veil = next; if (!veil && page) { page.under(null); page.hold(kept); } wake(); },
+    under(canvas, clear) { if (!page || lens !== page) return; if (sized) { extent(); sized = false; } page.under(canvas, clear); wake(); },
     get lens() { return lens; },
     get shown() { return form; },
     get shapes() { return { one, two, three }; },

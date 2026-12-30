@@ -1,0 +1,26 @@
+{
+ "_about": "How high each page lies, in metres. Going to a higher page rises through cloud, going to a lower one sinks, and the scale that passes at the side counts from one height to the other. The numbers belong to the climb and say nothing about Altiora. An address is written without the language and without the first slash; an address with # is one stage of the home page; /* stands for every page under an address. A page that is not listed here opens the ordinary way.",
+ "metres": {
+  "": 0,
+  "#health": 2,
+  "#knowledge": 4800,
+  "#opportunity": 400000,
+  "cookies/": 40,
+  "terms/": 50,
+  "privacy/": 60,
+  "accessibility/": 80,
+  "corrections/": 100,
+  "contact/": 150,
+  "about/": 260,
+  "start/": 640,
+  "help/": 900,
+  "volunteer/": 1200,
+  "learn/": 1500,
+  "learn/*": 1550,
+  "programmes/": 1800,
+  "programmes/*": 2600,
+  "opportunities/": 4200,
+  "opportunities/*": 5400,
+  "team/": 7200
+ }
+}

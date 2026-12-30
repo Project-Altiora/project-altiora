@@ -3,6 +3,7 @@ function createEcho({ skip = 'header,.tray,dialog,script,style,template,[hidden]
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { alpha: false });
   canvas.lang = document.documentElement.lang;
   canvas.style.display = 'none';
+  canvas.dataset.stay = '';
   document.body.append(canvas);
   const lines = new WeakMap(), pictures = new Map(), drawn = new Map(), lists = new Map();
   let ops = [], x0 = 0, y0 = 0, top = 0, bottom = 0, paper = '#fff', moving = false, tilt = null, mirror = null;
@@ -423,7 +424,7 @@ void main() {
     f = field(p);
   } else o = vec4(0.);
   o += vec4(glass(p, f, mix(tone(p.x), vec2(second, 1.), share)), 1.) * cover; }`);
-  let both = null;
+  let flat = null;
   const mesh = gl.createVertexArray();
   gl.bindVertexArray(mesh);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -462,21 +463,30 @@ void main() {
   }
   return {
     tex, drop, aim,
-    lay(target, film, ground) {
-      both ||= make(`uniform sampler2D film, ground; uniform vec2 size; uniform vec2 part;
-void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl_FragCoord.xy / size; o = vec4(f.rgb + texture(ground, vec2(at.x, (part.x + size.y - gl_FragCoord.y) / part.y)).rgb * (1. - f.a), 1.); }`);
+    paint(image) {
+      const t = tex(image.width, image.height);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      return t;
+    },
+    stack(target, sheets) {
+      flat ||= make(`uniform sampler2D s; uniform vec4 to, from;
+void main() { vec2 at = (gl_FragCoord.xy - to.xy) / to.zw; if (min(at.x, at.y) < 0. || max(at.x, at.y) > 1.) discard; o = textureLod(s, from.xy + at * from.zw, 0.); }`);
       gl.bindVertexArray(mesh);
-      gl.disable(gl.BLEND);
-      gl.useProgram(both.p);
-      look(0, film);
-      look(1, ground.t);
-      gl.uniform1i(both.at.film, unit);
-      gl.uniform1i(both.at.ground, unit + 1);
-      gl.uniform2f(both.at.size, target.w, target.h);
-      gl.uniform2f(both.at.part, ground.at, ground.high);
+      gl.useProgram(flat.p);
+      gl.uniform1i(flat.at.s, unit);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.f);
       gl.viewport(0, 0, target.w, target.h);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const { t, to = [0, 0, target.w, target.h], from = [0, 0, 1, 1] } of sheets) {
+        look(0, t);
+        gl.uniform4f(flat.at.to, ...to);
+        gl.uniform4f(flat.at.from, ...from);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
       look(0, target.t);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -565,7 +575,8 @@ function createLens({ host, echo, reach = 0, look = {} }) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
   if (!gl) return null;
   const TILE = echo.tile, ROOM = GLASS_ROOM, L = glassLook(look), pane = createPane(gl, L), TOP = gl.getParameter(gl.MAX_TEXTURE_SIZE), have = new Map();
-  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0;
+  const pictures = new Map(), paper = document.createElement('canvas');
+  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0, whole = null, film = null;
   canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
   host.prepend(canvas);
   function at() {
@@ -622,13 +633,32 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     }
     return false;
   }
+  const picture = (image) => { if (!pictures.has(image)) pictures.set(image, pane.paint(image)); return pictures.get(image); };
+  function hold(images) {
+    for (const [image, t] of pictures) if (!images.includes(image)) { gl.deleteTexture(t); pictures.delete(image); }
+    for (const image of images) picture(image);
+  }
+  function under(from, clear = false) {
+    if (film) gl.deleteTexture(film.t);
+    film = null;
+    if (!from) return;
+    const s = from.getBoundingClientRect(), k = from.width / s.width, w = paper.width = Math.round(W * fine), h = paper.height = Math.round(H * fine);
+    paper.getContext('2d').drawImage(from, (x0 - s.left) * k, (y0 - s.top) * k, W * k, H * k, 0, 0, w, h);
+    film = { t: pane.paint(paper), clear };
+  }
   return {
-    gl, canvas, measure, at, fill, ahead, look: L, sense: pane.sense, forget: () => have.clear(),
-    draw(frame, shapes, ask) {
-      const { touch, sunny } = L;
+    gl, canvas, measure, at, fill, ahead, hold, under, look: L, sense: pane.sense, forget: () => have.clear(),
+    get film() { return film; },
+    draw(frame, shapes, ask, over = null) {
+      const { touch, sunny } = L, ground = [0, (scrollY + y0) / RING, 1, H / RING];
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
       L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
-      pane.draw(ring, { from: [0, (scrollY + y0) / RING, 1, H / RING], fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      if (over || film) {
+        const w = Math.round(W * fine), h = Math.round(H * fine);
+        if (!whole || whole.w !== w || whole.h !== h) { pane.drop(whole); whole = pane.aim(w, h, 5); }
+        pane.stack(whole, [...(film && !film.clear ? [] : [{ t: ring, from: ground }]), ...(film ? [film] : []), ...(over || []).map((s) => ({ t: picture(s.image), to: [(s.x - x0) * fine, (s.y - y0) * fine, s.w * fine, s.h * fine] }))]);
+      } else if (whole) { pane.drop(whole); whole = null; }
+      pane.draw(whole ? whole.t : ring, { from: whole ? [0, 0, 1, 1] : ground, fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
       Object.assign(L, { touch, sunny });
     },
   };
@@ -664,7 +694,7 @@ function createFilmLens(gl, host, look, echo) {
       gl.bindTexture(gl.TEXTURE_2D, strip);
       const x1 = Math.max(0, x), y1 = Math.max(0, y), x2 = Math.min(canvas.width, x + w), y2 = Math.min(canvas.height, y + h);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x1 - x, y1 - y, x1, y1, x2 - x1, y2 - y1);
-      if (L.below) pane.lay(whole ||= pane.aim(w, h, 5), strip, lay(a));
+      if (L.below) { const g = lay(a); pane.stack(whole ||= pane.aim(w, h, 5), [{ t: g.t, from: [0, (g.at + h) / g.high, 1, -h / g.high] }, { t: strip }]); }
       else gl.generateMipmap(gl.TEXTURE_2D);
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
       L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
@@ -677,11 +707,11 @@ function createFilmLens(gl, host, look, echo) {
 
 function createGlass(host, { words = [], plan, lazy = false, step = null } = {}) {
   const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const off = new AbortController(), { signal } = off, PAGE = document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer', reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
+  const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
   const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
   let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
-  let P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
+  let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
   const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
   const right = (s) => s.x + s.w;
@@ -705,6 +735,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     page = createLens({ host, echo: hear(), reach: plan().reach || 0 });
     if (!page) return;
     page.canvas.style.visibility = 'hidden';
+    page.hold(kept);
     page.canvas.addEventListener('webglcontextlost', () => { lost++; drop(); setTimeout(back, 1200); });
   }
   function begin() {
@@ -861,7 +892,8 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     if (sized) { extent(); sized = false; } else lens.at();
     if (stale) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
     lens.look.below = below;
-    lens.fill(Math.sign(v));
+    const over = veil && !film ? veil() : null;
+    if (!over || !over.full) lens.fill(Math.sign(v));
     const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
     calmer = toward(calmer, fast, Math.exp(-dt / (fast > calmer ? 60 : 160)));
     touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
@@ -872,10 +904,10 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
     if (step && step(dt, { one, two, three, lens })) busy = true;
     const ask = now - asked > 90;
-    lens.draw(P.full, [one, two, three], ask);
+    lens.draw(P.full, [one, two, three], ask, over);
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
     if (v || Math.abs(speed) > 1) settle = now;
-    busy = busy || calmer || form !== formed || touch !== want || !heard;
+    busy = busy || !!over || calmer || form !== formed || touch !== want || !heard;
     if (!form && !formed && gone) { const f = gone; gone = null; f(); }
     if (!film && (busy || now - settle < 240)) wake();
     else if (!busy) early();
@@ -906,7 +938,12 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
 
   const near = (el) => { if (!one) return false; const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(), all = [one, two, three].filter(Boolean); return all.some((s) => r.top < b.top + s.y + s.h && r.bottom > b.top + s.y && r.left < b.left + right(s) && r.right > b.left + s.x); };
   const eye = new MutationObserver((list) => { if (!stale && page && list.some((m) => near(m.target.nodeType === 1 ? m.target : m.target.parentElement || document.body))) change(); else if (echo) echo.forget(); });
-  for (const el of document.querySelectorAll(PAGE)) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+  function turn() {
+    eye.disconnect();
+    for (const el of document.querySelectorAll(document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer')) eye.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden', 'src', 'srcset', 'aria-expanded', 'aria-pressed', 'checked', 'value'] });
+    change();
+  }
+  turn();
   const lively = () => { if (!restless || !lens) return; const now = performance.now(); if (now > restless) { restless = 0; return change(); } change(); setTimeout(lively, 66); };
   for (const t of ['transitionrun', 'animationstart']) document.addEventListener(t, (e) => { if (!lens || host.contains(e.target) || !near(e.target)) return; const was = restless; restless = performance.now() + 900; if (!was) lively(); }, { signal });
   addEventListener('load', change, { capture: true, signal });
@@ -926,11 +963,15 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) host.addEventListener(t, (e) => { want = t === 'pointerup' && e.pointerType === 'mouse' ? .5 : 0; wake(); }, { passive: true, signal });
   if (!lazy) begin();
   return {
-    begin, rest, end, place, wake, change,
+    begin, rest, end, place, wake, change, turn,
     run: tick,
     attach(gl, wakeFilm) { reel = { gl, wake: wakeFilm }; begin(); },
     release() { reel = film = null; last = 0; begin(); wake(); },
     hush() { reel = film = null; use(null); },
+    meet(gl) { if (!plain.matches && !reels.has(gl)) reels.set(gl, createFilmLens(gl, host, {}, hear())); },
+    hold(images) { kept = images; if (page) page.hold(images); },
+    veil(next) { veil = next; if (!veil && page) { page.under(null); page.hold(kept); } wake(); },
+    under(canvas, clear) { if (!page || lens !== page) return; if (sized) { extent(); sized = false; } page.under(canvas, clear); wake(); },
     get lens() { return lens; },
     get shown() { return form; },
     get shapes() { return { one, two, three }; },
@@ -961,17 +1002,17 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
 
 function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   const off = new AbortController(), { signal } = off;
-  const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)'), stage = document.querySelector('.stage');
+  const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
   const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
-  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim());
+  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim()), current = () => links.findIndex((a) => a.matches('[aria-current="page"],.here'));
   const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i');
   sky.className = 'sky';
   sky.setAttribute('aria-hidden', 'true');
   sky.append(sun);
   host.append(sky);
-  let small = false, at = null, vx = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
+  let small = false, at = null, vx = 0, goal = current(), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
 
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
@@ -1055,7 +1096,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track, { signal });
   for (const a of links) a.draggable = false;
 
-  const show = (panel) => { let whole = false; return (k, on, s) => {
+  const show = (panel, stage = document.querySelector('.stage')) => { let whole = false; return (k, on, s) => {
     if (stage && low) stage.style.setProperty('--away', on ? Math.min(1, k * 1.6).toFixed(3) : Math.max(0, k * 2 - 1).toFixed(3));
     const t = clamp(on ? (k - .25) / .5 : (k - .7) / .3, 0, 1), f = s.full;
     whole = on && (whole || k >= .999);
@@ -1064,7 +1105,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   }; };
   const parts = (d) => ({ panel: d.querySelector('.menu-box, ul'), button: $('summary', d) });
   function plainly(d) {
-    const { panel } = parts(d);
+    const { panel } = parts(d), stage = document.querySelector('.stage');
     if (stage) stage.style.removeProperty('--away');
     d.classList.remove('going');
     panel.inert = false;
@@ -1100,40 +1141,68 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
-  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { goal = links.findIndex((a) => name && a.dataset.scene === name); if (!drag) { light(-1); if (low) say(goal); } glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
+  const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
+  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
+    aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
+    turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
+    get state() { return { at, up, goal, small, stops, drag }; } };
 }
 
 {
-  const bar = document.querySelector('.bar'), menus = window.altioraMenus, lid = window.altioraStage, slim = matchMedia('(max-width: 1020px), (max-height: 500px)');
-  const film = lid && !lid.signal.aborted ? lid : null;
-  let head = null, on = null;
-  const steer = { home: bar.querySelector('.place').textContent, ...(film && {
-    slide(v) { if (film.motion.to < film.last) film.slide(v + 1); },
-    go(i, link) { const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
-  }) };
+  const bar = document.querySelector('.bar'), menus = window.altioraMenus, slim = matchMedia('(max-width: 1020px), (max-height: 500px)');
+  let film = null, head = null, on = null, veil = null, kept = [], home = menus.home;
+  const steer = {
+    slide(v) { if (film && film.motion.to < film.last) film.slide(v + 1); },
+    go(i, link) { if (!film) return false; const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
+  };
   function build() {
     for (const d of menus.lists) menus.shut(d, true);
     if (head) head.end();
     on = null;
-    window.altioraHeader = head = createHeader(bar, menus, steer);
+    window.altioraHeader = head = createHeader(bar, menus, { ...steer, home });
+    head.glass.hold(kept);
+    head.glass.veil(veil);
     head.glass.set(0);
     head.glass.form(true);
     if (film) film.wake();
   }
   function over(now, reel, x) {
-    const next = reel ? reel.gl : x === film.last || film.signal.aborted ? 'page' : 'none', { glass } = head;
+    if (!film) return false;
+    const { glass } = head, open = x > film.last - 1, next = veil ? 'veil' : reel ? reel.gl : x === film.last || film.signal.aborted ? 'page' : 'none';
     if (next !== on) {
       on = next;
-      if (reel) glass.attach(reel.gl, film.wake);
-      else if (next === 'page') glass.release();
-      else glass.hush();
+      if (next === 'none') glass.hush();
+      else if (reel && !veil) glass.attach(reel.gl, film.wake);
+      else glass.release();
     }
-    return reel ? glass.run(now, x > film.last - 1) : false;
+    if (!veil) return reel ? glass.run(now, open) : false;
+    if (reel) { glass.meet(reel.gl); glass.under(reel.gl.canvas, open); }
+    return false;
   }
+  function meet() {
+    const lid = window.altioraStage, next = lid && !lid.away && !lid.signal.aborted ? lid : null;
+    if (next === film) return;
+    film = next;
+    on = null;
+    if (film) film.lay(over);
+    else head.glass.release();
+  }
+  window.altioraGuide = {
+    get home() { return home; },
+    aim(url) { head.aim(url); },
+    turn(text) { home = text; meet(); head.turn(text); },
+    hold(images) { head.glass.hold(kept = images); },
+    veil(next) {
+      veil = next;
+      head.glass.veil(next);
+      if (film) film.redraw();
+      if (next) head.glass.run(performance.now());
+    },
+  };
   document.addEventListener('stage', (e) => head.at(e.detail));
   slim.addEventListener('change', build);
   build();
-  if (film) film.lay(over);
+  meet();
   window.altioraGlass = createGlass;
   document.dispatchEvent(new Event('glass'));
 }

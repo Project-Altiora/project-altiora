@@ -13,6 +13,7 @@
   {"what": "The privacy policy, the terms and the cookies page", "seen": "Privacy, Terms & conditions and Cookies", "file": "content/legal.json", "decides": "the project lead"},
   {"what": "The privacy page's words about site statistics", "seen": "Privacy, once site statistics are on", "file": "content/analytics-privacy.json", "decides": "the project lead"},
   {"what": "The agreement a member ticks, and the profile form's questions", "seen": "Your account", "file": "content/forms/member-profile.json", "part": "consent", "decides": "the project lead"},
+  {"what": "How high each page lies, in metres", "seen": "On the scale that passes with the clouds when one page turns into the next", "file": "content/heights.json", "decides": "the project lead"},
   {"what": "The names of pages and tools, and their one-line summaries", "seen": "Header, footer, Start here and search", "file": "content/modules.json", "decides": "each page's owner, listed above"},
   {"what": "The header's What we do, Health, Knowledge and Opportunity", "seen": "Every page", "file": "altiora/site.py", "part": "SECTOR_LABEL", "decides": "the project lead"},
   {"what": "The About page around the letter", "seen": "About", "file": "altiora/pages.py", "part": "about_prose", "module": "about"},

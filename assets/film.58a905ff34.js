@@ -1107,7 +1107,7 @@ function playFilm(lid) {
     lid.play({ ...film, draw: createDawn(lid, film.draw) }, 2);
     on.classList.add('drawn');
     return film.loaded;
-  }).catch(() => { if (on.isConnected) lid.end(); });
+  }).catch(() => lid.end());
   const watch = (on) => on.addEventListener('webglcontextlost', () => {
     if (lid.signal.aborted) return;
     if (++tries > 3) return lid.end();
@@ -1116,10 +1116,10 @@ function playFilm(lid) {
     on.replaceWith(next);
     lid.play(null);
     watch(next);
-    setTimeout(() => begin(next), 400);
+    setTimeout(() => lid.awake().then(() => begin(next)), 400);
   }, { signal: lid.signal });
   watch(canvas);
-  begin(canvas);
+  lid.awake().then(() => begin(canvas));
 }
 
 function createDawn(lid, draw) {

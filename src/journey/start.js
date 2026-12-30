@@ -29,11 +29,13 @@ function watchScroll() {
   const scenes = [...document.querySelectorAll('.scene')];
   let at = '';
   const look = () => {
+    if (!scenes[0].isConnected) return;
     const y = innerHeight * 0.45, n = scenes.findIndex((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom > y; }), name = NAMES[n] || 'page';
     if (name !== at) mark(at = name);
   };
   addEventListener('scroll', look, { passive: true });
   addEventListener('resize', look);
+  document.addEventListener('page', () => { at = ''; look(); });
   look();
 }
 function startStage() {

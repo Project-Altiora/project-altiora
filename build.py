@@ -127,15 +127,15 @@ def build_home(asset, ctx):
         preload = ['<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % asset(media('fonts', n + '.woff2'))
                    for n in ('noto-serif-display-latin', 'instrument-sans-variable')]
     page = page.replace('<!--PRELOAD-->', '\n'.join(preload))
-    page = page.replace('<!--HEADER-->', '' if asset.inline else '<script src="%s" defer></script>' % sitegen_header(asset))
+    page = page.replace('<!--HEADER-->', '' if asset.inline else '<script src="%s" defer></script>' % sitegen_header(ctx, asset))
     if sitegen_on(ctx, 'analytics') and not asset.inline:
         page = page.replace('</body>', '<script src="%s" defer></script></body>' % asset(os.path.join(HERE, 'static', 'stats.js')), 1)
     return page
 
 
-def sitegen_header(asset):
+def sitegen_header(ctx, asset):
     from altiora import site
-    return site.header_script(asset)
+    return site.header_script(ctx, asset)
 
 
 def sitegen_on(ctx, mid):

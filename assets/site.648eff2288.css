@@ -99,6 +99,8 @@ picture{display:contents}
 .glassy :is(.brand,.nav a,summary>*,.logo){transition:color .2s,background-color .2s}
 .glassy [data-night]{color:#fbf3e6;--mark:#ff9c78}
 .glassy :is(.langs-bar ul,.menu-box){transition:color .2s;background:none;box-shadow:none;-webkit-mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px));mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px))}
+.cover{position:fixed;left:0;right:0;top:0;z-index:-3;overflow:hidden;contain:strict;visibility:hidden;pointer-events:none}
+.cover.full{pointer-events:auto}
 .lens{animation:lens .3s both}
 @keyframes lens{from{opacity:0}}
 .glassy .sky{display:block;position:absolute;left:0;right:0;top:0;height:18px;overflow:hidden;pointer-events:none}
@@ -109,6 +111,7 @@ picture{display:contents}
  :root{--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
  .bar{padding-inline:12px}
  .bar::before,.nav,.langs-bar{display:none}
+ .cover{z-index:1}
  .brand{font-size:clamp(23px,6.9vw,26px);gap:8px}
  [data-tone="dark"] .brand{color:#fbf3e6;--mark:#ff9c78}
  .dock{display:block;position:fixed;z-index:40;--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),50vw - 220px);left:var(--side);right:var(--side);bottom:calc(12px + env(safe-area-inset-bottom));height:56px;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -131,7 +134,7 @@ picture{display:contents}
  .bar .logo{background:LinkText}
  .nav a:is(.here,[aria-current="page"]){text-decoration:underline;text-decoration-thickness:3px}
 }
-@media print{.bar,.dock{display:none}}
+@media print{.bar,.dock,.cover{display:none}}
 .top{position:sticky;top:var(--bar-y);margin:var(--bar-y) var(--bar-x) calc(-1*var(--under))}
 @media (max-width:1020px),(max-height:500px){.top{position:absolute;left:0;right:0;top:auto}}
 .logo{display:block;flex:none;background:currentColor;-webkit-mask:url(logo-mask.579912ebd2.svg) center/contain no-repeat;mask:url(logo-mask.579912ebd2.svg) center/contain no-repeat}

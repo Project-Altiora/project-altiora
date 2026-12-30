@@ -89,7 +89,7 @@
     if(first && first.origin === location.origin) first.click();
     else (first || now.querySelector('a') || input).focus();
   });
-  window.addEventListener('pageshow', update);
+  hear(window, 'pageshow', update);
   input.value = new URLSearchParams(location.search).get('q') || input.value;
   update();
 })();

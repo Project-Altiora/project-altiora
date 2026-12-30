@@ -31,7 +31,8 @@
     e.removeAttribute('data-arabic'); e.removeAttribute('lang'); if(was) e.dir = was; else e.removeAttribute('dir');
     under(e);
   }
-  var eye = new MutationObserver(function(all){
+  if(window.arabicEye) return;
+  var eye = window.arabicEye = new MutationObserver(function(all){
     all.forEach(function(r){
       var e = r.type === 'characterData' ? r.target.parentElement : r.target;
       if(e && e.hasAttribute('data-arabic')) again(e); else if(r.type === 'characterData') look(r.target); else r.addedNodes.forEach(under);

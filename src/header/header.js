@@ -1,16 +1,16 @@
 function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   const off = new AbortController(), { signal } = off;
-  const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)'), stage = document.querySelector('.stage');
+  const root = document.documentElement, $ = (s, e = bar) => e.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const low = matchMedia('(max-width: 1020px), (max-height: 500px)').matches, rtl = root.dir === 'rtl';
   const brand = $('.brand'), nav = $('.nav'), tongue = $('.langs-bar'), menu = $('.menu'), dock = $('.dock'), box = $('.menu-box'), place = $('.place'), PAD = 22, SUN = 18;
-  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim());
+  const host = low ? dock : bar, links = [...(low ? box : nav).querySelectorAll(':scope > a')], names = links.map((a) => a.textContent.trim()), current = () => links.findIndex((a) => a.matches('[aria-current="page"],.here'));
   const rect = (el) => { const b = host.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sky = document.createElement('span'), sun = document.createElement('i');
   sky.className = 'sky';
   sky.setAttribute('aria-hidden', 'true');
   sky.append(sun);
   host.append(sky);
-  let small = false, at = null, vx = 0, goal = links.findIndex((a) => a.matches('[aria-current="page"],.here')), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
+  let small = false, at = null, vx = 0, goal = current(), up = goal < 0 ? 0 : 1, stops = [], word = null, held = null, drag = null, lit = -1, glass = null;
 
   function plan() {
     const b = host.getBoundingClientRect(), W = b.width, H = b.height, tight = low ? 46 : Math.round(H * .8), y = (H - tight) / 2, full = { x: 0, y: 0, w: W, h: H };
@@ -94,7 +94,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) host.addEventListener(t, track, { signal });
   for (const a of links) a.draggable = false;
 
-  const show = (panel) => { let whole = false; return (k, on, s) => {
+  const show = (panel, stage = document.querySelector('.stage')) => { let whole = false; return (k, on, s) => {
     if (stage && low) stage.style.setProperty('--away', on ? Math.min(1, k * 1.6).toFixed(3) : Math.max(0, k * 2 - 1).toFixed(3));
     const t = clamp(on ? (k - .25) / .5 : (k - .7) / .3, 0, 1), f = s.full;
     whole = on && (whole || k >= .999);
@@ -103,7 +103,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   }; };
   const parts = (d) => ({ panel: d.querySelector('.menu-box, ul'), button: $('summary', d) });
   function plainly(d) {
-    const { panel } = parts(d);
+    const { panel } = parts(d), stage = document.querySelector('.stage');
     if (stage) stage.style.removeProperty('--away');
     d.classList.remove('going');
     panel.inert = false;
@@ -139,5 +139,9 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) glass.split(); };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
-  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { goal = links.findIndex((a) => name && a.dataset.scene === name); if (!drag) { light(-1); if (low) say(goal); } glass.wake(); }, get state() { return { at, up, goal, small, stops, drag }; } };
+  const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
+  return { glass, names, end() { off.abort(); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); },
+    aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
+    turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
+    get state() { return { at, up, goal, small, stops, drag }; } };
 }

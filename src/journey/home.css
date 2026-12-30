@@ -97,6 +97,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .film .scene{position:absolute;inset:0;display:block;height:100svh;min-height:0;background:none;opacity:0;pointer-events:none}
 .film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
 .film .scene.on .words{pointer-events:auto}
+.film .lifting .scene .words{pointer-events:none}
 .film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
 .film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}

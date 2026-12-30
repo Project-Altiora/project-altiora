@@ -8,5 +8,6 @@
   d.classList.add('film');
   d.setAttribute('data-at', /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero');
   var came = performance.getEntriesByType('navigation')[0];
-  if (!key && !(w.history.state || {}).lid && (!came || came.type === 'navigate') && d.ownerDocument.referrer.indexOf(l.origin + '/') !== 0) d.classList.add('night');
+  var was = w.history.state || {};
+  if (!key && !was.lid && !was.leaf && (!came || came.type === 'navigate') && d.ownerDocument.referrer.indexOf(l.origin + '/') !== 0) d.classList.add('night');
 })(document.documentElement, window, location);

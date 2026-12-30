@@ -18,5 +18,5 @@
   c.addEventListener('change', apply); n.addEventListener('change', apply); if(q.addEventListener) q.addEventListener('change', apply);
   /* clear any choice the browser restored from history */
   function clear(){ c.value = ''; n.value = ''; q.checked = false; apply(); }
-  window.addEventListener('pageshow', clear); clear();
+  hear(window, 'pageshow', clear); clear();
 })();

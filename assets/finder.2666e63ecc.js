@@ -21,8 +21,8 @@
       if(getComputedStyle(form).position === 'sticky' && (over > 0 || under > 0)) shift(over > 0 ? over : -under);
     });
     new ResizeObserver(place).observe(form);
-    addEventListener('scroll', place, {passive:true});
-    addEventListener('resize', place);
+    hear(window, 'scroll', place, {passive:true});
+    hear(window, 'resize', place);
   })();
   var cards = [].slice.call(cardsBox.querySelectorAll('.opp'));
   var $ = function(id){ return document.getElementById(id); };
@@ -94,8 +94,9 @@
     var s = p.toString();
     return location.pathname + (s ? '?' + s : '') + hash;
   }
+  var own = location.pathname;
   function toUrl(st){
-    try { history.replaceState(history.state, '', address(st)); } catch(e) {}
+    if(location.pathname === own) try { history.replaceState(history.state, '', address(st)); } catch(e) {}
     $('own-link').hidden = !(st.age || st.live); $('own-text').hidden = true; $('own-said').textContent = '';
     if(st.age || st.live) $('own-copy').textContent = st.age && st.live ? T('Copy a link with your age and country') : st.age ? T('Copy a link with your age') : T('Copy a link with your country');
   }
@@ -305,7 +306,7 @@
     } else if(glass && glass.lens) glass.form(false, function(){ tray.hidden = true; glass.rest(); });
     else tray.hidden = true;
   }
-  document.addEventListener('glass', function(){ lens(1); });
+  hear(document, 'glass', function(){ lens(1); });
   function savedAhead(){
     return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.derived.deadline_utc && (o.status === 'open' || o.status === 'upcoming'); });
   }
@@ -370,8 +371,8 @@
     write(fromUrl());
     apply();
   }
-  window.addEventListener('popstate', restore);
-  window.addEventListener('pageshow', function(e){
+  hear(window, 'popstate', restore);
+  hear(window, 'pageshow', function(e){
     var st = read();
     if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== lastState.age) apply();
   });

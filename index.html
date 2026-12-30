@@ -84,6 +84,8 @@ svg{display:block;fill:none;stroke:currentColor}
 .glassy :is(.brand,.nav a,summary>*,.logo){transition:color .2s,background-color .2s}
 .glassy [data-night]{color:#fbf3e6;--mark:#ff9c78}
 .glassy :is(.langs-bar ul,.menu-box){transition:color .2s;background:none;box-shadow:none;-webkit-mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px));mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px))}
+.cover{position:fixed;left:0;right:0;top:0;z-index:-3;overflow:hidden;contain:strict;visibility:hidden;pointer-events:none}
+.cover.full{pointer-events:auto}
 .lens{animation:lens .3s both}
 @keyframes lens{from{opacity:0}}
 .glassy .sky{display:block;position:absolute;left:0;right:0;top:0;height:18px;overflow:hidden;pointer-events:none}
@@ -94,6 +96,7 @@ svg{display:block;fill:none;stroke:currentColor}
  :root{--bar-x:12px;--bar-y:8px;--bar-h:54px;--logo:40px;--head-h:0px;--low:calc(68px + env(safe-area-inset-bottom));--stay:absolute}
  .bar{padding-inline:12px}
  .bar::before,.nav,.langs-bar{display:none}
+ .cover{z-index:1}
  .brand{font-size:clamp(23px,6.9vw,26px);gap:8px}
  [data-tone="dark"] .brand{color:#fbf3e6;--mark:#ff9c78}
  .dock{display:block;position:fixed;z-index:40;--side:max(12px,env(safe-area-inset-left),env(safe-area-inset-right),50vw - 220px);left:var(--side);right:var(--side);bottom:calc(12px + env(safe-area-inset-bottom));height:56px;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -116,7 +119,7 @@ svg{display:block;fill:none;stroke:currentColor}
  .bar .logo{background:LinkText}
  .nav a:is(.here,[aria-current="page"]){text-decoration:underline;text-decoration-thickness:3px}
 }
-@media print{.bar,.dock{display:none}}
+@media print{.bar,.dock,.cover{display:none}}
 .bar{position:var(--stay);left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
 .stage .words{opacity:calc(1 - var(--away,0))}
 @media (max-width:1020px),(max-height:500px){.film:is(.night,.dawn,[data-at="opportunity"],[data-at="page"]) .brand{color:var(--cream);--mark:#ff9c78}}
@@ -188,6 +191,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .film .scene{position:absolute;inset:0;display:block;height:100svh;min-height:0;background:none;opacity:0;pointer-events:none}
 .film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
 .film .scene.on .words{pointer-events:auto}
+.film .lifting .scene .words{pointer-events:none}
 .film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
 .film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
@@ -307,7 +311,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
   d.classList.add('film');
   d.setAttribute('data-at', /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero');
   var came = performance.getEntriesByType('navigation')[0];
-  if (!key && !(w.history.state || {}).lid && (!came || came.type === 'navigate') && d.ownerDocument.referrer.indexOf(l.origin + '/') !== 0) d.classList.add('night');
+  var was = w.history.state || {};
+  if (!key && !was.lid && !was.leaf && (!came || came.type === 'navigate') && d.ownerDocument.referrer.indexOf(l.origin + '/') !== 0) d.classList.add('night');
 })(document.documentElement, window, location);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
@@ -395,7 +400,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="assets/film.ce19430bde.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="assets/film.58a905ff34.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -528,7 +533,8 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   const motion = createMotion({ last: LAST, time, kick });
   const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, seen: 0, base: 0, face: 1, ratio: 1, stamp: null, light: 1 };
   const look = { alpha: [], at: -1, open: false, done: false, guard: null, ground: '', near: null };
-  let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+  let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false, away = false, ended = false, risen = [];
+  const live = (target, type, fn, options) => target.addEventListener(type, (e) => { if (!away) fn(e); }, { ...options, signal });
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const below = () => motion.to === LAST;
@@ -588,7 +594,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     if (moving || more || (film && motion.x < LAST && (state.light < 1 || state.since < settle || state.t < busy))) wake();
     else before = 0;
   }
-  const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
+  const wake = () => { if (!frame && !frozen && !away && !signal.aborted) frame = requestAnimationFrame(tick); };
   const keep = (seconds) => { busy = Math.max(busy, state.t + seconds); wake(); };
 
   function go(n) {
@@ -606,19 +612,23 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     wake();
     return true;
   }
+  function stand(n) {
+    motion.x = motion.to = n;
+    motion.v = motion.a = 0;
+    look.open = n === LAST;
+    root.classList.toggle('opened', look.open);
+  }
   function lift() {
     if (lifting || motion.x === LAST) { motion.go(LAST); return wake(); }
-    lifting = 1;
     stage.style.transition = 'opacity .28s';
     stage.style.opacity = 0;
     stage.style.pointerEvents = 'none';
-    setTimeout(() => {
+    stage.classList.add('lifting');
+    lifting = setTimeout(() => {
       if (signal.aborted) return;
-      motion.x = motion.to = LAST;
-      motion.v = motion.a = 0;
+      stand(LAST);
       lifting = 0;
-      look.open = true;
-      root.classList.add('opened');
+      stage.classList.remove('lifting');
       stage.style.transition = stage.style.opacity = '';
       guard();
       wake();
@@ -626,6 +636,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   }
 
   function guard() {
+    if (away) return;
     const kind = !below() ? 'film' : motion.x < LAST ? 'last' : top() ? 'top' : 'page';
     if (kind === look.guard) return;
     look.guard = kind;
@@ -644,18 +655,18 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   }
 
   const thumb = createThumb(motion, { last: LAST, wake: () => { guard(); wake(); } });
-  stage.addEventListener('pointerdown', (e) => {
+  live(stage, 'pointerdown', (e) => {
     if (e.pointerType === 'mouse' || zoomed() || lifting) return;
     if (finger !== null) { finger = null; thumb.up(e.timeStamp); return guard(); }
     finger = e.pointerId;
     thumb.down(e.clientX, e.clientY, e.timeStamp);
-  }, { signal });
-  addEventListener('pointermove', (e) => { if (e.pointerId === finger) thumb.move(e.clientX, e.clientY, e.timeStamp); }, { passive: true, signal });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (e.pointerId === finger) { finger = null; thumb.up(e.timeStamp); guard(); } }, { signal });
-  page.addEventListener('touchstart', (e) => {
+  });
+  live(window, 'pointermove', (e) => { if (e.pointerId === finger) thumb.move(e.clientX, e.clientY, e.timeStamp); }, { passive: true });
+  for (const type of ['pointerup', 'pointercancel']) live(window, type, (e) => { if (e.pointerId === finger) { finger = null; thumb.up(e.timeStamp); guard(); } });
+  live(page, 'touchstart', (e) => {
     const t = e.touches[0];
     pull = e.touches.length === 1 && below() && top() && !zoomed() ? { x: t.clientX, y: t.clientY, t: e.timeStamp, ours: undefined } : null;
-  }, { passive: true, signal });
+  }, { passive: true });
   function drag(e) {
     if (!pull) return;
     const t = e.touches[0];
@@ -669,13 +680,13 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     e.preventDefault();
     thumb.move(t.clientX, t.clientY, e.timeStamp);
   }
-  for (const type of ['touchend', 'touchcancel']) page.addEventListener(type, (e) => {
+  for (const type of ['touchend', 'touchcancel']) live(page, type, (e) => {
     if (pull && pull.ours) thumb.up(e.timeStamp);
     pull = null;
     guard();
-  }, { signal });
+  });
 
-  addEventListener('keydown', (e) => {
+  live(window, 'keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || zoomed() || typing(e.target)) return;
     const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] || (e.key === ' ' && !e.target.closest('a,button,summary') ? (e.shiftKey ? -1 : 1) : 0);
     if (e.key === 'Home') { e.preventDefault(); return go(0); }
@@ -683,32 +694,34 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     if (!way || (below() && (way > 0 || !top()))) return;
     e.preventDefault();
     if (!e.repeat || Math.abs(motion.x - motion.to) < 0.03) push(way);
-  }, { signal });
-  document.addEventListener('focusin', (e) => {
+  });
+  live(document, 'focusin', (e) => {
     const n = scenes.findIndex((s) => s.contains(e.target));
     if (n >= 0) { if (motion.to !== n) go(n); } else if (page.contains(e.target) && !below()) lift();
-  }, { signal });
-  addEventListener('scroll', () => { if (!below() && !lifting && scrollY > 2 && !zoomed()) lift(); else guard(); }, { passive: true, signal });
-  if (self.visualViewport) visualViewport.addEventListener('resize', () => {
+  });
+  live(window, 'scroll', () => { if (!below() && !lifting && scrollY > 2 && !zoomed()) lift(); else guard(); }, { passive: true });
+  if (self.visualViewport) live(visualViewport, 'resize', () => {
     root.classList.toggle('zoomed', zoomed());
     if (!zoomed() && !below() && scrollY) scrollTo({ top: 0, behavior: 'instant' });
-  }, { signal });
-  document.addEventListener('click', (e) => {
+  });
+  live(document, 'click', (e) => {
     const a = e.target.closest('a[data-scene]'), n = a ? names.indexOf(a.dataset.scene) : -1;
     if (n < 0 || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (location.hash !== (n ? '#' + names[n] : '')) history.pushState({ lid: n }, '', n ? '#' + names[n] : location.pathname + location.search);
     go(n);
-  }, { signal });
+  });
   const wish = () => { const n = names.indexOf(location.hash.replace(/^#\/?/, '')); return n > 0 ? n : history.state && history.state.lid === LAST ? LAST : 0; };
-  addEventListener('popstate', () => { const n = wish(); if (n === LAST) lift(); else go(n); }, { signal });
+  live(window, 'popstate', () => { const n = wish(); if (n === LAST) lift(); else go(n); });
+  const own = location.pathname;
   function address() {
+    if (location.pathname !== own) return;
     const n = motion.to, want = n > 0 && n < LAST ? '#' + names[n] : '';
     if (location.hash === want && history.state && history.state.lid === n) return;
     history.replaceState({ ...history.state, lid: n }, '', want || location.pathname + location.search);
   }
   function fit() {
-    if (signal.aborted) return;
+    if (signal.aborted || away) return;
     const width = stage.offsetWidth, height = stage.offsetHeight;
     Object.assign(state, { width, height, seen: height, base: height, face: getComputedStyle(root).direction === 'rtl' ? -1 : 1, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
     Object.assign(state, sizes(state));
@@ -721,6 +734,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
 
   function end() {
     if (signal.aborted) return;
+    if (away) { ended = true; return; }
     const at = motion.to && scenes[motion.to];
     off.abort();
     eye.disconnect();
@@ -729,6 +743,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     page.removeEventListener('touchmove', drag);
     for (const el of [stage, ...scenes]) el.style.cssText = '';
     for (const el of scenes) el.classList.remove('on');
+    stage.classList.remove('lifting');
     root.classList.remove('film', 'night', 'opened', 'lifted', 'zoomed');
     delete root.dataset.at;
     if (over) { motion.x = motion.to = LAST; over(0, null, LAST); }
@@ -736,14 +751,39 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     if (at) at.scrollIntoView({ behavior: 'instant' });
   }
 
-  const first = scrollY > 2 ? LAST : wish();
-  motion.x = motion.to = first;
-  look.open = first === LAST;
-  root.classList.toggle('opened', look.open);
+  stand(scrollY > 2 ? LAST : wish());
   fit();
   if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
     motion, state, wake, keep, push, go, lift, fit, end, signal, names, last: LAST,
+    get away() { return away; },
+    awake: () => new Promise((go) => { if (away) risen.push(go); else go(); }),
+    sleep() {
+      if (state.light < 1) { state.t = 99; paint(performance.now()); }
+      away = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(lifting);
+      frame = before = lifting = 0;
+      finger = pull = null;
+      removeEventListener('wheel', wheel);
+      page.removeEventListener('touchmove', drag);
+      eye.disconnect();
+    },
+    rise(y = 0) {
+      away = false;
+      root.classList.remove('night', 'dawn');
+      stage.classList.remove('lifting');
+      stage.style.transition = stage.style.opacity = '';
+      Object.assign(look, { at: -1, guard: null, near: null, ground: '', done: false });
+      stand(y > 2 ? LAST : wish());
+      for (const go of risen.splice(0)) go();
+      if (ended) return end();
+      eye.observe(stage);
+      light(motion.x);
+      guard();
+      fit();
+    },
+    redraw() { if (!away && !signal.aborted) paint(performance.now()); },
     lay(next) { over = next; wake(); },
     slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
     drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
@@ -784,11 +824,13 @@ function watchScroll() {
   const scenes = [...document.querySelectorAll('.scene')];
   let at = '';
   const look = () => {
+    if (!scenes[0].isConnected) return;
     const y = innerHeight * 0.45, n = scenes.findIndex((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom > y; }), name = NAMES[n] || 'page';
     if (name !== at) mark(at = name);
   };
   addEventListener('scroll', look, { passive: true });
   addEventListener('resize', look);
+  document.addEventListener('page', () => { at = ''; look(); });
   look();
 }
 function startStage() {
@@ -810,7 +852,7 @@ if (document.documentElement.classList.contains('film')) {
   if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="assets/header.1c579d3fae.js" defer></script>
+<script src="assets/header.f85fd61aad.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

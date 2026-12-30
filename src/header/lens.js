@@ -98,7 +98,7 @@ void main() {
     f = field(p);
   } else o = vec4(0.);
   o += vec4(glass(p, f, mix(tone(p.x), vec2(second, 1.), share)), 1.) * cover; }`);
-  let both = null;
+  let flat = null;
   const mesh = gl.createVertexArray();
   gl.bindVertexArray(mesh);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -137,21 +137,30 @@ void main() {
   }
   return {
     tex, drop, aim,
-    lay(target, film, ground) {
-      both ||= make(`uniform sampler2D film, ground; uniform vec2 size; uniform vec2 part;
-void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl_FragCoord.xy / size; o = vec4(f.rgb + texture(ground, vec2(at.x, (part.x + size.y - gl_FragCoord.y) / part.y)).rgb * (1. - f.a), 1.); }`);
+    paint(image) {
+      const t = tex(image.width, image.height);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      return t;
+    },
+    stack(target, sheets) {
+      flat ||= make(`uniform sampler2D s; uniform vec4 to, from;
+void main() { vec2 at = (gl_FragCoord.xy - to.xy) / to.zw; if (min(at.x, at.y) < 0. || max(at.x, at.y) > 1.) discard; o = textureLod(s, from.xy + at * from.zw, 0.); }`);
       gl.bindVertexArray(mesh);
-      gl.disable(gl.BLEND);
-      gl.useProgram(both.p);
-      look(0, film);
-      look(1, ground.t);
-      gl.uniform1i(both.at.film, unit);
-      gl.uniform1i(both.at.ground, unit + 1);
-      gl.uniform2f(both.at.size, target.w, target.h);
-      gl.uniform2f(both.at.part, ground.at, ground.high);
+      gl.useProgram(flat.p);
+      gl.uniform1i(flat.at.s, unit);
       gl.bindFramebuffer(gl.FRAMEBUFFER, target.f);
       gl.viewport(0, 0, target.w, target.h);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const { t, to = [0, 0, target.w, target.h], from = [0, 0, 1, 1] } of sheets) {
+        look(0, t);
+        gl.uniform4f(flat.at.to, ...to);
+        gl.uniform4f(flat.at.from, ...from);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
       look(0, target.t);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -240,7 +249,8 @@ function createLens({ host, echo, reach = 0, look = {} }) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true });
   if (!gl) return null;
   const TILE = echo.tile, ROOM = GLASS_ROOM, L = glassLook(look), pane = createPane(gl, L), TOP = gl.getParameter(gl.MAX_TEXTURE_SIZE), have = new Map();
-  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0;
+  const pictures = new Map(), paper = document.createElement('canvas');
+  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0, whole = null, film = null;
   canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
   host.prepend(canvas);
   function at() {
@@ -297,13 +307,32 @@ function createLens({ host, echo, reach = 0, look = {} }) {
     }
     return false;
   }
+  const picture = (image) => { if (!pictures.has(image)) pictures.set(image, pane.paint(image)); return pictures.get(image); };
+  function hold(images) {
+    for (const [image, t] of pictures) if (!images.includes(image)) { gl.deleteTexture(t); pictures.delete(image); }
+    for (const image of images) picture(image);
+  }
+  function under(from, clear = false) {
+    if (film) gl.deleteTexture(film.t);
+    film = null;
+    if (!from) return;
+    const s = from.getBoundingClientRect(), k = from.width / s.width, w = paper.width = Math.round(W * fine), h = paper.height = Math.round(H * fine);
+    paper.getContext('2d').drawImage(from, (x0 - s.left) * k, (y0 - s.top) * k, W * k, H * k, 0, 0, w, h);
+    film = { t: pane.paint(paper), clear };
+  }
   return {
-    gl, canvas, measure, at, fill, ahead, look: L, sense: pane.sense, forget: () => have.clear(),
-    draw(frame, shapes, ask) {
-      const { touch, sunny } = L;
+    gl, canvas, measure, at, fill, ahead, hold, under, look: L, sense: pane.sense, forget: () => have.clear(),
+    get film() { return film; },
+    draw(frame, shapes, ask, over = null) {
+      const { touch, sunny } = L, ground = [0, (scrollY + y0) / RING, 1, H / RING];
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
       L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];
-      pane.draw(ring, { from: [0, (scrollY + y0) / RING, 1, H / RING], fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      if (over || film) {
+        const w = Math.round(W * fine), h = Math.round(H * fine);
+        if (!whole || whole.w !== w || whole.h !== h) { pane.drop(whole); whole = pane.aim(w, h, 5); }
+        pane.stack(whole, [...(film && !film.clear ? [] : [{ t: ring, from: ground }]), ...(film ? [film] : []), ...(over || []).map((s) => ({ t: picture(s.image), to: [(s.x - x0) * fine, (s.y - y0) * fine, s.w * fine, s.h * fine] }))]);
+      } else if (whole) { pane.drop(whole); whole = null; }
+      pane.draw(whole ? whole.t : ring, { from: whole ? [0, 0, 1, 1] : ground, fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
       Object.assign(L, { touch, sunny });
     },
   };
@@ -339,7 +368,7 @@ function createFilmLens(gl, host, look, echo) {
       gl.bindTexture(gl.TEXTURE_2D, strip);
       const x1 = Math.max(0, x), y1 = Math.max(0, y), x2 = Math.min(canvas.width, x + w), y2 = Math.min(canvas.height, y + h);
       gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x1 - x, y1 - y, x1, y1, x2 - x1, y2 - y1);
-      if (L.below) pane.lay(whole ||= pane.aim(w, h, 5), strip, lay(a));
+      if (L.below) { const g = lay(a); pane.stack(whole ||= pane.aim(w, h, 5), [{ t: g.t, from: [0, (g.at + h) / g.high, 1, -h / g.high] }, { t: strip }]); }
       else gl.generateMipmap(gl.TEXTURE_2D);
       L.touch = [touch[0] - left, touch[1] - top, touch[2]];
       L.sunny = [sunny[0] - left, sunny[1] - top, sunny[2]];

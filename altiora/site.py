@@ -175,7 +175,7 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
         spoken['on'] = False
     if problems:
         raise ContentError('\n'.join(problems))
-    return {'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
+    return {'heights': load_json(os.path.join(content_dir, 'heights.json'))['metres'], 'languages': i18n.languages(content_dir), 'language_names': language_names(content_dir), 'analytics_privacy': wording, 'search_words': words, 'legal': legal, 'site': site, 'modules': modules, 'mods': mods, 'countries': countries, 'cmap': cmap, 'legacy': legacy,
             'opps': opps, 'help': helps, 'apps': apps, 'team': team, 'team_words': load_json(os.path.join(content_dir, 'team.json')), 'clips': clips, 'areas': areas, 'forms': forms,
             'preview': preview, 'without': tuple(without), 'today': day, 'now': now, 'content_dir': content_dir, 'src': src,
             'help_gaps': load_json(os.path.join(content_dir, 'help', '_gaps.json')) if os.path.exists(os.path.join(content_dir, 'help', '_gaps.json')) else {}}
@@ -280,6 +280,8 @@ TEMPLATE = '''<!doctype html>
 <link rel="preload" href="%(prefix)s%(font)s" as="font" type="font/woff2" crossorigin data-decoration>
 %(head_extra)s<link rel="stylesheet" href="%(prefix)s%(css)s">
 %(styles)s<script>document.documentElement.classList.add('js');
+var leaf=window.AbortController?new AbortController:{};
+function hear(t,n,f,o){var m=document.getElementById('main');t.addEventListener(n,function(e){if(m.isConnected)f(e)},Object.assign({signal:leaf.signal},o))}
 function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T.m=e?JSON.parse(e.textContent):{}}return(T.m[s]||s).replace(/\\{(\\d*)\\}/g,function(x,n){return a[n?+n:++i]})}</script>
 </head>
 <body%(sector)s data-page="%(page)s">
@@ -380,11 +382,15 @@ def optional_script_on(ctx, name):
     return OPTIONAL_SCRIPTS.get(name, lambda ctx: True)(ctx)
 
 
-def header_script(asset):
-    """The small script every page starts with: the menus, and the glass once someone scrolls, points or presses."""
+def header_script(ctx, asset):
+    """The small script every page starts with: the menus, the glass once someone scrolls, points or presses, and
+    the way from one page to the next once the page has loaded."""
     part = lambda *names: "(()=>{'use strict';\n%s})();\n" % '\n'.join(open(os.path.join(HEADER, n + '.js'), encoding='utf-8').read() for n in names)
     glass = asset.add_bytes('glass.js', part('echo', 'lens', 'glass', 'header', 'start').encode('utf-8'))
-    return asset.add_bytes('header.js', part('menus', 'load').replace('GLASS_FILE', repr(glass.split('/')[-1])).encode('utf-8'))
+    turn = part(*('../passage/' + n for n in ('bank', 'cloud', 'passage', 'start')))
+    turn = asset.add_bytes('passage.js', turn.replace('HEIGHTS', js_json(ctx['heights'])).encode('utf-8'))
+    head = part('menus', 'load').replace('GLASS_FILE', repr(glass.split('/')[-1])).replace('PASSAGE_FILE', repr(turn.split('/')[-1]))
+    return asset.add_bytes('header.js', head.encode('utf-8'))
 
 
 def static_assets(ctx, asset):
@@ -406,7 +412,7 @@ def static_assets(ctx, asset):
     for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
-    a['header.js'] = header_script(asset)
+    a['header.js'] = header_script(ctx, asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
     for look in ('person', 'wave', 'mountain', 'earth', 'three'):
