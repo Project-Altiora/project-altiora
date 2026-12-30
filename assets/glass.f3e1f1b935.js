@@ -329,7 +329,8 @@ vec3 melt(vec3 a, vec3 b, float k) {
   share = h;
   return vec3(mix(a.x, b.x, h) - k * h * (1. - h), normalize(mix(a.yz, b.yz, h) + 1e-4));
 }
-vec3 glass(vec2 p, vec3 f, float night) {
+vec3 glass(vec2 p, vec3 f, vec2 tone) {
+  float night = tone.x;
   float t = clamp(-f.x / shape.x, 0., 1.), u = 1. - t, mid = smoothstep(.30, .85, t) * form;
   vec2 n = f.yz;
   vec3 k = texture(bends, vec2(t, .5)).rgb * shape.y * form, back;
@@ -343,9 +344,9 @@ vec3 glass(vec2 p, vec3 f, float night) {
     } else back = crisp(p - n * k.g, lod);
     if (mid > 0.) back = mix(back, calm(p - n * k.g), mid);
   }
-  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid), veil = share * thick;
-  float lit = max(mix(.05, .22 + .46 * veil, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
-  float sunk = max(mix(.06, .24 + .46 * veil, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
+  float luma = sqrt(dot(back * back, LUMA)), hold = mix(.3, 1., mid) * tone.y, veil = share * thick, film = mix(.08, .22, tone.y) + .46 * veil;
+  float lit = max(mix(.05, film, mid), clamp((.61 - luma) / max(rims.x - luma, .001), 0., .92) * hold);
+  float sunk = max(mix(.06, film + .02, mid), clamp((luma - .39) / max(luma - rims.y, .001), 0., .92) * hold);
   vec3 col = mix(mix(back, day, lit * form), mix(back, dusk, sunk * form), night);
   float face = dot(n, sun), line = smoothstep(1.5, .25, -f.x) * form, glow = u * u * u * form, front = max(face, 0.), rear = max(-face, 0.);
   float spark = front * front * front + .6 * rear * rear * rear * rear;
@@ -392,10 +393,10 @@ function createPane(gl, L, unit = 0) {
 const float K[5] = float[5](.2270, .1946, .1216, .0541, .0162);
 void main() { vec2 at = from.xy + gl_FragCoord.xy / size * from.zw; vec3 c = textureLod(s, at, lod).rgb * K[0];
   for (int i = 1; i < 5; i++) { vec2 d = along * float(i) * .5; c += (textureLod(s, at + d, lod).rgb + textureLod(s, at - d, lod).rgb) * K[i]; } o = vec4(c, 1.); }`);
-  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 corner, area, sun, rims; uniform vec4 from, frame, one, two, three; uniform vec2 joins; uniform vec3 shape, day, dusk, touch, sunny, warm, round_, shade; uniform float ratio, calmer, form, second, thick; uniform float tones[${COLS}];
+  const pane = make(`uniform sampler2D ring, soft, bends; uniform vec2 corner, area, sun, rims; uniform vec4 from, frame, one, two, three; uniform vec2 joins; uniform vec3 shape, day, dusk, touch, sunny, warm, round_, shade; uniform float ratio, calmer, form, second, thick; uniform vec2 tones[${COLS}];
 vec3 crisp(vec2 p, float lod) { return textureLod(ring, from.xy + clamp(p / area, .001, .999) * from.zw, lod).rgb; }
 vec3 calm(vec2 p) { return textureLod(soft, clamp(p / area, .001, .999), 0.).rgb; }
-float tone(float x) { float f = clamp((x - frame.x) / frame.z * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
+vec2 tone(float x) { float f = clamp((x - frame.x) / frame.z * ${COLS}. - .5, 0., ${COLS - 1}. - .001); int i = int(f); return mix(tones[i], tones[i + 1], smoothstep(0., 1., f - float(i))); }
 ${GLASS_LIGHT}
 vec3 field(vec2 p) {
   vec3 a = slab(p, one, round_.x);
@@ -414,7 +415,7 @@ void main() {
     if (cover <= 0.) return;
     f = field(p);
   } else o = vec4(0.);
-  o += vec4(glass(p, f, mix(tone(p.x), second, share)), 1.) * cover; }`);
+  o += vec4(glass(p, f, mix(tone(p.x), vec2(second, 1.), share)), 1.) * cover; }`);
   let both = null;
   const mesh = gl.createVertexArray();
   gl.bindVertexArray(mesh);
@@ -438,9 +439,6 @@ void main() {
   const bends = tex(128, 1, 1, false, gl.RGBA16F);
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 1, gl.RGBA, gl.FLOAT, bendTable(L.rise, L.split, L.thick));
   const probe = aim(COLS, 2), pack = gl.createBuffer(), bytes = new Uint8Array(COLS * 8);
-  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
-  gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes.length, gl.STREAM_READ);
-  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   let a = null, z = null, fence = null, seen = null, wide = false;
   const look = (slot, t) => { gl.activeTexture(gl.TEXTURE0 + unit + slot); gl.bindTexture(gl.TEXTURE_2D, t); };
@@ -491,6 +489,7 @@ void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl
         wide = !!three;
         if (three) pass(probe, [0, three.h * .22 / H], 0, [three.x / W, (three.y + three.h / 2) / H, three.w / W, 0], 1);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+        gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes.length, gl.STREAM_READ);
         gl.readPixels(0, 0, COLS, 2, gl.RGBA, gl.UNSIGNED_BYTE, 0);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
         fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -513,7 +512,7 @@ void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl
       gl.uniform3f(u.round_, one.r, two ? two.r : 0, three ? three.r : 0);
       gl.uniform2f(u.joins, two ? two.join : 0, three ? three.join : 0);
       gl.uniform3f(u.shape, L.band * L.thicker, L.band * L.thicker, 0);
-      gl.uniform1fv(u.tones, L.tones);
+      gl.uniform2fv(u.tones, L.tones);
       gl.uniform1f(u.second, L.second);
       gl.uniform1f(u.form, L.form);
       gl.uniform1f(u.thick, L.heavy);
@@ -549,7 +548,7 @@ void main() { vec4 f = texelFetch(film, ivec2(gl_FragCoord.xy), 0); vec2 at = gl
 
 const shifted = (s, x, y) => s && { ...s, x: s.x - x, y: s.y - y };
 function glassLook(look) {
-  return { ...GLASS_LOOK, tones: new Float32Array(GLASS_COLS), ...look };
+  return { ...GLASS_LOOK, tones: new Float32Array(GLASS_COLS * 2), ...look };
 }
 
 function createLens({ host, echo, reach = 0, look = {} }) {
@@ -673,7 +672,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
   const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const off = new AbortController(), { signal } = off, PAGE = document.querySelector('.film .stage') ? '.page,.foot' : 'main,footer', reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
   const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
-  const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS);
+  const items = words.map((el) => ({ el, night: 0, a: 0, b: 0, here: false })), goal = new Float32Array(GLASS_COLS * 2);
   let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
   let P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
@@ -815,7 +814,8 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     for (let c = 0; c < GLASS_COLS; c++) {
       let best = 1e9, night = 0;
       for (const i of items) { if (!i.here) continue; const far = Math.max(i.a - c - .5, c + .5 - i.b, 0); if (far < best) { best = far; night = i.night; } }
-      goal[c] = night;
+      goal[c * 2] = night;
+      goal[c * 2 + 1] = best < 1 ? 1 : 0;
     }
   }
 
@@ -860,7 +860,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     touch = toward(touch, want, Math.exp(-dt / (want ? 70 : 220)));
     form = calm.matches ? formed : formed > form ? Math.min(formed, form + dt / 420) : Math.max(formed, form - dt / 260);
     light = calm.matches ? -2.2 : -2.2 + Math.sin(next / 520) * .5 + (where[0] / Math.max(1, P.full.w) - .5) * .5 * touch;
-    for (let c = 0; c < GLASS_COLS; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
+    for (let c = 0; c < GLASS_COLS * 2; c++) { const t = toward(L.tones[c], goal[c], Math.exp(-dt / 70)); if (t !== goal[c]) busy = true; L.tones[c] = t; }
     if (three) { const t = toward(L.second, deep, Math.exp(-dt / 70)); if (t !== deep) busy = true; L.second = t; }
     Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
     if (step && step(dt, { one, two, three, lens })) busy = true;

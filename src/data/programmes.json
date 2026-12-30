@@ -34,6 +34,7 @@
    "initiatives": [
     {
      "name": "Digital Health & Accessibility Platform",
+     "sentence": "For people with brain cancer we are building a platform that adjusts to how they read and think.",
      "intro": "A digital platform designed around the neurological, cognitive and everyday needs of individuals affected by brain cancer.",
      "list_title": "What we’re developing",
      "items": [
@@ -45,6 +46,7 @@
     },
     {
      "name": "Cancer Education & Community Outreach",
+     "sentence": "We have planned four half-hour lessons on brain cancer, to teach in the places where we live.",
      "intro": "A structured educational programme designed to be delivered by our international team within their local communities.",
      "course": {
       "figures": [
@@ -71,6 +73,7 @@
     },
     {
      "name": "Bioengineering in a Box",
+     "sentence": "We are putting experiments in a box, so young people can try medical engineering with their own hands.",
      "intro": "Making biomedical science and engineering more accessible to young people through practical learning experiences, particularly in under-resourced communities.",
      "list_title": "What we’re developing",
      "items": [
@@ -81,6 +84,7 @@
     },
     {
      "name": "Research, Patient Perspectives & Advocacy",
+     "sentence": "We want to ask patients and survivors about life after the diagnosis, and publish what they say.",
      "intro": "Exploring cancer through scientific research and the experiences of those affected by it, bringing greater attention to the challenges that extend beyond diagnosis and treatment.",
      "list_title": "What we’re developing",
      "items": [
@@ -135,6 +139,7 @@
    "initiatives": [
     {
      "name": "Digital Mental Health & Resource Platform",
+     "sentence": "We are building a platform with guides on stress and a list of helplines, country by country.",
      "intro": "An accessible digital platform designed to help individuals better understand mental health, navigate everyday challenges and identify appropriate sources of support.",
      "list_title": "What we’re developing",
      "items": [
@@ -147,6 +152,7 @@
     },
     {
      "name": "Mental Health Education & Community Outreach",
+     "sentence": "We plan to teach how to spot stress and anxiety, and when a friend needs professional help.",
      "intro": "A community-based educational programme designed to be delivered by our international team within their local communities, accounting for cultural differences in how mental health is understood and discussed.",
      "list_title": "Potential areas of education",
      "items": [
@@ -159,6 +165,7 @@
     },
     {
      "name": "Global Mental Health Campaigns & Fundraising",
+     "sentence": "We plan campaigns that get people in different countries talking and raise money for mental health organisations.",
      "intro": "Internationally coordinated campaigns bringing young people and communities together to raise awareness of mental health challenges and support organisations working to address them.",
      "list_title": "What we’re developing",
      "items": [
@@ -171,6 +178,7 @@
     },
     {
      "name": "Research, Global Perspectives & Advocacy",
+     "sentence": "We want to know why mental health is easier to talk about in some places than in others.",
      "intro": "Exploring how cultural expectations, socioeconomic circumstances and societal attitudes influence mental health and access to support across different regions of the world.",
      "list_title": "What we’re developing",
      "items": [
@@ -226,6 +234,7 @@
    "initiatives": [
     {
      "name": "Financial Education & Economic Literacy",
+     "sentence": "We are writing free courses on saving, debt, tax and how to spot a scam.",
      "intro": "Accessible educational programmes designed to help individuals understand financial systems, make informed decisions and develop practical money management skills.",
      "list_title": "What we’re developing",
      "items": [
@@ -238,6 +247,7 @@
     },
     {
      "name": "Digital Literacy & Technological Accessibility",
+     "sentence": "We are building tutorials on everyday apps and online safety, for teenagers and grandparents alike.",
      "intro": "Interactive educational resources designed to help individuals of different ages and technological abilities navigate the digital world with greater confidence.",
      "list_title": "What we’re developing",
      "items": [
@@ -250,6 +260,7 @@
     },
     {
      "name": "Artificial Intelligence Education",
+     "sentence": "We are writing courses on how AI works, what it can do and where it goes wrong.",
      "intro": "Educational programmes exploring the foundations, applications and limitations of artificial intelligence, encouraging individuals to engage critically with emerging technologies.",
      "list_title": "What we’re developing",
      "items": [
@@ -262,6 +273,7 @@
     },
     {
      "name": "Global AI Policy, Ethics & Governance",
+     "sentence": "We want to compare AI laws from country to country and explain them in plain words.",
      "intro": "An educational and research initiative exploring how artificial intelligence is understood, regulated and integrated into societies around the world.",
      "list_title": "What we’re developing",
      "items": [
@@ -307,16 +319,19 @@
    "initiatives": [
     {
      "name": "Global Youth Opportunity Platform",
+     "sentence": "Our list of scholarships, competitions and internships is open, and we are still building it.",
      "intro": "Developing a centralised, regularly reviewed database of scholarships, competitions, internships, research opportunities and educational programmes.",
      "items": []
     },
     {
      "name": "Knowledge & Resource Accessibility",
+     "sentence": "We plan guides to applying for a scholarship and starting a business, with advice from students and professionals.",
      "intro": "Providing application guidance, entrepreneurial education, skill development resources and insights from students, professionals and innovators.",
      "items": []
     },
     {
      "name": "Global Youth Network",
+     "sentence": "We want to bring young people from different countries together, with mentors, to start projects of their own.",
      "intro": "Facilitating international collaboration, mentorship, interviews and opportunities for young people to exchange ideas and develop their own initiatives.",
      "items": []
     }

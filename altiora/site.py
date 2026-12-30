@@ -18,7 +18,6 @@ SECTOR_LABEL = {'health': 'Health', 'knowledge': 'Knowledge', 'opportunity': 'Op
 HEADER = os.path.join(HERE, 'src', 'header')
 LOGO = os.path.join(HERE, 'src', 'media', 'logo')   # the official logo: icon.png (tab icon) and the other official files
 LOGO_MASK = os.path.join(HERE, 'src', 'media', 'home', 'logo-mask.svg')   # the header logo, the file the home page uses
-PAGE_ART = os.path.join(HERE, 'src', 'media', 'pages')   # smaller copies of the home page's pictures, for the other pages
 
 
 class ContentError(Exception):
@@ -242,9 +241,9 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
     full_title = '%s · %s' % (title, site['name']) if title else '%s — %s' % (site['name'], site.get('motto', ''))
     place = next((t for t, u, k, c in items if c), title or site['name'])
     return TEMPLATE % {
-        'place': h(place),
-        'night': ' data-tone="dark"' if night else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
-        'font': assets['font'], 'font_display': assets['font:instrument-serif-regular'], 'css': assets['css'],
+        'place': h(place), 'theme': THEMES.get(sector, '#ffc49c'),
+        'night': ' data-tone="dark"' if night or sector == 'opportunity' else '', 'title': h(full_title), 'page': h(active or ''), 'desc': h(description or site.get('disclaimer', '')), 'icon': assets['logo_icon'], 'tab_icon': assets['tab_icon'], 'prefix': prefix,
+        'font': assets['font'], 'font_display': assets['font:noto-serif-display-latin'], 'css': assets['css'],
         'sector': ' data-sector="%s"' % sector if sector else '', 'preview': preview, 'head_extra': head_extra,
         'styles': ''.join('<link rel="stylesheet" href="%s%s">\n' % (h(prefix), assets[s]) for s in styles),
         'home': prefix or './', 'nav': nav, 'menu': menu, 'menu_icon': MENU_SVG, 'body': body, 'foot': footer_links(ctx, prefix),
@@ -254,7 +253,10 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         'canonical': '<link rel="canonical" href="%s">\n' % h(canonical) if canonical and not noindex else ''}
 
 
-# The phone menu is a details element, so it opens without JavaScript. src/header/glass.js closes it with
+THEMES = {'health': '#ffd9c6', 'knowledge': '#cfd9fb', 'opportunity': '#0b0a2a'}
+
+
+# The phone menu is a details element, so it opens without JavaScript. src/header/menus.js closes it with
 # Escape, a tap outside or a Tab past its last link, here and on the home page.
 TEMPLATE = '''<!doctype html>
 <html lang="en" dir="ltr"%(night)s>
@@ -263,7 +265,7 @@ TEMPLATE = '''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
-<meta name="theme-color" content="#faf2e7">
+<meta name="theme-color" content="%(theme)s">
 %(robots)s%(canonical)s<meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
@@ -387,12 +389,13 @@ def static_assets(ctx, asset):
     css = open(os.path.join(STATIC, 'site.css'), encoding='utf-8').read()
     css = css.replace('/*INCLUDE:header.css*/\n', open(os.path.join(HEADER, 'header.css'), encoding='utf-8').read())
     css = css.replace('/*INCLUDE:avatar.css*/\n', open(os.path.join(STATIC, 'avatar.css'), encoding='utf-8').read())
-    for n in ('instrument-serif-regular', 'instrument-serif-italic', 'instrument-sans-variable'):
+    for n in ('noto-serif-display-latin', 'noto-serif-display-cyrillic', 'instrument-sans-variable'):
         url = asset(os.path.join(fonts, n + '.woff2'))
         a['font:' + n] = url
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
+    css = re.sub(r'/\*SKY:([a-z]+)\*/', lambda m: asset(os.path.join(ctx['src'], 'media', 'home', 'sky', m[1] + '.svg')).split('/')[-1], css)
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
     for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
@@ -401,11 +404,8 @@ def static_assets(ctx, asset):
     a['header.js'] = header_script(asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
-    if os.path.isdir(PAGE_ART):
-        for n in sorted(os.listdir(PAGE_ART)):
-            kind = {'.webp': 'art:', '.avif': 'light:'}.get(n[-5:])
-            if kind:
-                a[kind + n[:-5]] = asset(os.path.join(PAGE_ART, n))
+    for look in ('person', 'wave', 'mountain', 'earth', 'three'):
+        a['print:' + look] = asset(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-%s.svg' % look))
     if on(ctx, 'accounts'):
         with open(os.path.join(STATIC, 'account-extra.css'), 'rb') as f:
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())

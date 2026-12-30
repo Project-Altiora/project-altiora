@@ -9,32 +9,33 @@ const root = path.join(__dirname, '..'), pictures = path.join(root, 'src', 'medi
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const SCENES = ['hero', 'health', 'knowledge', 'opportunity'];
 const STILLS = [
-  { name: 'wide', view: [1600, 1000], sharp: 1.5, small: 1600, calm: { hero: [[88, 96, 860, 270], [88, 366, 620, 170]], health: [[88, 170, 600, 640]], knowledge: [[88, 130, 600, 560]], opportunity: [[88, 180, 640, 580]] } },
-  { name: 'tall', view: [390, 700], sharp: 2, small: 600, calm: { hero: [[22, 60, 346, 220]], health: [[22, 60, 346, 230]], knowledge: [[22, 60, 346, 230]], opportunity: [[22, 60, 346, 230]] } },
+  { name: 'wide', view: [1600, 1000], sharp: 1.5, calm: { hero: [[88, 96, 860, 270], [88, 366, 620, 170]], health: [[88, 170, 600, 640]], knowledge: [[88, 130, 600, 560]], opportunity: [[88, 180, 640, 580]] } },
+  { name: 'tall', view: [390, 700], sharp: 2, calm: { hero: [[22, 60, 346, 220]], health: [[22, 60, 346, 230]], knowledge: [[22, 60, 346, 230]], opportunity: [[22, 60, 346, 230]] } },
 ];
+const LARGE = 6;
 const PRINTS = [
-  { name: 'person', x: 1, view: [360, 640], cut: [0, 118, 360, 480], calm: [[18, 132, 324, 118]] },
-  { name: 'wave', x: 0.52, view: [360, 540], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 130]] },
-  { name: 'mountain', x: 2, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]] },
-  { name: 'earth', x: 3, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]] },
+  { name: 'person', x: 1, view: [360, 640], cut: [0, 118, 360, 480], calm: [[18, 132, 324, 118]], margin: [[356, 0, 400, 640]] },
+  { name: 'wave', x: 0.52, view: [360, 540], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 130]], margin: [[356, 0, 400, 540]] },
+  { name: 'mountain', x: 2, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]], margin: [[356, 0, 400, 480]] },
+  { name: 'earth', x: 3, view: [360, 480], cut: [0, 0, 360, 480], calm: [[18, 14, 324, 150]], margin: [[-40, 0, 4, 480], [356, 0, 400, 480]] },
 ];
 const PACK = `
 import os, sys
 from PIL import Image
 folder, out = sys.argv[1:]
-for name in sorted(os.listdir(folder)):
-    base, small = name[:-4].split('@')
+for name in sorted(n for n in os.listdir(folder) if n.startswith('still-')):
+    base = name[:-4]
     im = Image.open(os.path.join(folder, name)).convert('RGB')
     im.save(os.path.join(out, base + '.avif'), quality=52, speed=2)
-    w = int(small)
+    w = 1600 if '-wide' in base else 600
     (im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)).save(os.path.join(out, base + '.webp'), quality=64, method=6)
     print(base, *('%s %d KB' % (kind, os.path.getsize(os.path.join(out, base + '.' + kind)) / 1024) for kind in ('avif', 'webp')))
 `;
 
-function quiet(page, boxes) {
-  const block = boxes.map(([left, top, width, height]) => `<p style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">${'M'.repeat(Math.ceil(width / 10) * Math.ceil(height / 20))}</p>`).join('');
+function quiet(page, { calm, margin }) {
+  const block = calm.map(([left, top, width, height]) => `<p style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">${'M'.repeat(Math.ceil(width / 10) * Math.ceil(height / 20))}</p>`).join('');
   return page.replace(/(<div class="words" data-stage="\d">)[\s\S]*?(<\/div>)/g, (all, open, close) => open + block + close)
-    .replace('</head>', '<style>.bar{display:none!important}.words{visibility:hidden}.words p{position:fixed;margin:0;overflow:hidden;font:20px/20px monospace;word-break:break-all;max-width:none!important}</style></head>');
+    .replace('<div class="stage"', `<div class="stage" data-margin="${JSON.stringify(margin)}"`).replace('</head>', '<style>.bar{display:none!important}.words{visibility:hidden}.words p{position:fixed;margin:0;overflow:hidden;font:20px/20px monospace;word-break:break-all;max-width:none!important}</style></head>');
 }
 
 async function studio() {
@@ -48,12 +49,13 @@ async function studio() {
   await new Promise((go) => server.once('listening', go));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
-  const shoot = async (name, x, { view: [width, height], sharp = 2, small, cut = [0, 0, width, height] }, calm, language = '') => {
+  const shoot = async (name, x, { view: [width, height], sharp, cut = [0, 0, width, height], margin = [] }, calm, language = '') => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: sharp }), page = await context.newPage();
-    await page.goto(`http://127.0.0.1:${server.address().port}/${language}?${encodeURIComponent(JSON.stringify(calm))}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/${language}?${encodeURIComponent(JSON.stringify({ calm, margin }))}`);
     await page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 60000 });
     const data = await page.evaluate(([x, cut, sharp]) => {
       if (x % 1) altioraStage.state.talk = [1, 0, 0, 0];
+      altioraStage.state.ratio = sharp;
       altioraStage.seek(x);
       const sheet = document.createElement('canvas');
       [sheet.width, sheet.height] = [cut[2] * sharp, cut[3] * sharp];
@@ -61,7 +63,7 @@ async function studio() {
       return sheet.toDataURL('image/png');
     }, [x, cut, sharp]);
     await context.close();
-    fs.writeFileSync(path.join(folder, `${name}@${small}.png`), Buffer.from(data.split(',')[1], 'base64'));
+    fs.writeFileSync(path.join(folder, name + '.png'), Buffer.from(data.split(',')[1], 'base64'));
   };
   return { shoot, folder, close: async () => { await browser.close(); server.close(); fs.rmSync(folder, { recursive: true }); } };
 }
@@ -74,8 +76,10 @@ async function stills() {
       const mirrored = shape.calm.opportunity.map(([left, top, width, height]) => [shape.view[0] - left - width, top, width, height]);
       if (`still-opportunity-${shape.name}-rtl`.includes(only)) await shoot(`still-opportunity-${shape.name}-rtl`, 3, shape, mirrored, 'ar/');
     }
-    for (const { name, x, calm, ...shape } of PRINTS) if (`print-${name}`.includes(only)) await shoot('print-' + name, x, { ...shape, small: 720 }, calm);
-    execFileSync(process.env.PYTHON || 'python3', ['-c', PACK, folder, pictures], { stdio: 'inherit' });
+    for (const { name, x, calm, ...shape } of PRINTS) if (`print-${name}`.includes(only)) await shoot('print-' + name, x, { ...shape, sharp: LARGE }, calm);
+    const python = process.env.PYTHON || 'python3';
+    execFileSync(python, ['-c', PACK, folder, pictures], { stdio: 'inherit' });
+    execFileSync(python, [path.join(__dirname, 'trace.py'), folder, pictures, String(LARGE)], { stdio: 'inherit' });
   } finally {
     await close();
   }

@@ -89,15 +89,15 @@ def foot_links(ctx):
                    for m in ('contact', 'accessibility', 'privacy', 'terms', 'cookies') if on(ctx, m))
 
 
-def cards(ctx, copy, art):
+def cards(ctx, copy, asset):
     out = ''
     for a in sorted(ctx['areas'].values(), key=lambda a: list(SECTOR_LABEL).index(a['sector'])):
         title = h(a['title'])
         for words_ in copy['work']['keep_together']:
             title = title.replace(h(words_), h(words_).replace(' ', '&nbsp;'))
         look = PRINTS.get(a['slug'], 'earth')
-        out += '<li><a class="print %s" href="programmes/%s/"><img src="%s" width="720" height="960" alt="" loading="lazy" decoding="async"><small>%s</small> <h3>%s</h3></a></li>' % (
-            look, a['slug'], art('print-' + look), h(SECTOR_LABEL[a['sector']]), title)
+        out += '<li><a class="print %s" href="programmes/%s/"><img src="%s" width="360" height="480" alt="" loading="lazy" decoding="async"><small>%s</small> <h3>%s</h3></a></li>' % (
+            look, a['slug'], asset(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-%s.svg' % look)), h(SECTOR_LABEL[a['sector']]), title)
     return out
 
 
@@ -129,7 +129,7 @@ def render(ctx, template, art, asset):
                     flat['%s.%s' % (part, k)] = lines(v)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
     flat['help.text'] = flat['work.help.listed' if ctx['help'] else 'work.help.text']
-    flat.update({'letter': short_letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
+    flat.update({'letter': short_letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, asset), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 

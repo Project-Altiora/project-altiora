@@ -74,7 +74,7 @@ function engrave(canvas, lid) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.order); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
     return mesh;
   };
-  const book = { key: '', all: [[], [], [], []], near: [[], [], [], []], top: [] };
+  const book = { key: '', all: [[], [], [], []], near: [[], [], [], []], top: [] }, margin = JSON.parse(stage.dataset.margin || '[]');
   const boxes = (el) => {
     const out = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.data.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 1) out.push([b.left, b.top, b.right, b.bottom]); }
@@ -95,7 +95,7 @@ function engrave(canvas, lid) {
     const near = (list, x, y, pad, wide, high, s) => { let d = 1e9; for (const [a, b, c, e] of list) d = Math.min(d, Math.hypot(Math.max(a - x, 0, x - c) / wide, Math.max(b - y, 0, y - e) / high)); return Math.round(255 * clamp(1 - (d - pad) / s)); };
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = (i + 0.5) / w * W, y = (j + 0.5) / h * H, o = (i + j * w) * 4;
-      const own = book.all.map((l) => near(l, x, y, 10, 2.2, 1, soft));
+      const own = book.all.map((l) => near(l.concat(margin), x, y, 10, 2.2, 1, soft));
       data.set(j < line ? [near(book.top, x, y, 4, 3.2, 1, 22), Math.max(own[0], own[1], own[2]), own[3], 255] : own, o);
     }
     if (!maps.quiet) maps.quiet = { texture: gl.createTexture() };
