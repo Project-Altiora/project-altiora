@@ -30,7 +30,7 @@ const signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', '
 const add = (file) => { const s = document.createElement('script'); s.src = here.replace(/[^/]*$/, file); s.dataset.stay = ''; document.body.append(s); };
 const load = () => {
 for (const s of signs) removeEventListener(s, load);
-add('glass.5b768c3430.js');
+add('glass.3ba19addff.js');
 };
 menus.home = bar.querySelector('.place').textContent;
 if (window.altioraStage) load();
@@ -43,7 +43,7 @@ if ((history.state || {}).y) scrollTo({ top: history.state.y, behavior: 'instant
 addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
 addEventListener('load', () => setTimeout(add, 300, 'passage.bedb50d35f.js'));
 if (window.IntersectionObserver) {
-const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add('person.f7cb65579f.js'); } }, { rootMargin: '600px' });
+const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add('person.7535be3335.js'); } }, { rootMargin: '600px' });
 const look = () => { if (!window.altioraPerson) for (const el of document.querySelectorAll('.faces,.people')) near.observe(el); };
 look();
 document.addEventListener('page', look);

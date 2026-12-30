@@ -1,12 +1,12 @@
-.page-head{position:relative;padding-bottom:calc(var(--globe) + 24px)}
+.page-head{position:relative;padding-bottom:calc(var(--globe) + 34px)}
 .page-head .wrap{position:relative}
 body{--globe:clamp(56px,17.6vw,84px)}
-.crew{--ink:var(--cream);--body:#e2dcea;--muted:#c9c5e6;--label:#c9c5e6;--line:rgb(246 236 220/.34);--hover:var(--peach);--face:clamp(68px,7.4vw,140px);position:relative;z-index:1;background:var(--night);color:var(--ink)}
+.crew{--ink:var(--cream);--body:#e2dcea;--muted:#c9c5e6;--label:#c9c5e6;--line:rgb(246 236 220/.34);--hover:var(--peach);--face:clamp(68px,7.4vw,150px);position:relative;z-index:1;background:var(--night);color:var(--ink)}
 .globe{position:absolute;left:50%;top:0;z-index:2;width:calc(2*var(--globe));height:calc(2*var(--globe));translate:-50% -50%;overflow:hidden;border-radius:50%;background:var(--night)}
 .globe img{position:absolute;left:-34.6%;top:-96.25%;width:160%;max-width:none;height:auto}
 .dome{position:relative;overflow:clip;padding:calc(var(--globe) + 10px) 0 clamp(28px,5vh,60px)}
 .lanes{position:absolute;left:0;top:0;fill:var(--cream);pointer-events:none}
-.view{position:absolute;inset-inline-end:0;bottom:calc(-1*var(--globe) - 10px);display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.1em;border:2px solid var(--ink);border-radius:99px;background:none;color:var(--ink);font:600 16px/1 var(--text);cursor:pointer}
+.view{position:absolute;inset-inline-end:0;bottom:calc(6px - var(--globe));display:inline-flex;align-items:center;gap:.6em;min-height:44px;padding:0 1.1em;border:2px solid var(--ink);border-radius:99px;background:none;color:var(--ink);font:600 16px/1 var(--text);cursor:pointer}
 .view svg{width:20px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .view:hover{background:var(--ink);color:var(--peach)}
 
@@ -37,6 +37,7 @@ body{--globe:clamp(56px,17.6vw,84px)}
 
 @media screen{
   .directory .member{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:calc(var(--face) + 2*clamp(14px,2.2vh,26px));padding:12px 56px 12px 0;padding-inline:calc(var(--face) + clamp(18px,2vw,36px)) 56px}
+  .member-top>.avatar{transform-origin:50% 50%}
   .directory .member-top>.avatar{position:absolute;inset-inline-start:0;top:50%;width:var(--face);height:var(--face);margin-top:calc(var(--face)/-2)}
   .directory .member>p{display:none}
   .directory .member:hover h3{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.14em}
@@ -45,7 +46,7 @@ body{--globe:clamp(56px,17.6vw,84px)}
   .directory .profile-link:focus-visible{outline-offset:-3px}
   .directory .member-actions{position:relative;z-index:1;justify-self:start}
 
-  .orbit{--face:clamp(88px,7.4vw,150px);--cell:clamp(132px,10.6vw,212px)}
+  .orbit{--face:clamp(88px,7.4vw,190px);--cell:clamp(132px,10.6vw,270px)}
   .orbit .dome{height:var(--tall);padding:0}
   .orbit :is(.group,.wrap,.team){position:static;display:block;width:auto;margin:0;padding:0;border:0}
   .orbit .group :is(h2,.member){position:absolute;left:50%;top:0;margin:0;padding:0;border:0;translate:calc(var(--x,0)*1px - 50%) calc(var(--y,0)*1px)}
@@ -59,6 +60,17 @@ body{--globe:clamp(56px,17.6vw,84px)}
   .orbit .member>:not(.member-top,.profile-link,.review){display:none}
   .orbit .profile-link{inset:0;border-radius:0}
   .orbit .profile-link:after{content:none}
+  .orbit .member:hover .avatar{outline:2px solid var(--cream);outline-offset:5px}
+  @supports selector(:has(*)){
+    .orbit .profile-link:focus-visible{outline:0}
+    .orbit .member:has(.profile-link:focus-visible) .avatar{outline:3px solid var(--peach);outline-offset:5px}
+  }
+  .member,.group{transition:border-color .3s}
+  .member>:not(.member-top),.profile-link:after{transition:opacity .3s}
+  .hush .member>:not(.member-top),.hush .profile-link:after{opacity:0;transition:none}
+  .hush :is(.member,.group){border-color:transparent!important;transition:none}
+  .gone{position:absolute;left:0;right:0;z-index:2;background:none;pointer-events:none}
+  .gone .avatar{visibility:hidden}
 }
 @media screen and (max-width:760px){
   .orbit{--face:clamp(74px,23.4vw,112px);--cell:clamp(92px,29.6vw,190px)}
@@ -70,7 +82,7 @@ body{--globe:clamp(56px,17.6vw,84px)}
 @media (min-width:1021px){
   body{--globe:clamp(84px,8.4vw,190px)}
   .page-head{padding-bottom:clamp(38px,7vh,92px)}
-  .page-head .lede{max-width:min(34em,calc(50vw - var(--gut) - var(--globe) - 30px))}
+  .page-head .lede{max-width:min(34em,calc(50% - var(--globe) - 30px))}
   .view{bottom:0}
 }
 @media screen and (prefers-reduced-motion:no-preference){.js .crew:not(.set) .dome{visibility:hidden;animation:late 0s 2.5s forwards}@keyframes late{to{visibility:visible}}}

@@ -9,7 +9,7 @@ function lanes(svg, { x, y, W, H, rings, boxes, top = 0 }) {
     const free = (px, py) => near.every(([a, b, c, d]) => px < a || px > c || py < b || py > d);
     let run = [];
     const cut = (open) => {
-      if (run.length > 5) {
+      if (run.length > 12) {
         const m = run.length - 1, outer = [], inner = [];
         run.forEach(([px, py], i) => {
           const end = Math.min(run.open ? 1e9 : i, open ? 1e9 : m - i) * STEP, w = wide / 2 * Math.sqrt(Math.min(1, (end + .5) / REACH)), k = w / r;

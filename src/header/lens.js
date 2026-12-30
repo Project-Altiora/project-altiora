@@ -250,9 +250,10 @@ function createLens({ host, echo, reach = 0, look = {} }) {
   if (!gl) return null;
   const TILE = echo.tile, ROOM = GLASS_ROOM, L = glassLook(look), pane = createPane(gl, L), TOP = gl.getParameter(gl.MAX_TEXTURE_SIZE), have = new Map();
   const pictures = new Map(), paper = document.createElement('canvas');
-  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0, whole = null, film = null;
+  let W = 0, H = 0, ratio = 0, fine = 1, ring = null, RING = 0, x0 = 0, y0 = 0, left = 0, top = 0, near = 0, far = 0, whole = null, film = null;
   canvas.style.cssText = 'position:absolute;z-index:-1;pointer-events:none';
   host.prepend(canvas);
+  const spare = (gap) => Math.max(0, Math.min(ROOM, Math.floor(gap)));
   function at() {
     const b = host.getBoundingClientRect();
     x0 = b.left + left;
@@ -260,19 +261,20 @@ function createLens({ host, echo, reach = 0, look = {} }) {
   }
   function measure(area) {
     const k = Math.min(devicePixelRatio || 1, L.most), w = Math.ceil(area.w), h = Math.ceil(area.h);
-    if (area.x !== left || area.y !== top || !W) {
-      canvas.style.left = area.x - ROOM + 'px';
-      canvas.style.top = area.y - ROOM + 'px';
-      left = area.x;
-      top = area.y;
-    }
+    left = area.x;
+    top = area.y;
     at();
-    if (w === W && h === H && k === ratio) return;
+    const a = spare(x0), z = spare(document.documentElement.clientWidth - x0 - w), same = a === near && z === far;
+    near = a;
+    far = z;
+    canvas.style.left = left - near + 'px';
+    canvas.style.top = top - ROOM + 'px';
+    if (w === W && h === H && k === ratio && same) return;
     const wide = w !== W || k !== ratio;
     W = w; H = h; ratio = k; fine = Math.min(k, 2, TOP / W);
-    canvas.width = Math.round((W + 2 * ROOM) * ratio);
+    canvas.width = Math.round((W + near + far) * ratio);
     canvas.height = Math.round((H + 2 * ROOM) * ratio);
-    canvas.style.width = W + 2 * ROOM + 'px';
+    canvas.style.width = W + near + far + 'px';
     canvas.style.height = H + 2 * ROOM + 'px';
     const need = TILE * (Math.ceil(Math.max(H, reach) / TILE) + 3);
     if (wide || need > RING) { if (ring) gl.deleteTexture(ring); RING = need; ring = pane.tex(Math.round(W * fine), Math.round(RING * fine), 5, true); have.clear(); }
@@ -333,7 +335,7 @@ function createLens({ host, echo, reach = 0, look = {} }) {
         if (!whole || whole.w !== w || whole.h !== h) { pane.drop(whole); whole = pane.aim(w, h, 5); }
         pane.stack(whole, [...(film && !film.clear ? [] : [{ t: ring, from: ground }]), ...(film ? [film] : []), ...(over || []).map((s) => ({ t: picture(s.image), to: [(s.x - x0) * fine, (s.y - y0) * fine, s.w * fine, s.h * fine], from: s.from }))]);
       } else if (whole) { pane.drop(whole); whole = null; }
-      pane.draw(whole ? whole.t : ring, { from: whole ? [0, 0, 1, 1] : ground, fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
+      pane.draw(whole ? whole.t : ring, { from: whole ? [0, 0, 1, 1] : ground, fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [near * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
       Object.assign(L, { touch, sunny });
     },
   };

@@ -1,21 +1,41 @@
 (function () {
   const crew = document.querySelector('.crew'), cards = Array.from(document.querySelectorAll('.member')), people = cards.filter((c) => c.id);
+  const signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'], close = new Set();
+  let handled = false;
+  function sharpen(card) {
+    const box = card.querySelector('.avatar'), small = box.querySelector('img');
+    if (!small || !box.dataset.full || (navigator.connection || {}).saveData || box.offsetWidth * devicePixelRatio < 150) return;
+    const large = Object.assign(new Image(), { src: box.dataset.full });
+    large.decode().then(() => { small.src = large.src; }, () => {});
+  }
+  function hand() {
+    for (const n of signs) removeEventListener(n, hand);
+    if (handled || !crew || !crew.isConnected) return;
+    handled = true;
+    close.forEach(sharpen);
+  }
+  const near = (c) => { c.classList.add('near'); close.add(c); if (handled) sharpen(c); };
+  for (const n of signs) addEventListener(n, hand, { passive: true });
   if ('IntersectionObserver' in window) {
-    const near = new IntersectionObserver((seen) => {
+    const watch = new IntersectionObserver((seen) => {
       for (const e of seen) if (e.isIntersecting) {
-        e.target.classList.add('near');
-        near.unobserve(e.target);
+        near(e.target);
+        watch.unobserve(e.target);
       }
     }, { rootMargin: '200px' });
-    cards.forEach((c) => near.observe(c));
-  } else cards.forEach((c) => c.classList.add('near'));
+    cards.forEach((c) => watch.observe(c));
+  } else cards.forEach(near);
+  const lost = (img) => { if (img instanceof HTMLImageElement && img.closest('.avatar')) img.remove(); };
+  hear(document, 'error', (e) => lost(e.target), { capture: true });
+  for (const c of cards) { const img = c.querySelector('.avatar img'); if (img && img.complete && !img.naturalWidth && c.classList.contains('near')) lost(img); }
+  hear(window, 'pageshow', (e) => { if (e.persisted) location.reload(); });
   if (!people.length || typeof HTMLDialogElement === 'undefined') return;
 
   /*INCLUDE:lanes.js*/
-  const root = document.documentElement, dome = crew.querySelector('.dome'), side = root.dir === 'rtl' ? -1 : 1;
+  const root = document.documentElement, dome = crew.querySelector('.dome'), side = root.dir === 'rtl' ? -1 : 1, still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   const groups = Array.from(crew.querySelectorAll('.group')).map((g) => ({ title: g.querySelector('h2'), cards: Array.from(g.querySelectorAll('.member')) }));
   const sky = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), view = document.createElement('button');
-  let places = [], tall = 0;
+  let places = [], tall = 0, waiting = [];
 
   function seats(n, r, wide, high, reach, low) {
     const to = (t) => {
@@ -97,8 +117,11 @@
       }
     });
     dome.style.setProperty('--tall', tall + 'px');
-    const step = slim ? 27 : 34, lines = [];
-    for (let r = globe + (slim ? 11 : 15); r < Math.hypot(width / 2, tall); r += step) if (rings.every((o) => Math.abs(o - r) > step * .42)) lines.push([r, 1.15]);
+    const lines = [];
+    for (let r = globe + (slim ? 10 : 14), step; r < Math.hypot(width / 2, tall); r += step) {
+      step = Math.min(slim ? 40 : 58, (slim ? 11 : 14) + (r - globe) * .11);
+      if (rings.every((o) => Math.abs(o - r) > step * .45)) lines.push([r, 1.15]);
+    }
     for (const r of rings) lines.push([r, 2]);
     lanes(sky, { x: width / 2, y: 0, W: width, H: tall, rings: lines, boxes: boxes.map(([a, b, c, d]) => [width / 2 + a - 6, b - 6, width / 2 + c + 6, d + 6]) });
   }
@@ -118,6 +141,7 @@
   view.type = 'button';
   view.className = 'view';
   document.querySelector('.page-head .wrap').append(view);
+  const words = (card) => card.querySelector('.member-top').lastElementChild, part = (x) => Math.min(1, Math.max(0, x)), soft = (x) => x * x * (3 - 2 * x);
   function look(orbit) {
     crew.classList.toggle('orbit', orbit);
     view.innerHTML = (orbit ? '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2h18M1 8h18M1 14h18"/></svg>' : '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2a9 9 0 0 0 18 0M6 2a4 4 0 0 0 8 0"/></svg>') + '<span></span>';
@@ -127,10 +151,80 @@
       seatAll();
     } else sky.remove();
   }
-  view.addEventListener('click', () => look(!crew.classList.contains('orbit')));
-  look(true);
+
+  function roll() {
+    const first = Math.min(...places.map((p) => p.r)), way = Math.min(430, crew.clientWidth * .66), rings = new Map(), face = cards[0].querySelector('.avatar').offsetWidth;
+    for (const p of places) rings.set(p.r, [...(rings.get(p.r) || []), p]);
+    for (const [r, list] of rings) {
+      const turn = side * way * Math.sqrt(first / r) / r, at = (a, x) => r * Math[x](a), moves = [];
+      let top = 1e9;
+      for (const { card, a } of list) {
+        const frames = Array.from({ length: 25 }, (_, i) => { const b = a - turn * (1 - i / 24); return `translate(${(at(b, 'sin') - at(a, 'sin')).toFixed(1)}px,${(at(b, 'cos') - at(a, 'cos')).toFixed(1)}px)`; });
+        moves.push(card.querySelector('.avatar').animate({ transform: frames }, { duration: 1350, easing: 'cubic-bezier(.2,.62,.28,1)', fill: 'backwards' }), words(card).animate({ opacity: [0, 1] }, { duration: 360, delay: 460, easing: 'ease-out', fill: 'backwards' }));
+        top = Math.min(top, at(a, 'cos') - face / 2, Math.max(0, at(a - turn, 'cos') - face / 2));
+      }
+      for (const m of moves) m.pause();
+      waiting.push({ top, low: Math.max(...list.map((p) => at(p.a, 'cos'))) + face, moves });
+    }
+    begin();
+  }
+  const clouded = () => window.altioraPassage && altioraPassage.moving;
+  function begin() { if (clouded()) requestAnimationFrame(begin); else start(); }
+  function start() {
+    if (!waiting.length || clouded()) return;
+    const { top } = dome.getBoundingClientRect();
+    waiting = waiting.filter((w) => {
+      if (top + w.top > innerHeight - 24) return true;
+      for (const m of w.moves) if (top + w.low < 0) m.cancel(); else m.play();
+      return false;
+    });
+  }
+  function rest() {
+    for (const w of waiting) for (const m of w.moves) m.cancel();
+    waiting = [];
+  }
+
+  function turn(orbit) {
+    rest();
+    if (still.matches) return look(orbit);
+    const spot = () => cards.map((c) => c.querySelector('.avatar').getBoundingClientRect()), before = spot(), old = crew.cloneNode(true), ground = crew.getBoundingClientRect();
+    for (const x of old.querySelectorAll('.globe,img,.profile-link')) x.remove();
+    for (const x of old.querySelectorAll('[id]')) x.removeAttribute('id');
+    old.classList.add('gone');
+    old.setAttribute('aria-hidden', 'true');
+    old.style.top = crew.offsetTop + 'px';
+    crew.classList.add('hush');
+    look(orbit);
+    setTimeout(() => crew.classList.remove('hush'), 420);
+    const after = spot(), cx = ground.left + ground.width / 2, cy = crew.getBoundingClientRect().top, polar = (b) => { const x = b.left + b.width / 2 - cx, y = b.top + b.height / 2 - cy; return [Math.atan2(x, y), Math.hypot(x, y)]; };
+    crew.after(old);
+    old.animate({ opacity: [1, 0] }, { duration: 140, easing: 'ease-out', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+    cards.forEach((card, i) => {
+      const a = before[i], b = after[i];
+      if ((a.bottom < 0 || a.top > innerHeight) && (b.bottom < 0 || b.top > innerHeight)) return;
+      const [a0, r0] = polar(a), [a1, r1] = polar(b), frames = [];
+      for (let n = 0; n <= 32; n++) {
+        const k = 1 - (1 - n / 32) ** 2.6, w = a.width + (b.width - a.width) * k, t = a0 + (a1 - a0) * soft(part(k)), r = r0 + (r1 - r0) * k;
+        frames.push(`translate(${(cx + r * Math.sin(t) - b.left - b.width / 2).toFixed(1)}px,${(cy + r * Math.cos(t) - b.top - b.height / 2).toFixed(1)}px) scale(${(w / b.width).toFixed(4)})`);
+      }
+      card.querySelector('.avatar').animate({ transform: frames }, { duration: 760 });
+      words(card).animate({ opacity: [0, 1] }, { duration: 260, delay: 440, easing: 'ease-out', fill: 'backwards' });
+    });
+    for (const el of [sky, ...groups.map((g) => g.title)]) if (el.isConnected) el.animate({ opacity: [0, 1] }, { duration: 300, delay: 240, easing: 'ease-out', fill: 'backwards' });
+  }
+  view.addEventListener('click', () => {
+    const orbit = !crew.classList.contains('orbit');
+    turn(orbit);
+    history.replaceState({ ...history.state, list: !orbit }, '');
+  });
+
+  const orbit = !(history.state || {}).list;
+  look(orbit);
+  if (orbit && !still.matches && !location.hash) roll();
   crew.classList.add('set');
   let wide = crew.clientWidth;
-  hear(window, 'resize', () => { if (crew.clientWidth !== wide && crew.classList.contains('orbit')) { wide = crew.clientWidth; seatAll(); } });
+  hear(window, 'resize', () => { if (crew.clientWidth !== wide && crew.classList.contains('orbit')) { wide = crew.clientWidth; rest(); seatAll(); } });
+  hear(window, 'beforeprint', rest);
   document.fonts.ready.then(() => { if (crew.classList.contains('orbit')) seatAll(); });
+  hear(window, 'scroll', start, { passive: true });
 })();

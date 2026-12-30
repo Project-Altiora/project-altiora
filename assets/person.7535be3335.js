@@ -11,7 +11,7 @@ const seen = (px, py) => px > -12 && px < W + 12 && py > top - 12 && py < H + 12
 const free = (px, py) => near.every(([a, b, c, d]) => px < a || px > c || py < b || py > d);
 let run = [];
 const cut = (open) => {
-if (run.length > 5) {
+if (run.length > 12) {
 const m = run.length - 1, outer = [], inner = [];
 run.forEach(([px, py], i) => {
 const end = Math.min(run.open ? 1e9 : i, open ? 1e9 : m - i) * STEP, w = wide / 2 * Math.sqrt(Math.min(1, (end + .5) / REACH)), k = w / r;
@@ -116,7 +116,7 @@ function gather(el) {
 const card = el.closest('.member'), all = card ? [...document.querySelectorAll('.member[id]')] : [...(el.closest('.faces,.people') || el.parentNode).querySelectorAll(LINK)];
 return all.map((x) => {
 const at = face(x), img = at.matches('img') ? at : at.querySelector('img'), name = (x.querySelector('h3,span[dir]') || x).textContent.trim();
-return { id: card ? x.id : id(x), el: x, name, ground: getComputedStyle(at).backgroundColor, small: img && (img.currentSrc || img.src), large: at.dataset.full ? new URL(at.dataset.full, document.baseURI).href : img && img.srcset ? new URL(img.srcset.split(',').pop().trim().split(' ')[0], document.baseURI).href : img && img.src };
+return { id: card ? x.id : id(x), el: x, name, small: img && (img.currentSrc || img.src), large: at.dataset.full ? new URL(at.dataset.full, document.baseURI).href : img && img.srcset ? new URL(img.srcset.split(',').pop().trim().split(' ')[0], document.baseURI).href : img && img.src };
 });
 }
 const mod = (k) => folk[((k % folk.length) + folk.length) % folk.length];
@@ -188,9 +188,8 @@ return `translate3d(${from.x.toFixed(1)}px,${from.y.toFixed(1)}px,0) scale(${(r 
 function make(k) {
 const person = mod(k), el = document.createElement('div'), photo = document.createElement('div'), letter = document.createElement('span');
 el.className = 'p-face';
-el.innerHTML = rose(person.id);
 photo.className = 'p-photo';
-photo.style.background = person.ground;
+if (person.el.isConnected) photo.style.background = getComputedStyle(face(person.el)).backgroundColor;
 letter.textContent = person.name.slice(0, 1);
 photo.append(letter);
 if (person.small) {
@@ -204,6 +203,12 @@ el.append(photo);
 ring.append(el);
 faces.set(k, el);
 if (k === P.p1) sharpen(k);
+}
+function bloom(k) {
+const el = faces.get(k);
+if (!el || el.querySelector('.rose')) return;
+el.insertAdjacentHTML('afterbegin', rose(mod(k).id));
+Object.assign(el.firstChild.style, { opacity: 0 });
 }
 function size(el) {
 el.style.width = el.style.height = D + 'px';
@@ -220,18 +225,23 @@ function run() {
 const now = clock(), ends = Math.max(E.D ? E.t0 + E.D : now, P.D ? P.t0 + P.D : now), ms = ends - now, mine = ++turn, old = runs, times = [], low = Math.min(along(P, now), P.p1), high = Math.max(along(P, now), P.p1);
 const keep = folk.length > 1 ? [Math.floor(low) - 1, Math.ceil(high) + 1] : [start, start];
 for (const [k, el] of faces) if (k < keep[0] || k > keep[1]) { el.remove(); faces.delete(k); }
-for (let k = keep[0]; k <= keep[1]; k++) if (!faces.has(k)) make(k);
+for (let k = keep[0]; k <= keep[1]; k++) {
+if (!faces.has(k)) make(k);
+if (k >= low - .6 && k <= high + .6) bloom(k);
+}
 const n = Math.max(1, Math.ceil(ms / 16.7));
 for (let i = 0; i <= n; i++) times.push(now + ms * i / n);
 const last = times[n], play = (el, frames) => { const a = el.animate(frames, { duration: Math.max(1, ms), fill: 'both' }); a.startTime = now; return a; };
 runs = [];
 for (const [k, el] of faces) {
-const flower = el.firstChild, end = shown(k, last);
+const flower = el.querySelector('.rose'), end = shown(k, last);
 el.style.zIndex = k === Math.round(P.p1) ? 2 : 1;
 el.style.transform = css(place(k, last));
+if (ms > 0) runs.push(play(el, { transform: times.map((t) => css(place(k, t))) }));
+if (!flower) continue;
 flower.style.opacity = end.opacity;
 flower.style.transform = `rotate(${end.turn.toFixed(2)}deg)`;
-if (ms > 0) runs.push(play(el, { transform: times.map((t) => css(place(k, t))) }), play(flower, { opacity: times.map((t) => shown(k, t).opacity.toFixed(3)), transform: times.map((t) => `rotate(${shown(k, t).turn.toFixed(2)}deg)`) }));
+if (ms > 0) runs.push(play(flower, { opacity: times.map((t) => shown(k, t).opacity.toFixed(3)), transform: times.map((t) => `rotate(${shown(k, t).turn.toFixed(2)}deg)`) }));
 }
 if (E.D && !dialog.classList.contains('full')) {
 drop.style.transform = flood(last);
@@ -356,7 +366,6 @@ fit(got);
 steps.hidden = folk.length < 2;
 if (folk.length > 1) for (const [name, to] of [['prev', -1], ['next', 1]]) steps.querySelector(`.profile-${name} [dir]`).textContent = mod(k + to).name;
 say(words(person, got));
-draw();
 }
 function say(parts) {
 const late = !plain.matches && clock() > free;
@@ -364,6 +373,7 @@ box.replaceChildren(...parts);
 if (!closing) dialog.scrollTop = 0;
 for (const a of box.getAnimations()) a.cancel();
 if (late) box.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' });
+draw();
 }
 
 function open(el, how = {}) {
@@ -390,7 +400,6 @@ dialog.scrollTop = 0;
 measure();
 anchor();
 spread();
-draw();
 }
 closing = false;
 for (const el of [shell, shut]) if (el) for (const a of el.getAnimations()) a.cancel();
@@ -421,7 +430,10 @@ return true;
 function full() {
 dialog.classList.add('full');
 hide(false);
-if (!light) for (const k of faces.keys()) sharpen(k);
+for (const k of faces.keys()) {
+bloom(k);
+if (!light) sharpen(k);
+}
 }
 function go(to, v) {
 if (closing) return;
