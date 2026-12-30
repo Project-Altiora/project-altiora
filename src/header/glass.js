@@ -213,7 +213,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     const ask = now - asked > 90;
     lens.draw(P.full, [one, two, three], ask, over);
     if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
-    if (v || Math.abs(speed) > 1) settle = now;
+    if (v || anew || Math.abs(speed) > 1) settle = now;
     busy = busy || stale || !!over || calmer || form !== formed || touch !== want || !heard;
     if (!form && !formed && gone) { const f = gone; gone = null; f(); }
     if (!film && (busy || now - settle < 240)) wake();

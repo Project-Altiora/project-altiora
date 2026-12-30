@@ -84,9 +84,9 @@ function createHeader(bar, menus, { slide = null, go = null, drop = null, home =
     held = null;
     if (!was) return;
     drag = null;
-    dodge();
     setTimeout(() => light(-1), 0);
     if (e.type === 'pointerup' && i !== was.from) { goal = i; if (!go || !go(i, links[i])) links[i].click(); } else if (drop) drop();
+    dodge();
     glass.split();
     glass.wake();
   }

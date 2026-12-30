@@ -1,7 +1,7 @@
-"""The glass of the header, the phone menu, the language list and the saved-listings tray (docs/GLASS.md). The numbers the styles and
-the script share, and the contrast of the tints over black and over white, are checked here; everything a visitor sees is checked in a
-browser by tests/glass_browser.js, which needs Playwright and axe (ALTIORA_AXE) and measures pixels: what bends, what softens, which
-tone the bar takes, how it forms, and the contrast of the header's words at every step of every trip through the film."""
+"""The glass of the header, the phone's bar, the menus and the bar with the saved listings (docs/GLASS.md). What the styles and the
+script share is checked here; what a visitor sees is measured in a browser by tests/glass_browser.js: where an edge behind the glass
+appears for each colour, whether the glass shows what the page shows, the contrast of every word in the bar on every page, and that the
+bar moves no word, never covers anything for good and costs nothing while the page rests."""
 import os
 import re
 import unittest
@@ -9,6 +9,10 @@ import unittest
 from tests.browser_kit import drive, missing
 from tests.helpers import REPO
 from tests.test_every_page import pages, preview, serve
+
+KINDS = ('/', '/about/', '/start/', '/help/', '/programmes/', '/programmes/global-health-literacy/', '/programmes/mental-health-wellbeing/',
+         '/programmes/financial-digital-literacy/', '/programmes/youth-innovation-entrepreneurship/', '/opportunities/', '/volunteer/', '/team/', '/contact/',
+         '/privacy/', '/ar/', '/ur/programmes/mental-health-wellbeing/', '/ru/start/')
 
 
 def read(name):
@@ -29,75 +33,72 @@ def contrast(a, b):
     return (high + .05) / (low + .05)
 
 
+def hexed(text):
+    return tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
+
+
 class Numbers(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.css, cls.script = read('header.css'), read('glass.js')
-        steps = numbers(re.search(r'TINTS = \[(\[.*?\])\];', cls.script)[1])
-        cls.tints = [steps[i:i + 5] for i in range(0, len(steps), 5)]
+        cls.css, look = read('header.css'), re.search(r'GLASS_LOOK = \{(.*?)\};', read('lens.js'))[1]
+        cls.day, cls.dusk = ([v * 255 for v in numbers(re.search(r'%s: \[(.*?)\]' % n, look)[1])] for n in ('day', 'dusk'))
+        cls.pane = numbers(re.search(r'--pane:([\d ]+)', cls.css)[1])
+        cls.ink = hexed(re.search(r'\.bar,\.dock\{[^}]*?color:#(\w{6})', cls.css)[1])
+        cls.cream = hexed(re.search(r'\.glassy \[data-night\]\{color:#(\w{6})', cls.css)[1])
 
-    def style(self, start, name):
-        return re.search(re.escape(start) + r'[^}]*?--%s:([^;}]+)' % name, self.css)[1]
+    def test_the_plain_bar_and_the_glass_are_the_same_colour(self):
+        for a, b in zip(self.pane, self.day):
+            self.assertLess(abs(a - b), 1)
 
-    def test_the_styles_and_the_script_agree(self):
-        self.assertEqual(len(self.tints), 4)
-        for start, tint in (('.bar,.tray{', self.tints[0]), ('.tray[data-tone="dark"]){', self.tints[3])):
-            self.assertEqual([x for n in ('tint', 'base', 'core') for x in numbers(self.style(start, n))], tint)
-        slim, thick = (float(re.search(r'%s = \{ band: ([\d.]+)' % n, self.script)[1]) for n in ('SLIM', 'THICK'))
-        self.assertEqual(self.style('.glass{', 'band'), 'calc(var(--bar-h)*%s)' % ('%g' % slim).lstrip('0'))
-        self.assertEqual(self.style('.langs-bar .glass{display', 'band'), '%gpx' % thick)
-        radius, band = (numbers(self.style('.tray .glass{', n))[0] for n in ('r', 'band'))
-        self.assertLess(abs(band - slim * 2 * radius), 1)
+    def test_words_are_readable_before_the_glass_is_there(self):
+        share = float(re.search(r'background:rgb\(var\(--pane\)/([\d.]+)\)', self.css)[1])
+        for ground in ((0, 0, 0), (11, 10, 42), (232, 69, 47), (255, 255, 255)):
+            self.assertGreaterEqual(contrast(self.ink, [p * share + g * (1 - share) for p, g in zip(self.pane, ground)]), 4.5)
 
-    def test_words_stay_readable_over_anything_at_every_step_from_light_to_dark(self):
-        ink, cream = (55, 26, 38), (255, 245, 230)
-        self.assertIn('color:#%02x%02x%02x' % ink, self.css)
-        self.assertIn('[data-tone="dark"] .bar{color:#%02x%02x%02x}' % cream, self.css)
-        worst = 99
-        for i in range(201):
-            tone = i / 200
-            a, b, t = (*self.tints[:2], tone * 2) if tone < .5 else (*self.tints[2:], tone * 2 - 1)
-            *tint, base, core = (x + (y - x) * t for x, y in zip(a, b))
-            for ground in (0, 128, 255):
-                seen = [v + (ground - v) * (1 - base) * (1 - core) for v in tint]
-                worst = min(worst, contrast(ink if tone < .5 else cream, seen))
-        self.assertGreaterEqual(round(worst, 2), 4.5)
+    def test_words_are_readable_on_the_glass_itself_by_day_and_by_night(self):
+        self.assertGreater(contrast(self.ink, self.day), 12)
+        self.assertGreater(contrast(self.cream, self.dusk), 12)
 
 
 @unittest.skipIf(missing(), missing())
 class InTheBrowser(unittest.TestCase):
 
-    def check(self, names, **more):
-        return drive(self, 'glass_browser.js', base=serve(self, REPO, os.path.join(REPO, 'content')) + '/', check=names, **more)['data']
+    def check(self, names, filled=False, **more):
+        tc = preview(self) if filled else None
+        return drive(self, 'glass_browser.js', base=serve(self, tc.out, tc.content) if tc else serve(self, REPO, os.path.join(REPO, 'content')), check=names, **more)['data']
 
-    def tray(self):
-        tc = preview(self)
-        return serve(self, tc.out, tc.content) + '/'
+    def test_the_rim_bends_and_splits_the_light_and_the_middle_is_calm(self):
+        self.check('bending,follows')
 
-    def test_the_rim_bends_light_moves_and_text_softens_under_the_bar(self):
-        self.check('bending,light,edge')
+    def test_the_glass_shows_what_the_page_shows(self):
+        self.check('painter', filled=True, painted=KINDS)
 
-    def test_the_bar_takes_the_tone_of_what_is_behind_it_on_every_page(self):
-        found = [p[1:] for p in pages(REPO) if p != '/']
-        self.assertGreater(len(found), 20)
-        self.assertGreaterEqual(self.check('tones', pages=found)['contrast'], 4.5)
+    def test_every_word_in_the_bar_is_readable_on_every_kind_of_page(self):
+        self.assertGreaterEqual(self.check('readable', filled=True, pages=KINDS)['contrast'], 4.5)
 
-    def test_it_forms_by_bending_and_never_lies_on_other_glass(self):
-        self.check('forming,single', tray=self.tray())
+    def test_every_word_in_the_bar_is_readable_on_all_other_pages(self):
+        others = [p for p in pages(REPO) if p not in KINDS and p != '/404.html']
+        self.assertGreater(len(others), 8)
+        self.assertGreaterEqual(self.check('readable', pages=others)['contrast'], 4.5)
 
-    def test_the_menus_grow_out_of_it_and_it_turns_solid_when_asked(self):
-        self.check('menu,solid,elsewhere')
+    def test_the_menus_grow_out_of_it_and_shrink_back(self):
+        self.check('menus')
 
-    def test_words_stay_readable_at_every_step_of_every_trip(self):
-        trips = self.check('trips')['trips']
-        self.assertEqual(len(trips), 16)
+    def test_it_turns_solid_when_asked_and_survives_a_lost_picture(self):
+        self.check('solid,lost')
 
-    def test_the_film_hands_the_glass_over_and_the_page_can_take_it_back(self):
-        self.check('handover,letgo')
+    def test_no_word_moves_and_nothing_stays_covered(self):
+        self.check('still,inside')
 
-    def test_it_keeps_the_tone_of_the_film_and_costs_no_extra_pass(self):
-        self.check('along,cost,places')
+    def test_one_sun_marks_the_page_and_can_be_dragged_to_another(self):
+        self.check('sun')
+
+    def test_nothing_runs_while_the_page_rests(self):
+        self.check('rest')
+
+    def test_the_bar_with_the_saved_listings(self):
+        self.check('saved', filled=True)
 
 
 if __name__ == '__main__':

@@ -15,6 +15,7 @@ async function rules(values) {
     for (const n of x.nodes) {
       const e = document.querySelector(n.target[n.target.length - 1]);
       e.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise((ok) => setTimeout(ok, 150));
       if ((await axe.run(e, { runOnly: ['target-size'] })).violations.length) small.push(n);
     }
     x.nodes = small;

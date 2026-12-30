@@ -291,7 +291,7 @@ function T(s){var e,a=arguments,i=0;if(!T.m){e=document.getElementById('i18n');T
   <p class="byline">%(byline)s</p>
   <nav class="nav" aria-label="Main">%(nav)s</nav><!--LANGS:bar-->
   <div class="dock"%(at)s><details class="menu"><summary><span class="place" aria-hidden="true">%(place)s</span><span class="word">Menu%(menu_icon)s</span></summary>
-    <nav class="menu-box" aria-label="Menu">%(menu)s<!--LANGS:box--></nav>
+    <nav class="menu-box" aria-label="Menu" tabindex="-1">%(menu)s<!--LANGS:box--></nav>
   </details></div>
 </header>
 <main id="main" tabindex="-1">

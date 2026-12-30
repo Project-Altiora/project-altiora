@@ -11,9 +11,12 @@ async function load(ctx, at) {
   cdp.on('Network.loadingFinished', (e) => { const r = got[e.requestId]; if (r && r.url.startsWith('http')) { r.size = e.encodedDataLength; all.push(r); } });
   await page.goto(cfg.base + at);
   await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length, null, { polling: 50 });
-  last = Date.now();
-  while (open.size || Date.now() - last < 500) { expect(Date.now() - from < 30000, at + ' is still loading: ' + open.size); await page.waitForTimeout(50); }
-  return { page, all };
+  const quiet = async () => { last = Date.now(); while (open.size || Date.now() - last < 500) { expect(Date.now() - from < 60000, at + ' is still loading: ' + open.size); await page.waitForTimeout(50); } };
+  await quiet();
+  const first = all.slice();
+  await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })));
+  await quiet();
+  return { page, first, touched: all.slice(first.length) };
 }
 
 run(async (browser) => {
@@ -23,14 +26,15 @@ run(async (browser) => {
     const todo = cfg.pages.slice(), lines = {}, { page } = v;
     const work = async () => {
       for (let at = todo.shift(); at; at = todo.shift()) {
-        const { page: tab, all } = await load(v.ctx, at), first = all.slice(), what = `${saves ? 'Save-Data' : 'full'} ${width} ${at}`;
+        const { page: tab, first, touched } = await load(v.ctx, at), what = `${saves ? 'Save-Data' : 'full'} ${width} ${at}`;
         const icon = await tab.evaluate(async () => { const url = document.querySelector('link[rel=icon]').href; return { url, size: (await (await fetch(url)).blob()).size, type: 'the tab icon' }; });
         if (!first.some((r) => r.url === icon.url)) first.push(icon);
-        const total = first.reduce((a, r) => a + r.size, 0);
-        lines[at] = [what + KB(total)].concat(first.map((r) => `  ${KB(r.size)} ${r.type.padEnd(10)} ${r.url.replace(cfg.base, '')}`));
-        if (total > cfg.limit) out.problems.push(`${what} takes ${KB(total)}`);
+        const sum = (list) => list.reduce((a, r) => a + r.size, 0), total = sum(first), glass = total + sum(touched), line = (r) => `  ${KB(r.size)} ${r.type.padEnd(10)} ${r.url.replace(cfg.base, '')}`;
+        lines[at] = [`${what}${KB(total)}, and${KB(glass)} once a hand has moved`].concat(first.map(line), touched.map((r) => line(r) + ' (later)'));
+        if (glass > cfg.limit) out.problems.push(`${what} takes ${KB(total)}, and ${KB(glass)} with the glass`);
         if (saves) {
-          if (first.some(extra)) out.problems.push(what + ' asked for ' + first.filter(extra).map((r) => r.url).join(' '));
+          const asked = first.concat(touched).filter(extra);
+          if (asked.length) out.problems.push(what + ' asked for ' + asked.map((r) => r.url).join(' '));
           for (const w of [width, 320]) {
             await tab.setViewportSize({ width: w, height: 900 });
             const over = await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -50,7 +54,8 @@ run(async (browser) => {
     await v.step('the Team page', async () => {
       await page.goto(cfg.base + '/team/'); await page.waitForLoadState('networkidle');
       const now = (await faces()).filter(Boolean).length;
-      expect(saves ? now === 0 : now > 1 && now < cfg.people, 'at first it shows ' + now + ' pictures');
+      expect(saves ? now === 0 : now > 1, 'at first it shows ' + now + ' pictures');
+      if (!saves) expect(await page.$$eval('.member .avatar img', (all) => all.every((i) => i.loading === 'lazy')), 'pictures further down do not wait');
       await v.shot('team-pictures'); await v.axe('team-pictures');
       if (saves) expect((await page.innerText('.member .avatar')).trim() === 'S', 'no letter stands in for the picture');
       else {
@@ -59,7 +64,7 @@ run(async (browser) => {
         expect((await faces()).every(Boolean), 'pictures are still missing further down: ' + await faces());
       }
       await page.locator('.profile-link').nth(2).click();
-      await page.waitForFunction(() => { const i = document.querySelector('dialog.profile .avatar img'); return i && i.naturalWidth === 512; }, null, { timeout: 3000 });
+      await page.waitForFunction(() => { const i = document.querySelector('dialog.profile[open] .p-large'); return i && i.naturalWidth === 512; }, null, { timeout: 5000 });
     });
     for (const [name, at] of [['start', '/start/'], ['programme', '/programmes/global-health-literacy/'], ['finder', '/opportunities/']]) await v.step(name, async () => {
       await page.goto(cfg.base + at); await v.shot('weight-' + name); await v.axe('weight-' + name);
