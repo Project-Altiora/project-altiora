@@ -136,6 +136,7 @@ svg{display:block;fill:none;stroke:currentColor}
  .menu-box{bottom:calc(100% + 8px);left:0;right:0;max-height:calc(100svh - 90px - env(safe-area-inset-bottom))}
 }
 @media (max-height:500px){:root{--bar-y:6px;--bar-h:46px;--logo:34px}}
+@media (max-height:500px) and (min-width:600px){.dock{left:auto;right:auto;inset-inline-end:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));width:min(420px,50vw - 28px)}:root:has(.dock .menu[open]) .bar .byline{opacity:0}}
 @media (prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active){
  .bar::before,.dock::before{background:#fffaf3;border:1.5px solid #1d155c;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
  .langs-bar ul,.menu-box{border:1.5px solid #1d155c;box-shadow:none}
@@ -187,7 +188,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 @media (max-width:1000px),(max-aspect-ratio:95/100){
  .words,.hero .words,.knowledge .words{--v:1.6vw;width:auto;margin:92px var(--side) 0;padding-top:0;justify-content:flex-start}
  h1{font-size:max(30px,calc(clamp(34px,min(11.5vw,6.8*var(--v)),112px)*var(--s)))}
- .scene h2{font-size:max(25px,calc(clamp(32px,min(10.2vw,5.6*var(--v)),88px)*var(--s)))}
+ .scene h2{font-size:max(23px,calc(clamp(32px,min(10.2vw,5.6*var(--v)),88px)*var(--s)))}
  .scene h2 small{margin-bottom:.6em}
  .answer{margin-top:.6em;font-size:max(18px,calc(clamp(20px,min(6vw,3.2*var(--v)),44px)*var(--s)))}
  .plain{margin-top:1em;font-size:max(16px,calc(clamp(16px,min(4.6vw,2.3*var(--v)),30px)*var(--s)))}
@@ -203,8 +204,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 @media (max-width:1000px) and (min-aspect-ratio:95/100){
  .scene{grid-template-columns:1fr 1fr;min-height:100vh}
  .words,.hero .words,.knowledge .words{--v:1vh;grid-area:1/1;margin:84px 24px 24px;margin-inline:var(--side) 24px;justify-content:center}
- h1{font-size:clamp(34px,5vw,60px)}
- .scene h2{font-size:clamp(28px,4vw,52px)}
+ h1{font-size:max(28px,calc(clamp(34px,5vw,60px)*var(--s)))}
+ .scene h2{font-size:max(23px,calc(clamp(28px,4vw,52px)*var(--s)))}
  .still{grid-area:1/2}
  .still img{position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;object-position:center bottom}
 }
@@ -225,8 +226,11 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
 .film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
-.inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:0}
+.inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:calc(var(--said,0)*(1 - var(--away,0)))}
 .inscription+.inscription{opacity:1}
+@media (max-width:1000px) and (min-aspect-ratio:95/100){.film .words,.film .hero .words,.film .knowledge .words{width:max(37vw,270px)}}
+@media (max-height:500px) and (min-aspect-ratio:95/100){.film .words{top:64px;bottom:16px}}
+@media (max-height:500px),(max-height:640px) and (max-width:500px){.film .answer{max-width:none}.film .scene .ways{gap:.45em 1.5em;margin-top:1.05em}}
 .rim{display:none;position:absolute;left:0;top:0;border:2.6px solid var(--cream);border-radius:50%;pointer-events:none}
 @media (max-aspect-ratio:95/100){
  .film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}
@@ -237,6 +241,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .page{position:relative;background:var(--night);color:var(--cream)}
 .page section{position:relative;padding:var(--gap) var(--side)}
 .page h2{font-size:clamp(46px,7.2vw,172px);line-height:.98;text-wrap:balance}
+.page h2:lang(ru){font-size:clamp(34px,max(7.2vw,min(11.2vw,46px)),172px)}
 .lead{max-width:22em;margin-top:.9em;font:600 clamp(20px,2vw,44px)/1.24 var(--display);text-wrap:balance}
 .work::before,.tools::before,.team::before{content:"";position:absolute;top:0;left:0;right:0;height:var(--band);background:0 0/auto 100% repeat-x;pointer-events:none}
 .page{--band:clamp(140px,11.7vw,260px)}
@@ -258,6 +263,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .stamp canvas{position:absolute}
 .stamp.landed img,.film:not(.lifted) .stamp :is(img,canvas){visibility:hidden}
 .film:not(.lifted) .stamp svg{display:none}
+.film:not(.stocked,.opened) :is(.stamp,.print) img{display:none}
+.film:not(.stocked,.opened) .sea{background:none}
 .lifted .stamp.posted{animation:press .5s}
 .lifted .stamp.posted path{stroke-dasharray:1;animation:post .6s cubic-bezier(.2,.7,.3,1) both}
 .posted path:nth-child(2){animation-delay:.05s!important}.posted path:nth-child(3){animation-delay:.1s!important}.posted path:nth-child(4){animation-delay:.15s!important}.posted path:nth-child(5){animation-delay:.2s!important}
@@ -431,7 +438,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="assets/film.c72854430a.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="assets/film.229140c967.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -565,6 +572,8 @@ const motion = createMotion({ last: LAST, time, kick });
 const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, seen: 0, base: 0, face: 1, ratio: 1, stamp: null, light: 1 };
 const look = { alpha: [], at: -1, open: false, done: false, guard: null, ground: '', near: null };
 let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false, away = false, ended = false, risen = [];
+const hands = new AbortController(), touched = () => hands.abort(), stirred = new Promise((go) => hands.signal.addEventListener('abort', go));
+for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin', 'scroll', 'popstate']) addEventListener(type, (e) => { if (type !== 'pointermove' || e.clientX || e.clientY) touched(); }, { passive: true, capture: true, signal: hands.signal });
 const live = (target, type, fn, options) => target.addEventListener(type, (e) => { if (!away) fn(e); }, { ...options, signal });
 
 const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
@@ -630,6 +639,7 @@ const keep = (seconds) => { busy = Math.max(busy, state.t + seconds); wake(); };
 
 function go(n) {
 if (lifting) return;
+touched();
 motion.go(n);
 guard();
 wake();
@@ -786,7 +796,7 @@ stand(scrollY > 2 ? LAST : wish());
 fit();
 if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
 return {
-motion, state, wake, keep, push, go, lift, fit, end, signal, names, last: LAST,
+motion, state, wake, keep, push, go, lift, fit, end, signal, names, stirred, last: LAST,
 get away() { return away; },
 awake: () => new Promise((go) => { if (away) risen.push(go); else go(); }),
 sleep() {
@@ -819,7 +829,7 @@ lay(next) { over = next; wake(); },
 slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
 drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
 play(next, rest = 0) { film = next; settle = rest; state.t = before = busy = 0; fit(); },
-seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
+seek(x, v = 0, t = 60, since = 99) { touched(); frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
 free() { frozen = false; motion.v = 0; wake(); },
 };
 }
@@ -831,18 +841,18 @@ function sizes({ height }) {
 const seen = Math.min(height, document.querySelector('.scene').offsetHeight || height), dock = document.querySelector('.dock').getBoundingClientRect(), post = document.querySelector('.stamp');
 const at = post && post.getBoundingClientRect();
 return {
-seen, base: dock.height && dock.top > seen / 2 ? dock.top : seen,
+seen, dock: dock.height && [dock.left + dock.width / 2, dock.top + dock.height / 2, dock.width / 2 + 5, dock.height / 2 + 5], base: dock.height && dock.top > seen / 2 ? dock.top : seen,
 stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
 };
 }
 const shape = () => [...document.querySelectorAll('.words > *')].map((el) => { const line = document.createRange(); line.selectNodeContents(el); return [el.offsetWidth, el.offsetHeight, Math.round(line.getBoundingClientRect().width)].join('x'); }).join();
 function fitWords({ width, seen }) {
-const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
+const tall = width < seen * 0.95, most = tall ? Math.min(seen * 0.43 + Math.max(0, 640 - seen) * 0.25, innerHeight * 0.8) : Math.min(seen - 84, Math.max(seen * 0.68, 300));
 return [...document.querySelectorAll('.words')].every((el) => {
 for (let s = 1; s > 0.5; s *= 0.95) {
 el.style.setProperty('--s', s.toFixed(3));
 const parts = [...el.children], high = parts[parts.length - 1].getBoundingClientRect().bottom - parts[0].getBoundingClientRect().top;
-if (high < most && el.scrollWidth <= el.clientWidth + 1) return true;
+if (high < most && el.scrollWidth <= el.clientWidth + 7) return true;
 }
 return false;
 }) && shape();

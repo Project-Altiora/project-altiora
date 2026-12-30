@@ -89,7 +89,7 @@ class Compressed(Served):
 class SaveData(Served):
 
     def test_the_server_leaves_out_fonts_and_decoration(self):
-        for path in ('/start/', '/programmes/', '/programmes/global-health-literacy/', '/team/', '/about/', '/no-such-page/'):
+        for path in ('/start/', '/programmes/', '/programmes/global-health-literacy/', '/opportunities/', '/team/', '/about/', '/no-such-page/'):
             r, full = self.get(path)
             light = self.get(path, Save_Data='on')[1]
             self.assertIn('Save-Data', r.getheader('Vary'))
@@ -107,20 +107,21 @@ class SaveData(Served):
 
 class Pictures(unittest.TestCase):
 
-    def test_every_page_picture_has_a_small_file_and_one_for_older_browsers(self):
-        folder, found = os.path.join(REPO, 'src', 'media', 'pages'), {}
-        for n in os.listdir(folder):
-            name, kind = os.path.splitext(n)
-            found.setdefault(name, {})[kind] = os.path.getsize(os.path.join(folder, n))
-        for name, sizes in found.items():
-            self.assertEqual(set(sizes), {'.avif', '.webp'}, name)
-            self.assertLess(sizes['.avif'], sizes['.webp'], name)
-            self.assertLess(sizes['.webp'], 50_000, name)
-        for page in ('start', 'es/start', 'programmes', 'programmes/global-health-literacy', 'programmes/youth-innovation-entrepreneurship'):
-            with open(os.path.join(REPO, page, 'index.html'), encoding='utf-8') as f:
-                text = f.read()
-            self.assertRegex(text, r'<picture><source srcset="[^"]+\.avif" type="image/avif" data-decoration><img [^>]*src="[^"]+\.webp"', page)
-            self.assertEqual(text.count('type="image/avif"'), len(re.findall(r'<img [^>]*src="[^"]+\.webp"', text)), page)
+    def test_every_picture_of_an_inner_page_is_a_light_drawing_that_can_be_left_out(self):
+        with open(os.path.join(REPO, '.altiora-build.json'), encoding='utf-8') as f:
+            pages = [x for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
+        shown = {}
+        for x in pages:
+            with open(os.path.join(REPO, x), encoding='utf-8') as f:
+                for tag in re.findall(r'<img\b[^>]*>', f.read()):
+                    self.assertRegex(tag, r' src="[./]*assets/[a-z-]+\.\w{10}\.svg"', x)
+                    self.assertRegex(tag, r' alt="" width="\d+" height="\d+"| width="\d+" height="\d+" alt=""', x)
+                    self.assertIn(' data-decoration', tag, x)
+                    shown.setdefault(re.search(r'assets/([^"]+)', tag)[1], set()).add(x)
+        self.assertGreaterEqual(len(shown), 8)
+        for name in shown:
+            with open(os.path.join(REPO, 'assets', name), 'rb') as f:
+                self.assertLess(len(gzip.compress(f.read())), 40_000, name)
 
 
 class Styles(unittest.TestCase):

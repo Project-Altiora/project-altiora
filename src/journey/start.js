@@ -5,18 +5,18 @@ function sizes({ height }) {
   const seen = Math.min(height, document.querySelector('.scene').offsetHeight || height), dock = document.querySelector('.dock').getBoundingClientRect(), post = document.querySelector('.stamp');
   const at = post && post.getBoundingClientRect();
   return {
-    seen, base: dock.height && dock.top > seen / 2 ? dock.top : seen,
+    seen, dock: dock.height && [dock.left + dock.width / 2, dock.top + dock.height / 2, dock.width / 2 + 5, dock.height / 2 + 5], base: dock.height && dock.top > seen / 2 ? dock.top : seen,
     stamp: at && at.width ? { x: at.left, y: at.top + scrollY, w: at.width, h: at.height } : null,
   };
 }
 const shape = () => [...document.querySelectorAll('.words > *')].map((el) => { const line = document.createRange(); line.selectNodeContents(el); return [el.offsetWidth, el.offsetHeight, Math.round(line.getBoundingClientRect().width)].join('x'); }).join();
 function fitWords({ width, seen }) {
-  const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
+  const tall = width < seen * 0.95, most = tall ? Math.min(seen * 0.43 + Math.max(0, 640 - seen) * 0.25, innerHeight * 0.8) : Math.min(seen - 84, Math.max(seen * 0.68, 300));
   return [...document.querySelectorAll('.words')].every((el) => {
     for (let s = 1; s > 0.5; s *= 0.95) {
       el.style.setProperty('--s', s.toFixed(3));
       const parts = [...el.children], high = parts[parts.length - 1].getBoundingClientRect().bottom - parts[0].getBoundingClientRect().top;
-      if (high < most && el.scrollWidth <= el.clientWidth + 1) return true;
+      if (high < most && el.scrollWidth <= el.clientWidth + 7) return true;
     }
     return false;
   }) && shape();

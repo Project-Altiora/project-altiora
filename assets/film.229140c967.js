@@ -708,16 +708,17 @@ const o = [X - 112 * k, tall ? crown - 66 * k : V * 0.105], y1 = o[1] + 395 * k,
 const sw = tall ? Math.min(0.62 * W / 390, 0.95 * V / 900) : V / 900;
 const mk = tall ? (V - Math.max(V * 0.5, low[2] + 40)) / 665 : Math.max(W / 1420, V / 900) * 1.02, mo = [W * (tall ? 0.64 : 0.715) - 872 * mk, tall ? V - 675 * mk : V - 702 * mk];
 const ry = mo[1] + mk * ridgeline((X - mo[0]) / mk), r2 = Math.max(Math.min(tall ? W * 0.13 : V * 0.115, far(X, ry, words[2]) - 14), V * 0.045);
-const r3 = tall ? Math.min(W * 0.085, V * 0.045) : V * 0.066;
+let r3 = tall ? Math.min(W * 0.085, V * 0.045) : V * 0.066;
 let R = Math.min(V * 0.385, W * 0.27), c = [Math.min(W * 0.685, W - R * 1.12), V * 0.545];
 if (tall) {
-const ground = base - 38;
+const ground = base - Math.min(38, V * 0.055), whole = r3;
 let best = -1e9;
 R = V * 0.08; c = [X + R * 0.7, ground - R];
-for (let q = 0.53; q < 0.74; q += 0.015) for (let r = Math.min(W * 0.425, V * 0.2, W * (1 - q) - 10); r > V * 0.05 && W * q - X < r * 0.95; r--) {
+for (let small = 1; best < V * 0.09 && small > 0.45; small -= 0.18) for (let q = 0.41; q < 0.74; q += 0.015) for (let r = Math.min(W * 0.425, V * 0.2, W * (1 - q) - 10); r > V * 0.06 && W * q - X < r * 0.95; r--) {
 const y = ground - r, up = y - Math.sqrt(r * r - (W * q - X) ** 2) - W * 0.02;
-if (far(W * q, y, words[3]) < r + 14 || far(X, up, words[3]) < r3 + 20) continue;
-if (r - W * (q - 0.53) * 0.12 > best) { best = r - W * (q - 0.53) * 0.12; R = r; c = [W * q, y]; }
+if (far(W * q, y, words[3]) < r + 14 || far(X, up, words[3]) < whole * small + 14 + 6 * small) continue;
+const worth = r - W * Math.abs(q - 0.53) * 0.12;
+if (worth > best) { best = worth; R = r; r3 = whole * small; c = [W * q, y]; }
 break;
 }
 } else { R = Math.max(Math.min(R, far(c[0], c[1], words[3]) - 30), V * 0.26); c[0] = Math.min(c[0], X + R * 0.8); }
@@ -888,7 +889,7 @@ settings(gl.LINEAR, gl.CLAMP_TO_EDGE);
 return { texture };
 });
 };
-const inscribe = (W, H, V, L, gap, face) => {
+const inscribe = (W, H, V, L, gap, face, dock) => {
 const phase = (x, y) => {
 const q = L.R * L.R, sx = x - L.X, sy = y - L.sun[3][0], r = L.sun[3][1] ** 2, near = clamp((Math.sqrt(sx * sx + sy * sy) / L.sun[3][1] - 1.4) / 2);
 const at = (a, b) => (b - L.c[1]) * (1 - q / Math.max((a - L.c[0]) ** 2 + (b - L.c[1]) ** 2, q));
@@ -914,13 +915,15 @@ const wide = pen.measureText(word).width * zoom + track * word.length, s = back 
 if (at + wide > total) break;
 let i = 1;
 while (i < run.length - 1 && run[i] < s) i++;
-const [p, q] = [points[i - 1], points[i]], u = (s - run[i - 1]) / (run[i] - run[i - 1]), x = mix(p[0], q[0], u) / zoom, y = mix(p[1], q[1], u) / zoom, el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+const [p, q] = [points[i - 1], points[i]], u = (s - run[i - 1]) / (run[i] - run[i - 1]);
+at += wide + space;
+if (dock && Math.abs(mix(p[0], q[0], u) - dock[0]) < dock[2] + wide / 2 && Math.abs(mix(p[1], q[1], u) - dock[1]) < dock[3]) continue;
+const x = mix(p[0], q[0], u) / zoom, y = mix(p[1], q[1], u) / zoom, el = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 for (const [k, v] of Object.entries({ x: (x + track / zoom / 2).toFixed(1), y: y.toFixed(1), transform: `rotate(${(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI).toFixed(2)} ${x.toFixed(1)} ${y.toFixed(1)})`, 'text-anchor': 'middle', 'font-size': size / zoom, direction: back ? 'rtl' : 'ltr' })) el.setAttribute(k, v);
 if (back) el.style.letterSpacing = 0;
 el.style.direction = back ? 'rtl' : 'ltr';
 el.textContent = word;
 words.append(el);
-at += wide + space;
 }
 for (const svg of [lens, under]) {
 svg.setAttribute('viewBox', `0 0 ${W / zoom} ${H / zoom}`);
@@ -939,7 +942,7 @@ const L = book.plan = layout(W, V, base, book.near);
 L.pitch = L.tall ? [clamp(W / 95, 3.4, 4.8), clamp(W / 78, 4, 6.5), clamp(W / 106, 3.4, 4.6)] : [clamp(V / 205, 3.6, 4.8), clamp(V / 150, 4.6, 8.5), clamp(V / 214, 3.6, 4.8)];
 L.zero = L.mo[1] + CREST[1] * L.mk + L.mk * CREST_LINE;
 hush(W, H, V);
-inscribe(W, H, V, L, L.pitch[2], face);
+inscribe(W, H, V, L, L.pitch[2], face, s.dock);
 chore('clouds', clouds(L, s.ratio));
 return L;
 }
@@ -1039,7 +1042,7 @@ const wide = reach(s, L), shown = wide > 2, hole = shown ? `radial-gradient(circ
 lens.style.display = shown ? '' : 'none';
 rim.style.display = shown ? 'block' : '';
 under.style.webkitMaskImage = under.style.maskImage = hole;
-under.style.opacity = 1 - smooth(Math.abs(x - 3) / 0.24);
+under.style.setProperty('--said', 1 - smooth(Math.abs(x - 3) / 0.24));
 if (!shown) return;
 const [gx, gy, ly] = [hand.x, hand.y, hand.y - hand.up], zoom = mix(1.2, MAG, hand.w), at = face < 0 ? W - gx : gx;
 run(plate, { ...values, glass: [at, gy, wide, zoom], lens: [at, ly], keen: values.keen * zoom }, q.count);
@@ -1072,7 +1075,7 @@ Object.assign(grip, { id: e.pointerId, x: e.clientX, y: e.clientY, held: false }
 if (lid.state.x === 3 && !e.target.closest('a,button,summary')) grip.timer = setTimeout(() => { grip.held = true; feel(grip.x, grip.y, true, LIFT); }, 220);
 }, { capture: true, signal });
 addEventListener('pointermove', (e) => {
-if (e.pointerType === 'mouse') { feel(e.clientX, e.clientY, !e.target.closest('a,button')); return; }
+if (e.pointerType === 'mouse') { feel(e.clientX, e.clientY, !e.target.closest('a,button,header')); return; }
 if (e.pointerId !== grip.id) return;
 if (grip.held) { feel(e.clientX, e.clientY, true, LIFT); e.stopImmediatePropagation(); } else if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) > 7) clearTimeout(grip.timer);
 }, { capture: true, signal });
@@ -1094,10 +1097,10 @@ mountain: () => [field('mountain', 285, 210, 32), plate('mountain', ['mountain-t
 earth: () => [Promise.all(['earth-land', 'earth-light'].map((n) => kit.load(MEDIA[n], { flip: false, mip: false }))).then(async ([r, g]) => { await breath(); const t = press([r, g, g, g], 1024, 1024); return () => { maps.earth = t; }; })],
 };
 const fetched = (name) => Promise.all(jobs[name]()).then((ready) => { for (const put of ready) put(); came[name] = lid.state.t || 1e-6; lid.keep(0.7); });
-const patient = (name) => fetched(name).catch(() => new Promise((done) => setTimeout(done, 1200)).then(() => fetched(name)));
-const order = [['wave', 'person', 'mountain', 'earth'], ['person', 'mountain', 'wave', 'earth'], ['mountain', 'earth', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave']][Math.round(lid.motion.to)];
+const patient = (name, wait = 1200) => fetched(name).catch((e) => (wait > 5000 ? Promise.reject(e) : new Promise((done) => setTimeout(done, wait)).then(() => patient(name, wait * 3))));
+const at = Math.round(lid.motion.to), soon = at < 3 ? 2 : 1, order = [['wave', 'person', 'mountain', 'earth'], ['person', 'mountain', 'wave', 'earth'], ['mountain', 'earth', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave'], ['earth', 'mountain', 'person', 'wave']][at];
 chore('compile', compile());
-const loaded = order.reduce((before, name) => before.then(() => patient(name)), Promise.resolve()).then(() => { full = true; tell(); });
+const loaded = order.reduce((before, name, i) => before.then(() => i === soon && lid.stirred).then(() => patient(name)), Promise.resolve()).then(() => { full = true; root.classList.add('stocked'); tell(); });
 return Promise.resolve({ gl, draw, land, loaded });
 }
 function playFilm(lid) {

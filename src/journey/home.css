@@ -67,7 +67,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 @media (max-width:1000px),(max-aspect-ratio:95/100){
  .words,.hero .words,.knowledge .words{--v:1.6vw;width:auto;margin:92px var(--side) 0;padding-top:0;justify-content:flex-start}
  h1{font-size:max(30px,calc(clamp(34px,min(11.5vw,6.8*var(--v)),112px)*var(--s)))}
- .scene h2{font-size:max(25px,calc(clamp(32px,min(10.2vw,5.6*var(--v)),88px)*var(--s)))}
+ .scene h2{font-size:max(23px,calc(clamp(32px,min(10.2vw,5.6*var(--v)),88px)*var(--s)))}
  .scene h2 small{margin-bottom:.6em}
  .answer{margin-top:.6em;font-size:max(18px,calc(clamp(20px,min(6vw,3.2*var(--v)),44px)*var(--s)))}
  .plain{margin-top:1em;font-size:max(16px,calc(clamp(16px,min(4.6vw,2.3*var(--v)),30px)*var(--s)))}
@@ -83,8 +83,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 @media (max-width:1000px) and (min-aspect-ratio:95/100){
  .scene{grid-template-columns:1fr 1fr;min-height:100vh}
  .words,.hero .words,.knowledge .words{--v:1vh;grid-area:1/1;margin:84px 24px 24px;margin-inline:var(--side) 24px;justify-content:center}
- h1{font-size:clamp(34px,5vw,60px)}
- .scene h2{font-size:clamp(28px,4vw,52px)}
+ h1{font-size:max(28px,calc(clamp(34px,5vw,60px)*var(--s)))}
+ .scene h2{font-size:max(23px,calc(clamp(28px,4vw,52px)*var(--s)))}
  .still{grid-area:1/2}
  .still img{position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;object-position:center bottom}
 }
@@ -105,8 +105,11 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
 .film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
-.inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:0}
+.inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:calc(var(--said,0)*(1 - var(--away,0)))}
 .inscription+.inscription{opacity:1}
+@media (max-width:1000px) and (min-aspect-ratio:95/100){.film .words,.film .hero .words,.film .knowledge .words{width:max(37vw,270px)}}
+@media (max-height:500px) and (min-aspect-ratio:95/100){.film .words{top:64px;bottom:16px}}
+@media (max-height:500px),(max-height:640px) and (max-width:500px){.film .answer{max-width:none}.film .scene .ways{gap:.45em 1.5em;margin-top:1.05em}}
 .rim{display:none;position:absolute;left:0;top:0;border:2.6px solid var(--cream);border-radius:50%;pointer-events:none}
 @media (max-aspect-ratio:95/100){
  .film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}
@@ -117,6 +120,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .page{position:relative;background:var(--night);color:var(--cream)}
 .page section{position:relative;padding:var(--gap) var(--side)}
 .page h2{font-size:clamp(46px,7.2vw,172px);line-height:.98;text-wrap:balance}
+.page h2:lang(ru){font-size:clamp(34px,max(7.2vw,min(11.2vw,46px)),172px)}
 .lead{max-width:22em;margin-top:.9em;font:600 clamp(20px,2vw,44px)/1.24 var(--display);text-wrap:balance}
 .work::before,.tools::before,.team::before{content:"";position:absolute;top:0;left:0;right:0;height:var(--band);background:0 0/auto 100% repeat-x;pointer-events:none}
 .page{--band:clamp(140px,11.7vw,260px)}
@@ -138,6 +142,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .stamp canvas{position:absolute}
 .stamp.landed img,.film:not(.lifted) .stamp :is(img,canvas){visibility:hidden}
 .film:not(.lifted) .stamp svg{display:none}
+.film:not(.stocked,.opened) :is(.stamp,.print) img{display:none}
+.film:not(.stocked,.opened) .sea{background:none}
 .lifted .stamp.posted{animation:press .5s}
 .lifted .stamp.posted path{stroke-dasharray:1;animation:post .6s cubic-bezier(.2,.7,.3,1) both}
 .posted path:nth-child(2){animation-delay:.05s!important}.posted path:nth-child(3){animation-delay:.1s!important}.posted path:nth-child(4){animation-delay:.15s!important}.posted path:nth-child(5){animation-delay:.2s!important}

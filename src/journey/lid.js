@@ -4,6 +4,8 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, seen: 0, base: 0, face: 1, ratio: 1, stamp: null, light: 1 };
   const look = { alpha: [], at: -1, open: false, done: false, guard: null, ground: '', near: null };
   let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false, away = false, ended = false, risen = [];
+  const hands = new AbortController(), touched = () => hands.abort(), stirred = new Promise((go) => hands.signal.addEventListener('abort', go));
+  for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin', 'scroll', 'popstate']) addEventListener(type, (e) => { if (type !== 'pointermove' || e.clientX || e.clientY) touched(); }, { passive: true, capture: true, signal: hands.signal });
   const live = (target, type, fn, options) => target.addEventListener(type, (e) => { if (!away) fn(e); }, { ...options, signal });
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
@@ -69,6 +71,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
 
   function go(n) {
     if (lifting) return;
+    touched();
     motion.go(n);
     guard();
     wake();
@@ -225,7 +228,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
   fit();
   if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
-    motion, state, wake, keep, push, go, lift, fit, end, signal, names, last: LAST,
+    motion, state, wake, keep, push, go, lift, fit, end, signal, names, stirred, last: LAST,
     get away() { return away; },
     awake: () => new Promise((go) => { if (away) risen.push(go); else go(); }),
     sleep() {
@@ -258,7 +261,7 @@ function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.
     slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
     drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
     play(next, rest = 0) { film = next; settle = rest; state.t = before = busy = 0; fit(); },
-    seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
+    seek(x, v = 0, t = 60, since = 99) { touched(); frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
     free() { frozen = false; motion.v = 0; wake(); },
   };
 }

@@ -66,7 +66,7 @@ const everyPage = (browser) => all(cfg.widths.flatMap((width) => cfg.pages.flatM
     if (film) await page.addInitScript(FILM);
     await page.goto(cfg.base + at);
     if (film) {
-      await page.evaluate(() => dispatchEvent(new Event('pointermove')));
+      await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })));
       const shows = await (await page.waitForFunction(() => {
         const root = document.documentElement;
         return root.classList.contains('film') ? window.altioraStage && altioraStage.ready && root.dataset.at === 'hero' && 'the film' : 'the stills';

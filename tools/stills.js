@@ -54,6 +54,7 @@ async function studio() {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: sharp }), page = await context.newPage();
     const base = `http://127.0.0.1:${server.address().port}/`, ready = () => page.waitForFunction(() => window.altioraStage && altioraStage.ready, null, { timeout: 60000 });
     await page.goto(`${base}${language}?${encodeURIComponent(JSON.stringify({ calm, margin }))}`, { referer: base });
+    await page.keyboard.press('Shift');
     await ready();
     await page.evaluate(([x, sharp, stamp]) => {
       Object.assign(altioraStage.state, { ratio: sharp }, x % 1 && { talk: [1, 0, 0, 0] }, stamp && { stamp });
