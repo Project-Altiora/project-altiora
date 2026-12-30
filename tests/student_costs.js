@@ -66,7 +66,7 @@ async function forVisitors(browser, width) {
     expect(await asked('free internships') === 'un-secretariat-internship', 'Start here shows nothing to go on with');
     expect((await page.textContent('#ask-results > p')).startsWith('No listing fits the cost you asked for.'), 'nothing says these are not free');
     await v.shot('costs-start-none'); await v.axe('costs-start-none'); await v.fits('costs-start-none');
-    await page.click('#ask-results a.btn'); await page.waitForFunction(() => document.getElementById('count').textContent.includes(' of '));
+    await page.click('#ask-results a.btn'); await page.waitForFunction(() => document.getElementById('count')?.textContent.includes(' of '));
     expect(await cards() === 'un-secretariat-internship' && await page.inputValue('#q') === 'internships', 'the button leads to ' + page.url());
     expect(await found('free internships') === '', 'the finder shows for free internships: ' + await cards());
     await v.shot('costs-finder-none', '#count');

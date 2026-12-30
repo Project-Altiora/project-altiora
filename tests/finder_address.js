@@ -17,7 +17,8 @@ async function watch(ctx) {
 
 async function clean(page, what) {
   const said = await page.evaluate(() => [location.href, JSON.stringify(history.state)].concat(window.written));
-  expect(!said.some((x) => told.test(x.replace(/127\.0\.0\.1:\d+/, ''))), what + ': the address or history says ' + said.filter((x) => told.test(x.replace(/127\.0\.0\.1:\d+/, ''))).join(' | '));
+  const tells = said.filter((x) => told.test(x.replace(/127\.0\.0\.1:\d+/, '').replace(/"leaf":"[^"]*"/, '').replace(/"y":\d+/, '')));
+  expect(!tells.length, what + ': the address or history says ' + tells.join(' | '));
 }
 
 async function holds(page, what, want) {

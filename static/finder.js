@@ -165,6 +165,7 @@
   function sift(){
     var st = read(); lastState = st;
     var words = S.understand(st.q, D.countries);
+    S.needNow($('now'), S.urgent(st.q), words.place);
     /* words that name a kind or a cost act like the boxes, without ticking them */
     var eff = JSON.parse(JSON.stringify(st));
     words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
@@ -214,7 +215,6 @@
         if(w.textContent !== whys[i]) w.textContent = whys[i];
       });
       laid = order; said = fresh;
-      S.needNow($('now'), S.urgent(f.st.q), f.words.place);
       if(D.languages) silent(f.st, f.inPage);
       place(f.words, f.st);
       empty(f.shown.length, f.fails, f.st, f.total, f.words.unread);

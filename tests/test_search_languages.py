@@ -169,6 +169,7 @@ class Switch(unittest.TestCase):
     def test_a_language_nobody_signed_for_stays_out(self):
         self.assertIsNone(self.build(on=True)[0])
         self.assertNotIn('search-languages', load(os.path.join(self.tc.out, W.MANIFEST))['modules'])
+        self.tc.publish('opportunities', 'harvard-cs50x')
         words, files = self.build(on=True, signed=('fr',))
         self.assertEqual(list(words['languages']), ['fr'])
         self.assertEqual({k for names in words['countries'].values() for k in names}, {'fr'})

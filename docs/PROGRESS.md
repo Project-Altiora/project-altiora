@@ -12,19 +12,20 @@ This file lets a new session carry on from this branch alone. It is removed in t
 |---|---|
 | Main made safe | done: pull request 17, all checks green, waits for the lead's merge. Pull request 18 (two-step sign-in off) contains it. |
 | Two-step sign-in off | done: pull request 18. The same commit is on this branch. |
-| Progress file, both versions running side by side, three browser engines | done (see "Tools") |
-| Why 16 got worse: comparison and measurements | done, see "What made 16 worse" |
-| Live bugs: the logo of inner pages opens Health; the filter panel catches the wheel | done, tested (`tests/test_build.py`, `tests/filters_browser.js`) |
-| Study of the best sites, Apple's glass, what browsers allow | what browsers allow: checked again on 29 December, see "The glass"; the comparison per screen and pick is still to do |
-| Council, words | done: three writers, two rounds, a vote. The winning words are under "The council's words" |
-| Council, designs | done: four designs, a round of attack and defence, a vote. The engraving won, see "The council's designs". The lead has all four as moving previews on a private page. Version two of the engraving is being drawn |
-| Scroll engine | prototype fine in all three engines, now being built into the site |
-| Glass | prototype bends and splits light in all three engines, not yet in the site |
-| The picked design, the short words | started: the new home page with the engraving |
-| The 13 picks and the live bugs | not started |
-| 11 languages, docs, tests, grid, frame timings | not started |
-| Review rounds | not started |
-| Pull request | not started |
+| Why 16 got worse | done, see "What made 16 worse" |
+| Council, words and designs | done. The lead has the four designs as moving previews on a private page; it still shows version one of the engraving |
+| Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in Chromium; left: WebKit and Firefox at phone size, small and lying phones, right to left, stripes at the other sizes, one-time work, pacing by eye, landing at 1.5x |
+| Glass, header, menus, sun (15, 23) | in the site; left: contrast measured again after the last shading, dragging the sun by hand, what the glass shows while cards move behind it |
+| Inner pages in the new look | in the site; left: the list under "Open points", account and admin pages by eye |
+| Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines; left: cost with a slowed processor, stripes, tests in the repo, a document |
+| Star chart (16) | in the site; left: 60 and more than 85 listings, stripes, forced colours, print, tests |
+| The wave (17) | in the site, on wide screens and as a sheet on small ones, with a test (`tests/test_finder.py`) and `docs/FINDER.md`; left: cost with a slowed processor, stripes |
+| Portrait (20), then the team in orbit (19) | next |
+| 11 languages | the new words are still English in the ten copies; phrases that 16 already had can be taken from `origin/claude/happy-volta-92zawx:content/i18n/` |
+| Typefaces | cut to what the site needs (`tools/fonts.py`); the last cut comes when all words are in |
+| Tests | the ones for the old film, the old glass, the old words and the old team list still have to follow, see "Open points" |
+| Docs, grid of sizes, frame timings, phone test | not started |
+| Review rounds, pull request | not started |
 
 ## Tools
 
@@ -236,12 +237,12 @@ Decided on 30 December. Firefox has no page transitions between two documents, a
 
 ### Open points from the checks (30 December)
 
-- Russian pages weigh too much: `/ru/start/` 160 KB, `/ru/programmes/` 160, `/ru/programmes/financial-digital-literacy/` 163, `/ru/opportunities/` 155, `/ru/programmes/mental-health-wellbeing/` 150 (the limit is 150).
 - With data saving at 1440 every inner page is 1,066 px too wide after the window shrinks to 320.
 - In forced colours at 390 the languages in the menu cannot be opened by the check; the search box on Start here and the smallest tick box in the finder with the saved bar are not clear enough at 1440.
-- While the film lifts off, its words still catch taps meant for the letter.
-- `tests/names.js` and `tests/test_team_page.py` still look for the old list of people on the home page.
-- The seven older languages show some English until the translations are done; at 320 px the check of the logo's side and of the word beside the menu need a look.
+- While the film lifts off, its words may still catch taps meant for the letter (class `lifting` added, not checked).
+- The mail link on the team page and one Bengali link in the footer are too small to hit.
+- Tests that still look for the old pages: `tests/test_journey.py`, `tests/test_glass.py`, `tests/test_new_copy.py`, `tests/test_light_pages.py`, `tests/test_programme_pages.py`, `tests/test_team_page.py`, `tests/test_team.py`, `tests/names.js`, `tests/filters_browser.js` and one in `tests/test_build.py`. The failures of the listing editor, the inbox and the signed-in pages in an older run have not been read yet.
+- Weight, measured with 13 people and 39 listings and the glass counted: at most 144 KB (`/hi/opportunities/`).
 
 ## Decisions
 

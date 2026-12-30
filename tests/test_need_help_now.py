@@ -51,6 +51,7 @@ class Built(unittest.TestCase):
         return re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', re.search(r'<template id="need-now">(.*?)</template>', page, re.S).group(1)))
 
     def test_with_nothing_published_help_says_one_thing_and_offers_no_empty_part(self):
+        self.tc.publish('opportunities', 'harvard-cs50x')
         files = self.pages()
         page = files['help/index.html']
         self.assertIn('We are still checking services. See what to do if you need help now.', page)

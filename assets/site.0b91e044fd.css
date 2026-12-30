@@ -221,6 +221,7 @@ label{font-weight:600}
 .secret input::-ms-reveal{display:none}
 .secret .btn{flex:none;min-width:5em}
 input[type=text],input[type=search],input[type=number],input[type=email],input[type=url],input[type=password],select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--field);border-radius:3px;background:var(--paper);font-size:16px;color:var(--ink)}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 textarea[readonly]{field-sizing:content}
 input:focus-visible,select:focus-visible,textarea:focus-visible,input[type*=date]:focus-within,input[type=time]:focus-within{outline:3px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
@@ -252,7 +253,7 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .badge.review{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .badge.soon{background:var(--bad);border-color:var(--bad);color:var(--white);font-weight:680}
 .preview-bar{position:relative;z-index:50;background:var(--night);color:var(--cream);padding:8px 16px;font-size:14px;text-align:center}
-.emergency{margin-top:8px;padding:20px 22px;border-radius:3px;background:var(--ember);color:var(--ink);font-size:18px}
+.emergency{--ink:var(--deep);--body:var(--deep);--muted:var(--deep);--hover:var(--deep);margin-top:8px;padding:20px 22px;border-radius:3px;background:var(--ember);color:var(--ink);font-size:18px}
 .emergency b{font-weight:680}
 .emergency .muted{color:inherit}
 #ask-now:not(:empty),#now:not(:empty){margin-top:14px}

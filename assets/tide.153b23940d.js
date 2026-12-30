@@ -134,7 +134,7 @@ lines.clear();
 const lies = () => slim.matches && !form.classList.contains('closed');
 function hold(top) {
 const edge = sheet.parentNode.getBoundingClientRect().top;
-sheet.style.marginTop = sheet.getBoundingClientRect().top - edge + 'px';
+sheet.parentNode.style.paddingTop = sheet.getBoundingClientRect().top - edge + 'px';
 form.classList.add('held');
 form.inert = true;
 form.style.setProperty('--at', top - edge + 'px');
@@ -143,12 +143,12 @@ function release() {
 form.classList.remove('held');
 form.inert = false;
 form.style.removeProperty('--at');
-sheet.style.marginTop = '';
+sheet.parentNode.style.paddingTop = '';
 floor.remove();
 }
-function lay() {
-const top = sheet.getBoundingClientRect().top;
-floor.style.height = Math.min(innerHeight + EDGE, document.documentElement.scrollHeight - scrollY - top) + 'px';
+function lay(gap) {
+const top = sheet.getBoundingClientRect().top - gap;
+floor.style.cssText = `top:${-gap}px;height:${Math.min(innerHeight + EDGE, document.documentElement.scrollHeight - scrollY - top)}px`;
 sheet.prepend(floor);
 }
 function drown(card, old, top, wait) {
@@ -187,7 +187,7 @@ r.depth = state(words(el), 'depth', now);
 if ((r.card || el === none || notes.includes(el)) && seen(r)) r.copy = el.cloneNode(true);
 was.set(el, r);
 }
-const heads = [form, ...before()], stood = turns && heads.map((el) => [el, el.offsetHeight ? look(el) : { top: start.top, bottom: high }, state(el, 'slide', now).pace]);
+const heads = [form, ...before()], folded = open && form.offsetHeight ? form.getBoundingClientRect().bottom : high * 9, stood = turns && heads.map((el) => [el, el.offsetHeight ? look(el) : { top: start.top, bottom: high }, state(el, 'slide', now).pace]);
 for (const ghost of ghosts) under.set(ghost, { top: ghost.el.getBoundingClientRect().top, ...state(ghost.words, 'depth', now) });
 halt([...moves.keys()].filter((el) => !deep.contains(el) && (turns || !heads.includes(el))));
 if (turns) release();
@@ -195,8 +195,9 @@ change();
 const base = shelf.getBoundingClientRect().top, from = Math.max(0, found.getBoundingClientRect().bottom), when = (y) => SPREAD * part((y - from) / Math.max(1, high - from));
 for (const el of rows()) is.set(el, look(el));
 if (turns) {
+const gap = open ? start.top - Math.min(start.top, folded) : form.offsetHeight ? found.getBoundingClientRect().top - form.getBoundingClientRect().bottom : 0;
 if (!open) hold(stood[0][1].top);
-lay();
+lay(gap);
 for (const [el, r, pace] of stood.slice(open ? 0 : 1)) {
 const to = look(el), by = r.top - to.top;
 if (Math.abs(by) > .5 && (seen(r) || seen(to))) run(el, 'slide', { p0: by, v0: pace || undefined, D: SLIDE }, slide);

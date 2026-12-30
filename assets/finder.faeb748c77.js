@@ -156,6 +156,7 @@ var lastState = null, laid = cards.map(function(c){ return c.getAttribute('data-
 function sift(){
 var st = read(); lastState = st;
 var words = S.understand(st.q, D.countries);
+S.needNow($('now'), S.urgent(st.q), words.place);
 var eff = JSON.parse(JSON.stringify(st));
 words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
 words.costs.forEach(function(c){ if(eff.cost.indexOf(c) < 0) eff.cost.push(c); });
@@ -203,7 +204,6 @@ if(order !== laid){ c.hidden = false; cardsBox.appendChild(c); }
 if(w.textContent !== whys[i]) w.textContent = whys[i];
 });
 laid = order; said = fresh;
-S.needNow($('now'), S.urgent(f.st.q), f.words.place);
 if(D.languages) silent(f.st, f.inPage);
 place(f.words, f.st);
 empty(f.shown.length, f.fails, f.st, f.total, f.words.unread);
