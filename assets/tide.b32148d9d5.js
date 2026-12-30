@@ -1,11 +1,12 @@
 (() => {
 const box = document.getElementById('cards'), found = document.getElementById('found'), none = document.getElementById('empty');
 if (!box || !found || !none) return;
-const shelf = box.parentNode, sheet = found.parentNode, form = document.getElementById('filters'), deep = document.createElement('div'), calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)'), slim = matchMedia('(max-width:960px)');
+const shelf = box.parentNode, sheet = found.parentNode, form = document.getElementById('filters'), deep = document.createElement('div'), floor = document.createElement('i'), calm = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)'), slim = matchMedia('(max-width:960px)');
 const SPREAD = 180, SLIDE = 600, SINK = 280, RISE = 430, WAVE = 780, DEEP = 88, EDGE = 60, TALL = 52, FLAT = 27, NS = 'http://www.w3.org/2000/svg', DAMP = { keel: 'wet', brim: 'damp' };
 const moves = new Map(), ghosts = new Set(), lines = new Map(), art = new Map();
 const clock = () => Math.max(document.timeline.currentTime || 0, performance.now() - 17), part = (x) => Math.min(1, Math.max(0, x));
 deep.className = 'deep';
+floor.className = 'floor';
 deep.inert = true;
 deep.setAttribute('aria-hidden', 'true');
 shelf.prepend(deep);
@@ -132,14 +133,23 @@ lines.clear();
 }
 const lies = () => slim.matches && !form.classList.contains('closed');
 function hold(top) {
+const edge = sheet.parentNode.getBoundingClientRect().top;
+sheet.style.marginTop = sheet.getBoundingClientRect().top - edge + 'px';
 form.classList.add('held');
 form.inert = true;
-form.style.setProperty('--at', top - sheet.parentNode.getBoundingClientRect().top + 'px');
+form.style.setProperty('--at', top - edge + 'px');
 }
 function release() {
 form.classList.remove('held');
 form.inert = false;
 form.style.removeProperty('--at');
+sheet.style.marginTop = '';
+floor.remove();
+}
+function lay() {
+const top = sheet.getBoundingClientRect().top;
+floor.style.height = Math.min(innerHeight + EDGE, document.documentElement.scrollHeight - scrollY - top) + 'px';
+sheet.prepend(floor);
 }
 function drown(card, old, top, wait) {
 const copy = old.copy, el = document.createElement('div'), ghost = { card, el, words: copy.querySelector('.opp-in') || copy };
@@ -186,6 +196,7 @@ const base = shelf.getBoundingClientRect().top, from = Math.max(0, found.getBoun
 for (const el of rows()) is.set(el, look(el));
 if (turns) {
 if (!open) hold(stood[0][1].top);
+lay();
 for (const [el, r, pace] of stood.slice(open ? 0 : 1)) {
 const to = look(el), by = r.top - to.top;
 if (Math.abs(by) > .5 && (seen(r) || seen(to))) run(el, 'slide', { p0: by, v0: pace || undefined, D: SLIDE }, slide);
@@ -220,11 +231,10 @@ const going = Math.abs(old.slide.pace) > .02 || Math.abs(old.slide.at) > .5, wai
 const p0 = turns ? by : Math.max(-bottom - EDGE, Math.min(high + EDGE - top, by)), p1 = turns || seen(r) ? 0 : top > 0 ? Math.min(0, Math.max(high + EDGE - top, p0 + far)) : -bottom - EDGE;
 far = Math.max(0, p1 - p0);
 if (Math.abs(p0 - p1) > .5 || going) {
-if ((turns || el !== found) && /, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor)) el.classList.add('afloat');
-run(el, 'slide', { p0, p1, v0: old.slide.pace || undefined, D: SLIDE, wait }, slide, () => {
-el.classList.remove('afloat');
-if (el === found) release();
-});
+if (!turns && el !== found && /, 0\)$|^transparent$/.test(getComputedStyle(el).backgroundColor)) el.classList.add('afloat');
+const how = { p0, p1, v0: old.slide.pace || undefined, D: SLIDE, wait };
+run(el, 'slide', how, slide, () => el.classList.remove('afloat'));
+if (el === found && floor.parentNode) run(floor, 'slide', how, slide, release);
 if (card && !turns) swell(el, 'brim', 'stay', when(old.top));
 }
 if (old.depth.at > .001) run(words(el), 'depth', { p0: old.depth.at, v0: old.depth.pace, D: RISE }, sunk);
@@ -234,10 +244,11 @@ if (Math.abs(grown) < .5) continue;
 for (const e of [...tail(el), keel]) run(e, 'tail', { p0: grown, D: SLIDE, wait }, slide);
 if (grown < 0) run(why, 'said', { p0: 0, p1: 1, D: 260, wait: wait + 230 }, (o) => ({ opacity: part(o).toFixed(3) }));
 }
+if (floor.parentNode && !moves.has(floor)) release();
 if (turns || lies()) swell(found, 'brim', turns ? (open ? 'come' : 'go') : 'stay', 0);
 if (!lies()) swell(found, 'keel', 'stay', turns ? 160 : 0);
 }
 hear(document, 'leave', settle);
 hear(window, 'resize', () => { if (lines.size) settle(); });
-window.altioraTide = { sift, settle };
+box.tide = { sift, settle };
 })();

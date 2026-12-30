@@ -23,6 +23,8 @@ async function rules(values) {
   return { violations: r.violations.filter((v) => v.nodes.length), passes: r.passes };
 }
 
+const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished' || a.playState === 'paused' || a.effect.getComputedTiming().endTime > 1e5), null, { timeout: 8000 });
+
 async function visit(browser, { width, session, allowed = [], options = {}, name = '' }) {
   const ctx = await browser.newContext({ viewport: { width, height: options.height || 900 }, deviceScaleFactor: 2, userAgent: CHROME, bypassCSP: true, locale: 'en-GB', ...options.context });
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
@@ -39,6 +41,7 @@ async function visit(browser, { width, session, allowed = [], options = {}, name
   const kit = {
     page, ctx, width,
     async axe(what) {
+      await settled(page);
       await page.addScriptTag({ path: cfg.axe });
       const r = await page.evaluate(rules, TAGS);
       const v = r.violations.map((x) => ({ id: x.id, impact: x.impact, nodes: x.nodes.length, target: x.nodes.slice(0, 4).map((n) => n.target.join(' ')) }));
@@ -73,4 +76,4 @@ function run(main, options) {
   })();
 }
 
-module.exports = { cfg, out, expect, visit, run };
+module.exports = { cfg, out, expect, visit, run, settled };

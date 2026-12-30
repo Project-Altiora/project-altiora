@@ -5,7 +5,7 @@ const GAP = 9, REACH = 34, NIL = 1e4, EDGE = 12, NAME = '.star.named>.name', CLE
 const thread = chart.querySelector('.thread'), dial = chart.querySelector('.dial'), wrap = chart.parentNode, still = matchMedia('(prefers-reduced-motion: reduce)');
 const stars = [...chart.querySelectorAll('.star')].map((e, n) => ({ e, n, id: e.dataset.star, disc: e.querySelector('b'), label: e.querySelector('.name'), x: +e.style.getPropertyValue('--x'), y: +e.style.getPropertyValue('--y'), hit: true, w: 0, h: 0 }));
 const edges = new Map(), ink = document.createRange();
-let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false;
+let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false, last = 0, timer = 0;
 
 function measure() {
 const box = chart.getBoundingClientRect(), u = box.width / 43.2, line = field.getBoundingClientRect(), wide = document.documentElement.clientWidth, rtl = document.dir === 'rtl';
@@ -144,24 +144,34 @@ late.set(edge.star, t1 * T);
 return late;
 }
 
-function show(ids, count = total) {
-const key = ids ? [...ids].sort().join() : '*';
-if (key === was && room) return;
-const quick = !was || still.matches;
-was = key;
-sought = !!ids;
-if (!room) measure();
-for (const s of stars) s.hit = !ids || ids.has(s.id);
-const late = spin(sought ? route(stars.filter((s) => s.hit)) : [], quick);
+function light(late) {
 for (const s of stars) {
 s.e.style.setProperty('--late', Math.round(late.get(s) || 0) + 'ms');
 s.e.classList.toggle('hit', sought && s.hit);
 s.e.classList.toggle('dim', !s.hit);
 }
+}
+function show(ids, count = total) {
+const key = ids ? [...ids].sort().join() : '*', now = performance.now(), quick = !was || still.matches, hasty = now - last < 300 && !quick;
+if (key === was && room) return;
+was = key;
+last = now;
+sought = !!ids;
+if (!room) measure();
+for (const s of stars) s.hit = !ids || ids.has(s.id);
 chart.classList.toggle('sought', sought);
 dial.style.rotate = sought ? (-60 * (1 - ids.size / count)).toFixed(2) + 'deg' : '';
 if (over && !over.hit) over = null;
+const draw = () => {
+if (!chart.isConnected) return;
+light(spin(sought ? route(stars.filter((s) => s.hit)) : [], quick));
 name();
+};
+clearTimeout(timer);
+if (!hasty) return draw();
+light(new Map());
+for (const s of stars) if (!s.hit) s.e.classList.remove('named');
+timer = setTimeout(draw, 140);
 }
 
 const nearest = (e) => {
@@ -211,5 +221,5 @@ name();
 };
 new ResizeObserver(anew).observe(wrap);
 setTimeout(() => chart.classList.remove('fresh'), 2600);
-window.AltioraChart = { show };
+chart.stars = { show };
 })();

@@ -73,7 +73,7 @@
   .js .look~.wrap .filters.closed:not(.held){display:none}
   .chart .lines{width:calc(var(--r)*660/300)}
 }
-.finder{overflow-anchor:none}
+.finder{overflow-anchor:none;min-height:calc(var(--high) + var(--spare))}
 .finder>div{position:sticky;top:calc(var(--head-h) + 16px)}
 .deep{position:absolute;inset:0 var(--room) auto;height:0;pointer-events:none}
 .ghost{position:absolute;left:0;right:0}
@@ -85,16 +85,17 @@
 .swell.brim{top:-28px}
 .swell svg{position:absolute;left:0;top:0;fill:currentColor}
 [dir="rtl"] .swell{scale:-1 1}
+.floor{position:absolute;z-index:-1;inset:0 0 auto;background:var(--cream)}
 @media (max-width:960px){
   html.js:has(.filters:not(.closed)){scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .js .finder{display:block;position:relative}
+  .js .finder{display:block;position:relative;min-height:0}
   .js .filters{margin-bottom:clamp(28px,4vw,84px)}
   .js .filters.held{position:absolute;top:var(--at)!important;left:0;right:0;margin:0}
-  .finder>div{position:relative;top:auto;margin-inline:calc(-1*var(--gut));padding-inline:var(--gut)}
-  .js .filters:not(.closed)+div{position:sticky;bottom:calc(var(--peek,68px) + env(safe-area-inset-bottom) - var(--high,0px));z-index:1;background:var(--cream)}
+  .finder>div{position:relative;z-index:1;top:auto;margin-inline:calc(-1*var(--gut));padding-inline:var(--gut)}
+  .js .filters:not(.closed)+div{position:sticky;bottom:calc(var(--peek,68px) + env(safe-area-inset-bottom) - var(--high,0px));background:var(--cream)}
   .js .found{justify-content:flex-start;gap:calc(16px + env(safe-area-inset-bottom)) 14px;padding-top:12px}
   .js .found .btn{order:-1}
-  .js .found p{flex:1 1 0;min-width:min-content;line-height:1.25}
+  .js .found p{flex:1 1 0;min-width:min-content;overflow-wrap:normal;line-height:1.25}
   .js .found label{flex-basis:100%}
   .js .filters:not(.closed)+div>.found p{padding-inline-end:124px}
   .js .filters:not(.closed)+div>.found:not(.damp)::before{content:"";position:absolute;inset:0 calc(-1*var(--gut)) auto;height:2px;background:currentColor}

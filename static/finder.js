@@ -3,7 +3,7 @@
    This script filters, sorts, explains why each card shows, keeps the filters in the address
    (never the age or the country), and keeps a shortlist in this browser only. */
 (function(){
-  var S = window.AltioraSearch, DL = window.AltioraDeadline, chart = window.AltioraChart, D = JSON.parse(document.getElementById('page-data').textContent);
+  var S = window.AltioraSearch, DL = window.AltioraDeadline, plate = document.querySelector('.chart'), chart = plate && plate.stars, D = JSON.parse(document.getElementById('page-data').textContent);
   var form = document.getElementById('filters'), cardsBox = document.getElementById('cards');
   if(!form || !cardsBox) return;
   var byId = {}; D.opps.forEach(function(o){
@@ -220,8 +220,8 @@
       empty(f.shown.length, f.fails, f.st, f.total, f.words.unread);
     }
     if(still) turn();
-    else if(fresh === said || !window.altioraTide) steady(turn);
-    else altioraTide.sift(function(){ steady(turn); });
+    else if(fresh === said || !cardsBox.tide) steady(turn);
+    else cardsBox.tide.sift(function(){ steady(turn); });
     if(D.mode !== 'volunteer') window.altioraList = f.shown.map(function(o){ return [o.id, o.title, o.provider]; });
     toUrl(f.st);
     syncButtons();
@@ -229,8 +229,9 @@
   function apply(still){ clearTimeout(timer); lay(sift(), still === true); }
 
   function steady(change){
-    var wide = !narrow(), row = wide ? cardsBox.closest('.finder') : $('found'), place = wide ? form.getBoundingClientRect().top : Math.max(0, bar.getBoundingClientRect().bottom) + 24;
+    var wide = !narrow(), row = wide ? sheet.parentNode : $('found'), under = Math.max(0, bar.getBoundingClientRect().bottom) + 24, place = wide ? form.getBoundingClientRect().top : under;
     change(); size();
+    if(wide && under - place > .5) sheet.parentNode.style.setProperty('--spare', under - place + 'px'); else sheet.parentNode.style.removeProperty('--spare');
     var by = row.getBoundingClientRect().top - place;
     if(by < -.5) scrollBy({top: by, behavior: 'instant'});
     was = scrollY;
@@ -390,7 +391,10 @@
 
   var tog = $('filters-toggle'), sheet = tog.closest('.finder>div');
   function narrow(){ return window.matchMedia('(max-width:960px)').matches; }
-  function size(){ sheet.style.setProperty('--high', sheet.offsetHeight + 'px'); sheet.style.setProperty('--peek', Math.max(tog.offsetTop + tog.offsetHeight, countEl.offsetTop + countEl.offsetHeight) + 12 + 'px'); }
+  function size(){
+    var s = sheet.parentNode.style;
+    s.setProperty('--high', sheet.offsetHeight + 'px'); s.setProperty('--peek', Math.max(tog.offsetTop + tog.offsetHeight, countEl.offsetTop + countEl.offsetHeight) + 12 + 'px');
+  }
   if(narrow()) form.classList.add('closed');
   if(window.ResizeObserver) new ResizeObserver(size).observe(sheet);
   sheet.addEventListener('focusin', function(e){
@@ -403,9 +407,9 @@
       form.classList.toggle('closed', !open);
       tog.setAttribute('aria-expanded', open); tog.textContent = open ? T('Hide filters') : T('More filters');
       size();
-      scrollBy({top: (open ? form : $('found')).getBoundingClientRect().top - place, behavior: 'instant'});
+      scrollBy({top: (form.offsetHeight ? form : $('found')).getBoundingClientRect().top - place, behavior: 'instant'});
     }
-    if(window.altioraTide) altioraTide.sift(turn, open); else turn();
+    if(cardsBox.tide) cardsBox.tide.sift(turn, open); else turn();
     if(open) form.live.focus({preventScroll:true, focusVisible:!e.detail});
   });
 
