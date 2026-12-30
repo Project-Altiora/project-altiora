@@ -3,7 +3,7 @@ const B = '/tmp/claude-0/s/060437587266/scratchpad/browsers/ms-playwright';
 const at = { firefox: B + '/firefox-1543/firefox/firefox', webkit: B + '/webkit-2359/pw_run.sh' };
 async function open(name, options = {}) {
   if (name === 'chromium') return chromium.launch(options);
-  if (name === 'firefox') return firefox.launch({ executablePath: at.firefox, env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', MOZ_X11_EGL: '1', MOZ_WEBGL_FORCE_EGL: '1' }, firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'gfx.webrender.software': true, 'webgl.disable-fail-if-major-performance-caveat': true, 'gfx.x11-egl.force-enabled': true, 'app.update.auto': false, 'app.update.enabled': false }, ...options });
+  if (name === 'firefox') return firefox.launch({ executablePath: at.firefox, env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', MOZ_X11_EGL: '1', MOZ_WEBGL_FORCE_EGL: '1' }, firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false, 'gfx.webrender.software': true, 'webgl.disable-fail-if-major-performance-caveat': true, 'gfx.x11-egl.force-enabled': true, 'app.update.auto': false, 'app.update.enabled': false, ...JSON.parse(process.env.FF_PREFS || '{}') }, ...options });
   return webkit.launch({ executablePath: at.webkit, ...options });
 }
 module.exports = { open, names: ['chromium', 'firefox', 'webkit'] };
