@@ -115,7 +115,9 @@ picture{display:contents}
 .s-foot{height:2px;background:#1d155c}
 .s-wake{--c:#0b0a2a;height:44px;background:linear-gradient(#0000 5px,var(--c) 5px 8.2px,#0000 8.2px 13px,var(--c) 13px 15.2px,#0000 15.2px 23px,var(--c) 23px 24.4px,#0000 24.4px 35px,var(--c) 35px 35.8px,#0000 35.8px)}
 .s-low{--c:#1d155c}
-.d-hall{position:absolute;inset-inline-start:0;top:0;width:43.6%;height:calc(min(82vh,1080px) + var(--under));object-position:50% 100%}
+.d-hall{position:absolute;inset-inline-start:0;top:0;width:43.6%;width:round(43.6%,1px);height:calc(min(82vh,1080px) + var(--under));container-type:size}
+.d-frame{position:absolute;inset:0;object-position:50% calc(100% + var(--sink,0px))}
+@supports (width:round(up,1cqw,3px)){.d-frame{--w:round(up,max(100cqw,75cqh),3px);--h:calc(var(--w)*4/3);inset:round(100cqh - var(--h) + var(--sink,0px),1px) auto auto round((100cqw - var(--w))/2,1px);width:var(--w);height:var(--h);object-position:50% 100%}}
 .d-pane,.d-plate{position:absolute;left:0;top:0;overflow:hidden}
 .d-paper,.d-plate{background:var(--head)}
 .d-print{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -123,8 +125,8 @@ picture{display:contents}
 .cut .d-teeth::before{content:"";position:absolute;inset:0;background:var(--head);-webkit-mask:url(teeth.2f5871a0d9.svg) 0 0/100% auto;mask:url(teeth.2f5871a0d9.svg) 0 0/100% auto}
 [dir="rtl"] .d-teeth{right:auto;left:-1px;transform-origin:0 0}
 [dir="rtl"] .cut .d-teeth::before{scale:-1 1}
-@media (max-width:900px){.d-hall{width:100%;height:clamp(280px,94vw,620px)}.d-hall.wave{object-position:50% calc(100% + 17.4vw)}}
-@media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){.d-hall{width:36%;height:100vh}}
+@media (max-width:900px){.d-hall{width:100%;height:clamp(280px,94vw,620px);height:round(clamp(280px,94vw,620px),1px)}.d-hall.wave{--sink:17.4vw}}
+@media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){.d-hall{width:36%;width:round(36%,1px);height:100vh}}
 .lens{animation:lens .3s both}
 @keyframes lens{from{opacity:0}}
 .glassy .sky{display:block;position:absolute;left:0;right:0;top:0;height:18px;overflow:hidden;pointer-events:none}

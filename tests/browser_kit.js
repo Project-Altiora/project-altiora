@@ -26,6 +26,11 @@ async function rules(values) {
 
 const settled = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished' || a.playState === 'paused' || a.effect.getComputedTiming().endTime > 1e5), null, { timeout: 8000 });
 
+const arrived = (page, end) => page.waitForFunction((end) => {
+  const on = window.altioraPassage;
+  return (location.pathname + location.hash).endsWith(end) && document.readyState === 'complete' && !(on && (on.goal || on.moving || [on.cloud, ...on.ways].some((w) => w.state !== 'off')));
+}, end, { timeout: 30000 });
+
 async function visit(browser, { width, session, allowed = [], options = {}, name = '' }) {
   const ctx = await browser.newContext({ viewport: { width, height: options.height || 900 }, deviceScaleFactor: 2, userAgent: CHROME, bypassCSP: true, locale: 'en-GB', ...options.context });
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); });
@@ -77,4 +82,4 @@ function run(main, options) {
   })();
 }
 
-module.exports = { cfg, out, expect, visit, run, settled };
+module.exports = { cfg, out, expect, visit, run, settled, arrived };

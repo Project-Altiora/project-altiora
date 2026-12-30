@@ -162,6 +162,7 @@ const CHECKS = {
       await page.keyboard.press('ArrowDown'); await jump(page, 200); f = await film();
       ok('the film sleeps while one scrolls elsewhere', f.away && f.x === 2, f);
       await back(page); s = await state(page); f = await film();
+      await kit.axe('film-again');
       ok('the film is back at its stage', s.path.endsWith('#knowledge') && f.x === 2 && !f.away && /film/.test(f.names) && f.at === 'knowledge' && f.stages === 1 && s.y === 0, [s.path, f]);
       await page.evaluate(() => altioraStage.lift()); await page.waitForFunction(() => altioraStage.motion.x === 4 && document.documentElement.classList.contains('lifted'), null, { timeout: 60000 }); await jump(page, 900);
       await press(page, 'main .cards ' + HEALTH); await still(page); s = await state(page);
@@ -200,6 +201,7 @@ const CHECKS = {
         await press(page, row); await page.waitForTimeout(120); await way('opens'); await still(page);
         let s = await state(page);
         ok('the programme is there', s.same && /global-health/.test(s.path) && s.y === 0 && s.one === ONE, s); await clean('opened');
+        await kit.axe('opened');
         await jump(page, 700);
         await page.evaluate(() => history.back()); await page.waitForTimeout(80); await way('goes back'); await still(page); s = await state(page);
         ok('folded into its row', /programmes\/$/.test(s.path) && /row-link/.test(s.focus), s); await clean('folded');
@@ -239,7 +241,7 @@ const CHECKS = {
         const page_ = await picture(page, clip);
         await page.evaluate(async () => { await altioraPassage.ways[0].shut(0); await new Promise((r) => setTimeout(r, 120)); });
         const got = await compare(page, page_, await picture(page, clip));
-        ok(path + ' in the door differs from the page', got.mean < 4 && got.far < .02, got);
+        ok(path + ' in the door differs from the page', got.mean < 1 && got.far < .01, got);
       });
       await kit.close();
     }
@@ -262,6 +264,7 @@ const CHECKS = {
         ok('it says which one it is', /\b2\b/.test(await order()) && count.test(await order()), await order());
         const covered = await page.evaluate(() => { const p = document.querySelector('.pager').getBoundingClientRect(); return [...document.querySelectorAll('main :is(h1,h2,p,dt,dd,li)')].filter((e) => !e.closest('.pager') && e.checkVisibility() && (() => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].some((b) => b.width && b.top < p.bottom - 1 && b.bottom > p.top + 1 && b.left < p.right - 1 && b.right > p.left + 1); })()).map((e) => e.textContent.slice(0, 30)); });
         ok('the way to the next one covers no word', !covered.length, covered);
+        await kit.axe('listing');
         await press(page, '.pager [data-step="next"]'); await still(page); s = await state(page); const B = is(s);
         ok('Next', s.same && B === all[2] && s.length === n + 1 && s.one === ONE && /\b3\b/.test(await order()), [s, await order()]);
         ok('the focus stays on Next', await page.evaluate(() => document.activeElement.dataset.step === 'next'), s.focus);
@@ -275,6 +278,7 @@ const CHECKS = {
         ok('the focus is on that card', await page.evaluate((id) => ['t-' + id, 'd-' + id].includes(document.activeElement.id), B), s.focus);
         await show(A); const { y: y2 } = await state(page), home = (s) => /opportunities\/$/.test(s.path) && Math.abs(s.y - y2) < 2 && s.one === ONE && s.base === 0;
         ok('the list has not moved since', Math.abs(y - y2) < 2, [y, y2]);
+        await kit.axe('list-again');
         await press(page, '#d-' + A); await still(page); await page.keyboard.press('Escape'); await page.waitForTimeout(60); await still(page); s = await state(page);
         ok('Escape folds it', home(s), s);
         await press(page, '#t-' + A); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(60); await still(page); s = await state(page);
@@ -350,6 +354,7 @@ const CHECKS = {
         await page.waitForTimeout(1500); await page.evaluate(() => { document.kept = true; });
         await press(page, nav('programmes')); await page.waitForURL(/programmes\/$/); await page.waitForTimeout(500);
         ok('the browser loads the page itself', !(await state(page)).same);
+        if (context.reducedMotion) await kit.axe('loaded');
       });
       await kit.close();
     }

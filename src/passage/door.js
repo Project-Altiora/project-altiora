@@ -5,7 +5,7 @@ function createDoor(host, ready = () => {}) {
   let state = 'off', W = 0, H = 0, rtl = false, look = '', card = null, goal = null, art = null, print = null, gone = null, bare = false, turn = 0;
   layer.className = 'cover door';
   layer.setAttribute('aria-hidden', 'true');
-  const hall = put(layer, 'd-hall'), outer = put(layer, 'd-pane'), inner = put(outer, 'd-pane'), paper = put(inner, 'd-pane d-paper'), plate = put(inner, 'd-plate'), edge = put(plate, 'd-teeth'), words = put(layer, 'd-pane'), grounds = {};
+  const hall = put(layer, 'd-hall'), frame = put(hall, 'd-frame'), outer = put(layer, 'd-pane'), inner = put(outer, 'd-pane'), paper = put(inner, 'd-pane d-paper'), plate = put(inner, 'd-plate'), edge = put(plate, 'd-teeth'), words = put(layer, 'd-pane'), grounds = {};
   host.append(layer);
 
   const opens = (link) => !!link && !root.hasAttribute('data-light') && !!(link.dataset.door || link.querySelector('img[src*="/print-"]'));
@@ -22,15 +22,15 @@ function createDoor(host, ready = () => {}) {
   }
   function fill({ left, top, right, bottom }, how) {
     const w = Math.max(right - left, (bottom - top) * .75), [, share = '100', sign = '+', px = '0'] = /(-?[\d.]+)%(?: ([+-]) ([\d.]+)px)?\)?$/.exec(how.trim()) || [];
-    return { w, h: w / .75, x: (left + right - w) / 2, y: top + (bottom - top - w / .75) * share / 100 + +(sign + px), side: rtl ? left : right, foot: bottom };
+    return { w, h: w / .75, x: (left + right - w) / 2, y: top + (bottom - top - w / .75) * share / 100 + +(sign + px) };
   }
   function place(el, img) {
-    const { left, right, top, bottom } = el.getBoundingClientRect(), down = img ? scrollY : 0, { x, y, w, h, side, foot } = fill({ left, right, top: top + down, bottom: bottom + down }, getComputedStyle(img || el).objectPosition);
-    return { x: snap(x), y: snap(y), w: snap(x + w) - snap(x), h: snap(y + h) - snap(y), side: snap(side), foot: snap(foot) };
+    const own = el.getBoundingClientRect(), { left, right, top, bottom } = img.getBoundingClientRect(), down = el === hall ? 0 : scrollY, { x, y, w, h } = fill({ left, right, top: top + down, bottom: bottom + down }, getComputedStyle(img).objectPosition);
+    return { x: snap(x), y: snap(y), w: snap(x + w) - snap(x), h: snap(y + h) - snap(y), side: snap(rtl ? own.left : own.right), foot: snap(own.bottom + down) };
   }
   function start({ box, img, name }) {
     const b = box.getBoundingClientRect(), { x, y, w, h } = fill(b, img ? getComputedStyle(img).objectPosition : FACE[name]);
-    return { l: b.left, t: b.top, r: b.right, b: b.bottom, x, y, w, h };
+    return { l: snap(b.left), t: snap(b.top), r: snap(b.right), b: snap(b.bottom), x: snap(x), y: snap(y), w: snap(x + w) - snap(x), h: snap(y + h) - snap(y) };
   }
   function draw({ src, name }) {
     const { w, h } = goal.now, k = Math.min(devicePixelRatio || 1, 3, Math.sqrt(4e6 / (w * h))), key = [src, w, h, k].join(), old = prints.get(key);
@@ -63,7 +63,7 @@ function createDoor(host, ready = () => {}) {
     if (state === 'off') {
       const seen = read(link);
       measure(seen.name);
-      goal = { now: place(hall) };
+      goal = { now: place(hall, frame) };
       draw(seen);
     }
     return true;
@@ -110,7 +110,7 @@ function createDoor(host, ready = () => {}) {
     const seen = read(link);
     measure(seen.name);
     card = start(seen);
-    goal = { now: place(hall) };
+    goal = { now: place(hall, frame) };
     dress(seen);
     say(seen.box);
     state = 'in';

@@ -62,6 +62,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     assert(await page.evaluate(() => { const b = topmost.getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return document.activeElement === topmost && b.top >= bar.bottom && b.bottom <= innerHeight; }), 'the focused field at the top of a tall panel is in sight');
     for (const width of [390, 1300]) {
       await page.setViewportSize({ width, height: 900 });
+      await page.goto('about:blank');
       await page.goto(base + '/team/');
       await page.waitForSelector('.crew.orbit .view');
       await page.click('.view');

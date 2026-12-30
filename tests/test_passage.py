@@ -1,6 +1,7 @@
 """Page changes without a load (docs/PASSAGE.md): the cloud between pages, the door of a programme and the listing that opens where it
 lies. The heights and the addresses of the door's pictures are checked here; tests/passage_browser.js uses the pages in a browser:
-forwards, backwards, interrupted at every moment, by keyboard, with a slow or a broken server, and compares the door with the page."""
+forwards, backwards, interrupted at every moment, by keyboard, with a slow or a broken server, and compares the door with the page. The
+doors are measured on the committed site, because the note above every page of a preview is not a whole number of pixels high."""
 import json
 import os
 import re
@@ -55,9 +56,10 @@ class Doors(unittest.TestCase):
 @unittest.skipIf(missing(), missing())
 class InTheBrowser(unittest.TestCase):
 
-    def check(self, names, **more):
-        tc = preview(self)
-        return drive(self, 'passage_browser.js', base=serve(self, tc.out, tc.content), check=names, **more)
+    def check(self, names, live=False, **more):
+        tc = None if live else preview(self)
+        base = serve(self, REPO, os.path.join(REPO, 'content')) if live else serve(self, tc.out, tc.content)
+        return drive(self, 'passage_browser.js', base=base, check=names, **more)
 
     def test_a_link_changes_the_page_without_a_load(self):
         self.check('links,change,answer')
@@ -66,7 +68,7 @@ class InTheBrowser(unittest.TestCase):
         self.check('plain,others,broken,reload')
 
     def test_a_programme_opens_out_of_what_was_pressed(self):
-        self.check('doors,fit')
+        self.check('doors,fit', live=True)
 
     def test_a_listing_opens_where_it_lies(self):
         self.check('listings,finder')
@@ -75,7 +77,7 @@ class InTheBrowser(unittest.TestCase):
         self.check('home,arrive')
 
     def test_the_same_from_right_to_left(self):
-        self.check('links,doors,fit', code='ar')
+        self.check('links,doors,fit', live=True, code='ar')
 
 
 if __name__ == '__main__':

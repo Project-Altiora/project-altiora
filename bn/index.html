@@ -101,7 +101,9 @@ svg{display:block;fill:none;stroke:currentColor}
 .s-foot{height:2px;background:#1d155c}
 .s-wake{--c:#0b0a2a;height:44px;background:linear-gradient(#0000 5px,var(--c) 5px 8.2px,#0000 8.2px 13px,var(--c) 13px 15.2px,#0000 15.2px 23px,var(--c) 23px 24.4px,#0000 24.4px 35px,var(--c) 35px 35.8px,#0000 35.8px)}
 .s-low{--c:#1d155c}
-.d-hall{position:absolute;inset-inline-start:0;top:0;width:43.6%;height:calc(min(82vh,1080px) + var(--under));object-position:50% 100%}
+.d-hall{position:absolute;inset-inline-start:0;top:0;width:43.6%;width:round(43.6%,1px);height:calc(min(82vh,1080px) + var(--under));container-type:size}
+.d-frame{position:absolute;inset:0;object-position:50% calc(100% + var(--sink,0px))}
+@supports (width:round(up,1cqw,3px)){.d-frame{--w:round(up,max(100cqw,75cqh),3px);--h:calc(var(--w)*4/3);inset:round(100cqh - var(--h) + var(--sink,0px),1px) auto auto round((100cqw - var(--w))/2,1px);width:var(--w);height:var(--h);object-position:50% 100%}}
 .d-pane,.d-plate{position:absolute;left:0;top:0;overflow:hidden}
 .d-paper,.d-plate{background:var(--head)}
 .d-print{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -109,8 +111,8 @@ svg{display:block;fill:none;stroke:currentColor}
 .cut .d-teeth::before{content:"";position:absolute;inset:0;background:var(--head);-webkit-mask:url(../assets/teeth.2f5871a0d9.svg) 0 0/100% auto;mask:url(../assets/teeth.2f5871a0d9.svg) 0 0/100% auto}
 [dir="rtl"] .d-teeth{right:auto;left:-1px;transform-origin:0 0}
 [dir="rtl"] .cut .d-teeth::before{scale:-1 1}
-@media (max-width:900px){.d-hall{width:100%;height:clamp(280px,94vw,620px)}.d-hall.wave{object-position:50% calc(100% + 17.4vw)}}
-@media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){.d-hall{width:36%;height:100vh}}
+@media (max-width:900px){.d-hall{width:100%;height:clamp(280px,94vw,620px);height:round(clamp(280px,94vw,620px),1px)}.d-hall.wave{--sink:17.4vw}}
+@media (min-width:540px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){.d-hall{width:36%;width:round(36%,1px);height:100vh}}
 .lens{animation:lens .3s both}
 @keyframes lens{from{opacity:0}}
 .glassy .sky{display:block;position:absolute;left:0;right:0;top:0;height:18px;overflow:hidden;pointer-events:none}
@@ -415,7 +417,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
   <section class="letter" aria-labelledby="letter-title">
 <h2 id="letter-title"><em>প্রতিষ্ঠাতার</em> চিঠি</h2>
 <div class="sheet">
-<div class="stamp" aria-hidden="true"><img src="../assets/print-stamp.3e5e745cb6.svg" width="192" height="192" alt="" loading="lazy" decoding="async"><svg viewBox="0 0 188 74" aria-hidden="true"><path pathLength="1" d="M4 13c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 25c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 37c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 49c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 61c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/></svg></div>
+<div class="stamp" aria-hidden="true"><img src="../assets/print-stamp.7ae5ced9dc.svg" width="192" height="192" alt="" loading="lazy" decoding="async"><svg viewBox="0 0 188 74" aria-hidden="true"><path pathLength="1" d="M4 13c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 25c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 37c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 49c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/><path pathLength="1" d="M4 61c10-11 20-11 30 0s20 11 30 0 20-11 30 0 20 11 30 0 20-11 30 0 20 11 30 0"/></svg></div>
 <div class="first"><p class="opening">Project Altiora শুরু হয়েছিল এমন একটি প্রশ্ন থেকে, যেটিতে আমি বারবার ফিরে আসতাম: একজন মানুষের সম্ভাবনার কতটা তার সামর্থ্য দিয়ে নয়, বরং সে কী কী পাওয়ার সুযোগ পায় তা দিয়ে ঠিক হয়?</p>
 <p>লাতিন থেকে আসা আমাদের নামটি আরও উঁচুতে পৌঁছানোর চেষ্টাকে তুলে ধরে।</p></div>
 <p class="large">যে পৃথিবীতে আমরা বাঁচতে চাই, তাতে অবদান রাখা শুরু করতে আমাদের বড় হওয়ার অপেক্ষা করার দরকার নেই।</p>
@@ -427,7 +429,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
   <section class="work" aria-labelledby="work-title">
     <h2 id="work-title"><a href="programmes/">আমরা কী করি</a></h2>
     <p class="lead">চারটি কর্মসূচিতে পনেরোটি উদ্যোগ। একটি চালু আছে। বাকিগুলো আমরা তৈরি করছি।</p>
-    <ul class="cards" role="list"><li><a class="print person" href="programmes/global-health-literacy/"><img src="../assets/print-person.3223dadef7.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>স্বাস্থ্য</small> <h3>বৈশ্বিক স্বাস্থ্য সাক্ষরতা ও সম্পৃক্ততা</h3></a></li><li><a class="print wave" href="programmes/mental-health-wellbeing/"><img src="../assets/print-wave.27cac643cb.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>স্বাস্থ্য</small> <h3>মানসিক স্বাস্থ্য ও মনস্তাত্ত্বিক সুস্থতা</h3></a></li><li><a class="print mountain" href="programmes/financial-digital-literacy/"><img src="../assets/print-mountain.a207643a7f.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>জ্ঞান</small> <h3>আর্থিক ও ডিজিটাল সাক্ষরতা</h3></a></li><li><a class="print earth" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/print-earth.79a2bdf6fa.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>সুযোগ</small> <h3>তরুণ উদ্ভাবন ও উদ্যোক্তা</h3></a></li></ul>
+    <ul class="cards" role="list"><li><a class="print person" href="programmes/global-health-literacy/"><img src="../assets/print-person.aa956e44b1.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>স্বাস্থ্য</small> <h3>বৈশ্বিক স্বাস্থ্য সাক্ষরতা ও সম্পৃক্ততা</h3></a></li><li><a class="print wave" href="programmes/mental-health-wellbeing/"><img src="../assets/print-wave.760ba978d7.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>স্বাস্থ্য</small> <h3>মানসিক স্বাস্থ্য ও মনস্তাত্ত্বিক সুস্থতা</h3></a></li><li><a class="print mountain" href="programmes/financial-digital-literacy/"><img src="../assets/print-mountain.59b139a3a4.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>জ্ঞান</small> <h3>আর্থিক ও ডিজিটাল সাক্ষরতা</h3></a></li><li><a class="print earth" href="programmes/youth-innovation-entrepreneurship/"><img src="../assets/print-earth.6a4a815dde.svg" width="360" height="480" alt="" loading="lazy" decoding="async"><small>সুযোগ</small> <h3>তরুণ উদ্ভাবন ও উদ্যোক্তা</h3></a></li></ul>
   </section>
   <section class="tools">
     <a class="tool" href="opportunities/"><h2>তালিকা</h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M6 5h13v13"/></svg><p>বৃত্তি, প্রতিযোগিতা, ইন্টার্নশিপ, কোর্স, স্বেচ্ছাসেবা। কোনো কিছু বিনামূল্যের বলে আমরা কখনো অনুমান করি না।</p></a>
@@ -909,7 +911,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.e06a0955dc.js" defer></script>
+<script src="../assets/header.a981e977da.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

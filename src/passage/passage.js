@@ -138,8 +138,13 @@ function createPassage(bar, heights) {
     spots.set(key(), { page });
     document.dispatchEvent(new CustomEvent('page', { detail: { back } }));
   }
-  async function settle(page) {
+  async function settle(page, y) {
     const until = performance.now() + 1500, seen = way !== cloud ? [] : page.nodes.flatMap((n) => [...n.querySelectorAll('img')]).filter((i) => { const b = i.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; });
+    if (y && page.wait) {
+      const hand = new AbortController();
+      for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, () => hand.abort(), { signal: hand.signal, passive: true });
+      Promise.all(page.wait).then(() => { if (!hand.signal.aborted && page === shown) scrollTo({ top: y, behavior: 'instant' }); hand.abort(); });
+    }
     await Promise.race([Promise.all([...(page.wait || []), ...seen.map((i) => i.decode().catch(() => {}))]), pause(700)]);
     while (page.film && !page.film.signal.aborted && !document.querySelector('.stage .drawn') && performance.now() < until) await pause(40);
     await frame();
@@ -162,7 +167,7 @@ function createPassage(bar, heights) {
         if (goal !== want) continue;
         was = scrollY;
         swap(next, want);
-        if (!want.cut) await Promise.race([settle(next), changed]);
+        if (!want.cut) await Promise.race([settle(next, want.y), changed]);
       } catch (e) {
         if (goal !== want) continue;
         history.replaceState({ ...history.state, lost: 1 }, '');

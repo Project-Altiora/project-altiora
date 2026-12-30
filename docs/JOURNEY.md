@@ -1,92 +1,201 @@
-# Directing the home page (V7)
+# Directing the home page
 
-The home page is one continuous film, led by scrolling, with four places where it stops: the hero, Health, Knowledge and Opportunity. There is no video file. The film is drawn live from layers (sky, sea, person, mountain, clouds, Earth), and the drawing depends only on how far the page is scrolled. That is why it runs backwards exactly as it runs forwards, and why a visitor who stops sees a still, finished frame.
+The home page opens with one continuous engraving, cut in lines like a banknote, with four places where it stops: the opening, Health,
+Knowledge and Opportunity. One sun climbs through all four. The sea rears up into a wave, the wave becomes the scarf of a person, one
+coral line leads out of that scarf into a mountain, the mountain sinks onto a small round planet, and the planet is the Earth. One push
+further the Earth leaves the picture, flies down the page and lands as the stamp on the founder's letter. There is no video file: the
+picture is drawn live.
+
+It replaced the photographic film of 22 December 2026. The project lead asked for it in the brief of 28 December, a council of writers and
+designers chose the words and the design, and `docs/WORDS.md` keeps every sentence that was cut.
 
 ## Where things are
 
 | File | What it holds |
 |---|---|
-| `content/home.json` | Every word that only the home page shows, and the founder's letter. |
-| `src/home.html` | The page: header, four scenes of text, the founder's letter, What we do, Our global reach, Team, footer. |
-| `src/journey/home.css` | Layout and type, for wide and tall screens. |
-| `src/letter.css` | The founder's letter: paper, tape, stamp and picture frame. The About page loads it as a stylesheet of its own. |
-| `src/journey/first.js` | Runs in the head. Sends old addresses on and decides between the film and the still version. |
-| `src/journey/story.js` | The direction: where the camera, person, mountain, sun, clouds and Earth are at each moment, the list of shots with the pictures each one needs, and the place where the header turns dark (`NIGHTFALL`). |
-| `src/journey/film.js` | The drawing (WebGL 2): how the layers are lit and combined, and how the header's glass bends them. |
-| `src/journey/loading.js` | What is fetched, and when, and the narrow pictures for phones. |
-| `src/journey/journey.js` | Scrolling: one stage for each push, the timed trips between stages, header links, keyboard, history. |
-| `src/header/` | The header's glass and its styles, shared with every other page (`docs/GLASS.md`). |
-| `src/journey/plates.json` | Measured positions of the seven Earth pictures, and the stars. |
-| `src/media/home/film/` | The layers, the eight stills, the card and team pictures, the line globe. |
-| `tools/stills.js` | Renders the eight stills from the film, and cuts the narrow pictures for phones (only those with `--cuts`). |
+| `content/home.json` | Every word that only the home page shows, and the founder's letter |
+| `src/home.html` | The page: header, four scenes of text, the letter, What we do, two large links (opportunities, help), Team, footer |
+| `src/journey/home.css` | Layout and type of the home page |
+| `src/letter.css` | The letter: paper, stamp, frame. The About page loads it as a style sheet of its own |
+| `src/journey/first.js` | Runs in the head: sends old addresses on, decides between the film and the still version, and whether the visit opens at night |
+| `src/journey/motion.js` | The movement from stage to stage, and how a wheel, a trackpad or a finger is understood |
+| `src/journey/lid.js` | The film as a lid on the page: gestures, keys, addresses, focus, the words' light, when it may rest |
+| `src/journey/start.js` | The pace of each move, the colours under the picture, fitting the words, the still version's part |
+| `src/journey/engraving.js`, `shader.js`, `gl.js`, `maths.js` | The drawing (WebGL 2) |
+| `src/journey/dawn.js` | First light |
+| `src/media/home/film/` | The plates (`.bin`, `.webp`), the stills, the prints for the cards |
+| `src/media/home/sky/` | The engraved bands below the film: night, blue hour, dawn, sea, and the star chart of the finder |
+| `tools/stills.js`, `tools/trace.py` | Make the stills and the prints from the film |
+| `tools/engrave.py` | Cuts the bands |
+| `tools/fonts.py` | Cuts the typefaces to the letters the site needs |
 
-`build.py` (`build_home`) joins `src/header/glass.js`, `story.js`, `film.js`, `loading.js` and `journey.js` into one fingerprinted script.
+`build.py` (`build_home`) puts `maths`, `motion`, `lid` and `start` into the page itself, so that the very first gesture already counts,
+and the drawing into a script of its own that is fetched afterwards.
 
-## The film's time
+## The five rules of the scroll
 
-Position `p` runs from 0 to 3: hero 0, Health 1, Knowledge 2, Opportunity 3. `story.js` receives `p` and nothing else that changes while the page is open, so keep it that way: no clocks and no randomness. The page is measured in screen heights. `REST` in `journey.js` gives the four resting places (0, 1.35, 3.35 and 6 screens) and `place()` turns screens into `p`.
+They are the project lead's, and `tests/film_feel.js` and `tests/journey_browser.js` check them.
 
-`place()` is not a straight line. Between two resting places it gives each part of the film scroll distance in proportion to how much the picture changes there, measured frame by frame at 1440 by 900 and 390 by 844. Without that, the climb lingers inside the cloud and then bursts out of it. `flow` is the same measurement written against `p`, and every trip uses it. If you change what happens in a shot, the pace changes with it: scroll through at an even speed, look for a place that lingers or rushes, and move the keys of both tracks there.
+1. **The answer is instant.** Something moves in the first frame after a scroll, a tap or a key.
+2. **A move takes the time it deserves.** It has weight, a start, a middle and a soft landing.
+3. **Nobody is held.** The smallest real scroll completes a move. One gesture is one stage, however hard. A new gesture during a move
+   counts at once, either way, and carries on from where the picture is, with its speed.
+4. **Nothing is swallowed.**
+5. **Never slime.** Nothing sticks halfway, slides back, or hangs on how far somebody scrolled. Below the film the scroll belongs to the
+   browser.
 
-| Shot | `p` | What happens |
-|---|---|---|
-| `shore` | 0 to 1 | The camera comes in from the empty sea to the person. |
-| `restage` | 1 to 2 | Person to mountain in one take. The camera pulls back, the sun goes behind the head, the shoulders give way to a dark ridge, the ridge becomes the summit and daylight comes down it. |
-| `climb` | 2 to 2.2 | The camera rises into the cloud bank. |
-| `above` | 2.2 to 2.57 | Out above the cloud sea. The horizon starts to bend and the summit sinks into the cloud. |
-| `deck` | 2.57 to 2.76 | The clouds open over the Earth. |
-| `orbit` | 2.76 to 3 | Out to the whole planet, with the sun on its edge. |
+### The movement
 
-`SHOTS` in `story.js` holds these places. The film and the loading both read them there.
+`x` says where the film is: 0 opening, 1 Health, 2 Knowledge, 3 Opportunity, 4 the page. It is pulled towards its goal like something heavy
+on a spring that never swings past it (`createMotion`). A push only moves the goal by one; the picture carries on from where it is with
+the speed it has. That one rule makes a move interruptible, reversible and faster for the impatient, without a special case.
 
-Things that hold it together:
+`FORWARD` and `BACK` in `start.js` are the seconds until a move is as good as finished. Half of the way is done after about a quarter of
+that, so nobody waits for the last hair. A way over several stages takes 30 % longer for each stage more, and the stages it passes keep
+their words dark.
 
-- The sun is one object through the whole film. Every shot starts with the sun where the last one left it. If you move it in one shot, move it in the next.
-- Two shots must draw the same picture where they meet: same horizon, same curve, same glow. If something starts before the join, both must draw it. `node tests/handover_browser.js` compares both sides of every join and looks for any frame that jumps.
-- Every movement is a `track` of keys, which never overshoots and has no corners. Add or move keys rather than adding easing on top.
-- Text does not belong to the film. It never moves or scales. It fades with distance from the resting place (`HOLD` and `FADE`).
-- Inside a hold the camera still creeps a little, so a trip comes to rest softly behind words that are already lit.
-- A tall screen has its own framing (`tall` in `direct`). `clear` is where each text block ends, measured from the page. The person and the Earth are kept below it, and the mountain and its hills go down as far as the words need.
-- The mountain has to reach the lower edge of the screen on every frame until the clouds have closed over it. Where its picture ends above that edge, its last row is drawn out into stripes. So on a tall screen it rises larger than it will stand (`tower`), shrinks to its size at rest while it settles (`stone`), and later sinks with its foot on the lower edge. The sun comes down its slope with it. Inside the clouds it rises again (`sunk`), so that its summit looks out above them when they open, however low the words made it stand.
-- On a wide screen the words stand beside the subject: in front of the empty sky at Health and Opportunity, and to the right of the mountain at Knowledge. `peak` and `hillsX` in `story.js` say how far left the mountain and its hills begin.
+### Telling gestures apart
 
-## Scrolling
+A wheel or a trackpad sends hundreds of numbers and never says where one gesture ends. `createWheel` tells them apart:
 
-The film is locked to its stages. One turn of the wheel, one flick on a trackpad, one swipe or one key moves exactly one stage, however hard it is, and runs the same timed trip as a click in the header. While a trip runs, every other push is ignored. A new push counts after 600 ms without one (`PAUSE`), or, if it comes sooner, once the new stage's words have been lit for 800 ms (`DWELL`). One unbroken spin never counts twice. `hear()` tells a new push from the dying end of the last one by a pause, a change of direction or a jump in speed.
+- A mouse wheel has notches. A pause of 0.17 seconds ends a gesture; a wheel that spins on by itself for seconds is still one.
+- A trackpad goes on gliding after the finger has left it. A new flick shows itself by a rise against that dying glide, by a pause, or by
+  a change of direction. Played back 1,500 times each with a short rest of the finger between them, two to four flicks 0.24 to 0.3
+  seconds apart are counted right in 99.9 % of the runs with even events and 90.7 % on a page that stutters. When every flick lands
+  straight on the glide of the last one, without any rest, it is 77 % that close together and 96 % from 0.4 seconds on.
+- Whoever goes on turning without a pause moves on, one stage at a time, once each stage has arrived.
+- A finger moves the film directly (`createThumb`), at most one stage. Letting go always finishes the move, in the direction of the
+  finger. The small sun in the header does the same for a mouse (`docs/GLASS.md`).
 
-After Opportunity the next push goes on to the founder's letter, and from there the page scrolls as any page does. Scrolling back up into the film stops at Opportunity first. A turn of the wheel that began below the film belongs to the page: it ends at Opportunity too, however hard it was, and the next stage needs a push of its own. The two listeners that hold the page still (`guard()`) are only there while the film is on the screen.
+These are played gestures. No real trackpad and no real phone has been tried here.
 
-`AHEAD` and `BACK` in `journey.js` give the length of each trip in seconds, forwards and backwards. `haste` shortens a trip that passes more than one stage. Such a trip does not stop at the stages it passes and does not show their words. Dragging the scrollbar is followed, with 85 ms of damping, and the page comes to rest at a stage when it is let go. Home goes to the hero and End to the end of the page. Back, forward and links such as `/#knowledge` work the same way. Tab does too: the film travels to the stage of the link that gets the focus, and a trip ends at once when the focus goes on to a link below the film.
+### Lid and page
+
+The film is a fixed layer over the page and takes no room in it. The page lies still underneath. On the last move the paper of the film
+dissolves and the letter is simply there, so no large layer is pushed about. From then on the browser scrolls, and nothing listens in. A
+new upward gesture at the very top brings the film back; a gesture that began lower down belongs to the page and ends at its top.
+
+Whatever wants something in the page while the film lies on it lifts the lid at once: the browser's search, a link, the scroll bar, the
+Tab key, a screen reader. Focus in one of the scenes brings the film to that stage. Every stage has its address (`#health`), kept in the
+history without adding entries for scrolling. Pinch zoom, sideways scrolling and the wheel with Ctrl are left to the browser.
+
+While nothing moves, nothing is drawn. After a move the hem and the water settle for at most two seconds.
+
+## The picture
+
+`engraving.js` works out for a position where everything stands (`look`), and the shader draws the lines. The four moves are four small
+programs (`plate` 0 to 3 in `shader.js`), the first light a fifth, so no frame pays for a move it does not show.
+
+- **The lines are the light.** They swell where it is dark and thin out where it is light. The spacing is fixed in pixels for each
+  screen (`L.pitch`), so the picture looks cut for that screen.
+- The plates hold directions and tones, not finished lines: `wave`, `person`, `mountain`, with `face-lines` for the finer hand in the
+  face, and the Earth's land and light. The mountain, the climber and the Earth are redrawn from the layers of the old film. The person
+  wears a scarf cut from the same wave, because many people with brain cancer lose their hair. They are the same person, small, on the
+  summit.
+- **The plates cannot be cut again from this repository.** They were drawn once, by hand and by scripts that are not kept here. Replace a
+  plate as a whole, in the same size and position.
+- Everything has a second layout for tall screens (`isTall`, narrower than 0.95 times its height) and is mirrored for Arabic and Urdu,
+  except the Earth: Africa may not be back to front.
+- Round the globe, as the line that follows its lower edge, runs tiny writing: the words of the four screens, in the visitor's language
+  (`inscribe`). Pressing and holding on the Earth shows them through a loupe.
+- The quiet place behind the words (`hush`) is worked out from the words themselves, so it fits every language.
+- The clouds between Knowledge and Opportunity are drawn once in small slices while the film rests (`billow`).
+
+### Stripes
+
+Strong regular stripes over much of a screen can set off seizures in people with photosensitive epilepsy, and one of these screens is about
+the brain. The rule: **never more than 25 % of the screen strongly striped, at any position of the film, and no large area that turns
+dark, light and dark again within a move.** It follows what broadcasters keep to. Measured at 1440 by 900 the film stays between 8 and
+26 %. The dive from Health to Knowledge once had 94 %; `melt` and `thin` in the shader are what brought it down. Measure again after
+every change of spacing, tone or path. This is a measurement and not a medical test.
+
+### First light
+
+A visit that begins on the home page opens at night, and the dawn spreads from the sun as a growing circle: 1.3 seconds, once per visit
+(`dawn.js`). The words can be read from the first moment: for that time they exist twice, pale on the dark side and dark on the light one,
+cut along the same circle. Coming back from another page, a reload, a link to a stage and the still version skip it. Nothing is stored
+for it: the history and the page one comes from say enough.
+
+### The planet is the stamp
+
+On the last move the Earth shrinks, turns and flies on an arc to the printed frame of the stamp on the letter. When it arrives, its last
+picture is copied into the page (`land`), exactly on the pixels where the film showed it, and the film is empty. The postmark is pressed on
+it. A push back up starts from the same picture.
+
+## The day goes by
+
+The page goes on where the Earth came from, at night, and the day comes up on the way down: the letter by night, What we do in the blue
+hour, the two large links at dawn, Team in the peach of the morning, and at the foot the sun on the horizon of an engraved sea that thickens into
+ink. The bands between the colours are lines, not blurs (`tools/engrave.py`). The colours belong to the places on the page and not to a
+clock or to the scroll, so nothing has to be worked out while somebody scrolls. The small sun of the header has set by then: there is
+never a second one in sight.
+
+Every other page stays on calm paper. Its head has the colour of its sector and its foot is ink.
+
+## The words
+
+- They never move with the picture. They stand still and fade.
+- `fitWords` in `start.js` makes the words of one stage smaller, by up to half, until they fit the space the picture leaves them. If they do
+  not fit even then, the page becomes the still version for good. With all eleven languages at 24 sizes this happens at 568 by 320 only, in
+  Spanish, French, Indonesian and Russian, and for somebody on a small screen who has set much wider letters and lines.
+- Health, Knowledge and Opportunity carry the line "an education project run by young people" under the name in the header. Without it
+  nobody who saw only that screen for five seconds could say who is behind the site.
+- When a typeface arrives late or somebody sets wider letters, the film lays itself around the words again.
 
 ## Loading
 
-The page first shows HTML text and one still. Once the browser reports that the heading is painted, the film gets ready out of sight with the pictures of the shot it opens with and nothing else: sky, sea and person at the hero, 183 KB, or 137 KB on a phone. The film replaces the still when the visitor first moves, scrolls, touches or tabs.
+The page shows its words and the colour of the first scene at once. The first two plates come next, the others only after the first sign
+of a hand (a pointer, a finger, a key, a scroll): 325 KB before that, 635 KB with the whole film, on a phone and on a computer alike. The
+pictures further down the page wait for the same sign.
 
-The other pictures wait for the first scroll, tap or key press. A pointer that only moves does not count. From then on `needed()` in `journey.js` asks for the shots on both sides of the stage the visitor is at or going to, the nearest first. The way to Knowledge arrives while the visitor goes to Health and reads it, and the way to Opportunity while they go to Knowledge and read that. A visitor who stops for three seconds at each stage waits nowhere at 1.6 Mbit/s, and one who stops for one second waits nowhere at 4 Mbit/s (measured on 24 December 2026).
+A plate that is lost is asked for three times. A move never waits: if its plate is not there yet, its lines come in as soon as it is. If the
+script or the graphics are lost for good, the page becomes the still version; a lost graphics context is started again up to three times.
+On a page change the film goes to sleep and stands where it was on return (`docs/PASSAGE.md`).
 
-`SHOTS` lists every picture a shot draws, including the ones it shares with other shots, because a link such as `/#knowledge` can open the film in the middle. The way out to the planet is cut into parts, because each part draws only two of the seven Earth pictures. `loading.js` fetches four pictures at once, asks twice more for one that is lost, and hands the graphics card one picture at a time, between two frames.
-
-A screen up to 740 film units wide (its width times 1080, divided by its height: a phone held upright) gets `sky-narrow`, `sea-narrow` and `deck-narrow`. They hold the part of those layers that such a screen can show, and a small copy of the whole layer for the rest. `CUTS` in `loading.js` says which part. When the window gets wider than that, the whole pictures take their place. Every other layer is needed whole, because a phone draws it larger than its own pixels.
-
-If a later shot has not arrived, a trip waits with the last frame on the screen. After 450 ms (`LATE`) it asks for the still of the stage it was going to, and shows that still and the words as soon as it is there, or the words alone after three seconds (`BLANK`). The same happens when somebody arrives at a stage in any other way before its shot is there, for example with the scrollbar, or from the page below. While the film is out of sight below, Opportunity stands ready in it, as its shot or as its still. The film takes over again once the shot is there. If a picture stays lost, or the graphics are lost for more than four seconds, the page falls back to the stills. On a slow device it lowers its resolution while moving and draws the settled frame at full sharpness. No frame draws the picture twice.
+`altioraStage` in the browser's console helps when looking at the film: `altioraStage.seek(1.4)` freezes it at a position,
+`altioraStage.free()` lets it go, `altioraStage.go(2)` travels.
 
 ## The still version
 
-Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page as four stills with their text, one under the other. Keep that version complete. A still grows with its words. On phones and tablets the picture stands below them, at the lower edge of the stage.
+Reduced motion, data saving, no WebGL 2 and no JavaScript all get the same page as four settled pictures with their words, one under the
+other. Keep it complete. The pictures are frames of the film (`still-*.avif`, `.webp`), mirrored in Arabic and Urdu; the Earth has its own
+there.
 
-The film cannot grow, so it gives way to the stills when the words of a stage do not fit on the screen. `tight()` in `journey.js` decides. It is always so on a phone held sideways, which is too low for the words, and `first.js` never starts the film there. It is so on the smallest phones (320 by 568) in most languages, and for a visitor who has set much wider letters and lines (WCAG 1.4.12). On an upright screen the words may use 92 % of the height (`ROOM`), so that something of the picture is left.
+## The prints and the stills
 
-When there is room again, the film comes back: a phone that is turned upright shows the stage it was at, and somebody who was reading further down the page stays where they were (`leave()` and `again()`). While the stills are on the screen the film is asleep. It fetches nothing and listens to nothing.
+`node tools/stills.js [part of a name]` plays the built film in a browser and photographs it: the stills as pictures, the prints of the
+cards (`print-*.svg`) as lines. Then run `python3 build.py`. It needs Playwright, and for the prints Python with numpy, Pillow and
+contourpy; set `PYTHON` to that Python. The site and the build need none of it.
+
+The prints are lines because a photograph of an engraving blurs or shimmers at every size but its own, and because they weigh less: 12 to
+38 KB for a picture that is sharp from a thumbnail to a whole screen. A page change draws them on a canvas, and there every browser has
+its own way with parts of pixels; `docs/PASSAGE.md` says what follows from that.
+
+Change the direction, a colour or a plate, and the stills and prints have to be made again, or the still jumps when the film replaces it.
+
+## The typefaces
+
+Headings are Noto Serif Display in one weight and width, text is Instrument Sans. `python3 tools/fonts.py <folder of the whole files>` cuts
+each into the everyday letters and a rarer part, which a browser fetches only when a page needs it, and prints the `unicode-range` lines
+for the style sheets. The whole files are in the repository's history (`git show b644c66:src/media/fonts/…`). The hinting stays in the
+files: without it headings are rougher on Windows. **A new word in any language may need a letter that was cut away: run the tool again
+when words change** (`tests/test_new_copy.py` and the pages in the language tell). Instrument Sans has no Cyrillic, so Russian text is
+Arial.
 
 ## Changing things
 
-- **Words:** `content/home.json`, then `python3 build.py`. `list` holds the initiatives of a pillar, and `pillars.list_title` the line above them. On a tall screen the subject makes room for longer text by itself, and in the still version the stage grows. Look at the page on a phone after every change, once as the film and once with reduced motion. The tests say when a text no longer fits, and in which of the sizes. If a text on a phone grows by more than a line or two, raise `clear` for the tall shape in `tools/stills.js` and render the stills again, or the still will jump when the film replaces it. The sentence under the name is broken evenly (`text-wrap:balance`). Chrome does that for up to six lines only; in English, French and Portuguese it takes seven or eight on a phone, so there it is `pretty`, which leaves no word alone on the last line. The test names a language that needs it too.
-- **The letter:** its words are under `letter` in `content/home.json`, one entry in `sheets` for each sheet of paper: an `opening` in larger type and the paragraphs that follow it. The paper, tape, stamp and frame are CSS in `src/letter.css`, and `letter()` in `altiora/home.py` puts it together, once for this page and the About page. The second sheet lies under the first. On wide screens the picture stays beside the letter while it is read, on phones it stands above it. It is signed in the typeface of the name Project Altiora. `README.md` says how to add the founder's picture.
-- **The team:** the scroll at the bottom of the page is drawn by `people()` in `altiora/home.py` from the approved profiles, each person once, in the order an admin sets in the admin area, whatever groups they stand in on the Team page. Each name opens that person's profile there. With nobody published, seven round pictures without names stand there instead.
-- **Spacing:** `--gap` in `home.css` is the space above and below every part under the film, on every screen. Change it there and not part by part.
-- **The person or the hair:** replace `src/media/home/film/person.webp` (790 by 950, transparent, same position), run `node tools/stills.js`, then build. The hair is one unretouched, unmoving frame of the V7 film until the project lead decides how it should move.
-- **Any other layer, or the direction:** run `node tools/stills.js` too, or the still will jump when the film replaces it. It needs Playwright. The site and the build do not. If a phone now shows another part of the sky, the sea or the clouds, `node tests/handover_browser.js` says so, and `CUTS` needs new numbers.
-- **Which pictures a shot draws:** change its line in `SHOTS` too. `node tests/handover_browser.js` compares the list with what the film draws.
-- **Sharper pictures:** the layers come from a 1920 by 1080 film, so they cannot be sharper than that on a large or dense screen. A larger export of the same framing can replace a layer. Keep its proportions, since `film.js` places layers in 1920 by 1080 units.
+- **Words:** `content/home.json`, then `python3 build.py`, then the ten other languages (`python3 tools/translations.py` says what is
+  missing). `tests/new_copy.txt` holds the approved words and has to change with them.
+- **The letter:** the home page shows its beginning (`letter.home`), the About page all of it. `README.md` says how to add the founder's
+  picture.
+- **The team:** drawn by `people()` in `altiora/home.py` from the approved profiles, each person once, in the order set in the admin area.
+  With nobody published there is no such part.
+- **The pace of a move:** `FORWARD` and `BACK` in `start.js`. Look at it at 1440 by 900 and 390 by 844, both ways, slowly and in a hurry.
 
-Check a change at 1440 by 900 and 390 by 844, slowly and quickly, in both directions. `python3 -m unittest tests.test_journey` checks the words, the lists, the links, that text stays still, fits the screen at fourteen sizes and keeps a contrast of at least 4.5 to 1 against the picture behind it, that one push moves one stage however hard it is, travel by header, history, keyboard and touch, tabbing out of the film, wider letters and lines, which pictures come before the first touch and on the way to each stage, pictures that are late on a trip, at rest or on the way back up, that no empty picture ever shows, a slow or lost download, a phone that is turned on its side and back, a finger on the still version, the team scroll, reduced motion, no JavaScript and no WebGL, and that no shot jumps into the next.
+## Checking it
+
+`python3 -m unittest tests.test_journey` runs the page in a browser. Among other things it checks: one gesture is one stage whatever its
+shape; a push in the middle of a move, either way; that something moves in the first frame; that below the film the page scrolls like any
+page; keyboard, Tab and addresses; that every language fits at fifteen sizes; that every word has 4.5 to 1 against the picture behind it;
+what is fetched before and after the first sign of a hand; lost files; lost graphics; first light; the landing of the stamp, pixel by
+pixel; and the still version. `node tests/film_feel.js` plays thousands of gestures into the engine alone, in two seconds.

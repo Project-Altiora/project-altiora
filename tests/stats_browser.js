@@ -60,12 +60,36 @@ async function visit(ctx, name) {
   await wait(500);
 }
 
+async function follow(ctx, name) {
+  const page = await ctx.newPage();
+  page.on('pageerror', e => out.problems.push(name + ' pageerror: ' + e));
+  await page.goto(cfg.base + '/team/');
+  await page.evaluate(() => { window.first = true; dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })); });
+  await page.waitForFunction(() => window.altioraPassage && altioraPassage.cloud.mirror, null, { timeout: 60000 });
+  const there = async (path) => {
+    await page.waitForFunction((path) => location.pathname === path && !altioraPassage.goal && !altioraPassage.moving, path, { timeout: 60000 });
+    await wait(1800);
+    if (!await page.evaluate(() => window.first === true)) out.problems.push(name + ': ' + path + ' was loaded the ordinary way');
+  };
+  const press = (sel) => page.evaluate((sel) => document.querySelector(sel).click(), sel);
+  await press('.menu-box a[href$="programmes/"]'); await there('/programmes/');
+  await press('main .programme-link[href*="global-health"]'); await there('/programmes/global-health-literacy/');
+  await page.evaluate(() => { setTimeout(() => history.back(), 0); }); await there('/programmes/');
+  await page.evaluate(() => { setTimeout(() => history.back(), 0); }); await there('/team/');
+  await press('footer a[href$="opportunities/"]'); await there('/opportunities/');
+  await page.evaluate(() => document.querySelector('#filters input[name=type]').click());
+  await wait(3000);
+  await storage(page, name);
+  await page.close();
+  await wait(500);
+}
+
 (async () => {
-  const modes = {person: { person: true }, gpc: { person: true, gpc: true }, automation: {}, 'headless-ua': { person: true, ua: false }};
+  const modes = {links: { person: true }, person: { person: true }, gpc: { person: true, gpc: true }, automation: {}, 'headless-ua': { person: true, ua: false }};
   const browser = await chromium.launch(modes[cfg.mode].ua === false ? {} : { args: ['--user-agent=' + CHROME] });
   try {
     const ctx = await context(browser, cfg.mode, modes[cfg.mode]);
-    await visit(ctx, cfg.mode);
+    await (cfg.mode === 'links' ? follow : visit)(ctx, cfg.mode);
     await ctx.close();
   } catch (e) {
     out.problems.push('error: ' + (e && e.stack || e));

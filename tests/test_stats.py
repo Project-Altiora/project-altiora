@@ -421,9 +421,30 @@ if __name__ == '__main__':
 @unittest.skipUnless(T.TEST_DB, 'set ALTIORA_TEST_DATABASE_URL to run the statistics browser test')
 class Browser(Server):
 
+    def visit(self, **cfg):
+        import subprocess
+        p = subprocess.run(['node', os.path.join(REPO, 'tests', 'stats_browser.js'), json.dumps(dict(cfg, base='http://127.0.0.1:%d' % self.port))],
+                           capture_output=True, text=True, cwd=REPO, timeout=600)
+        self.assertEqual(p.returncode, 0, p.stderr[-3000:])
+        out = json.loads(p.stdout)
+        self.assertEqual(out['problems'], [], out)
+        self.assertEqual(out['storage'], [], 'the statistics must not leave cookies or stored data')
+        time.sleep(1)
+
+    def test_a_page_reached_without_a_load_is_counted_like_any_other(self):
+        from tests.test_review_editor import browser_missing
+        if browser_missing():
+            self.skipTest(browser_missing())
+        self.visit(mode='links')
+        rows = [json.loads(r[0]) for r in self.rows()]
+        self.assertEqual([r['page'] for r in rows if r['kind'] == 'view'],
+                         ['/team/', '/programmes/', '/programmes/global-health-literacy/', '/programmes/', '/team/', '/opportunities/'])
+        self.assertEqual({r['ref'] or '' for r in rows if r['kind'] == 'view'}, {''})
+        self.assertEqual([r['page'] for r in rows if r['kind'] == 'search'], ['/opportunities/'])
+        self.assertEqual({r['page'] for r in rows if r['kind'] == 'perf'}, {'/team/'}, 'only the first page was loaded, so only it has a speed')
+
     def test_in_a_real_browser_counts_arrive_and_nothing_private_does(self):
         from tests.test_review_editor import browser_missing
-        import subprocess
         if browser_missing():
             self.skipTest(browser_missing())
         st, j, _ = self.req('POST', '/api/admin/accounts', {'member_id': 'maven'}, {'X-Admin-Token': T.ADMIN})
@@ -431,14 +452,7 @@ class Browser(Server):
         secret = 'zqxsyntheticwordzqx'
         counts = {}
         for mode in ('gpc', 'automation', 'headless-ua', 'person'):
-            cfg = {'base': 'http://127.0.0.1:%d' % self.port, 'setup': setup, 'secret': secret, 'mode': mode}
-            p = subprocess.run(['node', os.path.join(REPO, 'tests', 'stats_browser.js'), json.dumps(cfg)], capture_output=True,
-                               text=True, cwd=REPO, timeout=600)
-            self.assertEqual(p.returncode, 0, p.stderr[-3000:])
-            out = json.loads(p.stdout)
-            self.assertEqual(out['problems'], [], out)
-            self.assertEqual(out['storage'], [], 'the statistics must not leave cookies or stored data')
-            time.sleep(1)
+            self.visit(setup=setup, secret=secret, mode=mode)
             counts[mode] = len([r for r in self.rows() if mode == 'gpc' or json.loads(r[0])['kind'] != 'form'])
         self.assertEqual(counts['gpc'], 0, 'Global Privacy Control: nothing is counted')
         self.assertEqual(counts['automation'], 0, 'a browser driven by automation sends nothing')

@@ -47,9 +47,12 @@ class LegalPages(unittest.TestCase):
         self.assertIn(api.COOKIE, page)
         self.assertIn('up to %d days' % accounts.SESSION_DAYS, page)
         keys = set()
-        for fn in os.listdir(os.path.join(REPO, 'static')):
-            js = source('static', fn)
-            if re.search(r'(local|session)Storage', js):
+        scripts = [os.path.join(folder, fn) for top in ('static', 'src') for folder, _, files in os.walk(os.path.join(REPO, top)) for fn in files if fn.endswith(('.js', '.html'))]
+        self.assertGreater(len(scripts), 40)
+        for path in scripts:
+            js = source(path)
+            if re.search(r'(local|session)Storage|document\.cookie|indexedDB|caches\.', js):
+                self.assertTrue(path.startswith(os.path.join(REPO, 'static') + os.sep), path)
                 keys |= {k.rstrip('-') for k in re.findall(r"KEY = '(altiora-[a-z-]+)'", js)}
         self.assertEqual(keys, {'altiora-saved', 'altiora-setup', 'altiora-form'})
         for k in keys:

@@ -1,4 +1,4 @@
-const { cfg, out, expect, visit, run } = require('./browser_kit.js');
+const { cfg, out, expect, visit, run, arrived } = require('./browser_kit.js');
 const { SPACED } = require('./page_checks.js');
 
 const PLANS = ['What we’re developing', 'Potential areas of education'];
@@ -65,7 +65,8 @@ const messages = () => {
   const boxes = [...document.querySelectorAll('.section textarea')];
   return (boxes.length === 5 ? [] : ['there are ' + boxes.length + ' ready messages']).concat(boxes.flatMap((box) => {
     const title = box.closest('.section').querySelector('h2'), wrong = [];
-    if (box.getBoundingClientRect().top - title.getBoundingClientRect().bottom < 8) wrong.push('stands too close to its heading');
+    const a = title.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (Math.max(b.top - a.bottom, b.left - a.right, a.left - b.right) < 8) wrong.push('stands too close to its heading');
     if (box.scrollHeight > box.clientHeight + 1) wrong.push('hides its last ' + (box.scrollHeight - box.clientHeight) + 'px');
     return wrong.map((x) => 'the message "' + title.textContent + '" ' + x);
   }));
@@ -93,17 +94,17 @@ run(async (browser) => {
     });
     await v.axe('open'); await v.shot('open', '.initiatives'); await v.fits('open');
     await v.step('connect with us', async () => {
-      await page.click('.join a.btn');
-      await page.waitForURL('**/contact/#partner');
+      await page.click('.join .way a');
+      await arrived(page, '/contact/#partner');
       const at = await page.evaluate(() => [document.querySelector('header').getBoundingClientRect().bottom, document.querySelector('#partner :is(h2, h3)').getBoundingClientRect().top, innerHeight]);
       expect(at[1] >= at[0] && at[1] < at[2] / 2, 'the part about partnerships is not what one sees: ' + at.map(Math.round));
-      await page.goBack();
-      await page.waitForURL('**/' + slug + '/');
+      await page.evaluate(() => { setTimeout(() => history.back(), 0); });
+      await arrived(page, '/' + slug + '/');
     });
     await v.step('find local help', async () => {
       const button = page.locator('main a.btn[href$="/help/"]'), many = await button.count();
       expect(many === (/health/.test(slug) ? 1 : 0), many + ' links to Find local help');
-      if (many) { await button.click(); await page.waitForURL('**/help/'); }
+      if (many) { await button.click(); await arrived(page, '/help/'); }
     });
     await v.close();
   }

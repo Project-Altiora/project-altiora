@@ -124,7 +124,7 @@ def colour(ink):
 
 def save(path, wide, tall, body):
     with open(path, 'w', encoding='utf-8') as f:
-        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>\n' % (wide, tall, wide * FINE, tall * FINE, body))
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" preserveAspectRatio="xMinYMin">%s</svg>\n' % (wide, tall, wide * FINE, tall * FINE, body))
     print('%s: %d by %d, %.1f KB' % (os.path.basename(path), wide, tall, os.path.getsize(path) / 1024))
 
 

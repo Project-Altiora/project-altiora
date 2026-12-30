@@ -94,11 +94,11 @@ Words keep 4.5 to 1 against what is really seen behind them, on every page and a
 
 ## What it costs
 
-Nothing runs while the page rests: no frame, no drawing. After a change the glass keeps drawing for a quarter of a second, because WebKit can show a canvas one drawing late.
+Nothing runs while the page rests: no frame, no drawing. After a change the glass keeps drawing for a quarter of a second, because WebKit can show a canvas one drawing late. It also goes on until it has read back how light the last picture is. The answer comes a few frames later, on a slow graphics card much later, and without it the words could keep the colour that suited the picture before.
 
 While something moves, a frame is three small passes: two that soften the strip at half its size, and one that draws the glass. No frame waits for the graphics card. The film's own cost does not change, because its picture is copied, not drawn again.
 
-The script weighs 24 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be"). `tests/test_light_pages.py` counts what a page needs before anyone touches it; the glass comes after that, but it should still fit.
+The script weighs 24 KB of the 150 KB a page may have (`docs/BACKEND.md`, "How heavy a page may be"). `tests/test_light_pages.py` counts it: the page as it arrives and the glass, which comes with the first sign of a hand, have to fit together.
 
 ## Changing things
 

@@ -16,16 +16,17 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Five-second test | passed by all four screens, see below |
 | Council, words and designs | done. The lead has the four designs as moving previews on a private page; it still shows version one of the engraving |
 | Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in the three engines, with tests (`tests/film_feel.js` for the engine, `tests/journey_browser.js` for the page). It loads in two steps: 325 KB before anybody touches the page, 635 KB with the whole film (live: 312 to 385 KB, 1,716 to 1,887 KB). Phones on their side and small phones have their own layout in all eleven languages; only at 568 by 320 four languages (es, fr, id, ru) get the still version. The still pictures are mirrored in Arabic and Urdu, the Earth has its own. Left: stripes at phone sizes, 1920 by 1080 and in the first light, one-time work, pacing by eye, landing at 1.5x |
-| Glass, header, menus, sun (15, 23) | in the site; the glass follows cards, waves and faces that move behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it). Contrast measured on the finished pages in the three engines: words at 1440 by 900 at least 5.3 to 1 (over the film 11.1), the bar at 390 by 844 at least 4.65, the globe icon 3.86. The sun can be dragged, also right to left. Left: the saved bar on phones, `docs/GLASS.md` still describes the old glass, its tests |
+| Glass, header, menus, sun (15, 23) | in the site, with tests (`tests/test_glass.py`, 13 checks, ten minutes) and `docs/GLASS.md`. The glass follows what moves behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it). An edge 12 px below the rim shows up again 2.0, 3.0 and 3.9 px (red, green, blue) from it, the same in the three engines to a tenth of a pixel. Contrast on the finished pages: words at 1440 by 900 at least 5.3 to 1 (over the film 11.1), the bar at 390 by 844 at least 4.65, the globe icon 3.86. Left: run the checks once more in the three engines since the last repair, the bar at the side of a low window by hand, cost with a slowed processor |
 | Inner pages in the new look | in the site; left: the list under "Open points", account and admin pages by eye |
-| Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines. The cloud was drawn again with blue air and finer lines, because the first one covered up to 47 % of the screen with strong stripes: now at most 22 % (1920 by 1080), 18 % on a phone; door 19 %, listing 22 %; left: cost with a slowed processor, tests in the repo, a document |
+| Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines, with tests (`tests/test_passage.py`) and `docs/PASSAGE.md`. The cloud was drawn again with blue air and finer lines, because the first one covered up to 47 % of the screen with strong stripes: now at most 22 % (1920 by 1080), 18 % on a phone; door 19 %, listing 22 %. The picture in the door and the picture on the page lie on each other within 0.02 px in the three engines. Left: cost of door and listing with a slowed processor, comparison |
 | Star chart (16) | in the site; left: 60 and more than 85 listings, stripes, forced colours, print, tests |
 | The wave (17) | in the site, on wide screens and as a sheet on small ones, with a test (`tests/test_finder.py`) and `docs/FINDER.md`; a press with the processor slowed four times: 33 ms on a phone, 43 ms on a laptop until it is handled, first frame after 57 and 100; stripes at most 3 %; left: 2560 by 1440 |
 | The team in orbit (19) and the portrait (20) | in the site, checked in the three engines, with tests (`tests/test_team_page.py`) and `docs/TEAM.md`; a press with the processor slowed four times shows its first frame after about 52 ms on a phone, a turn has no slow step; stripes at most 21 %; left: comparison with the best example |
 | 11 languages | nothing is missing any more (`python3 tools/translations.py`). 53 new phrases in each language, made by an AI and not checked by a person; 23 phrases that no page uses any more are gone. The four screens looked at in all ten at 390 by 844 and 1440 by 900 |
 | Typefaces | cut to what the site needs (`tools/fonts.py`); the last cut comes when all words are in |
-| Tests | the ones for the home page follow the new film (22 tests, 6 minutes); the ones for the old glass, the weights and the programme pages still have to follow, see "Open points" |
-| Docs, grid of sizes, frame timings, phone test | not started |
+| Tests | follow the new pages except those named under "Open points"; `tests/new_copy.txt` holds the new words so that the tests can be green, although nobody has approved the words yet |
+| Docs | `JOURNEY.md` in part, `GLASS.md`, `FINDER.md`, `TEAM.md`, `PASSAGE.md` written; left: the rest of `JOURNEY.md`, `AGENTS.md`, `EDITING.md`, `README.md`, `ANALYTICS.md`, `BACKEND.md` |
+| Grid of sizes, frame timings, phone test | not started |
 | Review rounds, pull request | not started |
 
 ## Tools
@@ -253,11 +254,17 @@ Decided on 30 December. Firefox has no page transitions between two documents, a
 
 ### Open points from the checks (30 December)
 
-- With data saving at 1440 every inner page is 1,066 px too wide after the window shrinks to 320.
+- With data saving at 1440 every inner page was 1,066 px too wide after the window shrinks to 320 (perhaps gone since the glass keeps inside the window: check).
 - In forced colours at 390 the languages in the menu cannot be opened by the check; the search box on Start here and the smallest tick box in the finder with the saved bar are not clear enough at 1440.
-- The mail link on the team page and one Bengali link in the footer are too small to hit.
-- Tests that still look for the old pages: `tests/test_glass.py`, `tests/test_light_pages.py` (the two that open every page), `tests/test_programme_pages.py`, `tests/filters_browser.js`, `tests/every_page.js` (its Team part). The failures of the listing editor and the signed-in pages in an older run have not been read yet.
-- Weight, measured with 13 people and 39 listings and the glass counted: at most 144 KB (`/hi/opportunities/`).
+- One Bengali link in the footer is too small to hit.
+- Not run since the pages changed: `tests/test_light_pages.py` (the two that open every page), `tests/every_page.js` (its Team part), `tests/test_every_language.py`, `tests/test_languages.py`. The failures of the listing editor and the signed-in pages in an older run have not been read yet.
+- Weight, measured with 13 people and 39 listings and the glass counted: at most 144 KB (`/hi/opportunities/`); weigh again.
+
+### Found and mended on 30 December, evening
+
+- The words in the bar could keep the colour that suited the picture before, when the graphics chip answered very late (2 of 6 times with an answer 2.6 seconds late, now 0 of 6). The glass now rests only after it has read the picture it rests on.
+- The picture in the door lay up to 1.4 px beside the picture of the page in Safari's engine and 0.6 px in Firefox. Both boxes are whole pixels now, and the prints are aligned to their corner.
+- In Safari's engine Back put the Arabic Team page 16 px too high, because the page's own script lays it out afterwards. The place is set once more after the scripts.
 
 ## Decisions
 
