@@ -913,19 +913,23 @@ def known_for(a):
     return ('Primary focus', a['primary_focus']) if a.get('primary_focus') else ('Flagship initiative', a['flagship'])
 
 
-def programme_row(a, prefix):
-    return '<a class="row-link" href="%s"><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
-        h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
+def door(assets, a, prefix):
+    return ' data-door="%s%s"' % (prefix, h(assets['print:' + home.PRINTS.get(a['slug'], 'earth')]))
 
 
-def programme_entry(a, prefix):
+def programme_row(assets, a, prefix):
+    return '<a class="row-link" href="%s"%s><span><small>%s</small><strong>%s</strong><span>%s</span></span>%s</a>' % (
+        h(programme_url(a, prefix)), door(assets, a, prefix), h(SECTOR_LABEL[a['sector']]), h(a['title']), h(known_for(a)[1]), ARROW_SVG)
+
+
+def programme_entry(assets, a, prefix):
     return '''<article class="programme">
-<h3><a href="%s"><span>%s</span>%s</a></h3>
+<h3><a href="%s"%s><span>%s</span>%s</a></h3>
 <p class="known"><small>%s</small> <span>%s</span></p>
 <p>%s</p>
 <h4>Core initiatives</h4>
 <ol>%s</ol></article>''' % (
-        h(programme_url(a, prefix)), h(a['title']), ARROW_SVG, *map(h, known_for(a)), h(a['mission']), ''.join('<li>%s</li>' % h(x['name']) for x in a['initiatives']))
+        h(programme_url(a, prefix)), door(assets, a, prefix), h(a['title']), ARROW_SVG, *map(h, known_for(a)), h(a['mission']), ''.join('<li>%s</li>' % h(x['name']) for x in a['initiatives']))
 
 
 def legacy_script(ctx):
@@ -955,7 +959,7 @@ def programmes_index(ctx, assets):
     groups = ''
     for k, label in SECTOR_LABEL.items():
         words = home.words(ctx)[k]
-        entries = ''.join(programme_entry(a, prefix) for a in sector_programmes(ctx, k))
+        entries = ''.join(programme_entry(assets, a, prefix) for a in sector_programmes(ctx, k))
         tools = ''.join('<a class="btn" href="%s%s">%s%s</a>' % (prefix, h(m['route']), h(m['title']), NE_SVG)
                         for m in ctx['modules'] if m['on'] and m.get('route') and 'sector:' + k in m.get('home_links', []))
         groups += '''<section class="section" data-sector="%(k)s" id="%(k)s" aria-labelledby="h-%(k)s"><div class="wrap split">
@@ -972,8 +976,8 @@ def programmes_index(ctx, assets):
 <div class="rows" style="margin-top:clamp(22px,4vh,40px)">%(all)s</div></div></div>
 <section class="section"><div class="wrap"><p class="mission plain">Our three pillars guide four interconnected programmes, each addressing a distinct barrier to equitable access through specialised initiatives and international collaboration.</p></div></section>
 %(groups)s''' % {'art': art(assets, 'three', prefix), 'crumb': crumbs_html((('Home', '../'), ('What we do', ''))),
-                 'all': ''.join('<a class="row-link programme-link" href="%s"><small>%s</small><strong>%s</strong>%s</a>' % (
-                     h(programme_url(a, prefix)), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
+                 'all': ''.join('<a class="row-link programme-link" href="%s"%s><small>%s</small><strong>%s</strong>%s</a>' % (
+                     h(programme_url(a, prefix)), door(assets, a, prefix), h(SECTOR_LABEL[a['sector']]), h(a['title']), ARROW_SVG)
                      for a in ctx['areas'].values()),
                  'groups': groups}
     return 'programmes/index.html', layout(ctx, assets, 'programmes/', 'What we do', body + legacy_script(ctx),
@@ -1077,7 +1081,7 @@ def programme_page(ctx, assets, asset, a):
         'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts,
         'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
         'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
-        'others': ''.join(programme_row(x, prefix) for x in others)}
+        'others': ''.join(programme_row(assets, x, prefix) for x in others)}
     return route + 'index.html', layout(ctx, assets, route, a['title'], body, description=a['mission'], sector=k, active='programmes', night=k == 'opportunity', styles=['programmes.css'])
 
 

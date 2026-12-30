@@ -656,7 +656,7 @@ function createLens({ host, echo, reach = 0, look = {} }) {
       if (over || film) {
         const w = Math.round(W * fine), h = Math.round(H * fine);
         if (!whole || whole.w !== w || whole.h !== h) { pane.drop(whole); whole = pane.aim(w, h, 5); }
-        pane.stack(whole, [...(film && !film.clear ? [] : [{ t: ring, from: ground }]), ...(film ? [film] : []), ...(over || []).map((s) => ({ t: picture(s.image), to: [(s.x - x0) * fine, (s.y - y0) * fine, s.w * fine, s.h * fine] }))]);
+        pane.stack(whole, [...(film && !film.clear ? [] : [{ t: ring, from: ground }]), ...(film ? [film] : []), ...(over || []).map((s) => ({ t: picture(s.image), to: [(s.x - x0) * fine, (s.y - y0) * fine, s.w * fine, s.h * fine], from: s.from }))]);
       } else if (whole) { pane.drop(whole); whole = null; }
       pane.draw(whole ? whole.t : ring, { from: whole ? [0, 0, 1, 1] : ground, fine, area: [W, H], view: [0, 0, canvas.width, canvas.height], corner: [ROOM * ratio, canvas.height - ROOM * ratio], ratio }, shifted(frame, left, top), shapes.map((s) => shifted(s, left, top)), ask);
       Object.assign(L, { touch, sunny });

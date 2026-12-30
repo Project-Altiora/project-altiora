@@ -153,9 +153,23 @@ def stamp(across=11, down=13, bite=31, edge=78):
     print('stamp: %d by %d, %.1f KB' % (w, t, len(text) / 1024))
 
 
+def teeth(seed=77, wide=130, tall=640):
+    """The ragged side of a big print beside words: cuts of bare paper, each as long as the burin happened to run."""
+    rnd, d, y = random.Random(seed), '', 0
+    while y < tall:
+        t = min(2 + 6 * rnd.random(), tall - y)
+        far = round(wide * (1 - (.12 + .88 * rnd.random() ** 1.6)))
+        d += 'M%d %.1fL%d %.1f %d %.1fz' % (wide, max(0, y - .3), far, y + t * .62, wide, min(tall, y + t * 1.3))
+        y += t
+    with open(os.path.join(OUT, 'teeth.svg'), 'w', encoding='utf-8') as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d"><path d="%s"/></svg>\n' % (wide, tall, d))
+    print('teeth: %d by %d, %.1f KB' % (wide, tall, len(d) / 1024))
+
+
 if __name__ == '__main__':
     band('night', 11, NIGHT)
     band('dusk', 23, INK, warm=EMBER)
     band('dawn', 5, EMBER)
     sea()
     stamp()
+    teeth()
