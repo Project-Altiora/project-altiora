@@ -436,7 +436,7 @@ def static_assets(ctx, asset):
     a['header.js'] = header_script(ctx, asset)
     a['logo_icon'] = asset(os.path.join(LOGO, 'icon.png'))
     a['tab_icon'] = asset(os.path.join(LOGO, 'icon-48.png'))
-    for look in ('person', 'wave', 'mountain', 'earth', 'three', 'three-rtl'):
+    for look in ('person', 'wave', 'mountain', 'earth', 'globe', 'three', 'three-rtl'):
         a['print:' + look] = asset(os.path.join(ctx['src'], 'media', 'home', 'film', 'print-%s.svg' % look))
     for name in ('chart', 'chart-tall'):
         a['sky:' + name] = asset(os.path.join(ctx['src'], 'media', 'home', 'sky', name + '.svg'))

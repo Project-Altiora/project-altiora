@@ -298,12 +298,12 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
     set(v) { form = formed = v; wake(); },
     split() { if (!lens) return; P = plan(); for (const i of items) if (i.low && i.here !== !!P.line) { i.here = !!P.line; heard = false; wake(); } const [a, b] = P.parts, other = two && !two.whole && two.to; if (!same(one.to, a) || (b ? !other || !same(other, b) : other)) { aim(); wake(); } },
-    grow(seed, full, show, again = null, el = null) {
+    grow(seed, full, show, again, el) {
       if (!lens) return false;
       open = true;
       onclosed = null;
       if (!three) { three = shape(seed || full); three.first = true; }
-      Object.assign(three, { el, to: full, full, seed: seed || three.seed || { x: full.x + full.w / 2, y: full.y, w: 1, h: 1 }, show, again });
+      Object.assign(three, { el, to: full, full, seed: seed || three.seed || again().seed, show, again });
       sized = true;
       wake();
       return true;

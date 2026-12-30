@@ -3,7 +3,7 @@
   if (!chart || !field || !chart.querySelector('.star')) return;
   const GAP = 9, REACH = 34, NIL = 1e4, EDGE = 12, NAME = '.star.named>.name', CLEAR = 8;
   const thread = chart.querySelector('.thread'), dial = chart.querySelector('.dial'), wrap = chart.parentNode, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const stars = [...chart.querySelectorAll('.star')].map((e, n) => ({ e, n, id: e.dataset.star, disc: e.querySelector('b'), label: e.querySelector('.name'), x: +e.style.getPropertyValue('--x'), y: +e.style.getPropertyValue('--y'), hit: true, w: 0, h: 0 }));
+  const stars = [...chart.querySelectorAll('.star')].map((e, n) => ({ e, n, id: e.dataset.star, disc: e.querySelector('b'), label: e.querySelector('.name'), x: +e.style.getPropertyValue('--x'), y: +e.style.getPropertyValue('--y'), hit: true, w: 0, h: 0, slim: 0, low: 0 }));
   const edges = new Map(), ink = document.createRange();
   let sought = false, over = null, room = null, links = [], total = stars.length, was = '', finger = false, last = 0, timer = 0, seen = true, due = null;
 
@@ -41,15 +41,15 @@
   const meet = (a, b, by = 0) => a.left < b.right + by && a.right > b.left - by && a.top < b.bottom + by && a.bottom > b.top - by;
   const round = (s) => ({ left: s.at.x - s.r, right: s.at.x + s.r, top: s.at.y - s.r, bottom: s.at.y + s.r });
 
-  function seat(s, taken, lines) {
-    const { w, h, at, arm } = s, d = arm + GAP, k = d * .72;
+  function seat(s, taken, lines, short) {
+    const { at, arm } = s, w = short ? s.slim : s.w, h = short ? s.low : s.h, d = arm + GAP, k = d * .72;
     const kept = Math.min(Math.max(at.x - w / 2, room.left), room.right - w) - at.x;
-    const spots = [[d, -h / 2], [-d - w, -h / 2], [-w / 2, d], [-w / 2, -d - h], [k, k - 4], [-k - w, k - 4], [k, -k - h + 4], [-k - w, -k - h + 4], [kept, d], [kept, -d - h]];
+    const spots = [[d, -h / 2], [-d - w, -h / 2], [-w / 2, d], [-w / 2, -d - h], [k, k - 4], [-k - w, k - 4], [k, -k - h + 4], [-k - w, -k - h + 4], [kept, d], [kept, -d - h], [d, 4 - h], [d, -4], [-d - w, 4 - h], [-d - w, -4]];
     let best = null;
     for (const [i, [x, y]] of spots.entries()) {
       const box = { left: at.x + x, right: at.x + x + w, top: at.y + y, bottom: at.y + y + h };
       const dx = Math.max(box.left - room.x, room.x - box.right, 0), dy = Math.max(box.top - room.y, room.y - box.bottom, 0), wx = Math.max(room.x - box.left, box.right - room.x), wy = Math.max(room.y - box.top, box.bottom - room.y);
-      let cost = i * .6;
+      let cost = i * .3;
       if (Math.hypot(wx, wy) > room.x * .985 && Math.hypot(dx, dy) < room.x * 1.08) continue;
       if (box.left < room.left || box.right > room.right || box.top < room.top || box.bottom > room.bottom || taken.some((t) => meet(t, box, 6))) continue;
       for (const o of stars) if (o !== s && meet(round(o), box, o.hit ? 2 : -1)) cost += o.hit ? NIL : 5;
@@ -62,15 +62,16 @@
   function name() {
     if (!room) measure();
     const shown = stars.filter((s) => s.hit), all = shown.length <= room.crowd, few = all ? shown.length : room.most;
-    const lines = sought ? [...edges.values()].map((e) => [e.a, e.b]) : links, taken = [], named = new Set(), asked = [...new Set([...(over ? [over] : []), ...shown.slice(0, all ? few : 18)])];
+    const lines = sought ? [...edges.values()].map((e) => [e.a, e.b]) : links, taken = [], named = new Set(), asked = [...new Set([...(over ? [over] : []), ...shown.slice(0, all ? few : 40)])];
     const fresh = asked.filter((s) => !s.w);
-    for (const s of fresh) { s.label.style.width = ''; s.e.classList.add('named'); }
-    for (const s of fresh) s.w = Math.ceil(Math.max(...[...s.label.children].map((el) => { ink.selectNodeContents(el); return ink.getBoundingClientRect().width; }))) + 14;
+    for (const s of fresh) { s.label.style.width = ''; s.label.classList.remove('short'); s.e.classList.add('named'); }
+    for (const s of fresh) [s.slim, s.w] = [...s.label.children].map((el) => { ink.selectNodeContents(el); return Math.ceil(ink.getBoundingClientRect().width) + 14; }).map((w, i, all) => (i ? Math.max(...all) : w));
     for (const s of fresh) s.label.style.width = s.w + 'px';
-    for (const s of fresh) s.h = s.label.offsetHeight;
+    for (const s of fresh) { s.h = s.label.offsetHeight; s.low = s.label.firstElementChild.offsetHeight + 4; }
     for (const s of asked) {
       if (named.size >= few && s !== over) break;
-      let spot = seat(s, taken, lines);
+      const short = !all && !sought && s !== over;
+      let spot = seat(s, taken, lines, short);
       if (!spot && s === over) {
         const x = Math.min(Math.max(s.at.x - s.w / 2, room.left), room.right - s.w), below = s.at.y + s.r + GAP + s.h < room.bottom;
         const y = below ? s.at.y + s.r + GAP : s.at.y - s.r - GAP - s.h;
@@ -79,8 +80,10 @@
       if (!spot || (!all && s !== over && spot.cost > CLEAR)) continue;
       taken.push(spot.box);
       named.add(s);
+      s.label.classList.toggle('short', short);
+      s.label.style.width = (short ? s.slim : s.w) + 'px';
       s.label.style.transform = `translate(${Math.round(spot.x)}px,${Math.round(spot.y)}px)`;
-      s.label.dataset.side = spot.x + s.w < 0 ? 'left' : spot.x > 0 ? 'right' : 'middle';
+      s.label.dataset.side = spot.x + (short ? s.slim : s.w) <= 0 ? 'left' : spot.x > 0 ? 'right' : 'middle';
     }
     for (const s of stars) {
       s.e.classList.toggle('named', named.has(s));

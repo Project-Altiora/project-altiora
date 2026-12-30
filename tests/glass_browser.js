@@ -21,10 +21,11 @@ const EDGE = () => {
   };
 };
 
-async function open(browser, address, size = WIDE, { context = {}, name = '', scripts = [], hand = true, allowed = [] } = {}) {
+async function open(browser, address, size = WIDE, { context = {}, name = '', scripts = [], hand = true, allowed = [], before = null } = {}) {
   const small = size.width < 700, kit = await visit(browser, { width: size.width, name: name + (address.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home') + '-', allowed: [[404, '/404'], ...allowed], options: { height: size.height, context: { userAgent: undefined, deviceScaleFactor: 1, hasTouch: small, isMobile: small, ...context } } });
   for (const s of scripts) await kit.page.addInitScript(s);
-  await kit.page.goto(cfg.base + address);
+  if (before) await before(kit.page);
+  await kit.page.goto(cfg.base + address, { waitUntil: before ? 'domcontentloaded' : 'load' });
   if (hand) await wake(kit.page);
   return Object.assign(kit, { size, low: size.width <= 1020 || size.height <= 500 });
 }
@@ -339,6 +340,58 @@ const CHECKS = {
       expect(full(large) && Math.abs(large.three[1] - (large.box[3] - large.box[1])) < 2, 'the glass is ' + JSON.stringify([small, large]));
     });
     await kit.close();
+  },
+
+  async first(browser) {
+    for (const [address, size, sel] of [['/about/', PHONE, '.menu'], ['/about/', WIDE, '.langs-bar'], ['/ar/about/', LYING, '.menu'], ['/', PHONE, '.menu']]) {
+      let free = null;
+      const held = new Promise((ok) => { free = ok; }), before = (page) => page.route(/\/glass\.[^/]*\.js/, async (r) => { await held; await r.continue(); });
+      const kit = await open(browser, address, size, { name: 'first-', hand: false, before }), { page } = kit, button = page.locator(sel + ' > summary');
+      await kit.step('a menu opened before the glass is there', async () => {
+        await page.evaluate((sel) => { window.shut = 0; document.querySelector(sel).addEventListener('toggle', (e) => { if (!e.target.open) window.shut++; }); }, sel);
+        await button.click();
+        await page.waitForFunction((sel) => document.querySelector(sel).open, sel);
+        expect(await page.evaluate(() => !window.altioraHeader), 'the glass is there already');
+        free();
+        await page.waitForFunction(() => window.altioraHeader && altioraHeader.glass.lens, null, { timeout: 30000 });
+        await calm(page, sel, true);
+        await page.waitForTimeout(700);
+        const s = await look(page, sel);
+        expect(full(s) && !await page.evaluate(() => window.shut), 'the arriving glass closes it: ' + JSON.stringify(s));
+        expect(s.three && Math.abs(s.three[0] - s.box[2] + s.box[0]) < 2 && Math.abs(s.three[1] - s.box[3] + s.box[1]) < 2, 'the glass does not lie under it: ' + JSON.stringify(s));
+        await button.click();
+        await calm(page, sel, false);
+        expect(gone(await look(page, sel)), 'a second press does not close it');
+      });
+      await kit.close();
+    }
+  },
+
+  async pill(browser) {
+    for (const address of ['/about/', '/ar/about/']) for (const [name, context] of [['glass', {}], ['contrast', { contrast: 'more' }], ['forced', { forcedColors: 'active' }]]) for (const size of [PHONE, LYING]) {
+      const kit = await open(browser, address, size, { name: 'pill-' + name + '-', context, hand: name === 'glass' }), { page } = kit;
+      await kit.step('the small bar is a button as big as it looks', async () => {
+        await page.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })));
+        await page.waitForFunction(() => window.altioraHeader, null, { timeout: 30000 });
+        const whole = await page.evaluate(() => document.querySelector('.menu > summary').offsetWidth === document.querySelector('.dock').clientWidth);
+        await page.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }));
+        await page.waitForFunction(() => document.querySelector('.dock').classList.contains('slim'));
+        await page.waitForTimeout(1200);
+        const s = await page.evaluate(() => {
+          const button = document.querySelector('.menu > summary'), dock = document.querySelector('.dock'), lens = altioraHeader.glass.lens, { one, two } = altioraHeader.glass.shapes, b = button.getBoundingClientRect(), d = dock.getBoundingClientRect(), w = document.querySelector('.word').getBoundingClientRect(), p = getComputedStyle(dock, '::before');
+          const y = b.top + b.height / 2, hit = (x) => { const e = document.elementFromPoint(x, y); return !!e && button.contains(e); }, rtl = document.documentElement.dir === 'rtl', shown = lens ? [d.left + one.x, d.top + one.y, one.w, one.h] : [d.left + parseFloat(p.left), d.top + parseFloat(p.top), parseFloat(p.width), parseFloat(p.height)];
+          return { box: [b.left, b.top, b.width, b.height], shown, lens: !!lens, two: !!two, word: w.left > b.left + 8 && w.right < b.right - 8, inside: [b.left + 8, b.left + b.width / 2, b.right - 8].map(hit), beside: [rtl ? b.right + 14 : b.left - 14, rtl ? d.right - 24 : d.left + 24].map(hit), wide: b.width / d.width };
+        });
+        expect(whole, 'the bar at the top of the page is not all button');
+        expect(s.lens === (name === 'glass') && !s.two && s.box.every((v, i) => Math.abs(v - s.shown[i]) < 1.5), 'the button is not what shows: ' + JSON.stringify(s));
+        expect(s.inside.every(Boolean) && !s.beside.some(Boolean) && s.word && s.box[3] >= 44 && s.wide < .5, 'a press goes elsewhere: ' + JSON.stringify(s));
+        await page.locator('.menu > summary').click();
+        await page.waitForFunction(() => document.querySelector('.menu').open);
+        await page.waitForTimeout(500);
+        expect(full(await look(page, '.menu')), 'the small bar does not open the menu');
+      });
+      await kit.close();
+    }
   },
 
   async solid(browser) {

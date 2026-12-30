@@ -704,11 +704,12 @@ def member_extra(ctx, p, key):
 
 def avatar(ctx, asset, p, prefix, tag='div', side=72):
     root = os.path.dirname(ctx['src'])
-    url = lambda name: prefix + h(asset(os.path.join(root, p[name])))
+    file = lambda name: os.path.join(root, p[name])
+    url = lambda name: prefix + h(asset(file(name)))
     small, full = 'photo_small' if p.get('photo_small') else 'photo', 'photo' if p.get('photo') else 'photo_small'
     picture = p.get(small) and '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async" data-decoration>' % (url(small), side, side)
     return '<%s class="avatar"%s><span aria-hidden="true">%s</span>%s</%s>' % (
-        tag, ' data-full="%s"' % url(full) if picture else '', h(p['name'][:1]), picture or '', tag)
+        tag, ' data-full="%s" data-size="%d"' % (url(full), os.path.getsize(file(small))) if picture else '', h(p['name'][:1]), picture or '', tag)
 
 
 def member_card(ctx, asset, p, again=0):
@@ -736,7 +737,7 @@ def team_groups(ctx, asset, shown):
     return out
 
 
-PROFILE = '''<template id="profile"><button type="button" class="profile-close" aria-label="Close profile">Close<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+PROFILE = '''<template id="profile.parts"><button type="button" class="profile-close" aria-label="Close profile">Close<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
 <div class="profile-steps"><button type="button" class="profile-prev"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M21 8H1.5M8 1.5 1.5 8 8 14.5"/></svg><span class="sr-only">Previous profile</span><span class="p-name" dir="auto"></span></button><button type="button" class="profile-next"><span class="sr-only">Next profile</span><span class="p-name" dir="auto"></span><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 8h19.5M14 1.5 20.5 8 14 14.5"/></svg></button></div></template>'''
 
 
@@ -745,8 +746,8 @@ def team_page(ctx, assets, asset):
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
     people = team_groups(ctx, asset, shown)
-    crew = '''<div class="crew"><div class="globe" aria-hidden="true"><img src="../%s" alt="" width="360" height="480" data-decoration></div>
-<div class="dome">%s</div></div>%s''' % (h(assets['print:earth']), people, PROFILE) if people else ''
+    crew = '''<div class="crew"><div class="globe" aria-hidden="true"><img src="../%s" alt="" width="250" height="250" data-decoration></div>
+<div class="dome">%s</div></div>%s''' % (h(assets['print:globe']), people, PROFILE) if people else ''
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -765,7 +766,7 @@ def team_page(ctx, assets, asset):
     lede = ' '.join(h(x) for x in words['intro'])
     body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + crew + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
-    scripts = ['team.js', 'person.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
+    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',

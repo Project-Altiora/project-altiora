@@ -5,6 +5,7 @@ tools/stills.js calls this for the prints. It needs numpy, Pillow and contourpy,
 docs/JOURNEY.md says why the prints are lines and not photographs."""
 import glob
 import os
+import re
 import sys
 
 import numpy as np
@@ -15,6 +16,7 @@ FINE = 10
 LEVEL = .34
 STRIP = 125
 THREE = (('person', 112), ('mountain', 168), ('earth', 128))
+GLOBE = (1904, 3291, 1125)
 
 
 def palette(im, least=.004):
@@ -136,10 +138,37 @@ def three(out, strips, tall):
             '<svg x="%d" width="%d" height="%d">%s</svg>' % (i * STRIP * FINE, STRIP * FINE, tall * FINE, body) for i, (_, body) in enumerate(row)))
 
 
+def globe(out, slack=3, step=2, least=60):
+    """Only the ball out of print-earth.svg, for the Team page, where it is small: fewer points, half the weight, the same to the eye."""
+    x0, y0, r = GLOBE
+    side, body = round(2 * r / step), ''
+    with open(os.path.join(out, 'print-earth.svg'), encoding='utf-8') as f:
+        paths = re.findall(r'<path fill="([^"]+)"[^>]* d="M0 0([^"]+)"', f.read())
+    for fill, d in paths:
+        at, last, text = np.zeros(2), (0, 0), []
+        for part in d.split('z')[:-1]:
+            line = np.cumsum(np.array(re.findall(r'-?\d+', part), float).reshape(-1, 2), 0) + at
+            at = line[0]
+            x, y = line[:, 0], line[:, 1]
+            if np.hypot(x - x0, y - y0).min() > r * 1.02 or abs(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y)) / 2 < least:
+                continue
+            closed, half = np.vstack([line, line[:1]]), (len(line) + 1) // 2
+            spots = np.round((np.concatenate([thin(closed[:half + 1], slack), thin(closed[half:], slack)[1:-1]]) - (x0 - r, y0 - r)) / step).astype(int).tolist()
+            spots = [p for i, p in enumerate(spots) if not i or p != spots[i - 1]]
+            if len(spots) > 2:
+                text.append('m%d %d' % (spots[0][0] - last[0], spots[0][1] - last[1]) + ''.join(' %d %d' % (b[0] - a[0], b[1] - a[1]) for a, b in zip(spots, spots[1:])) + 'z')
+                last = spots[0]
+        body += '<path fill="%s" fill-rule="evenodd" d="M0 0%s"/>' % (fill, ''.join(text).replace(' -', '-'))
+    with open(os.path.join(out, 'print-globe.svg'), 'w', encoding='utf-8') as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250" viewBox="0 0 %d %d" preserveAspectRatio="xMinYMin">%s</svg>\n' % (side, side, body))
+
+
 def main(folder, out, scale):
     prints = {os.path.basename(p)[6:-4]: np.asarray(Image.open(p).convert('RGB')) for p in sorted(glob.glob(os.path.join(folder, 'print-*.png')))}
     for name, im in prints.items():
         save(os.path.join(out, 'print-%s.svg' % name), im.shape[1] // scale, im.shape[0] // scale, trace(im, scale))
+    if 'earth' in prints:
+        globe(out)
     if all(name in prints for name, _ in THREE):
         strips = [(name, trace(prints[name][:, left * scale:(left + STRIP) * scale], scale, True)) for name, left in THREE]
         three(out, strips, prints[THREE[0][0]].shape[0] // scale)

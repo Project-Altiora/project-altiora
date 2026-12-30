@@ -288,20 +288,35 @@ What the privacy policy, the terms and the cookies page say about accounts, cont
 
 ### How heavy a page may be
 
-An inner page (every page except the home page) stays **under 150 KB on its first load**, tab icon included, and a visitor whose
-browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page on a phone
-and on a computer, fails above the limit, and writes each request with its size to `requests.txt` and `requests-save-data.txt` in the
-folder `ALTIORA_SHOTS` names. On 26 December 2026 the heaviest were the admin area at 146 KB, before anybody signs in, and Global
-Health Literacy & Engagement at 143 KB (144 KB in Russian); Start here weighed 138 KB. A tool that few presses need can load when it is
-opened, as the picture editor does in the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`). Listings add to
-the public pages: with all 39 listing files shown, Start here in Russian weighs 147 KB and the finder 143 KB. Each further listing adds
-about 0.4 KB to the finder and 0.15 KB to Start here, so both reach the limit between 55 and 60 listings; the test says so then. The
-module `search-languages` would add 6 KB to both. The test's windows are 390 and 1440 pixels wide and 900 high. A higher window shows
-more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 151 KB, and the Team page 156 KB.
+An inner page (every page except the home page) stays **under 150 KB on its first load**, tab icon included, and it stays under 150 KB
+with everything that comes by itself once a hand is there: the glass of the header and the script that opens portraits. A visitor whose
+browser asks to save data gets no web font and no decorative picture. `tests/test_light_pages.py` loads every inner page in every
+language on a phone and on a computer, with all 39 listing files and 13 synthetic people who all have a picture, fails above the limit,
+and writes each request with its size to `requests.txt`, `requests-translated.txt` and the same names with `-save-data` in the folder
+`ALTIORA_SHOTS` names. Measured on 30 December 2026, first load and then with the glass:
 
+| Page | First load | With the glass |
+|---|---|---|
+| Admin area, before anybody signs in | 117 KB | 142 KB |
+| Start here | 117 KB | 142 KB, at most 145 (Hindi) |
+| Finder, wide window | 116 KB, at most 122 (Hindi) | 141 KB, at most 147 (Hindi) |
+| Financial & Digital Literacy | 116 KB | 141 KB |
+| Team page | 112 KB, at most 113 | 148 KB, at most 149 |
+| Everything else | at most 114 KB | at most 139 KB |
+
+On the finder up to 12 KB more follow when they are needed: the rules of the search at the first touch of its field and the wave once the
+list is near (docs/FINDER.md). Each further listing adds about 0.4 KB to the finder and 0.15 KB to Start here. The home page has rules
+of its own (docs/JOURNEY.md, "Loading").
+
+- **What comes later.** `src/header/load.js` decides it for every page. The glass comes at the first sign of a hand (a pointer that
+  moves, a finger, a key, a scroll), the page changes 0.3 seconds after the page has loaded, the portraits when their faces are near
+  (docs/GLASS.md, docs/PASSAGE.md, docs/TEAM.md). A tool that few presses need loads when it is opened, as the picture editor does in
+  the admin area and the Editors' queue (`tool()` in `static/picture-desk.js`).
 - **Styles.** Every inner page loads `static/site.css`, so each rule in it counts for every page. What only a few pages show has a
   stylesheet of its own, named in `styles` where the page is made (`layout()` in `altiora/site.py`): the founder's letter on the About
-  page (`src/letter.css`), and everything special to What we do and the programme pages (`static/programmes.css`).
+  page (`src/letter.css`), What we do and the programme pages (`static/programmes.css`), the finder (`static/finder.css`), the Team page
+  (`static/team.css`).
+- **Scripts** are written to be read and sent without their indentation and notes (`lean()` in `altiora/site.py`).
 - **Compression.** `built()` in `altiora/server.py` sends the text files of the built site as gzip to a browser that takes it. The
   answers of `/api/` are never compressed: they are small and private, and the size of a compressed answer can give away what is in it.
 - **Save-Data.** Chrome and the browsers built on it can send `Save-Data: on` with every request, for example while the phone's data saver
@@ -309,15 +324,16 @@ more pictures at once and fetches them: at 1440 by 1500 What we do weighs up to 
   the page `data-light`, which switches `static/site.css` to typefaces the device already has (`light()` in `altiora/site.py`). A
   member's picture counts as decoration in a list: the first letter of the name stands in for it, and the picture loads when somebody
   opens that profile. The home page chooses its still pictures by itself (docs/JOURNEY.md).
-- **Member pictures on the Team page** load when their row comes within 200 pixels of the screen. The picture editor lowers the quality of
-  the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can weigh 10 KB until somebody crops them again.
-- **Pictures on the programme pages** are in `src/media/pages/`: 719 by 900 pixels. `start`, behind Start here, is 1280 by 720. They
-  are smaller copies of the pictures in `src/media/home/`, each in two files: AVIF, 38 KB at most, for browsers that know it, and WebP,
-  48 KB at most, for older ones. A new picture needs both under the same name. With the WebP alone the page works too and is heavier.
-- **The small pictures on What we do** are copies of the four programme pictures, 440 by 550 pixels, named `<picture>-small`: AVIF of 8
-  to 10 KB and WebP of 11 to 19 KB. A picture is fetched when it stands in the window, and once somebody scrolls, 300 pixels before.
+- **Member pictures on the Team page.** Before a hand is there, only faces inside the window get a picture, from the middle outwards,
+  and only as long as their files and the page itself stay under 30 KB; the letter of the name stands in for the rest. With the hand
+  every face within 200 pixels of the window follows (docs/TEAM.md, "Pictures"). So the page keeps its promise with any number of
+  people. The picture editor lowers the quality of the small copy until it is about 7 KB. Pictures sent before 23 December 2026 can
+  weigh 10 KB until somebody crops them again.
+- **Pictures** on inner pages are drawings made of lines, sent as compressed SVG: 6 to 38 KB each, sharp at every size (docs/JOURNEY.md,
+  "The prints and the stills"). There are no photographs besides the members' own.
 - **Translated pages** carry the words of the scripts they load and no others (`script_words()` in `altiora/i18n.py`).
-- **Typefaces** (`src/media/fonts/`) are stored without the names of their letters, which no browser reads (table `post`, format 3).
+- **Typefaces** (`src/media/fonts/`) are cut in two: the letters of every day, and a second file with the rare ones, which a browser
+  fetches only when a page shows one of them (`tools/fonts.py`).
 
 ### Arabic text, and pages that read right to left
 

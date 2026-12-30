@@ -463,7 +463,14 @@
   form.addEventListener('input', soon);
   if(!form.contains(field)) field.addEventListener('input', soon);
   form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
-  form.addEventListener('submit', function(e){ e.preventDefault(); clearTimeout(timer); apply(); if(chart) $('found').scrollIntoView({block:'start'}); });
+  function reach(){
+    sheet.style.position = 'static';
+    $('found').scrollIntoView();
+    sheet.style.position = '';
+    countEl.focus({preventScroll:true});
+  }
+  form.addEventListener('submit', function(e){ e.preventDefault(); clearTimeout(timer); apply(); if(chart) reach(); });
+  if(echo) echo.addEventListener('click', function(e){ if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); reach(); });
   form.addEventListener('reset', function(e){
     e.preventDefault(); showOnly = null;
     write({q:'', live:'', age:null, where:'', type: D.mode === 'volunteer' ? ['volunteering'] : [], cost:[], open:false, sort:''}); apply();
@@ -481,9 +488,11 @@
   });
   restore();
 
-  var hand = false, near = !window.IntersectionObserver;
-  function ready(){ if(hand && near && wave.isConnected) bring(wave); }
-  ['pointermove', 'pointerdown', 'touchstart', 'keydown'].forEach(function(n){ hear(document, n, function(){ hand = true; ready(); }, {passive: true}); });
-  field.addEventListener('focusin', function(){ near = true; ready(); });
-  if(!near) new IntersectionObserver(function(seen){ if(seen.some(function(e){ return e.isIntersecting; })){ near = true; ready(); } }, {rootMargin: '0px 0px 40% 0px'}).observe($('found'));
+  var near = false;
+  function ready(){ if(window.altioraHand && near && wave.isConnected) bring(wave); }
+  function close(){ near = true; ready(); }
+  hear(document, 'hand', ready);
+  field.addEventListener('focusin', close);
+  ['pointerover', 'focusin'].forEach(function(n){ sheet.parentNode.addEventListener(n, close); });
+  if(window.IntersectionObserver && !window.matchMedia('(hover:hover)').matches) new IntersectionObserver(function(seen){ if(seen.some(function(e){ return e.isIntersecting; })) close(); }, {rootMargin: '0px 0px 40% 0px'}).observe($('found'));
 })();

@@ -31,6 +31,11 @@ another site, a new tab (also with Ctrl, Shift or the middle button), reduced mo
 server does not answer within nine seconds or answers with an error, the site was built anew in the meantime (the header's script has
 another name), or the browser is too old. The address is already the new one then, so the visitor always arrives.
 
+With reduced motion and with forced colours the script is not even fetched. It comes as soon as the visitor changes that setting.
+
+A link to a place on the same page belongs to the browser. When it is pressed a second time, browsers report it like a step back to the
+same entry (`popstate`), so `passage.js` remembers which entry it stands on (`entry`) and moves the page only when that really changes.
+
 `content/heights.json` decides which pages take part: a page without a height is loaded the ordinary way.
 
 ## Where things are

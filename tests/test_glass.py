@@ -85,6 +85,9 @@ class InTheBrowser(unittest.TestCase):
     def test_the_menus_grow_out_of_it_and_shrink_back(self):
         self.check('menus')
 
+    def test_a_quick_press_and_the_small_bar(self):
+        self.check('first,pill')
+
     def test_it_turns_solid_when_asked_and_survives_a_lost_picture(self):
         self.check('solid,lost')
 

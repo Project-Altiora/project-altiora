@@ -20,7 +20,7 @@ const DIFFERENT = `(async (a, b) => {
 })`;
 
 async function picture(page, e, grow = 3) {
-  await e.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+  await e.evaluate((x) => { x.scrollIntoView({ block: 'center' }); x.scrollIntoView({ block: 'center' }); });
   const r = await e.boundingBox(), size = page.viewportSize(), x = Math.max(0, r.x - grow), y = Math.max(0, r.y - grow);
   return (await page.screenshot({ clip: { x, y, width: Math.min(size.width, r.x + r.width + grow) - x, height: Math.min(size.height, r.y + r.height + grow) - y }, animations: 'disabled', caret: 'hide' })).toString('base64');
 }

@@ -78,15 +78,28 @@ the profile is closed (`src/passage/start.js`).
 
 ### When the script comes
 
-The Team page brings `person.js` along. On other pages `src/header/load.js` fetches it when the faces come within 600 pixels of the
-window, so nobody pays for it who never scrolls that far. Until it is there a face is what it always was: a link to the Team page.
+`src/header/load.js` fetches `person.js`. On the Team page that happens at the first sign of a hand (a pointer that moves, a finger, a
+key, a scroll), or at once when the address names a person. A press that is quicker than the script is kept and opens the portrait as
+soon as the script is there; if the file is lost on the way, the next press asks for it again. On other pages it comes when the faces
+are within 600 pixels of the window, so nobody pays for it who never scrolls that far. Until it is there a face is what it always was:
+a link to the Team page.
 Email and contact buttons work inside the profile because `member.js` and `contact.js` listen on the whole document.
 
 ## Pictures
 
-Every portrait exists at 128 and 512 pixels. The page starts with the small ones, and only for people within 200 pixels of the window.
-On sharp screens the large ones follow at the first sign of a hand (a pointer, a finger, a key, a scroll), for the same people only,
-and never when the visitor saves data. The profile shows the small picture at once and the large one as soon as it is decoded.
+Every portrait exists at 128 and 512 pixels, about 7 and 57 KB each, so thirteen people are 87 KB of small pictures alone. The page has
+to stay under 150 KB (docs/BACKEND.md, "How heavy a page may be"), whoever joins the team. So:
+
+- **Before a hand is there** only faces inside the window get their small picture, from the middle outwards, and only while their files
+  and the page itself stay under 30 KB (`data-size` on each portrait, `MOST` in `static/team.js`). The others show the letter of their
+  name, as people without a picture do.
+- **With the hand** every face within 200 pixels of the window gets its small picture. Somebody who comes from another page of the site
+  has a hand already, so they never see the letters.
+- **The large pictures** come only on screens with so many pixels that the small one would look soft, only for faces that lie in the
+  window, only once the page has stood still for 0.6 seconds, and one after the other: for the faces somebody looks at, not for those
+  that pass by. They never come when the visitor saves data or the browser reports a slow line.
+
+The profile shows the small picture at once and the large one as soon as it is decoded.
 Because the largest file is 512 pixels wide, a portrait in the profile is never drawn wider than 460.
 
 ## Tests

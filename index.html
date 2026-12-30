@@ -47,7 +47,7 @@ svg{display:block;fill:none;stroke:currentColor}
 :root{--w:calc(100vw/1920);--name:clamp(23px,33*var(--w),45px);--line:clamp(12px,15.5*var(--w),21px);--mind:calc(13*var(--w));--bar-x:calc(79*var(--w));--bar-y:calc(24*var(--w));--bar-h:clamp(52px,78*var(--w),104px);--under:calc(var(--bar-y) + var(--bar-h));--logo:clamp(36px,56*var(--w),76px);--head-h:calc(var(--under) + 8px);--low:0px;--stay:fixed}
 .bar,.dock{--pane:255 250 243;color:#1d155c;--mark:#cf3a26}
 .bar{--inset:calc(34*var(--w));z-index:30;height:var(--bar-h);padding-inline:var(--inset) calc(20*var(--w));display:flex;align-items:center;gap:calc(30*var(--w));letter-spacing:0}
-.bar::before,.dock::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:99px;background:rgb(var(--pane)/.74);box-shadow:0 4px 18px rgb(18 13 64/.12);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s;pointer-events:none}
+.bar::before,.dock::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:99px;background:rgb(var(--pane)/.74);box-shadow:0 4px 18px rgb(18 13 64/.12);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);transition:opacity .3s,inset .3s;pointer-events:none}
 .glassy::before{opacity:0}
 .glassy .nav a::after,.glassy.dock::after{content:none!important}
 .dock,.sky{display:none}
@@ -64,7 +64,7 @@ svg{display:block;fill:none;stroke:currentColor}
 .nav a{position:relative;display:flex;align-items:center;min-width:24px;min-height:44px;white-space:nowrap;-webkit-user-drag:none}
 .nav a:is([aria-current="page"],.here)::after,.dock[style*="--at"]::after{content:"";position:absolute;width:18px;height:8.6px;border-radius:9px 9px 0 0;background:#ee4a2f;pointer-events:none}
 .nav a:is([aria-current="page"],.here)::after{left:calc(50% - 9px);bottom:calc(23.2px - var(--bar-h)/2)}
-.dock[style*="--at"]::after{inset-inline-start:calc(25px + (100% - 68px)*var(--at));bottom:1.2px}
+.dock[style*="--at"]::after{--from:0px;inset-inline-start:calc(var(--from) + 25px + (100% - var(--from) - 68px)*var(--at));bottom:1.2px;transition:inset .3s}
 .nav a:is(:hover,.near){text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:1.5px}
 .bar summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;border-radius:99px}
 .bar summary::-webkit-details-marker{display:none}
@@ -91,6 +91,7 @@ svg{display:block;fill:none;stroke:currentColor}
 .glassy{isolation:isolate}
 .glassy :is(.brand,.nav a,summary>*,.logo){transition:color .2s,background-color .2s}
 .glassy [data-night]{color:#fbf3e6;--mark:#ff9c78}
+.glassy :is(.langs-bar,.menu)[open]>:is(ul,.menu-box){transition:color .2s,background-color .25s .3s,box-shadow .25s .3s}
 .glassy :is(.langs-bar ul,.menu-box){transition:color .2s;background:none;box-shadow:none;-webkit-mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px));mask:linear-gradient(transparent 3px,#000 24px,#000 calc(100% - 24px),transparent calc(100% - 3px))}
 .cover{position:fixed;left:0;right:0;top:0;z-index:-3;overflow:hidden;contain:strict;visibility:hidden;pointer-events:none}
 .cover.full{pointer-events:auto}
@@ -132,9 +133,12 @@ svg{display:block;fill:none;stroke:currentColor}
  .word{display:flex;flex:none;align-items:center;gap:9px;font-size:16px;font-weight:600}
  .word svg{width:23px;height:22px;stroke-width:1.7}
  .dock.slim{pointer-events:none}
- .slim .menu-box,.slim .word{pointer-events:auto}
- .slim .word{position:relative}
- .slim .word::before{content:"";position:absolute;inset:-17px -22px}
+ .slim .menu>summary,.slim .menu-box{pointer-events:auto}
+ .slim .menu>summary{height:46px;margin-block:5px;margin-inline-start:var(--gap,0px)}
+ .slim .place{margin-inline-start:calc(-1*var(--gap,0px));pointer-events:none}
+ .slim:not(.glassy) .place{visibility:hidden}
+ .slim:not(.glassy)::before{inset-block:5px;inset-inline-start:var(--gap,0px)}
+ .dock.slim[style*="--at"]::after{--from:var(--gap,0px);bottom:6.2px}
  .menu-box{bottom:calc(100% + 8px);left:0;right:0;max-height:calc(100svh - 90px - env(safe-area-inset-bottom))}
 }
 @media (max-height:500px){:root{--bar-y:6px;--bar-h:46px;--logo:34px}}
@@ -911,7 +915,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="assets/header.a981e977da.js" defer></script>
+<script src="assets/header.d85516356e.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

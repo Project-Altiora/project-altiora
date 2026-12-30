@@ -233,6 +233,18 @@ class Pages(unittest.TestCase):
         files = self.built()
         self.assertEqual(people(files['team/index.html'], files['index.html']), (['synthetic-one-2'], ['synthetic-one-2']))
 
+    def test_no_member_can_have_the_name_of_a_part_of_the_page(self):
+        from altiora.account_desk import RESERVED, USERNAME
+        self.put('synthetic-one', 'Synthetic One', links=[{'label': 'Synthetic page', 'url': 'https://example.org/one'}])
+        page, scripts = self.built()['team/index.html'], ''
+        for name in ('person.js', 'team.js'):
+            with open(os.path.join(REPO, 'static', name), encoding='utf-8') as f:
+                scripts += f.read()
+        used = set(re.findall(r'\bid="([^"]+)"', page)) | set(re.findall(r"\bid(?:: | = )'([^']+)'", scripts))
+        self.assertIn('profile.parts', used)
+        self.assertIn('profile.title', used)
+        self.assertEqual({i for i in used if USERNAME.fullmatch(i) and not i.endswith('synthetic-one')} - RESERVED, set())
+
     def test_the_home_page_shows_each_persons_own_picture(self):
         for name, side in (('big', 512), ('small', 128)):
             with open(self.site.path('members', name + '.png'), 'wb') as f:

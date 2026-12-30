@@ -17,7 +17,7 @@ function createPassage(bar, heights) {
   const hang = () => { if (guide()) guide().hold([cloud && cloud.mirror, ...ways.flatMap((w) => w.images)].filter(Boolean)); }, peek = (url) => (fetched.get(address(url)) || {}).got, fit = (link) => ways.find((w) => w.opens(link));
   ways.push(createDoor(bar, hang), createSheet(bar, peek, hang));
   way = cloud = createCloud(bar, hang);
-  let typed = false, shown, home = null, goal = null, moving = false, stir = () => {}, count = 0, later = 0;
+  let typed = false, shown, home = null, goal = null, moving = false, stir = () => {}, count = 0, later = 0, entry;
 
   function read(text, url) {
     const doc = new DOMParser().parseFromString(text, 'text/html'), top = doc.querySelector('header'), wait = [];
@@ -192,6 +192,7 @@ function createPassage(bar, heights) {
     if (goal) return;
     const { state } = history, y = Math.round(scrollY);
     if (!state || state.y !== y || !state.leaf) history.replaceState({ ...state, leaf: key() || stamp(), y }, '');
+    entry = key();
   }
   function hold() {
     base.href = shown.url.href.split('#')[0];
@@ -247,7 +248,8 @@ function createPassage(bar, heights) {
   document.addEventListener('pointerdown', soon, { passive: true });
   if (!(navigator.connection || {}).saveData) for (const t of ['pointerover', 'focusin']) document.addEventListener(t, soon, { passive: true });
   addEventListener('popstate', (e) => {
-    const url = new URL(location.href), { leaf, y = 0 } = history.state || {}, spot = spots.get(leaf), same = spot && spot.page ? spot.page === shown : url.pathname === shown.url.pathname;
+    const url = new URL(location.href), { leaf, y = 0 } = history.state || {}, here = leaf === entry, spot = spots.get(leaf), same = spot && spot.page ? spot.page === shown : url.pathname === shown.url.pathname;
+    entry = leaf;
     if (same) {
       if (goal) {
         e.stopImmediatePropagation();
@@ -256,7 +258,7 @@ function createPassage(bar, heights) {
         base.remove();
         if (guide()) guide().turn(shown.signs.place);
         way.undo().then(rest);
-      } else if (leaf && !document.querySelector('dialog[open]')) setTimeout(() => scrollTo({ top: y, behavior: 'instant' }));
+      } else if (leaf && !here && !document.querySelector('dialog[open]')) setTimeout(() => scrollTo({ top: y, behavior: 'instant' }));
       return;
     }
     e.stopImmediatePropagation();

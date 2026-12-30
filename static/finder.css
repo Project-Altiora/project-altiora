@@ -21,7 +21,7 @@
 #echo:not([hidden])+.hint{display:none}
 .seek-line input:focus-visible{outline:none}
 .seek-line:focus-within:has(input:focus-visible){border-color:var(--ember);box-shadow:0 3px 0 var(--ember)}
-@media (forced-colors:active){.seek-line:focus-within:has(input:focus-visible){outline:3px solid Highlight;outline-offset:4px}}
+@media (forced-colors:active){.seek-line{border:2px solid;padding-inline:16px 8px}.seek-line:focus-within:has(input:focus-visible){outline:3px solid Highlight;outline-offset:1px}}
 .chart{--r:min(20.6vw,40.5vh,520px);--u:calc(var(--r)/21.6);position:absolute;z-index:1;top:calc(50% - var(--r) + 1.4vh);inset-inline-end:min(0px,780px - 50vw + var(--gut));width:calc(2*var(--r));height:calc(2*var(--r));color:var(--cream)}
 .chart :is(.lines,.plate,.dial){position:absolute;left:50%;top:50%;pointer-events:none}
 .chart .lines{width:calc(var(--r)*2800/300);max-width:none;height:auto;translate:-50% -50%}
@@ -44,6 +44,7 @@
 .star .name{position:absolute;left:0;top:0;display:none;width:max-content;max-width:clamp(172px,13vw,260px);padding:1px 6px 3px;background:var(--night);color:var(--cream);font:600 clamp(17px,1.25vw,25px)/1.08 var(--display);text-wrap:balance}
 .star .name small{display:block;margin-top:4px;font:500 13.5px/1.3 var(--text);color:#c9c5e6}
 .star .name i{font-style:normal}
+.star .name.short small{display:none}
 .star .name[data-side="left"]{text-align:right}
 .star .name[data-side="middle"]{text-align:center}
 .star.named .name{display:block}

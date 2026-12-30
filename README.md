@@ -91,6 +91,6 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
 
 ## Credits
 
-- The mountain, the small climber and the Earth in the engravings were redrawn from pictures generated with Higgsfield; everything else was drawn for this site.
+- The mountain and the Earth in the engravings were traced from pictures generated with Higgsfield; the person, the small climber, the wave and everything else were drawn for this site.
 - Typefaces: Noto Serif Display and Instrument Sans, SIL Open Font License 1.1.
 - Altiora is an education project, not a crisis or medical service.

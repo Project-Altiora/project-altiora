@@ -35,7 +35,7 @@
     wait.catch(() => { team = null; });
     return wait;
   }
-  const title = (person) => Object.assign(document.createElement('h2'), { id: 'profile-title', dir: 'auto', textContent: person.name });
+  const title = (person) => Object.assign(document.createElement('h2'), { id: 'profile.title', dir: 'auto', textContent: person.name });
   function words(person, { page, base }) {
     const card = page.getElementById(person.id), out = [title(person)];
     if (!card) return out;
@@ -195,7 +195,7 @@
     dialog = document.createElement('dialog');
     dialog.className = 'profile';
     dialog.dataset.stay = '';
-    dialog.setAttribute('aria-labelledby', 'profile-title');
+    dialog.setAttribute('aria-labelledby', 'profile.title');
     dialog.innerHTML = `<style>${STYLE}</style><div class="p-sky" aria-hidden="true"><div class="p-drop"></div><svg class="lanes"></svg><div class="p-ring" data-over></div></div><div class="p-words"><div class="profile-text" aria-live="polite"></div></div>`;
     [drop, lines, ring] = dialog.querySelector('.p-sky').children;
     shell = dialog.lastChild;
@@ -244,7 +244,7 @@
 
   function fit(got) {
     if (shut) return;
-    const parts = got.page.getElementById('profile').content.cloneNode(true);
+    const parts = got.page.getElementById('profile.parts').content.cloneNode(true);
     shut = parts.querySelector('.profile-close');
     steps = parts.querySelector('.profile-steps');
     shell.before(shut);

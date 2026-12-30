@@ -7,13 +7,15 @@
     go(i, link) { if (!film) return false; const at = film.names.indexOf(link.dataset.scene); film.drop(); if (at < 0 || film.signal.aborted) return false; film.go(at); return true; },
   };
   function build() {
-    for (const d of menus.lists) menus.shut(d, true);
-    if (head) head.end();
+    if (head) {
+      for (const d of menus.lists) menus.shut(d, true);
+      head.end();
+    }
     on = null;
     window.altioraHeader = head = createHeader(bar, menus, { ...steer, home });
     head.glass.hold(kept);
     head.glass.veil(veil);
-    head.glass.set(0);
+    head.glass.set(menus.lists.some((d) => d.open) ? 1 : 0);
     head.glass.form(true);
     if (film) film.wake();
   }

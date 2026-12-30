@@ -83,7 +83,7 @@ async function borders(page, which = 'input:not([type=hidden], [type=file]), sel
   const place = (field) => field.evaluate((e) => {
     const modal = document.querySelector('dialog[open]');
     if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only') || (modal && !modal.contains(e))) return null;
-    const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form') : e; box.scrollIntoView({ block: 'center' });
+    const box = e.matches('input, select, textarea') && getComputedStyle(e).borderTopStyle === 'none' && !['checkbox', 'radio'].includes(e.type) ? e.closest('form, .seek-line') : e; box.scrollIntoView({ block: 'center' });
     const r = box.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     if (!(box.matches('.glass') ? box.parentElement : box).contains(over)) return null;
     const sides = [r.y > 4, r.bottom < innerHeight - 4, r.x > 4, r.right < document.documentElement.clientWidth - 4];

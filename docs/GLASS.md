@@ -22,7 +22,7 @@ Cards, sections, buttons, filters and dialogs stay solid. Glass never lies on gl
 | `src/header/glass.js` | What the glass does over time: forming, following, growing, light or dark, and when it may rest. |
 | `src/header/lens.js` | The drawing (`GLASS_LIGHT`) and its numbers (`GLASS_LOOK`). `createLens` draws over a page, `createFilmLens` over the film. |
 | `src/header/echo.js` | The painter: a second, small picture of the page, which the glass bends. |
-| `src/header/load.js` | Fetches all of this (24 KB) at the first sign of a hand, so that it does not delay a page. The home page with the film fetches it at once. |
+| `src/header/load.js` | Fetches all of this (24 KB) at the first sign of a hand, so that it does not delay a page. The home page with the film fetches it at once. Other scripts hear the same sign: `window.altioraHand`, and the event `hand` on the document. |
 
 `header_script` in `altiora/site.py` puts the files together.
 
@@ -78,9 +78,10 @@ Words keep 4.5 to 1 against what is really seen behind them, on every page and a
 
 - **Wide screens.** At the top of a page the bar is one piece. After 90 pixels it splits into a drop with the name and a drop with the menu, and joins again above 40. No word moves when it does.
 - **The line under the name** says who runs Altiora. It shows on the home page while the film shows Health, Knowledge or Opportunity. At the opening the headline says it.
-- **Phones.** The name stands at the top of the page and leaves with it. The bar stands at the bottom with the name of the place, the sun and "Menu". After 90 pixels it shrinks to a drop around "Menu", so it covers as little as possible, and the end of every page leaves room for it. In low windows (a phone on its side) it stands at the end side.
+- **Phones.** The name stands at the top of the page and leaves with it. The bar stands at the bottom with the name of the place, the sun and "Menu". After 90 pixels it shrinks to a drop around "Menu", so it covers as little as possible, and the end of every page leaves room for it. In low windows (a phone on its side) it stands at the end side. The button is always exactly as big as the drop that shows, with and without glass: a finger beside it reaches the page, and the focus ring runs round the drop (`tuck` in `header.js`, `--gap` in `header.css`). The check `pill` holds this.
 - **The sun.** There is one, and it stands under the page the visitor is on. It can be dragged to another name: letting go opens that page, and over the film it plays the film there. Letting go less than half way still finishes the move towards the side it was dragged to. On pages the menu does not name, such as Privacy, there is no sun.
 - **Menus** can be opened, turned round and closed at any moment. Escape, a press outside, a link and leaving with Tab close them.
+- **A menu opened before the glass is there stays open.** The first press is also what fetches the glass. When it arrives it lies down under the open menu, and only then the solid ground fades away. A header that is built again, because the window changed from wide to narrow, does close it. The check `first` holds this.
 
 ## Settings a visitor can have
 

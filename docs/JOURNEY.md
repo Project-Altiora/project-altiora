@@ -89,9 +89,9 @@ programs (`plate` 0 to 3 in `shader.js`), the first light a fifth, so no frame p
 - **The lines are the light.** They swell where it is dark and thin out where it is light. The spacing is fixed in pixels for each
   screen (`L.pitch`), so the picture looks cut for that screen.
 - The plates hold directions and tones, not finished lines: `wave`, `person`, `mountain`, with `face-lines` for the finer hand in the
-  face, and the Earth's land and light. The mountain, the climber and the Earth are redrawn from the layers of the old film. The person
-  wears a scarf cut from the same wave, because many people with brain cancer lose their hair. They are the same person, small, on the
-  summit.
+  face, and the Earth's land and light. The mountain and the Earth are traced from the layers of the old film; the wave, the person and
+  the climber are drawn new. The person wears a scarf cut from the same wave, because many people with brain cancer lose their hair. They
+  are the same person, small, on the summit.
 - **The plates cannot be cut again from this repository.** They were drawn once, by hand and by scripts that are not kept here. Replace a
   plate as a whole, in the same size and position.
 - Everything has a second layout for tall screens (`isTall`, narrower than 0.95 times its height) and is mirrored for Arabic and Urdu,
@@ -180,7 +180,8 @@ there.
 
 `node tools/stills.js [part of a name]` plays the built film in a browser and photographs it: the stills as pictures, the prints of the
 cards (`print-*.svg`) as lines. Then run `python3 build.py`. It needs Playwright, and for the prints Python with numpy, Pillow and
-contourpy; set `PYTHON` to that Python. The site and the build need none of it.
+contourpy; set `PYTHON` to that Python. The site and the build need none of it. The globe of the Team page (`print-globe.svg`) is cut out of
+the print of the Earth in the same step.
 
 The prints are lines because a photograph of an engraving blurs or shimmers at every size but its own, and because they weigh less: 12 to
 38 KB for a picture that is sharp from a thumbnail to a whole screen. A page change draws them on a canvas, and there every browser has

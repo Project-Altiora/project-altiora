@@ -1,30 +1,55 @@
 (function () {
   const crew = document.querySelector('.crew'), cards = Array.from(document.querySelectorAll('.member')), people = cards.filter((c) => c.id);
-  const signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'], close = new Set();
-  let handled = false;
-  function sharpen(card) {
-    const box = card.querySelector('.avatar'), small = box.querySelector('img');
-    if (!small || !box.dataset.full || (navigator.connection || {}).saveData || box.offsetWidth * devicePixelRatio < 150) return;
-    const large = Object.assign(new Image(), { src: box.dataset.full });
-    large.decode().then(() => { small.src = large.src; }, () => {});
+  const MOST = 30000 - ((performance.getEntriesByType('navigation')[0] || {}).encodedBodySize || 8000), line = navigator.connection || {}, slow = line.saveData || /2g|3g/.test(line.effectiveType || ''), here = new Set(), sharp = new WeakSet();
+  const box = (card) => card.querySelector('.avatar'), middle = ({ boundingClientRect: b }) => Math.abs(b.left + b.width / 2 - innerWidth / 2);
+  let spent = 0, eye = null, busy = false, moved = 0;
+  function watch(margin, most) {
+    if (eye) eye.disconnect();
+    eye = new IntersectionObserver((seen) => {
+      for (const { target } of seen.filter((e) => e.isIntersecting).sort((a, b) => middle(a) - middle(b))) {
+        const size = +box(target).dataset.size || 0;
+        if (spent + size > most) return;
+        spent += size;
+        target.classList.add('near');
+        eye.unobserve(target);
+      }
+    }, { rootMargin: margin });
+    for (const c of cards) if (!c.classList.contains('near')) eye.observe(c);
+  }
+  const blunt = (card) => { const b = box(card), img = b.querySelector('img'); return img && img.complete && b.dataset.full && !sharp.has(b) && b.offsetWidth * devicePixelRatio >= 150; };
+  async function sharpen() {
+    if (busy) return;
+    busy = true;
+    for (let card; crew.isConnected; ) {
+      const wait = moved + 600 - performance.now();
+      if (wait > 0) {
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      if (!(card = [...here].find(blunt))) break;
+      const b = box(card), large = Object.assign(new Image(), { src: b.dataset.full });
+      sharp.add(b);
+      await large.decode().then(() => { const img = b.querySelector('img'); if (img) { img.decoding = 'sync'; img.src = large.src; } }, () => {});
+    }
+    busy = false;
   }
   function hand() {
-    for (const n of signs) removeEventListener(n, hand);
-    if (handled || !crew || !crew.isConnected) return;
-    handled = true;
-    close.forEach(sharpen);
+    watch('200px', 1 / 0);
+    if (slow) return;
+    moved = performance.now();
+    hear(window, 'scroll', () => { moved = performance.now(); }, { passive: true });
+    const view = new IntersectionObserver((seen) => {
+      for (const e of seen) here[e.isIntersecting ? 'add' : 'delete'](e.target);
+      if (here.size) sharpen();
+    }, { threshold: .6 });
+    for (const c of cards) view.observe(c);
   }
-  const near = (c) => { c.classList.add('near'); close.add(c); if (handled) sharpen(c); };
-  for (const n of signs) addEventListener(n, hand, { passive: true });
-  if ('IntersectionObserver' in window) {
-    const watch = new IntersectionObserver((seen) => {
-      for (const e of seen) if (e.isIntersecting) {
-        near(e.target);
-        watch.unobserve(e.target);
-      }
-    }, { rootMargin: '200px' });
-    cards.forEach((c) => watch.observe(c));
-  } else cards.forEach(near);
+  if (!window.IntersectionObserver) for (const c of cards) c.classList.add('near');
+  else if (window.altioraHand) hand();
+  else {
+    watch('0px', MOST);
+    hear(document, 'hand', hand, { once: true });
+  }
   const lost = (img) => { if (img instanceof HTMLImageElement && img.closest('.avatar')) img.remove(); };
   hear(document, 'error', (e) => lost(e.target), { capture: true });
   for (const c of cards) { const img = c.querySelector('.avatar img'); if (img && img.complete && !img.naturalWidth && c.classList.contains('near')) lost(img); }
@@ -215,6 +240,7 @@
   view.addEventListener('click', () => {
     const orbit = !crew.classList.contains('orbit');
     turn(orbit);
+    if (here.size) sharpen();
     history.replaceState({ ...history.state, list: !orbit }, '');
   });
 

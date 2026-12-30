@@ -354,7 +354,15 @@ const CHECKS = {
         await page.waitForTimeout(1500); await page.evaluate(() => { document.kept = true; });
         await press(page, nav('programmes')); await page.waitForURL(/programmes\/$/); await page.waitForTimeout(500);
         ok('the browser loads the page itself', !(await state(page)).same);
+        ok('and the script for it is not fetched', await page.evaluate(() => !window.altioraPassage && !performance.getEntriesByType('resource').some((r) => /\/passage\./.test(r.name))));
         if (context.reducedMotion) await kit.axe('loaded');
+      });
+      await kit.step('the setting is changed on the way', async () => {
+        await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+        await wake(page);
+        await press(page, nav('team')); await page.waitForTimeout(100); await still(page);
+        const now = await state(page);
+        ok('from then on pages change without a load', now.same && /team\/$/.test(now.path), now);
       });
       await kit.close();
     }
@@ -362,6 +370,20 @@ const CHECKS = {
 
   async others(browser) {
     const kit = await open(browser, '/team/', WIDE, { name: 'others' }), { page, ok } = kit;
+    await kit.step('a link to a place on this page', async () => {
+      const seen = [];
+      for (let i = 0; i < 3; i++) {
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForTimeout(400);
+        await page.evaluate(() => { const a = document.getElementById('there') || document.querySelector('main').appendChild(Object.assign(document.createElement('a'), { id: 'there', textContent: 'x' })), foot = document.querySelector('footer'); foot.id = 'end'; a.setAttribute('href', '#end'); a.click(); });
+        await page.waitForTimeout(900);
+        seen.push(Math.round(await page.evaluate(() => scrollY)));
+      }
+      ok('it leads there every time', seen[0] > 200 && seen.every((y) => Math.abs(y - seen[0]) < 2), seen);
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(900);
+      ok('and Back leads up again', await page.evaluate(() => scrollY < 5 && !location.hash), await page.evaluate(() => [scrollY, location.href]));
+    });
     await kit.step('links it has no business with', async () => {
       const seen = await page.evaluate((code) => {
         const got = {}, make = (href, more = {}) => { const a = Object.assign(document.createElement('a'), { href, textContent: 'x', ...more }); document.querySelector('main').append(a); return a; };

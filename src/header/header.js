@@ -132,20 +132,32 @@ function createHeader(bar, menus, { slide = null, go = null, drop = null, home =
     panel.inert = true;
     return true;
   }
+  const take = (d) => glass.grow(null, rect(parts(d).panel), show(parts(d).panel), measured(d), parts(d).panel);
   bar.addEventListener('unfold', (e) => { if (unfold(e.target)) e.preventDefault(); }, { signal });
   bar.addEventListener('fold', (e) => { if (fold(e.target)) e.preventDefault(); }, { signal });
   bar.addEventListener('drop', (e) => { glass.clear(); plainly(e.target); }, { signal });
   bar.addEventListener('toggle', (e) => {
     const d = e.target, outer = d.closest('.menu, .langs-bar');
     if (!outer || !outer.open || outer.classList.contains('going')) return;
-    if (d !== outer || !glass.shapes.three) glass.grow(null, rect(parts(outer).panel), show(parts(outer).panel), measured(outer), parts(outer).panel);
+    if (d !== outer || !glass.shapes.three) take(outer);
   }, { capture: true, signal });
   glass = createGlass(host, { words: [low ? [] : [brand, byline], ...nav.querySelectorAll('a'), ...bar.querySelectorAll('.menu > summary > *, .langs-bar > summary > *')].filter((e) => !e.nodeType || host.contains(e)), plan, step });
-  const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) { host.classList.toggle('slim', small); glass.split(); } };
+  for (const d of menus.lists) if (d.open) take(d);
+  const tuck = () => { const b = host.getBoundingClientRect(), w = $('.word').getBoundingClientRect(); host.style.setProperty('--gap', ((rtl ? b.right - w.right : w.left - b.left) - PAD).toFixed(1) + 'px'); };
+  const eye = low && new ResizeObserver(tuck);
+  if (eye) for (const el of [host, $('.word')]) eye.observe(el);
+  const rolled = () => { const was = small; small = small ? scrollY > 40 : scrollY > 90; if (was !== small) { if (low) tuck(); host.classList.toggle('slim', small); glass.split(); } };
   addEventListener('scroll', rolled, { passive: true, signal });
   rolled();
-  const point = (i, text = home) => { home = text; goal = i; if (!drag) { light(-1); if (low) say(goal); } glass.wake(); };
-  return { glass, names, end() { off.abort(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); glass.split(); },
+  const point = (i, text = home) => {
+    home = text;
+    goal = i;
+    if (low && i < 0) dock.style.removeProperty('--at');
+    else if (low) dock.style.setProperty('--at', (i / (links.length - 1)).toFixed(4));
+    if (!drag) { light(-1); if (low) say(goal); }
+    glass.wake();
+  };
+  return { glass, names, end() { off.abort(); if (eye) eye.disconnect(); host.classList.remove('slim'); glass.end(); sky.remove(); place.style.clipPath = ''; }, at(name) { point(links.findIndex((a) => name && a.dataset.scene === name)); glass.split(); },
     aim(url) { const i = links.findIndex((a) => a.pathname === url.pathname && a.hash === url.hash); point(i, i < 0 ? place.textContent : home); },
     turn(text) { point(current(), text); if (!low) place.textContent = text; glass.turn(); rolled(); },
     get state() { return { at, up, goal, small, stops, drag }; } };
