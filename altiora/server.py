@@ -43,6 +43,7 @@ import threading
 import time
 import urllib.parse
 
+from . import account_desk as AD
 from . import accounts as A
 from . import api
 from . import rebuild
@@ -112,6 +113,8 @@ class App:
             raise SystemExit('The data folder must not be inside the site folder: visitors could download it.')
         # no folder and no database: the site is served, and every form says it is not open
         self.store = open_store(data, self.content, database_url, schema) if (data or database_url) else None
+        if self.store:
+            self.store.two_step = functools.partial(AD.two_step_on, self)
         self.secret = self.store.secret if self.store else secrets.token_bytes(32)
         self.admin_token = admin_token if admin_token and len(admin_token) >= 24 else None
         self.preview, self.trust_proxy, self.build_enabled = preview, trust_proxy, build
@@ -862,8 +865,9 @@ def review_state(app):
 def admin_warnings(app):
     """With the admin area on, say so plainly when no admin can open it, and how to get back in."""
     try:
-        if app.admin_area_on() and not A.usable_admins(app.store.accounts()):
-            return [A.LOCKED_OUT]
+        two_step = AD.two_step_on(app)
+        if app.admin_area_on() and not A.usable_admins(app.store.accounts(), two_step):
+            return [A.locked_out(two_step)]
     except Exception as e:
         return ['Could not check the admin accounts (%s).' % type(e).__name__]
     return []

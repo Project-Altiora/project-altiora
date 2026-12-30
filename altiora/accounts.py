@@ -121,13 +121,14 @@ def new_token():
     return secrets.token_urlsafe(32)
 
 
-LOCKED_OUT = ('Nobody can use the admin area. From your own computer, against the database, run '
-              'python3 tools/members.py create <id> --role admin --name "Your name" (or, for an existing account: '
-              'role <id> admin, restore <id>, link <id> or two-step-off <id>). No code change is needed. '
-              'EDITING.md, "If nobody can get into the admin area".')
+def locked_out(two_step):
+    return ('Nobody can use the admin area. From your own computer, against the database, run '
+            'python3 tools/members.py create <id> --role admin --name "Your name" (or, for an existing account: '
+            'role <id> admin, restore <id>%s). No code change is needed. '
+            'EDITING.md, "If nobody can get into the admin area".' % (', link <id> or two-step-off <id>' if two_step else ' or link <id>'))
 
 
-def usable_admins(accounts):
-    """Admin accounts that can open the admin area now: active, a password chosen, two-step sign-in on."""
+def usable_admins(accounts, two_step):
+    """Admin accounts that can open the admin area now: active, a password chosen and, while that module is on, two-step sign-in on."""
     return [a['id'] for a in accounts
-            if a['role'] == 'admin' and a['status'] == 'active' and a.get('has_password') and a.get('totp_on')]
+            if a['role'] == 'admin' and a['status'] == 'active' and a.get('has_password') and (a.get('totp_on') or not two_step)]

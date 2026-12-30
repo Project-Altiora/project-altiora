@@ -6,6 +6,7 @@ import unicodedata
 
 from . import accounts as A
 from . import profile_desk as P
+from . import stats as T
 from .forms import typed_line
 from .store import Conflict, LastAdmin, Taken
 from .team import works_in
@@ -16,9 +17,20 @@ RESERVED = {'new', 'main', 'page-data', 'h-intros', 'menu', 'nav', 'header', 'fo
             'member', 'editor', 'admin', 'everyone'}
 ARABIC = dict(zip('ابتجحدرزسصضطظعغفقكلمنهويىةپچژگکیأإآٱثخذشؤئ',
                   'a b t j h d r z s s d t z a gh f q k l m n h w y a a p ch zh g k y a i a a th kh dh sh w y'.split()))
-LAST_ADMIN = ('This would leave nobody who can use the admin area. First give someone else the Admin role and wait until they have a '
-              'password and two-step sign-in.')
 CHANGED = 'The accounts changed after this page was opened, so nothing was made. Reload the page and look again.'
+
+
+def two_step_on(app):
+    return T.manifest_get(app.site, 'two_step')
+
+
+def owes_two_step(app, acc):
+    return two_step_on(app) and acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']
+
+
+def last_admin(two_step):
+    return ('This would leave nobody who can use the admin area. First give someone else the Admin role and wait until they have a password%s.'
+            % (' and two-step sign-in' if two_step else ''))
 
 
 def spelled(name):
@@ -137,6 +149,8 @@ def new_link(store, account_id, by, seen=None):
 
 def account_action(app, aid, act, body, by, reason_needed=True):
     st = app.store
+    if act == 'two-step-off' and not two_step_on(app):
+        return 404, {'error': 'Not found.'}
     acc = st.get_account(aid)
     if not acc:
         return 404, {'error': 'No such account.'}
@@ -168,14 +182,14 @@ def account_action(app, aid, act, body, by, reason_needed=True):
             if role not in A.ROLES:
                 return 422, {'error': 'Role must be member, editor or admin.'}
             st.set_role(aid, role, by=by)
-            then = ' They must turn on two-step sign-in before they can use the tools.' if role in A.TWO_STEP_REQUIRED and not acc['totp_on'] else ''
+            then = ' They must turn on two-step sign-in before they can use the tools.' if owes_two_step(app, dict(acc, role=role)) else ''
             return 200, {'ok': True, 'message': '%s is now %s.%s' % (name, {'member': 'a member', 'editor': 'an editor', 'admin': 'an admin'}[role], then)}
         st.set_totp(aid, None, False, by=by, keep_admin=True)
         st.end_sessions(aid)
         return 200, {'ok': True, 'message': 'Two-step sign-in is off for %s, who was signed out everywhere.%s' % (
             name, ' They must turn it on again.' if acc['role'] in A.TWO_STEP_REQUIRED else ' They can turn it on again.')}
     except LastAdmin:
-        return 409, {'error': LAST_ADMIN}
+        return 409, {'error': last_admin(two_step_on(app))}
     except Conflict:
         return 409, {'error': 'A newer setup link for %s was made a moment ago, so this one was not made and that one still works. If you '
                               'do not have it, reload the page and make a new one.' % name}
@@ -190,7 +204,7 @@ def link_words(link):
             'used': 'Used on %s' % day(link.get('at'))}[link['state']]
 
 
-def next_step(card, acc, link, waits):
+def next_step(card, acc, link, waits, owes=False):
     if not acc:
         return 'account', 'Make their account and send them the setup link.'
     if acc['status'] != 'active':
@@ -201,7 +215,7 @@ def next_step(card, acc, link, waits):
         return 'link', ('Their setup link has expired. ' if link['state'] == 'expired' else 'They have no setup link. ') + 'Make a new one and send it to them.'
     if waits:
         return 'waiting', '%s wait%s for an editor. Decide in the Editors\u2019 queue.' % ({'words': 'New words', 'picture': 'A new picture', 'words picture': 'New words and a new picture'}[' '.join(waits)], 's' if waits == ['picture'] else '')
-    if acc['role'] in A.TWO_STEP_REQUIRED and not acc['totp_on']:
+    if owes:
         return 'two-step', 'They must turn on two-step sign-in before they can use the editors\u2019 tools.'
     if card['place'] == 'none':
         return 'profile', 'Waiting for them to sign in and write their profile.'
@@ -223,7 +237,7 @@ def roster(app, viewer, programmes):
         if s.get('member_id'):
             waits.setdefault(s['member_id'], set()).update(P.part_of(s).split(' and '))
     shown, doubles = app.team()
-    on = {c['id'] for c in shown}
+    on, two_step = {c['id'] for c in shown}, two_step_on(app)
     out = []
     for c in app.cards():
         rec, acc = members.get(c['id']) or {}, accs.get(c['id'])
@@ -232,12 +246,14 @@ def roster(app, viewer, programmes):
         card = {'id': c['id'], 'name': c['name'], 'focus': rec['focus'] if isinstance(rec.get('focus'), list) else [], 'no_card': bool(c.get('no_card')),
                 'profile': live and not rec.get('hidden'), 'picture': bool(rec.get('photo')) and live,
                 'place': 'none' if not live else 'hidden' if rec.get('hidden') else 'page' if c['id'] in on else 'double' if doubles.get(c['id']) else 'left-out',
-                'account': A.public_account(acc) if acc else None, 'two_step': bool(acc and acc['totp_on']),
+                'account': A.public_account(acc) if acc else None,
                 'waits': [k for k in ('words', 'picture') if k in waits.get(c['id'], ())],
                 'no_programme': c['id'] in on and not works_in(rec, [p['key'] for p in programmes]),
                 'link': link if acc else None, 'link_text': link_words(link) if acc else 'No link', 'locked_until': locks.get(c['id'], '') if acc else ''}
+        if two_step:
+            card['two_step'] = bool(acc and acc['totp_on'])
         if acc and viewer['role'] != 'admin':
             card['account'].pop('suspended_reason')
-        card['next'], card['next_text'] = next_step(card, acc, link, card['waits'])
+        card['next'], card['next_text'] = next_step(card, acc, link, card['waits'], bool(acc) and owes_two_step(app, acc))
         out.append(card)
     return {'cards': out, 'programmes': programmes, 'without': [c['id'] for c in out if not c['account']]}

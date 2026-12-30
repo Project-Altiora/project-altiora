@@ -29,6 +29,10 @@ def _account(row):
 
 
 class AccountsMixin:
+    @staticmethod
+    def two_step():
+        return False
+
     # -------------------------------------------------------------- accounts
     def create_account(self, member_id, role='member', by=''):
         with self._conn() as c:
@@ -65,7 +69,8 @@ class AccountsMixin:
 
     @contextlib.contextmanager
     def _keeping_an_admin(self, keep=True):
-        usable = ("select 1 from altiora_accounts where role = 'admin' and status = 'active' and password_hash is not null and totp_on limit 1")
+        usable = ("select 1 from altiora_accounts where role = 'admin' and status = 'active' and password_hash is not null%s limit 1"
+                  % (' and totp_on' if self.two_step() else ''))
         with self._conn() as c:
             with c.transaction():
                 c.execute('lock table altiora_accounts in share row exclusive mode')

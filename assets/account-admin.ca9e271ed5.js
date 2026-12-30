@@ -32,7 +32,7 @@
     call('GET', 'account/me').then(function(j){
       me = j.account;
       if(['editor', 'admin'].indexOf(me.role) < 0){ note(state, 'Only editors and admins can use the admin area.', 'warn'); return; }
-      if(!me.totp_on){ state.className = 'notice warn'; state.innerHTML = 'Turn on two-step sign-in on <a href="../">Your account</a> first. Editors and admins need it.'; return; }
+      if(j.needs_two_step){ state.className = 'notice warn'; state.innerHTML = 'Turn on two-step sign-in on <a href="../">Your account</a> first. Editors and admins need it.'; return; }
       state.hidden = true; $('area').hidden = false;
       if(window.AltioraAllListings) window.AltioraAllListings.load();
       $('add-member').hidden = $('team').hidden = document.querySelector('.admin-tabs [href="#team"]').hidden = !isAdmin();
@@ -60,7 +60,7 @@
     var t = $('roster'); while(t.rows.length) t.deleteRow(0);
     [].forEach.call(t.querySelectorAll('thead,tbody'), function(x){ x.remove(); });
     var hr = t.createTHead().insertRow();
-    ['Name', 'Programmes', 'Profile', 'Picture', 'Account', 'Setup link', 'Two-step', 'Next step', ''].forEach(function(x, i){ var th = el('th', x); th.scope = 'col'; if(i === 8) th.appendChild(el('span', 'Actions', 'sr-only')); hr.appendChild(th); });
+    ['Name', 'Programmes', 'Profile', 'Picture', 'Account', 'Setup link'].concat(D.two_step ? ['Two-step'] : [], ['Next step', '']).forEach(function(x){ var th = el('th', x); th.scope = 'col'; if(!x) th.appendChild(el('span', 'Actions', 'sr-only')); hr.appendChild(th); });
     var tb = t.createTBody();
     roster.cards.forEach(function(c){
       var r = tb.insertRow(), name = el('th', c.name); name.scope = 'row'; name.dir = 'auto'; r.appendChild(name);
@@ -71,7 +71,7 @@
       r.insertCell().textContent = yes(c.picture);
       r.insertCell().textContent = !c.account ? 'None' : c.account.status !== 'active' ? 'Suspended' : (c.account.role === 'member' ? 'Active' : 'Active, ' + c.account.role) + (c.account.has_password ? '' : ', no password yet') + (c.locked_until ? ', sign-in locked' : '');
       r.insertCell().textContent = c.account ? c.link_text : '';
-      r.insertCell().textContent = c.account ? yes(c.two_step) : '';
+      if(D.two_step) r.insertCell().textContent = c.account ? yes(c.two_step) : '';
       r.insertCell().textContent = c.next_text;
       var cell = r.insertCell(), box = el('div', null, 'btns'); box.style.marginTop = '0';
       var edit = button('Edit the card', function(){ return window.AltioraMember.open(c.id, $('card-desk'), {changed: function(){ loadRoster(); answers(); }, closed: function(){ focusRow('card', c.id); }}); });
