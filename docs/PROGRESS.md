@@ -15,8 +15,8 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | Why 16 got worse | done, see "What made 16 worse" |
 | Five-second test | passed by all four screens, see below |
 | Council, words and designs | done. The lead has the four designs as moving previews on a private page; it still shows version one of the engraving |
-| Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in Chromium; the still pictures are mirrored in Arabic and Urdu, the Earth has its own; left: WebKit and Firefox at phone size, small and lying phones, right to left, stripes at the other sizes, one-time work, pacing by eye, landing at 1.5x |
-| Glass, header, menus, sun (15, 23) | in the site; the glass follows cards, waves and faces that move behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it). Every word of the header measured on the finished pages in Chromium at both sizes, still version included: at least 5.2 to 1 for small text, 3.7 for the name (large); left: the same in WebKit and Firefox, dragging the sun by hand, `docs/GLASS.md` still describes the old glass |
+| Home film (version two of the engraving), scroll engine, first light (21), landing on the stamp (7), day (9) | in the site and checked in the three engines, with tests (`tests/film_feel.js` for the engine, `tests/journey_browser.js` for the page). It loads in two steps: 325 KB before anybody touches the page, 635 KB with the whole film (live: 312 to 385 KB, 1,716 to 1,887 KB). Phones on their side and small phones have their own layout in all eleven languages; only at 568 by 320 four languages (es, fr, id, ru) get the still version. The still pictures are mirrored in Arabic and Urdu, the Earth has its own. Left: stripes at phone sizes, 1920 by 1080 and in the first light, one-time work, pacing by eye, landing at 1.5x |
+| Glass, header, menus, sun (15, 23) | in the site; the glass follows cards, waves and faces that move behind it (`heed` and `followed` in `src/header/echo.js`; it spends at most a quarter of the time on it). Contrast measured on the finished pages in the three engines: words at 1440 by 900 at least 5.3 to 1 (over the film 11.1), the bar at 390 by 844 at least 4.65, the globe icon 3.86. The sun can be dragged, also right to left. Left: the saved bar on phones, `docs/GLASS.md` still describes the old glass, its tests |
 | Inner pages in the new look | in the site; left: the list under "Open points", account and admin pages by eye |
 | Page changes: cloud (11), door (10), listing (18) | in the site, checked in the three engines. The cloud was drawn again with blue air and finer lines, because the first one covered up to 47 % of the screen with strong stripes: now at most 22 % (1920 by 1080), 18 % on a phone; door 19 %, listing 22 %; left: cost with a slowed processor, tests in the repo, a document |
 | Star chart (16) | in the site; left: 60 and more than 85 listings, stripes, forced colours, print, tests |
@@ -24,7 +24,7 @@ This file lets a new session carry on from this branch alone. It is removed in t
 | The team in orbit (19) and the portrait (20) | in the site, checked in the three engines, with tests (`tests/test_team_page.py`) and `docs/TEAM.md`; a press with the processor slowed four times shows its first frame after about 52 ms on a phone, a turn has no slow step; stripes at most 21 %; left: comparison with the best example |
 | 11 languages | nothing is missing any more (`python3 tools/translations.py`). 53 new phrases in each language, made by an AI and not checked by a person; 23 phrases that no page uses any more are gone. The four screens looked at in all ten at 390 by 844 and 1440 by 900 |
 | Typefaces | cut to what the site needs (`tools/fonts.py`); the last cut comes when all words are in |
-| Tests | the ones for the old film, the old glass, the old words and the old team list still have to follow, see "Open points" |
+| Tests | the ones for the home page follow the new film (22 tests, 6 minutes); the ones for the old glass, the weights and the programme pages still have to follow, see "Open points" |
 | Docs, grid of sizes, frame timings, phone test | not started |
 | Review rounds, pull request | not started |
 
@@ -207,7 +207,9 @@ In the real page the film lies over the page like a lid (`kit/lid.js` on the wor
 
 Do not use `overscroll-behavior` on the page: WebKit then stops scrolling with the wheel.
 
-Flicks of a trackpad, played 1,500 times each with the finger resting 30 to 90 ms between them: two to four flicks 240 to 300 ms apart are counted right in 99.9 % of the runs with smooth events, 95.4 % when the events come in pairs, 90.7 % with a page that stutters by 33 ms; 300 to 400 ms apart 99.9, 97.3 and 95.5 %. One flick of any shape is always one stage (22,000 of 22,000). No real trackpad has been tried.
+Flicks of a trackpad, played 1,500 times each with the finger resting 30 to 90 ms between them: two to four flicks 240 to 300 ms apart are counted right in 99.9 % of the runs with smooth events, 95.4 % when the events come in pairs, 90.7 % with a page that stutters by 33 ms; 300 to 400 ms apart 99.9, 97.3 and 95.5 %. One flick of any shape is always one stage (22,000 of 22,000). When every flick lands straight on the glide of the one before, without any rest, fewer are told apart: 76.6 % (240 to 300 ms), 91.3 % (300 to 400 ms), 96.3 % (400 to 700 ms). No real trackpad has been tried.
+
+Found and mended on 30 December: a mouse wheel that runs on by itself for seconds counted as two to eight pushes (one stage in only 78 of 700 spins, now in 2,987 of 3,000); a swipe back early in a move could run two stages; a swipe that reaches the page as one single step was lost; the words of a stage that is only passed flashed by. After the first sign of a hand (pointer, key, wheel, focus, scroll) the rest of the film is fetched; `altioraStage.ready` is true only after that.
 
 ## The glass
 
@@ -253,9 +255,8 @@ Decided on 30 December. Firefox has no page transitions between two documents, a
 
 - With data saving at 1440 every inner page is 1,066 px too wide after the window shrinks to 320.
 - In forced colours at 390 the languages in the menu cannot be opened by the check; the search box on Start here and the smallest tick box in the finder with the saved bar are not clear enough at 1440.
-- While the film lifts off, its words may still catch taps meant for the letter (class `lifting` added, not checked).
 - The mail link on the team page and one Bengali link in the footer are too small to hit.
-- Tests that still look for the old pages: `tests/test_journey.py`, `tests/test_glass.py`, `tests/test_new_copy.py`, `tests/test_light_pages.py`, `tests/test_programme_pages.py`, `tests/test_team_page.py`, `tests/test_team.py`, `tests/names.js`, `tests/filters_browser.js` and one in `tests/test_build.py`. The failures of the listing editor, the inbox and the signed-in pages in an older run have not been read yet.
+- Tests that still look for the old pages: `tests/test_glass.py`, `tests/test_light_pages.py` (the two that open every page), `tests/test_programme_pages.py`, `tests/filters_browser.js`, `tests/every_page.js` (its Team part). The failures of the listing editor and the signed-in pages in an older run have not been read yet.
 - Weight, measured with 13 people and 39 listings and the glass counted: at most 144 KB (`/hi/opportunities/`).
 
 ## Decisions
@@ -264,6 +265,8 @@ Decided on 30 December. Firefox has no page transitions between two documents, a
 
 ## Questions for the pull request
 
+- The translations say "founder" in the feminine in Russian, French, Spanish, Portuguese and Arabic, exactly as the live version does. Is that right?
+- `https://www.projectaltiora.org` cannot be reached from here, `https://projectaltiora.org` can. Does the address with www work for visitors?
 - The small line under the name on three of the four screens, "an education project run by young people", is new. Without it nobody could say after five seconds who runs Altiora. Is it right in your words?
 - Is Altiora registered as a nonprofit? The word is left out until this is confirmed.
 - On 29 December the public list held two listings, one closing on 31 December and one on 4 January. From 5 January nothing on it may be open while the Opportunity screen speaks of scholarships, competitions and internships. The button then says "How we check"; are new listings on the way?
