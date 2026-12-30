@@ -1,17 +1,8 @@
-const { chromium } = require('playwright'), T = '/home/user/project-altiora/tests/';
-const { follow } = require(T + 'film_ready');
+const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const runs = +process.argv[3] || 4;
-  await Promise.all(Array.from({ length: runs }, async (_, i) => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await c.newPage(), log = [];
-    await c.addInitScript(() => { WebGL2RenderingContext.prototype.drawArrays = () => {}; });
-    await follow(p);
-    p.on('framenavigated', () => log.push('nav ' + p.asked.size));
-    await p.goto(process.argv[2] + '/'); await p.waitForTimeout(i * 60); await p.reload();
-    await p.waitForTimeout(12000);
-    console.log(i, log.join(' '), 'left', [...p.asked].map((r) => r.url().split('/').pop() + ' ' + r.isNavigationRequest()).join(', ') || 'none');
-    await c.close();
-  }));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.5 })).newPage();
+  p.on('console', (m) => console.log('LOG', m.text().slice(0, 300))); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 400)));
+  await p.goto('http://127.0.0.1:4820/', { referer: 'http://127.0.0.1:4820/' });
+  for (let i = 0; i < 8; i++) { await p.waitForTimeout(700); console.log(await p.evaluate(() => JSON.stringify({ c: document.documentElement.className, ready: window.altioraStage && altioraStage.ready, st: window.altioraStage && altioraStage.state, a: altioraStage.signal.aborted, ref: document.referrer }))); }
   await b.close();
 })();
