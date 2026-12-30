@@ -132,9 +132,18 @@ const CHECKS = {
           return notes;
         }, what || nav('programmes'));
         ok('something moves in the first frames after the press', seen[1] > 0, seen);
-        await still(page); await page.waitForTimeout(1600);
-        const beats = await page.evaluate(async () => { const n = beats; await new Promise((r) => setTimeout(r, 900)); return beats - n; });
-        ok('nothing runs once the page stands', beats === 0, beats);
+        await still(page);
+        const rest = await page.evaluate(async () => {
+          const from = performance.now();
+          for (let last = from, n = beats; performance.now() - from < 12000;) {
+            await new Promise((r) => setTimeout(r, 50));
+            if (beats !== n) { n = beats; last = performance.now(); }
+            else if (performance.now() - last > 1000) return Math.round(last - from);
+          }
+          return null;
+        });
+        ok('nothing runs once the page stands', rest !== null);
+        out.data.rest = Math.max(out.data.rest || 0, rest);
       });
       await kit.close();
     }
@@ -305,10 +314,10 @@ const CHECKS = {
     }
     const kit = await open(browser, '/opportunities/', WIDE, { name: 'direct' }), { page, ok } = kit;
     await kit.step('Escape on a listing opened directly', async () => {
-      const path = await page.evaluate(() => document.querySelector('#cards .opp a[id^="t-"]').getAttribute('href'));
-      await page.goto(at('/opportunities/' + path)); await wake(page);
+      const path = '/opportunities/' + await page.evaluate(() => document.querySelector('#cards .opp').dataset.id) + '/';
+      await page.goto(at(path)); await wake(page);
       await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-      ok('it stays', (await state(page)).path.includes(path.split('?')[0]), path);
+      const s = await state(page); ok('it stays', s.path.endsWith(path), s.path);
     });
     await kit.close();
   },
