@@ -199,9 +199,9 @@ test('with no graphics chip it drops at once, then stops the drift', () => {
 test('a screen held at 30 frames a second is not called slow', () => { assert.equal(feed(L.pacer(), 33.4, 2000), 1); });
 test('a machine known to have no graphics chip starts low, and still comes up if it turns out to be quick', () => { const p = L.pacer(.5); assert.ok(p.frame(300) === .5); assert.equal(feed(L.pacer(.5), 16.7, 900), 1); });
 test('one crowded pair of camp numbers is eased apart, and the rest stay on the route', () => {
-  const p = [500, 472, 444, 415, 386, 356, 326, 304, 274, 244].map(y => ({ x: 200, y })), was = p.map(q => q.y), { wide, high } = L.spread(p); assert.equal(wide, 44); assert.ok(high >= 24); p.forEach((q, i) => { assert.equal(q.x, 200); assert.ok(Math.abs(q.y - was[i]) < 4); });
+  const p = [560, 510, 458, 406, 354, 300, 262, 212, 160, 110].map(y => ({ x: 200, y })), was = p.map(q => q.y); assert.deepEqual(L.spread(p), { wide: 44, high: 44 }); p.forEach((q, i) => { assert.equal(q.x, 200); assert.ok(Math.abs(q.y - was[i]) < 6); });
 });
-test('camp numbers never lie over each other, however small the screen', () => {
-  for (const step of [15, 17, 20, 23, 26, 31, 54]) for (const wander of [0, 4, -7]) { const p = Array.from({ length: 10 }, (_, i) => ({ x: 160 + wander * Math.sin(i), y: 500 - i * step })), { wide, high } = L.spread(p); assert.ok(high >= 24 && high <= 44 && wide >= 24 && wide <= 44);
-    for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= wide - 1 || Math.abs(p[i].y - p[j].y) >= high - 1, `step ${step}: ${i} and ${j}`); if (step >= 24) assert.equal(wide, 44); if (step > 44) assert.equal(high, 44); }
+test('every camp number has a thumb-sized area to itself, however small the screen', () => {
+  for (const step of [15, 17, 20, 23, 26, 31, 40, 46, 60]) for (const wander of [0, 4, -7, 12]) { const p = Array.from({ length: 10 }, (_, i) => ({ x: 160 + wander * Math.sin(i * 1.7), y: 600 - i * step })), { wide, high } = L.spread(p); assert.equal(wide, 44); if (step >= 22) assert.equal(high, 44); else assert.ok(high >= 28, `${high}`);
+    for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= wide - .01 || Math.abs(p[i].y - p[j].y) >= high - .01, `step ${step}, wander ${wander}: ${i} and ${j}`); }
 });

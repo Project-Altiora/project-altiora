@@ -134,16 +134,15 @@
     return me;
   }
 
-  /* Camp numbers on a small screen: when some come closer together than a fingertip can tell apart, ease them apart along the route, and where even that leaves
-     too little room, step them left and right of it in turn.
-     Moves the spots ({x,y}) and answers how big each one's touch area can be without lying over its neighbour's. */
-  function spread(spots, least = 24) {
-    const gap = () => { let g = 44; for (let i = 1; i < spots.length; i++) for (let j = 1; j <= 3 && j <= i; j++) g = Math.min(g, Math.max(Math.abs(spots[i].x - spots[i - j].x), Math.abs(spots[i].y - spots[i - j].y))); return g; };
-    const last = spots.length - 1, closest = () => { let d = 44; for (let i = 1; i <= last; i++) d = Math.min(d, spots[i - 1].y - spots[i].y); return d; };
-    if (closest() < least && (spots[0].y - spots[last].y) / last > least + 1) for (let k = 0; k < 60 && closest() < least + .2; k++) for (let i = 1; i <= last; i++) { const short = (least + .6 - (spots[i - 1].y - spots[i].y)) / 2; if (short > 0) { spots[i - 1].y += short; spots[i].y -= short; } }
-    const down = closest(); if (down >= least) return { wide: 44, high: Math.floor(down) };
-    let lean = 0; for (let i = 1; i < spots.length; i++) lean += (i % 2 ? 1 : -1) * (spots[i].x - spots[i - 1].x); const s = (lean < 0 ? -1 : 1) * (least / 2 + 5); spots.forEach((p, i) => { p.x += i % 2 ? s : -s; });
-    const size = Math.max(least, Math.floor(gap())); return { wide: size, high: size };
+  /* Camp numbers on a small screen: each needs a thumb's width of its own. When they lie closer than that, ease them apart along the route, and where that leaves too
+     little room, step them left and right of it in turn, like signs on either side of a path. Moves the spots ({x,y}) and answers how big a touch area each has to itself. */
+  function spread(spots, thumb = 44) {
+    const last = spots.length - 1, rise = i => spots[i - 1].y - spots[i].y, closest = () => { let d = thumb; for (let i = 1; i <= last; i++) d = Math.min(d, rise(i)); return d; };
+    if (closest() >= thumb) return { wide: thumb, high: thumb };
+    if ((spots[0].y - spots[last].y) / last > thumb + 1) { for (let k = 0; k < 90 && closest() < thumb; k++) for (let i = 1; i <= last; i++) { const short = (thumb + .4 - rise(i)) / 2; if (short > 0) { spots[i - 1].y += short; spots[i].y -= short; } } return { wide: thumb, high: Math.floor(closest() + .01) }; }
+    let lean = 0, step = 0; const way = i => i % 2 ? 1 : -1, over = i => spots[i].x - spots[i - 1].x; for (let i = 1; i <= last; i++) lean += way(i) * over(i); const side = lean < 0 ? -1 : 1;
+    for (let i = 1; i <= last; i++) if (rise(i) < thumb) step = Math.max(step, (thumb + .4 - side * way(i) * over(i)) / 2); spots.forEach((p, i) => { p.x += side * way(i) * step; });
+    let high = thumb; for (let i = 1; i <= last; i++) for (let j = 2; j <= 6 && j <= i; j += 2) if (Math.abs(spots[i].x - spots[i - j].x) < thumb) high = Math.min(high, Math.abs(spots[i].y - spots[i - j].y)); return { wide: thumb, high: Math.max(24, Math.floor(high)) };
   }
 
   return { spread, pacer, matchAnswer, isCrisis, rarity, meaning, grade, newFight, strike, play, finish, summitFight, meter, retrain, TOP, metresAt, climbed, heightOf, isOpen, rankFor };
