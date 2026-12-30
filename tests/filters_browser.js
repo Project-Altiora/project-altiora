@@ -1,5 +1,5 @@
 /* node tests/filters_browser.js <built site> <chrome>: the opportunities filters, what they leave behind, and the
-   buttons on a team card. */
+   buttons beside a person on the Team page. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const [root, chrome] = process.argv.slice(2);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -56,17 +56,23 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.evaluate(() => scrollBy(0, -100));
     await page.waitForFunction(() => { const b = document.getElementById('filters').getBoundingClientRect(); return Math.abs(b.bottom - (innerHeight + 84)) < 2; }, null, { timeout: 5000 });
     await page.evaluate(() => { scrollTo(0, 1800); document.querySelector('#filters #reset').focus(); });
-    for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement.id === 'q')); i++) await page.keyboard.press('Shift+Tab');
-    assert(await page.evaluate(() => { const b = document.activeElement.getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return document.activeElement.id === 'q' && b.top >= bar.bottom && b.bottom <= innerHeight; }), 'the focused field at the top of a tall panel is in sight');
+    const first = await page.evaluate(() => { const all = [...document.querySelectorAll('#filters :is(input,select,button,a,summary)')].filter((e) => e.checkVisibility() && e.tabIndex >= 0); window.topmost = all[0]; return all.length; });
+    assert(first > 8, 'the panel has ' + first + ' fields');
+    for (let i = 0; i < 60 && !(await page.evaluate(() => document.activeElement === topmost)); i++) await page.keyboard.press('Shift+Tab');
+    assert(await page.evaluate(() => { const b = topmost.getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return document.activeElement === topmost && b.top >= bar.bottom && b.bottom <= innerHeight; }), 'the focused field at the top of a tall panel is in sight');
     for (const width of [390, 1300]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(base + '/team/');
-      await page.waitForSelector('.profile-link');
+      await page.waitForSelector('.crew.orbit .view');
+      await page.click('.view');
+      await page.waitForFunction(() => !document.querySelector('.crew').classList.contains('orbit') && !document.getAnimations().some((a) => a.effect.getComputedTiming().endTime < 1e6));
       await page.click('[data-show-email]', { timeout: 5000 });
-      assert.strictEqual(await page.locator('dialog[open]').count(), 0, 'pressing Show email does not open the card');
+      assert.strictEqual(await page.locator('dialog[open]').count(), 0, 'pressing Show email does not open the profile');
       await page.click('.profile-link', { position: { x: 20, y: 20 } });
-      assert.strictEqual(await page.locator('dialog[open]').count(), 1, 'the rest of the card still opens it');
+      await page.waitForSelector('dialog.profile[open].full');
+      assert.strictEqual(await page.locator('dialog[open]').count(), 1, 'the rest of the row still opens it');
       await page.click('dialog[open] .member-links a', { trial: true, timeout: 5000 });
+      await page.click('dialog[open] [data-show-email]', { trial: true, timeout: 5000 });
     }
   } finally { await browser.close(); server.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -814,7 +814,7 @@ const plain = matchMedia('(prefers-contrast: more), (prefers-reduced-transparenc
 const off = new AbortController(), { signal } = off, reels = new WeakMap(), KEYS = ['x', 'y', 'w', 'h'], NONE = { x: 0, y: 0, w: 0, h: 0 };
 const toward = (a, b, k, near = .004) => (Math.abs(b - a) < near ? b : b + (a - b) * k);
 const items = words.flatMap((kin) => [].concat(kin).map((el, n) => ({ el, kin, low: n > 0, night: 0, next: 0, a: 0, b: 0, here: false }))), goal = new Float32Array(GLASS_COLS * 2);
-let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, late = 0, stirred = 0, cost = 2, painted = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, idle = 0, lost = 0;
+let echo = null, lens = null, page = null, film = null, reel = null, frame = 0, last = 0, y = scrollY, speed = 0, calmer = 0, stale = true, restless = 0, late = 0, stirred = 0, cost = 2, painted = 0, settle = 0, touch = 0, want = 0, where = [0, 0], light = -2.2, asked = 0, waiting = false, heard = false, since = 0, spot = 0, idle = 0, lost = 0;
 let veil = null, kept = [], P = null, area = null, one = null, two = null, three = null, open = false, grown = 0, deep = 0, formed = 1, form = 1, onclosed = null, gone = null, sized = false, forward = true;
 
 const shape = (r) => ({ ...r, r: Math.min(r.h / 2, r.w / 2, 34), join: 0, v: { ...NONE }, to: r });
@@ -855,6 +855,7 @@ if (next === lens) return;
 if (next && lens) { next.look.tones.set(lens.look.tones); next.look.second = lens.look.second; }
 if (page) page.canvas.style.visibility = next === page ? '' : 'hidden';
 lens = next;
+waiting = heard = false;
 host.classList.toggle('glassy', !!lens);
 if (lens) place(true);
 }
@@ -991,7 +992,7 @@ else if (three.join) { three.join = 0; busy = true; }
 return busy;
 }
 
-function tick(now, below = false) {
+function tick(now, below = false, at = 0) {
 frame = 0;
 clearTimeout(idle);
 if (!lens) return false;
@@ -1000,6 +1001,8 @@ last = now;
 speed = toward(speed, v, Math.exp(-dt / 60));
 y = next;
 let busy = flow(dt / 1000);
+const other = sized || at !== spot;
+spot = at;
 if (sized) { extent(); sized = false; } else lens.at();
 const over = veil && !film ? veil() : null, soon = stale && late, strip = lens.strip(), stir = soon ? stirred : strip && !over ? echo.heed(...strip) : 0, anew = !soon && (stale || stir > 1);
 if (anew) { for (const e of [echo, page, film]) if (e) e.forget(); stale = false; }
@@ -1010,6 +1013,7 @@ const start = performance.now(), live = stir ? start - painted > 3 * cost : stir
 lens.fill(Math.sign(v), live);
 if (live && !anew) { painted = performance.now(); cost += (painted - start - cost) * .3; }
 }
+if (other || v || anew || stir || stirred) { since = now; heard = false; }
 if (stir || stirred) busy = true;
 stirred = stir;
 const L = lens.look, fast = Math.min(1, Math.max(0, (Math.abs(speed) - 500) / 1800));
@@ -1021,11 +1025,13 @@ for (let c = 0; c < GLASS_COLS * 2; c++) { const t = toward(L.tones[c], goal[c],
 if (three) { const t = toward(L.second, deep, Math.exp(-dt / 70)); if (t !== deep) busy = true; L.second = t; }
 Object.assign(L, { calmer, touch: [where[0], where[1], touch], light, form, thicker: 1 + .3 * grown, heavy: grown });
 if (step && step(dt, { one, two, three, lens })) busy = true;
-const ask = now - asked > 90;
+const ask = !waiting && now - asked > 90;
 lens.draw(P.full, [one, two, three], ask, over);
-if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (ask) asked = now; if (seen) { judge(seen); heard = true; } }
+if (ask) asked = now;
+if (ask || waiting) { const seen = lens.sense(); waiting = !seen; if (seen) { judge(seen); heard = asked >= since; } }
+if (waiting && now - asked > 3000) { waiting = false; heard = true; }
 if (v || anew || Math.abs(speed) > 1) settle = now;
-busy = busy || stale || !!over || calmer || form !== formed || touch !== want || !heard;
+busy = busy || stale || !!over || calmer || form !== formed || touch !== want || waiting || !heard;
 if (!form && !formed && gone) { const f = gone; gone = null; f(); }
 if (!film && (busy || now - settle < 240)) wake();
 else if (!busy) early();
@@ -1102,7 +1108,7 @@ get shown() { return form; },
 get shapes() { return { one, two, three }; },
 form(on, then) { formed = on ? 1 : 0; gone = then; if (P && P.from) { if (on && !form) one = null; else if (!on) one.to = P.from; } on ? place() : wake(); },
 set(v) { form = formed = v; wake(); },
-split() { if (!lens) return; P = plan(); for (const i of items) if (i.low && i.here !== !!P.line) { i.here = !!P.line; wake(); } const [a, b] = P.parts, other = two && !two.whole && two.to; if (!same(one.to, a) || (b ? !other || !same(other, b) : other)) { aim(); wake(); } },
+split() { if (!lens) return; P = plan(); for (const i of items) if (i.low && i.here !== !!P.line) { i.here = !!P.line; heard = false; wake(); } const [a, b] = P.parts, other = two && !two.whole && two.to; if (!same(one.to, a) || (b ? !other || !same(other, b) : other)) { aim(); wake(); } },
 grow(seed, full, show, again = null, el = null) {
 if (!lens) return false;
 open = true;
@@ -1306,7 +1312,7 @@ if (next === 'none') glass.hush();
 else if (reel && !veil) glass.attach(reel.gl, film.wake);
 else glass.release();
 }
-if (!veil) return reel ? glass.run(now, open) : false;
+if (!veil) return reel ? glass.run(now, open, x) : false;
 if (reel) { glass.meet(reel.gl); glass.under(reel.gl.canvas, open); }
 return false;
 }

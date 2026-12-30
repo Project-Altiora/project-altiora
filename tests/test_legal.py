@@ -130,9 +130,9 @@ class LegalPages(unittest.TestCase):
 
 class Filters(unittest.TestCase):
     """In a browser: a visitor's age and country never reach the page address, nothing is stored before Save, and the
-    buttons on a team card can be pressed (the button that opens the card once covered them)."""
+    buttons beside a person on the Team page can be pressed (the button that opens the profile once covered them)."""
 
-    def test_filters_storage_and_the_buttons_on_a_team_card(self):
+    def test_filters_storage_and_the_buttons_beside_a_person(self):
         chrome = shutil.which('google-chrome') or shutil.which('chromium') or ''
         if browser_missing():
             self.skipTest(browser_missing())

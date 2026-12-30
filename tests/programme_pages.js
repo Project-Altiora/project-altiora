@@ -2,25 +2,32 @@ const { cfg, out, expect, visit, run } = require('./browser_kit.js');
 const { SPACED } = require('./page_checks.js');
 
 const PLANS = ['What we’re developing', 'Potential areas of education'];
-const REBUILT = ['global-health-literacy', 'mental-health-wellbeing', 'financial-digital-literacy'];
-const WIDTHS = [320, 366, 375, 390, 412, 430, 820, 1024, 1440];
+const SLUGS = ['global-health-literacy', 'mental-health-wellbeing', 'financial-digital-literacy', 'youth-innovation-entrepreneurship'];
+const WIDTHS = [320, 366, 390, 430, 650, 651, 820, 1000, 1001, 1440];
 
-const plans = (named) => [...document.querySelectorAll('.initiative')].flatMap((one) => {
-  const what = one.querySelector('h3 span').textContent, wrong = [], frame = one.querySelector('.planned');
-  const box = (e) => e.getBoundingClientRect();
-  if (!frame || getComputedStyle(frame).borderTopStyle !== 'dashed' || parseFloat(getComputedStyle(frame).borderTopWidth) < 1) return [what + ': the plan has no dashed frame'];
-  if (!frame.classList.contains('course')) {
-    const title = frame.querySelector('h4'), first = frame.querySelector('li'), look = title && getComputedStyle(title);
+const closed = () => [...document.querySelectorAll('.initiative')].flatMap((one) => {
+  const name = one.querySelector('h3'), line = one.querySelector('.line'), what = name.textContent, wrong = [], box = (e) => e.getBoundingClientRect();
+  if (one.open || one.querySelector('.inside').checkVisibility({ contentVisibilityAuto: true })) wrong.push('shows its detail to people who did not open it');
+  if (!name.checkVisibility() || !line.checkVisibility() || box(line).top < box(name).top - 2) wrong.push('does not show its name first and its sentence after it');
+  if ((line.textContent.match(/[.!?](?=\s|$)/g) || []).length !== 1) wrong.push('says more than one sentence: ' + line.textContent);
+  if (box(one.querySelector('summary')).height < 44) wrong.push('is too low to press');
+  return wrong.map((x) => what + ' ' + x);
+});
+const opened = (named) => [...document.querySelectorAll('.initiative')].flatMap((one) => {
+  const what = one.querySelector('h3').textContent, wrong = [], inside = one.querySelector('.inside'), intro = one.querySelector('.intro'), plan = one.querySelector('.planned'), box = (e) => e.getBoundingClientRect();
+  if (!one.open || !inside.checkVisibility() || !intro || !intro.checkVisibility()) return [what + ' does not show its detail'];
+  if (box(intro).top < box(one.querySelector('summary')).bottom - 1) wrong.push('its detail lies over its name');
+  if (plan && !plan.classList.contains('course')) {
+    const title = plan.querySelector('h4'), first = plan.querySelector('li'), look = title && getComputedStyle(title);
     if (!title || !named.includes(title.textContent)) wrong.push('nothing says that this is a plan');
-    else {
-      if (!title.checkVisibility() || parseFloat(look.fontSize) < 16 || +look.fontWeight < 600) wrong.push('the title of the plan is easy to miss');
-      if (box(title).top < box(frame).top || box(title).bottom > box(first).top) wrong.push('the title does not stand above its list');
-    }
+    else if (!title.checkVisibility() || parseFloat(look.fontSize) < 16 || +look.fontWeight < 600 || box(title).bottom > box(first).top) wrong.push('the title of the plan is easy to miss');
   }
-  if (one.querySelector('a,button,input,select,summary,[tabindex],[role=button],[onclick]')) wrong.push('something in it can be pressed');
-  if ([one, ...one.querySelectorAll('*')].some((e) => getComputedStyle(e).cursor === 'pointer')) wrong.push('it looks as if it can be pressed');
+  if (inside.querySelector('a,button,input,select,summary,[tabindex],[role=button],[onclick]')) wrong.push('something in it can be pressed');
+  if ([inside, ...inside.querySelectorAll('*')].some((e) => getComputedStyle(e).cursor === 'pointer')) wrong.push('it looks as if it can be pressed');
+  if (inside.scrollWidth > inside.clientWidth + 1) wrong.push('its detail runs out of its place');
   return wrong.map((x) => what + ': ' + x);
 });
+const openAll = () => { for (const d of document.querySelectorAll('.initiative')) d.open = true; };
 
 const course = (rtl) => {
   const frame = document.querySelector('.planned.course'), look = getComputedStyle(frame), edge = frame.getBoundingClientRect(), wrong = [];
@@ -37,11 +44,11 @@ const course = (rtl) => {
   const figures = [...document.querySelectorAll('.figures li')], lessons = [...document.querySelectorAll('.lessons li')];
   if (figures.length !== 3 || lessons.length !== 4) return ['there are ' + figures.length + ' figures and ' + lessons.length + ' lessons'];
   for (const e of figures) if (lines(e.querySelector('b')) !== 1) wrong.push('"' + e.querySelector('b').textContent + '" breaks');
-  const needs = figures.map((e) => Math.max(box(e.querySelector('b')).width, ...[...e.lastChild.data.matchAll(/\S+/g)].map((m) => box(e.lastChild, m.index, m.index + m[0].length).width)));
+  const needs = figures.map((e) => Math.max(box(e.querySelector('b')).width, e.offsetWidth));
   const room = right - left - 2 * parseFloat(getComputedStyle(figures[0].parentNode).columnGap || 0);
-  if (innerWidth <= 365 && level(figures)) wrong.push('the figures do not stand below each other');
-  if (innerWidth > 365 && !level(figures) && needs.reduce((a, b) => a + b) < room - 1) wrong.push('the figures do not stand side by side, although there is room');
-  if (level(lessons) !== innerWidth > 650) wrong.push('the lessons do not stand ' + (innerWidth > 650 ? 'side by side' : 'below each other'));
+  if (!level(figures) && needs.reduce((a, b) => a + b) < room - 1) wrong.push('the figures do not stand side by side, although there is room');
+  const columns = new Set(lessons.map((e) => Math.round(e.getBoundingClientRect().left))).size, wanted = innerWidth > 1000 ? 4 : innerWidth > 650 ? 2 : 1;
+  if (columns !== wanted) wrong.push('the lessons stand in ' + columns + ' columns instead of ' + wanted);
   placed(figures, 'the figures'); placed(lessons, 'the lessons');
   return [...new Set(wrong)];
 };
@@ -65,25 +72,37 @@ const messages = () => {
 };
 
 run(async (browser) => {
-  for (const width of [390, 1440]) for (const slug of REBUILT) {
-    const v = await visit(browser, { width, name: slug + '-' }), { page } = v;
+  for (const width of [390, 1440]) for (const slug of SLUGS) {
+    const v = await visit(browser, { width, name: slug + '-' }), { page } = v, many = slug.startsWith('youth') ? 3 : 4;
     page.setDefaultTimeout(5000);
     await page.goto(cfg.base + '/programmes/' + slug + '/');
-    await v.step('plans', async () => {
-      expect(await page.locator('.initiative').count() === 4, 'there are not four initiatives');
-      const wrong = [...await page.evaluate(plans, PLANS), ...await page.evaluate(leftOver)];
+    await v.step('initiatives', async () => {
+      expect(await page.locator('.initiative').count() === many, 'there are not ' + many + ' initiatives');
+      const wrong = await page.evaluate(closed);
+      for (let i = 0; i < many; i++) {
+        const line = page.locator('.initiative > summary').nth(i), at = () => line.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+        await line.scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+        const before = await at();
+        if (i % 2) await line.press('Enter'); else await line.click();
+        await page.waitForTimeout(100);
+        const after = await at();
+        if (Math.abs(before - after) > 1) wrong.push('opening number ' + (i + 1) + ' moves its name by ' + (after - before) + 'px');
+      }
+      wrong.push(...await page.evaluate(opened, PLANS), ...await page.evaluate(leftOver));
       expect(!wrong.length, wrong.join('; '));
     });
+    await v.axe('open'); await v.shot('open', '.initiatives'); await v.fits('open');
     await v.step('connect with us', async () => {
       await page.click('.join a.btn');
       await page.waitForURL('**/contact/#partner');
       const at = await page.evaluate(() => [document.querySelector('header').getBoundingClientRect().bottom, document.querySelector('#partner :is(h2, h3)').getBoundingClientRect().top, innerHeight]);
       expect(at[1] >= at[0] && at[1] < at[2] / 2, 'the part about partnerships is not what one sees: ' + at.map(Math.round));
       await page.goBack();
+      await page.waitForURL('**/' + slug + '/');
     });
     await v.step('find local help', async () => {
       const button = page.locator('main a.btn[href$="/help/"]'), many = await button.count();
-      expect(many === (slug.startsWith('financial') ? 0 : 1), many + ' links to Find local help');
+      expect(many === (/health/.test(slug) ? 1 : 0), many + ' links to Find local help');
       if (many) { await button.click(); await page.waitForURL('**/help/'); }
     });
     await v.close();
@@ -91,25 +110,19 @@ run(async (browser) => {
 
   for (const width of [390, 1440]) {
     const v = await visit(browser, { width, name: 'what-we-do-' }), { page } = v, asked = [];
-    page.on('request', (r) => { if (/-small\.\w+\.(avif|webp)$/.test(r.url())) asked.push(r.url()); });
+    page.on('request', (r) => { if (/\/print-\w+\.\w+\.svg$/.test(r.url())) asked.push(r.url().replace(/.*\/print-(\w+)\..*/, '$1')); });
     await page.goto(cfg.base + '/programmes/', { waitUntil: 'networkidle' });
-    await v.step('pictures', async () => {
-      expect(!asked.length, asked.length + ' small pictures are fetched before anybody scrolls to them');
-      const all = page.locator('.programme');
-      expect(await all.count() === 4, 'there are not four programmes');
-      for (let i = 0; i < 4; i++) {
-        await all.nth(i).scrollIntoViewIfNeeded();
-        await page.waitForFunction((i) => { const p = document.querySelectorAll('.programme img')[i]; return p.checkVisibility() && p.complete && p.naturalWidth > 0; }, i, { timeout: 5000 });
-      }
-      expect(new Set(asked).size === 4, new Set(asked).size + ' of four small pictures were fetched');
+    await v.step('four programmes', async () => {
+      const seen = await page.evaluate(() => ['.programme-link', '.programme h3 a'].map((q) => [...document.querySelectorAll(q)].map((a) => a.pathname.split('/')[2])));
+      for (const list of seen) expect(JSON.stringify([...list].sort()) === JSON.stringify([...SLUGS].sort()), 'the programmes are ' + list);
+      expect(asked.join() === 'three', 'the pictures asked for before anybody pressed anything: ' + asked);
+      expect(await page.evaluate(() => { const p = document.querySelector('.prog-hero img'); return p.checkVisibility() && p.complete && p.naturalWidth > 0; }), 'the picture at the top is not there');
+      const names = await page.evaluate(() => [...document.querySelectorAll('.programme')].map((p) => p.querySelectorAll('ol li').length));
+      expect(names.join() === '4,4,4,3', 'the initiatives named: ' + names);
     });
-    await v.axe('all');
+    await v.axe('all'); await v.fits('all');
     await v.close();
   }
-  const tall = await visit(browser, { width: 1440, name: 'what-we-do-tall-', options: { height: 1500 } });
-  await tall.page.goto(cfg.base + '/programmes/');
-  await tall.step('a picture that stands in the first window', () => tall.page.waitForFunction(() => { const p = document.querySelector('.programme img'); return p.checkVisibility() && p.complete && p.naturalWidth > 0; }, null, { timeout: 5000 }));
-  await tall.close();
 
   const codes = [...cfg.codes];
   await Promise.all([0, 1, 2].map(async () => {
@@ -117,6 +130,7 @@ run(async (browser) => {
       const v = await visit(browser, { width: 1440, name: 'course-' + (code || 'en') + '-' }), { page } = v;
       await page.goto(cfg.base + '/' + code + 'programmes/global-health-literacy/');
       await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(openAll);
       await v.step('figures and lessons', async () => {
         const wrong = [];
         for (const spaced of [false, true]) {

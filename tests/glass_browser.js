@@ -73,7 +73,10 @@ async function readable(page, list, where, hide = NO_INK) {
     const seen = await read(page, await shot(page), CONTRAST, found);
     await style(page, 'ink', '');
     const weak = found.findIndex((w, i) => seen[i] < w.need);
-    if (weak < 0) return Math.min(...seen.filter((_, i) => found[i].need > 4));
+    if (weak < 0) {
+      out.data.weakest = [...(out.data.weakest || []), ...found.flatMap((w, i) => (w.need > 4 ? [[+seen[i].toFixed(2), where, w.name, 4 - left]] : []))].sort((a, b) => a[0] - b[0]).slice(0, 24);
+      return Math.min(...seen.filter((_, i) => found[i].need > 4));
+    }
     expect(left > 1, `${where}: "${found[weak].name}" has ${seen[weak].toFixed(2)} to 1`);
     await page.waitForTimeout(700);
   }
@@ -233,13 +236,13 @@ const CHECKS = {
     const jobs = cfg.pages.flatMap((address) => [WIDE, PHONE].map((size) => [address, size]));
     const one = async () => {
       for (let job; (job = jobs.shift());) {
-        const [address, size] = job, kit = await open(browser, address, size, { name: 'words-' }), { page } = kit;
+        const [address, size] = job, kit = await open(browser, address, size, { name: 'words-', allowed: [[503, '/api/']] }), { page } = kit;
         await kit.step('the words in the bar', async () => {
           const film = await page.evaluate(() => document.documentElement.classList.contains('film'));
           if (film) await page.waitForFunction(() => altioraStage.ready, null, { timeout: 60000 });
           const far = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), spots = [...new Set([0, .08, .17, .3, .45, .6, .75, .88, 1].map((v) => Math.round(v * far)))];
           for (const y of film ? [0, 1, 2, 3, ...spots.slice(1)] : spots) {
-            if (film && y < 4) await page.evaluate(async (x) => { for (let i = 0; i < 8; i++) { altioraStage.seek(x); await new Promise((ok) => setTimeout(ok, 50)); } }, y);
+            if (film && y < 4) { await page.evaluate((x) => altioraStage.go(x), y); await page.waitForFunction((x) => altioraStage.motion.x === x && !altioraStage.motion.v, y, { timeout: 60000 }); await page.waitForTimeout(1500); }
             else await page.evaluate((y) => { if (window.altioraStage) altioraStage.lift(); scrollTo({ top: y, behavior: 'instant' }); }, y);
             await page.waitForTimeout(500);
             worst = Math.min(worst, await readable(page, INKS, `${address} at ${size.width}, ${film && y < 4 ? 'stage ' : ''}${y}`));

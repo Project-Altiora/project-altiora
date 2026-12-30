@@ -26,7 +26,7 @@
       else if (reel && !veil) glass.attach(reel.gl, film.wake);
       else glass.release();
     }
-    if (!veil) return reel ? glass.run(now, open) : false;
+    if (!veil) return reel ? glass.run(now, open, x) : false;
     if (reel) { glass.meet(reel.gl); glass.under(reel.gl.canvas, open); }
     return false;
   }
