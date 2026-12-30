@@ -6,7 +6,7 @@ const base = process.env.BASE || 'http://127.0.0.1:4806', times = (process.env.T
   p.on('pageerror', (e) => console.log('error', e.stack.slice(0, 700)));
   await p.goto(base + path); await p.mouse.move(w / 2, h / 2); await p.mouse.move(w / 2 + 5, h / 2 + 5);
   await p.evaluate(() => document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })));
-  await p.waitForFunction(() => window.altioraTide, null, { timeout: 15000 }); await p.waitForTimeout(2700);
+  await p.waitForFunction(() => document.getElementById("cards").tide, null, { timeout: 15000 }); await p.waitForTimeout(2700);
   for (const s of before) { await p.evaluate((s) => document.querySelector(s).click(), s); await p.waitForTimeout(1700); }
   await p.evaluate((y) => scrollTo({ top: +y, behavior: 'instant' }), scroll); await p.waitForTimeout(900);
   const shots = [['before', (await p.screenshot({ type: 'jpeg', quality: 90 })).toString('base64')]];

@@ -2,7 +2,7 @@ const { open } = require('./three.js'), { execFileSync } = require('child_proces
 (async () => {
   const b = await open('chromium'), p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await p.goto('http://127.0.0.1:4806/opportunities/'); await p.mouse.move(700, 500); await p.mouse.move(705, 505);
-  await p.waitForFunction(() => window.altioraTide); await p.waitForTimeout(2700);
+  await p.waitForFunction(() => document.getElementById("cards").tide); await p.waitForTimeout(2700);
   await p.evaluate(() => document.querySelector('input[value=scholarship]').click()); await p.waitForTimeout(1700);
   await p.evaluate(() => scrollTo({ top: 700, behavior: 'instant' })); await p.waitForTimeout(900);
   await p.screenshot({ type: 'jpeg', quality: 90 });

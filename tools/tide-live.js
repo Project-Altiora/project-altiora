@@ -6,7 +6,7 @@ const base = process.env.BASE || 'http://127.0.0.1:4806', phone = w < 700, EACH 
   p.on('pageerror', (e) => console.log('error', e.stack.slice(0, 700)));
   await p.goto(base + path); await p.mouse.move(w / 2, h / 2); await p.mouse.move(w / 2 + 5, h / 2 + 5);
   await p.evaluate(() => document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })));
-  await p.waitForFunction(() => window.altioraTide, null, { timeout: 15000 }); await p.waitForTimeout(2700);
+  await p.waitForFunction(() => document.getElementById("cards").tide, null, { timeout: 15000 }); await p.waitForTimeout(2700);
   const act = (s) => p.evaluate((s) => { if (s.startsWith('type:')) { const q = document.querySelector('[name=q]'); q.value = s.slice(5); q.dispatchEvent(new Event('input', { bubbles: true })); return; } if (s.startsWith('scroll:')) { scrollTo({ top: +s.slice(7), behavior: 'instant' }); return; } const el = document.querySelector(s); if (el.localName === 'option') { el.selected = true; el.parentNode.dispatchEvent(new Event('change', { bubbles: true })); } else el.click(); }, s);
   for (const s of before) { await act(s); await p.waitForTimeout(1700); }
   await p.evaluate((y) => scrollTo({ top: +y, behavior: 'instant' }), scroll); await p.waitForTimeout(900);

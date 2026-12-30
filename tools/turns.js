@@ -59,13 +59,13 @@ const ok = (name, yes, extra = '') => { if (yes) good++; else { bad++; console.l
     },
     async finder() {
       const p = await make(); await start(p, '/opportunities/');
-      await p.evaluate(() => { const f = document.getElementById('filters'); f.age.value = '17'; f.q.value = 'science'; f.dispatchEvent(new Event('input', { bubbles: true })); f.q.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(p, 500);
+      await p.evaluate(() => { const f = document.getElementById('filters'); f.age.value = '17'; document.getElementById('q').value = 'science'; f.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('q').dispatchEvent(new Event('input', { bubbles: true })); }); await wait(p, 500);
       let s = await state(p); ok('query', /q=science/.test(s.path), s.path);
       await press(p, nav('team')); await still(p); s = await state(p); ok('to team', s.same && /team\/$/.test(s.path), s);
       await p.evaluate(() => history.back()); await wait(p, 60); await still(p);
-      const v = await p.evaluate(() => { const f = document.getElementById('filters'); return [f.age.value, f.q.value, document.getElementById('count').textContent, location.search, T('Saved')]; });
+      const v = await p.evaluate(() => { const f = document.getElementById('filters'); return [f.age.value, document.getElementById('q').value, document.getElementById('count').textContent, location.search, T('Saved')]; });
       ok('age and words kept', v[0] === '17' && v[1] === 'science' && /science/.test(v[3]), v);
-      await p.evaluate(() => { const f = document.getElementById('filters'); f.q.value = ''; f.q.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(p, 500);
+      await p.evaluate(() => { const f = document.getElementById('filters'); document.getElementById('q').value = ''; document.getElementById('q').dispatchEvent(new Event('input', { bubbles: true })); }); await wait(p, 500);
       ok('still works', !/q=/.test((await state(p)).path), (await state(p)).path);
       ok('no errors', !p.errors.length, p.errors); await p.context().close();
     },
