@@ -1,0 +1,2 @@
+const { open } = require('../tools/three.js');
+(async () => { const [w, h, out] = process.argv.slice(2), b = await open('chromium'), p = await (await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 })).newPage(); p.on('pageerror', (e) => console.log(e.stack)); await p.goto(`http://127.0.0.1:4910/passage/bank.html?w=${w}&h=${h}`); await p.waitForTimeout(500); console.log(await p.title()); await p.screenshot({ path: out, fullPage: true }); await b.close(); })();

@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#ffc49c}canvas{display:block}</style><canvas></canvas><script src="/bank.js"></script><script>
+const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h'),k=1,unit=Math.max(.8,Math.min(2.2,.62+W/1500)),heads=H*.42,under=46*unit,height=heads+H*1.34+under,c=document.querySelector('canvas');
+c.width=W*k;c.height=height*k;const g=c.getContext('2d');g.scale(k,k);const t=performance.now();let n=0;for(const _ of paintBank(g,{width:W,height,heads,under,unit}))n++;g.getImageData(0,0,1,1);document.title=Math.round(performance.now()-t)+' ms '+n+' slices, unit '+unit.toFixed(2)+', '+W+'x'+Math.round(height);
+</script>

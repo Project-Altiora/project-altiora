@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#ffc49c}canvas{display:block}</style><canvas></canvas><script src="cloud.js"></script><script>
+const [W,H,k]=[1440,900,1],c=document.querySelector('canvas');c.width=W*k;c.height=H*k;const g=c.getContext('2d');g.scale(k,k);
+const t=performance.now();for(const _ of cumulus(g,{width:W,height:H,base:520,floor:760,unit:1.7,towers:[[120,300,330],[520,240,190],[900,360,440],[1330,260,270]]}));document.title=Math.round(performance.now()-t)+' ms';
+</script>
