@@ -211,7 +211,7 @@ function createPassage(bar, heights) {
     return [...document.querySelectorAll('main a[href]')].find((a) => { const b = a.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && address(new URL(a.href)) === address(url) && fit(a); });
   }
   const mine = (a) => {
-    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || !a.href || plain.matches) return null;
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || !a.href || plain.matches || (window.altioraPerson && altioraPerson.takes(a))) return null;
     const url = new URL(a.href);
     return height(url) === undefined || address(url) === address(location) ? null : url;
   };
@@ -251,7 +251,7 @@ function createPassage(bar, heights) {
         base.remove();
         if (guide()) guide().turn(shown.signs.place);
         way.undo().then(rest);
-      } else if (leaf) setTimeout(() => scrollTo({ top: y, behavior: 'instant' }));
+      } else if (leaf && !document.querySelector('dialog[open]')) setTimeout(() => scrollTo({ top: y, behavior: 'instant' }));
       return;
     }
     e.stopImmediatePropagation();

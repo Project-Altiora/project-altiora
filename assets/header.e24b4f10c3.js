@@ -41,6 +41,12 @@ history.scrollRestoration = 'auto';
 if ((history.state || {}).y) scrollTo({ top: history.state.y, behavior: 'instant' });
 }
 addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
-addEventListener('load', () => setTimeout(add, 300, 'passage.40e90884de.js'));
+addEventListener('load', () => setTimeout(add, 300, 'passage.bedb50d35f.js'));
+if (window.IntersectionObserver) {
+const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add('person.f7cb65579f.js'); } }, { rootMargin: '600px' });
+const look = () => { if (!window.altioraPerson) for (const el of document.querySelectorAll('.faces,.people')) near.observe(el); };
+look();
+document.addEventListener('page', look);
+}
 }
 })();

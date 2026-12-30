@@ -1,12 +1,15 @@
 (function(){
-  var D = JSON.parse(document.getElementById('page-data').textContent);
+  if(window.altioraContact) return;
+  window.altioraContact = 1;
+  var api = new URL('../api/contact/', document.currentScript.src).href;
   function json(r){ return r.json().then(function(j){ return {code: r.status, j: j}; }); }
   function field(id, label, ctl){ return '<div class="field"><label for="' + id + '">' + label + '</label>' + ctl + '<p class="field-error" id="' + id + '-err" hidden></p></div>'; }
-  [].forEach.call(document.querySelectorAll('[data-contact]'), function(btn){
-    btn.addEventListener('click', function(){
+  document.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-contact]');
+      if(!btn) return;
       var box = btn.closest('.member-actions'), msg = box.querySelector('[data-member-msg]'), who = btn.getAttribute('data-contact');
       if(box.querySelector('form.contact-form')) return;
-      fetch(D.api + 'contact/' + encodeURIComponent(who), {cache: 'no-store'}).then(json).then(function(r){
+      fetch(api + encodeURIComponent(who), {cache: 'no-store'}).then(json).then(function(r){
         if(r.code !== 200){ msg.textContent = r.j.error || 'Contact requests are not open right now.'; return; }
         var started = r.j.started, f = document.createElement('form'), p = 'c-' + who + '-';
         f.className = 'contact-form'; f.noValidate = true;
@@ -28,7 +31,7 @@
           [].forEach.call(f.querySelectorAll('.field-error'), function(x){ x.hidden = true; x.textContent = ''; });
           [].forEach.call(f.querySelectorAll('[aria-invalid]'), function(x){ x.removeAttribute('aria-invalid'); });
           [].forEach.call(f.querySelectorAll('button'), function(b){ b.disabled = true; });
-          fetch(D.api + 'contact/' + encodeURIComponent(who), {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store',
+          fetch(api + encodeURIComponent(who), {method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store',
             body: JSON.stringify({name: f.elements.name.value, email: f.elements.email.value, message: f.elements.message.value,
                                   website: f.elements.website.value, started: started})}).then(json).then(function(r){
             if(r.code === 200){ f.remove(); btn.hidden = true; msg.textContent = r.j.message; return; }
@@ -42,6 +45,5 @@
             .then(function(){ [].forEach.call(f.querySelectorAll('button'), function(b){ b.disabled = false; }); });
         });
       }).catch(function(){ msg.textContent = 'Contact requests are not open right now.'; });
-    });
   });
 })();

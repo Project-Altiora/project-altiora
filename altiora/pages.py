@@ -696,7 +696,8 @@ def member_extra(ctx, p, key):
         if contact_requests_on(ctx) and p.get('contact_open'):
             btns += '<button type="button" class="btn small" data-contact="%s"%s>Ask to contact</button>' % (h(p['id']), named('ask-' + key, 'name-' + key))
         if btns:
-            out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite"></p></div>' % btns
+            out += '<div class="member-actions">%s<p class="small" data-member-msg aria-live="polite">%s</p></div>' % (
+                btns, '<span hidden>The email cannot be shown right now.</span>' if p.get('email_shown') else '')
     return out
 
 
@@ -734,11 +735,17 @@ def team_groups(ctx, asset, shown):
     return out
 
 
+PROFILE = '''<template id="profile"><button type="button" class="profile-close" aria-label="Close profile">Close<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 1.5l11 11M12.5 1.5l-11 11"/></svg></button>
+<div class="profile-steps"><button type="button" class="profile-prev"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M21 8H1.5M8 1.5 1.5 8 8 14.5"/></svg><span class="sr-only">Previous profile</span><span dir="auto"></span></button><button type="button" class="profile-next"><span class="sr-only">Next profile</span><span dir="auto"></span><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 8h19.5M14 1.5 20.5 8 14 14.5"/></svg></button></div></template>'''
+
+
 def team_page(ctx, assets, asset):
     """Everyone with an approved profile, in the groups and the order altiora/team.py gives."""
     words = ctx['team_words']
     shown = [p for p in ctx['team'] if p.get('profile')]
     people = team_groups(ctx, asset, shown)
+    crew = '''<div class="crew"><div class="globe" aria-hidden="true"><img src="../%s" alt="" width="360" height="480" data-decoration></div>
+<div class="dome">%s</div></div>%s''' % (h(assets['print:earth']), people, PROFILE) if people else ''
     video = ''
     if on(ctx, 'team-video') and ctx['clips']:
         c = ctx['clips'][0]
@@ -755,13 +762,13 @@ def team_page(ctx, assets, asset):
     contact = home.rich(words['enquiries']).replace('<em>', '<a href="../contact/">').replace('</em>', '</a>') if on(ctx, 'contact') else ''
     waiting = '' if shown else '<p class="muted">Introductions appear here once each member has written and approved their own.</p>'
     lede = ' '.join(h(x) for x in words['intro'])
-    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + people + (
+    body = head('Team', lede, title_html=home.rich(words['headline']), crumbs=(('Home', '../'), ('Team', '')), eyebrow='Who we are') + crew + (
         '<div class="wrap">%s</div>' % video if video else '') + psection(h(note['title']), '<p>%s</p>%s%s' % (h(note['text']), waiting, '<p>%s</p>' % contact if contact else ''), 'intros')
-    scripts = ['team.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
+    scripts = ['team.js', 'person.js'] + (['member.js'] if on(ctx, 'accounts') and any(p.get('email_shown') for p in shown) else [])
     if contact_requests_on(ctx) and any(p.get('contact_open') for p in shown):
         scripts.append('contact.js')
     return 'team/index.html', layout(ctx, assets, 'team/', 'Team', body, description=' '.join(words['intro']), active='team',
-                                     scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None)
+                                     scripts=scripts, data={'api': '../api/'} if on(ctx, 'accounts') else None, styles=['team.css'])
 
 
 # ---------------------------------------------------------------- contact and simple pages

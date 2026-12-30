@@ -388,6 +388,15 @@ def lean(code):
     return re.sub(r'(?m)^[ \t]+', '', re.sub(r'(?m)^[ \t]*/\*(?:(?!\*/)[\s\S])*\*/[ \t]*\n', '', code))
 
 
+def static_script(asset, name):
+    """One file of static/, with the shared pieces of static/parts/ it names filled in."""
+    def part(m):
+        with open(os.path.join(STATIC, 'parts', m[1]), encoding='utf-8') as f:
+            return re.sub(r'/\*.*?\*/\s*', '', f.read(), flags=re.S)
+    with open(os.path.join(STATIC, name), encoding='utf-8') as f:
+        return asset.add_bytes(name, lean(re.sub(r'/\*INCLUDE:([\w-]+\.(?:js|css))\*/', part, f.read())).encode('utf-8'))
+
+
 def header_script(ctx, asset):
     """The small script every page starts with: the menus, the glass once someone scrolls, points or presses, and
     the way from one page to the next once the page has loaded."""
@@ -395,7 +404,9 @@ def header_script(ctx, asset):
     glass = asset.add_bytes('glass.js', part('echo', 'lens', 'glass', 'header', 'start').encode('utf-8'))
     turn = part(*('../passage/' + n for n in ('swing', 'bank', 'cloud', 'door', 'sheet', 'passage', 'start')))
     turn = asset.add_bytes('passage.js', turn.replace('HEIGHTS', js_json(ctx['heights'])).encode('utf-8'))
-    head = part('menus', 'load').replace('GLASS_FILE', repr(glass.split('/')[-1])).replace('PASSAGE_FILE', repr(turn.split('/')[-1]))
+    head = part('menus', 'load')
+    for name, file in (('GLASS_FILE', glass), ('PASSAGE_FILE', turn), ('PERSON_FILE', static_script(asset, 'person.js'))):
+        head = head.replace(name, repr(file.split('/')[-1]))
     return asset.add_bytes('header.js', head.encode('utf-8'))
 
 
@@ -415,7 +426,7 @@ def static_assets(ctx, asset):
     sky = lambda m: asset(os.path.join(ctx['src'], 'media', 'home', 'sky', m[1] + '.svg')).split('/')[-1]
     bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', re.sub(r'/\*SKY:([a-z]+)\*/', sky, text), flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
-    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css')):
+    for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css'), os.path.join(STATIC, 'finder.css'), os.path.join(STATIC, 'team.css')):
         with open(path, encoding='utf-8') as f:
             a[os.path.basename(path)] = asset.add_bytes(os.path.basename(path), bare(f.read()))
     a['header.js'] = header_script(ctx, asset)
@@ -430,8 +441,7 @@ def static_assets(ctx, asset):
             a['account-extra.css'] = asset.add_bytes('account-extra.css', f.read())
     for n in sorted(os.listdir(STATIC)):
         if n.endswith('.js') and optional_script_on(ctx, n):
-            with open(os.path.join(STATIC, n), encoding='utf-8') as f:
-                a[n] = asset.add_bytes(n, lean(f.read()).encode('utf-8'))
+            a[n] = static_script(asset, n)
     if on(ctx, 'search-languages'):
         a['search-words.js'] = asset.add_bytes('search-words.js', ('window.AltioraWords=%s;\n' % js_json(ctx['search_words'])).encode('utf-8'))
     return a

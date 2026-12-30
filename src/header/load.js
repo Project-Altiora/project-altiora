@@ -16,4 +16,10 @@
   }
   addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
   addEventListener('load', () => setTimeout(add, 300, PASSAGE_FILE));
+  if (window.IntersectionObserver) {
+    const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { near.disconnect(); if (!window.altioraPerson) add(PERSON_FILE); } }, { rootMargin: '600px' });
+    const look = () => { if (!window.altioraPerson) for (const el of document.querySelectorAll('.faces,.people')) near.observe(el); };
+    look();
+    document.addEventListener('page', look);
+  }
 }
