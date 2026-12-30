@@ -1,9 +1,9 @@
-function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kick = 0.42, fits = () => true, arrive = () => {}, plainly = () => {} }) {
+function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.24, kick = 0.42, sizes = () => ({}), fits = () => true, arrive = () => {}, tint = () => {}, plainly = () => {} }) {
   const root = document.documentElement, LAST = scenes.length, off = new AbortController(), { signal } = off;
   const motion = createMotion({ last: LAST, time, kick });
-  const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, ratio: 1, stamp: null, light: 1 };
-  const look = { alpha: [], at: -1, open: false, guard: null, ground: '' };
-  let film = null, over = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+  const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, seen: 0, base: 0, face: 1, ratio: 1, stamp: null, light: 1 };
+  const look = { alpha: [], at: -1, open: false, done: false, guard: null, ground: '', near: null };
+  let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const below = () => motion.to === LAST;
@@ -23,9 +23,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     if (at !== look.at) { look.at = at; root.dataset.at = names[at] || 'page'; arrive(at); }
   }
   function ground(x) {
-    const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST);
-    const colour = film ? '' : `rgb(${grounds[i].map((c, k) => Math.round(mix(c, grounds[i + 1][k], f))).join(' ')}/${a.toFixed(3)})`;
+    const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST), dim = state.light < 1 || root.classList.contains('night'), of = (n) => (n || !dim ? grounds[n] : night), near = of(Math.min(LAST - 1, Math.round(x)));
+    const colour = !film ? `rgb(${of(i).map((c, k) => Math.round(mix(c, grounds[i + 1][k], f))).join(' ')}/${a.toFixed(3)})` : x > LAST - 1 ? 'transparent' : `rgb(${near.join(' ')})`;
     if (colour !== look.ground) stage.style.background = look.ground = colour;
+    if (near !== look.near) tint(look.near = near);
   }
   function open(on) {
     if (on === look.open) return;
@@ -39,6 +40,8 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     light(motion.x);
     open(motion.x > LAST - 1);
     const done = motion.x === LAST;
+    if (done && !look.done && film && film.land) film.land(state, true);
+    look.done = done;
     root.classList.toggle('lifted', done);
     ground(motion.x);
     const reel = done ? null : film;
@@ -50,19 +53,18 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     if (frozen) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - (before || now - 16.7)) / 1000));
     before = now;
-    if (!start) start = now;
-    state.t = (now - start) / 1000;
+    state.t += dt;
     const moving = motion.step(dt);
     if (moving) landed = now;
     state.since = moving ? 0 : (now - landed) / 1000;
     const more = paint(now);
     guard();
     if (Math.abs(motion.x - motion.to) < 0.02) address();
-    if (moving || more || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
+    if (moving || more || (film && motion.x < LAST && (state.light < 1 || state.since < settle || state.t < busy))) wake();
     else before = 0;
   }
   const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
-  const keep = (seconds) => { busy = Math.max(busy, performance.now() + seconds * 1000); wake(); };
+  const keep = (seconds) => { busy = Math.max(busy, state.t + seconds); wake(); };
 
   function go(n) {
     if (lifting) return;
@@ -183,9 +185,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   function fit() {
     if (signal.aborted) return;
     const width = stage.offsetWidth, height = stage.offsetHeight;
-    Object.assign(state, { width, height, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
+    Object.assign(state, { width, height, seen: height, base: height, face: getComputedStyle(root).direction === 'rtl' ? -1 : 1, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
+    Object.assign(state, sizes(state));
     if (!fits(state)) return end();
-    if (film && film.fit) film.fit(state);
+    if (look.done && film && film.land) film.land(state);
     wake();
   }
   const eye = new ResizeObserver(fit);
@@ -201,7 +204,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     page.removeEventListener('touchmove', drag);
     for (const el of [stage, ...scenes]) el.style.cssText = '';
     for (const el of scenes) el.classList.remove('on');
-    root.classList.remove('film', 'opened', 'lifted', 'zoomed');
+    root.classList.remove('film', 'night', 'opened', 'lifted', 'zoomed');
     delete root.dataset.at;
     if (over) { motion.x = motion.to = LAST; over(0, null, LAST); }
     plainly();
@@ -215,11 +218,11 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   fit();
   if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
-    motion, state, wake, keep, push, go, lift, end, signal, names, last: LAST,
+    motion, state, wake, keep, push, go, lift, fit, end, signal, names, last: LAST,
     lay(next) { over = next; wake(); },
     slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
     drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
-    play(next, rest = 0) { film = next; settle = rest; start = before = 0; fit(); },
+    play(next, rest = 0) { film = next; settle = rest; state.t = before = busy = 0; fit(); },
     seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
     free() { frozen = false; motion.v = 0; wake(); },
   };

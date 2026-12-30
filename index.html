@@ -19,7 +19,7 @@
 @font-face{font-family:Text;src:url(assets/instrument-sans-variable.90d9a4d0ec.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
 :root{
- --night:#0b0a2a;--ink:#1d155c;--peach:#ffc49c;--skin:#ffd9c6;--sky:#cfd9fb;--cream:#f6ecdc;--white:#fffaf0;--coral:#e8452f;--ember:#ff7446;
+ --night:#0b0a2a;--dark:#120c38;--ink:#1d155c;--peach:#ffc49c;--skin:#ffd9c6;--sky:#cfd9fb;--cream:#f6ecdc;--white:#fffaf0;--coral:#e8452f;--ember:#ff7446;
  --side:max(24px,5.5vw);--gap:clamp(72px,9vw,190px);
  --display:Display,Georgia,'Times New Roman',serif;--text:Text,Arial,sans-serif;
 }
@@ -113,7 +113,8 @@ svg{display:block;fill:none;stroke:currentColor}
 @media print{.bar,.dock{display:none}}
 .bar{position:var(--stay);left:var(--bar-x);right:var(--bar-x);top:var(--bar-y)}
 .stage .words{opacity:calc(1 - var(--away,0))}
-@media (max-width:1020px),(max-height:500px){.film:is([data-at="opportunity"],[data-at="page"]) .brand{color:var(--cream);--mark:#ff9c78}}
+@media (max-width:1020px),(max-height:500px){.film:is(.night,.dawn,[data-at="opportunity"],[data-at="page"]) .brand{color:var(--cream);--mark:#ff9c78}}
+@media (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference){.film:is(.night,.dawn) :is(.bar,.dock):not(.glassy){--pane:30 22 84;color:#fbf3e6;--mark:#ff9c78}}
 .brand,.logo{transition:color .25s,background-color .25s}
 
 .stage{position:relative}
@@ -123,7 +124,7 @@ svg{display:block;fill:none;stroke:currentColor}
 .still{display:block;grid-area:1/1;overflow:hidden}
 .still img{display:block;width:100%;height:100%;object-fit:cover}
 .words{--s:1;--v:.625vw;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) calc(14*var(--v))}
-.film .words{--v:1vh}
+.film .words{--v:1svh}
 .words>*{flex:none;max-width:100%}
 .hero .words{width:min(56vw,80em);justify-content:flex-start;padding-top:calc(4.5*var(--v))}
 .knowledge .words{justify-content:flex-start;padding-top:calc(3*var(--v))}
@@ -170,18 +171,28 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 }
 
 .film .stage{position:fixed;inset:0;height:100lvh;z-index:5;overflow:clip;background:var(--peach);touch-action:pinch-zoom}
+.film[data-at="health"] .stage{background:var(--skin)}.film[data-at="knowledge"] .stage{background:var(--sky)}.film[data-at="opportunity"] .stage{background:var(--night)}
+.film:is(.night,.dawn) .stage{background:var(--dark)}
+.film.night .hero,.pale{color:var(--cream)}
+.film.night .stage::before{content:"";position:absolute;inset:69svh 0 auto;height:1px;background:linear-gradient(90deg,transparent 30%,#ffcba8 50%,transparent 70%)}
 .film.zoomed .stage{touch-action:auto}
 .film .still{display:none}
-.film .picture{display:block;position:absolute;inset:0;width:100%;height:100%}
+.film .picture{display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.film .picture.drawn{opacity:1;transition:opacity .3s}
 .film .scene{position:absolute;inset:0;display:block;height:100svh;min-height:0;background:none;opacity:0;pointer-events:none}
 .film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
 .film .scene.on .words{pointer-events:auto}
-.film .words{--v:1vh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14vh}
-.film.lifted :is(.picture,.inscription){display:none!important}
+.film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
+.film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
 .inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:0}
 .inscription+.inscription{opacity:1}
-@media (max-aspect-ratio:95/100){.film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}}
+.rim{display:none;position:absolute;left:0;top:0;border:2.6px solid var(--cream);border-radius:50%;pointer-events:none}
+@media (max-aspect-ratio:95/100){
+ .film .words,.film .hero .words,.film .knowledge .words{margin:0;inset-inline-end:var(--side);top:92px;bottom:auto}
+ .film.night .stage::before{inset:76.5svh 28% auto -28%}
+ [dir="rtl"].film.night .stage::before{inset:76.5svh -28% auto 28%}
+}
 
 .page{position:relative;background:var(--night);color:var(--cream)}
 .page section{position:relative;padding:var(--gap) var(--side)}
@@ -203,7 +214,14 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .stamp{position:absolute;z-index:1;top:clamp(-46px,-2.4vw,-16px);inset-inline-end:clamp(16px,3.4vw,84px);width:clamp(96px,12.4vw,290px);aspect-ratio:11/13;display:grid;place-items:center;background:url(assets/stamp.6513ad37b5.svg) center/100% 100% no-repeat;transform:rotate(3deg)}
 .stamp img{display:block;width:80%;height:auto;aspect-ratio:1;transform:rotate(-3deg)}
 .stamp svg{position:absolute;top:44%;inset-inline-end:58%;width:150%;height:auto;stroke:var(--coral);stroke-width:2.6;stroke-linecap:round;transform:rotate(-9deg)}
-.film:not(.lifted) .stamp img{visibility:hidden}
+.stamp canvas{position:absolute;transform:rotate(-3deg)}
+.stamp.landed img,.film:not(.lifted) .stamp :is(img,canvas){visibility:hidden}
+.film:not(.lifted) .stamp svg{display:none}
+.lifted .stamp.posted{animation:press .5s}
+.lifted .stamp.posted path{stroke-dasharray:1;animation:post .6s cubic-bezier(.2,.7,.3,1) both}
+.posted path:nth-child(2){animation-delay:.05s!important}.posted path:nth-child(3){animation-delay:.1s!important}.posted path:nth-child(4){animation-delay:.15s!important}.posted path:nth-child(5){animation-delay:.2s!important}
+@keyframes press{30%{transform:rotate(3deg) scale(.955)}70%{transform:rotate(3deg) scale(1.012)}}
+@keyframes post{from{stroke-dashoffset:1}}
 
 .work{background:var(--ink)}
 .page .work,.page .tools,.page .team{padding-top:calc(var(--band) + var(--gap)*.62)}
@@ -276,6 +294,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
   if (still || !w.WebGL2RenderingContext || !w.ResizeObserver || !w.CSS || !CSS.supports('height', '1lvh')) return;
   d.classList.add('film');
   d.setAttribute('data-at', /^(health|knowledge|opportunity)$/.test(name) ? name : 'hero');
+  var came = performance.getEntriesByType('navigation')[0];
+  if (!key && !(w.history.state || {}).lid && (!came || came.type === 'navigate') && d.ownerDocument.referrer.indexOf(l.origin + '/') !== 0) d.classList.add('night');
 })(document.documentElement, window, location);</script>
 <link rel="alternate" hreflang="en" href="https://projectaltiora.org/">
 <link rel="alternate" hreflang="zh" href="https://projectaltiora.org/zh/">
@@ -363,7 +383,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="assets/film.a3d820a555.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="assets/film.ed3f2b892e.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -491,12 +511,12 @@ function createThumb(motion, { reach = () => innerHeight * 0.62, last = 3, wake 
   };
 }
 
-function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kick = 0.42, fits = () => true, arrive = () => {}, plainly = () => {} }) {
+function createLid({ stage, scenes, page, names, time, grounds, night, room = 0.24, kick = 0.42, sizes = () => ({}), fits = () => true, arrive = () => {}, tint = () => {}, plainly = () => {} }) {
   const root = document.documentElement, LAST = scenes.length, off = new AbortController(), { signal } = off;
   const motion = createMotion({ last: LAST, time, kick });
-  const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, ratio: 1, stamp: null, light: 1 };
-  const look = { alpha: [], at: -1, open: false, guard: null, ground: '' };
-  let film = null, over = null, settle = 0, frame = 0, before = 0, start = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
+  const state = { x: 0, v: 0, t: 0, since: 99, width: 0, height: 0, seen: 0, base: 0, face: 1, ratio: 1, stamp: null, light: 1 };
+  const look = { alpha: [], at: -1, open: false, done: false, guard: null, ground: '', near: null };
+  let film = null, over = null, settle = 0, frame = 0, before = 0, landed = 0, busy = 0, mine = -1, finger = null, pull = null, lifting = 0, frozen = false;
 
   const zoomed = () => !!self.visualViewport && visualViewport.scale > 1.02;
   const below = () => motion.to === LAST;
@@ -516,9 +536,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     if (at !== look.at) { look.at = at; root.dataset.at = names[at] || 'page'; arrive(at); }
   }
   function ground(x) {
-    const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST);
-    const colour = film ? '' : `rgb(${grounds[i].map((c, k) => Math.round(mix(c, grounds[i + 1][k], f))).join(' ')}/${a.toFixed(3)})`;
+    const i = Math.min(LAST - 2, Math.floor(x)), f = smooth(x - i), a = 1 - smooth(x, LAST - 1, LAST), dim = state.light < 1 || root.classList.contains('night'), of = (n) => (n || !dim ? grounds[n] : night), near = of(Math.min(LAST - 1, Math.round(x)));
+    const colour = !film ? `rgb(${of(i).map((c, k) => Math.round(mix(c, grounds[i + 1][k], f))).join(' ')}/${a.toFixed(3)})` : x > LAST - 1 ? 'transparent' : `rgb(${near.join(' ')})`;
     if (colour !== look.ground) stage.style.background = look.ground = colour;
+    if (near !== look.near) tint(look.near = near);
   }
   function open(on) {
     if (on === look.open) return;
@@ -532,6 +553,8 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     light(motion.x);
     open(motion.x > LAST - 1);
     const done = motion.x === LAST;
+    if (done && !look.done && film && film.land) film.land(state, true);
+    look.done = done;
     root.classList.toggle('lifted', done);
     ground(motion.x);
     const reel = done ? null : film;
@@ -543,19 +566,18 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     if (frozen) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - (before || now - 16.7)) / 1000));
     before = now;
-    if (!start) start = now;
-    state.t = (now - start) / 1000;
+    state.t += dt;
     const moving = motion.step(dt);
     if (moving) landed = now;
     state.since = moving ? 0 : (now - landed) / 1000;
     const more = paint(now);
     guard();
     if (Math.abs(motion.x - motion.to) < 0.02) address();
-    if (moving || more || (film && motion.x < LAST && (state.since < settle || now < busy))) wake();
+    if (moving || more || (film && motion.x < LAST && (state.light < 1 || state.since < settle || state.t < busy))) wake();
     else before = 0;
   }
   const wake = () => { if (!frame && !frozen && !signal.aborted) frame = requestAnimationFrame(tick); };
-  const keep = (seconds) => { busy = Math.max(busy, performance.now() + seconds * 1000); wake(); };
+  const keep = (seconds) => { busy = Math.max(busy, state.t + seconds); wake(); };
 
   function go(n) {
     if (lifting) return;
@@ -676,9 +698,10 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   function fit() {
     if (signal.aborted) return;
     const width = stage.offsetWidth, height = stage.offsetHeight;
-    Object.assign(state, { width, height, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
+    Object.assign(state, { width, height, seen: height, base: height, face: getComputedStyle(root).direction === 'rtl' ? -1 : 1, ratio: Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(5.2e6 / Math.max(1, width * height)))) });
+    Object.assign(state, sizes(state));
     if (!fits(state)) return end();
-    if (film && film.fit) film.fit(state);
+    if (look.done && film && film.land) film.land(state);
     wake();
   }
   const eye = new ResizeObserver(fit);
@@ -694,7 +717,7 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
     page.removeEventListener('touchmove', drag);
     for (const el of [stage, ...scenes]) el.style.cssText = '';
     for (const el of scenes) el.classList.remove('on');
-    root.classList.remove('film', 'opened', 'lifted', 'zoomed');
+    root.classList.remove('film', 'night', 'opened', 'lifted', 'zoomed');
     delete root.dataset.at;
     if (over) { motion.x = motion.to = LAST; over(0, null, LAST); }
     plainly();
@@ -708,11 +731,11 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
   fit();
   if (!signal.aborted) { paint(performance.now()); guard(); eye.observe(stage); }
   return {
-    motion, state, wake, keep, push, go, lift, end, signal, names, last: LAST,
+    motion, state, wake, keep, push, go, lift, fit, end, signal, names, last: LAST,
     lay(next) { over = next; wake(); },
     slide(x) { if (below() || lifting) return; const to = clamp(x, 1, LAST - 1); motion.hold(to, clamp((to - motion.x) * 30, -4, 4)); wake(); },
     drop() { if (motion.held) motion.go(Math.round(motion.x)); wake(); },
-    play(next, rest = 0) { film = next; settle = rest; start = before = 0; fit(); },
+    play(next, rest = 0) { film = next; settle = rest; state.t = before = busy = 0; fit(); },
     seek(x, v = 0, t = 60, since = 99) { frozen = true; Object.assign(motion, { x, to: x, v, a: 0 }); state.t = t; state.since = since; paint(performance.now()); return true; },
     free() { frozen = false; motion.v = 0; wake(); },
   };
@@ -720,9 +743,17 @@ function createLid({ stage, scenes, page, names, time, grounds, room = 0.24, kic
 
 const NAMES = ['hero', 'health', 'knowledge', 'opportunity'];
 const FORWARD = [2, 2.2, 2.2, 1.9], BACK = [1.5, 1.7, 1.7, 1.5];
-const GROUNDS = [[255, 196, 156], [255, 217, 198], [207, 217, 251], [11, 10, 42]];
-function fitWords({ width, height }) {
-  const tall = width < height * 0.95, most = Math.min(height * (tall ? 0.43 : 0.68), innerHeight * 0.8);
+const GROUNDS = [[255, 196, 156], [255, 217, 198], [207, 217, 251], [11, 10, 42]], NIGHT = [18, 12, 56];
+function sizes({ height }) {
+  const seen = Math.min(height, document.querySelector('.scene').offsetHeight || height), dock = document.querySelector('.dock').getBoundingClientRect(), post = document.querySelector('.stamp');
+  const at = post && post.getBoundingClientRect(), w = post && post.offsetWidth, h = post && post.offsetHeight;
+  return {
+    seen, base: dock.height && dock.top > seen / 2 ? dock.top : seen,
+    stamp: w ? { x: at.left + (at.width - w) / 2, y: at.top + scrollY + (at.height - h) / 2, w, h } : null,
+  };
+}
+function fitWords({ width, seen }) {
+  const tall = width < seen * 0.95, most = Math.min(seen * (tall ? 0.43 : 0.68), innerHeight * 0.8);
   return [...document.querySelectorAll('.words')].every((el) => {
     for (let s = 1; s > 0.5; s *= 0.95) {
       el.style.setProperty('--s', s.toFixed(3));
@@ -750,8 +781,8 @@ function watchScroll() {
 function startStage() {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)');
   const lid = createLid({
-    stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), names: NAMES, grounds: GROUNDS,
-    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], fits: fitWords, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
+    stage: document.querySelector('.stage'), scenes: [...document.querySelectorAll('.scene')], page: document.querySelector('.page'), names: NAMES, grounds: GROUNDS, night: NIGHT,
+    time: (leg, way) => (way > 0 ? FORWARD : BACK)[leg], sizes, fits: fitWords, tint: (c) => { document.querySelector('meta[name="theme-color"]').content = `rgb(${c})`; }, arrive: (n) => mark(NAMES[n] || 'page'), plainly: watchScroll,
   });
   quiet.addEventListener('change', () => { if (quiet.matches) lid.end(); }, { signal: lid.signal });
   return lid;

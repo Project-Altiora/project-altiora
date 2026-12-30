@@ -5,30 +5,37 @@ function createGL(canvas, options = {}) {
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const make = (type, source) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, source.trim());
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + source.trim().split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n'));
-    return s;
-  };
+  const aside = gl.getExtension('KHR_parallel_shader_compile');
   const api = {
     gl,
     program(fragment, vertex = QUAD) {
-      const p = gl.createProgram();
-      gl.attachShader(p, make(gl.VERTEX_SHADER, vertex));
-      gl.attachShader(p, make(gl.FRAGMENT_SHADER, fragment));
+      const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, source.trim());
+        gl.compileShader(s);
+        gl.attachShader(p, s);
+        return s;
+      });
       gl.bindAttribLocation(p, 0, 'p');
       gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const at = {}, count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < count; i++) { const u = gl.getActiveUniform(p, i); at[u.name.replace('[0]', '')] = { where: gl.getUniformLocation(p, u.name), type: u.type, many: u.size > 1 }; }
-      return { p, at };
+      const made = {
+        p, done: null,
+        get ready() { return !!made.done || !aside || gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR); },
+        finish() {
+          if (made.done) return made.done;
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([gl.getProgramInfoLog(p), ...parts.map((s) => gl.getShaderInfoLog(s))].join('\n'));
+          const at = {}, count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+          for (let i = 0; i < count; i++) { const u = gl.getActiveUniform(p, i); at[u.name.replace('[0]', '')] = { where: gl.getUniformLocation(p, u.name), type: u.type, many: u.size > 1 }; }
+          return made.done = at;
+        },
+      };
+      return made;
     },
     set(program, values) {
+      const at = program.finish();
       gl.useProgram(program.p);
       let unit = 0;
-      for (const [name, u] of Object.entries(program.at)) {
+      for (const [name, u] of Object.entries(at)) {
         const value = values[name];
         if (value === undefined) continue;
         if (u.type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, value.texture || value); gl.uniform1i(u.where, unit++); }

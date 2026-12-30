@@ -80,8 +80,8 @@ class Assets:
                 os.remove(os.path.join(self.dir, n))
 
 
-FILM = ('wave-lines.bin', 'wave-tone.webp', 'wave-clear.webp', 'wave-warm.webp', 'wave-white.webp', 'person-lines.bin', 'person-tone.webp', 'person-clear.webp', 'person-warm.webp',
-        'mountain-lines.bin', 'mountain-tone.webp', 'mountain-clear.webp', 'mountain-warm.webp', 'earth-land.webp', 'earth-light.webp')
+FILM = ('wave-lines.bin', 'wave-tone.webp', 'wave-clear.webp', 'wave-warm.webp', 'wave-white.webp', 'person-lines.bin', 'person-tone.webp', 'person-skin.webp', 'person-ink.webp', 'face-lines.bin',
+        'mountain-lines.bin', 'mountain-tone.webp', 'mountain-clear.webp', 'mountain-warm.webp', 'climber.webp', 'earth-land.webp', 'earth-light.webp')
 STILLS = ('hero', 'health', 'knowledge', 'opportunity')
 # the pictures are found from the script's own address, so the film also plays on /es/ and the other languages
 FILM_FILES = "((m,at)=>{for(const n in m)if(!m[n].startsWith('data:'))m[n]=at+m[n];return m})(%s,((document.currentScript||{}).src||'').replace(/assets\\/[^/]*$/,''))"
@@ -120,7 +120,7 @@ def build_home(asset, ctx):
     page = page.replace('<!--LID-->', part('maths', 'motion', 'lid', 'start'))
     files = json.dumps({n.rsplit('.', 1)[0]: asset(media('home', 'film', n)) for n in FILM}, separators=(',', ':'))
     code = "(()=>{'use strict';\nconst MEDIA=%s;\n%splayFilm(window.altioraStage);\n})();\n" % (
-        FILM_FILES % files, '\n'.join(read('journey', n + '.js') for n in ('maths', 'gl', 'shader', 'engraving')))
+        FILM_FILES % files, '\n'.join(read('journey', n + '.js') for n in ('maths', 'gl', 'shader', 'engraving', 'dawn')))
     page = page.replace('<!--FILM-->', '<template class="film-script"><script src="%s"></script></template>' % asset.add_bytes('film.js', code.encode('utf-8')))
     preload = []
     if not asset.inline:
