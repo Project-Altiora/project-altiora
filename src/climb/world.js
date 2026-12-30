@@ -88,7 +88,8 @@ window.ClimbWorld = (() => {
   const api = {
     get live() { return !!m; }, small, narrow,
     async start({ motion, onReady, onLost }) {
-      moving = motion;
+      moving = motion; if (document.documentElement.hasAttribute('data-light')) return false;
+      try { await Promise.all(['mountain-data.js', 'rocks.js', 'mountain.js'].map(src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s); }))); } catch (e) { console.warn('No live mountain:', e.message); return false; }
       try { m = window.ClimbMountain && window.ClimbMountain.create(canvas, { small, onFrame: p => pins && pins(p, m), onLost: () => { m = null; document.body.classList.remove('live'); onLost(); } }); } catch (e) { console.warn('No live mountain:', e.message); m = null; }
       if (!m) return false;
       m.motion(motion);

@@ -25,12 +25,12 @@ To look at it first: `ALTIORA_ENABLE=climb python3 build.py --preview --out /tmp
 | `logic.js` | The rules: health, moves, which answers count, and the words that open Help. No page needed, so it can be tested alone. |
 | `app.js`, `lessons.js` | The screens, the storms and the lesson activities. |
 | `pixel.js` | The 8-bit climber in Rare Finds. |
-| `world.js` | The camera, and what stands where. |
+| `world.js` | The camera, and what stands where. It fetches the mountain's code only when the mountain will be shown. |
 | `mountain.js`, `mountain-data.js`, `legs/` | The 3D mountain, drawn with WebGL 2 and no library, with the finer ground near each camp. |
 | `rocks.js` | Generates the rocks and decides where they lie. The graphics card draws all copies of a stone in one go (instancing). |
 | `camps3d/` | The tents and gear of each camp. |
 
-Without WebGL 2 the course shows still pictures and works the same. It asks for nothing outside the site, needs no account, and sends nothing. It is also the one page that never loads the visitor statistics, and the build stops if it does.
+Without WebGL 2 the course shows still pictures and works the same. Its first load is about 2 MB on a phone and 3 MB on a computer, far above the 150 KB of the other pages, because of the mountain. With Save-Data on it leaves out the mountain, the web fonts and the background pictures and stays under the limit (`tests/test_light_pages.py`). It asks for nothing outside the site, needs no account, and sends nothing. It is also the one page that never loads the visitor statistics, and the build stops if it does.
 
 If somebody types something that suggests they may be in danger, the course opens its Help page, stops the timer and clears what they typed. Keep that when you change `logic.js`: `tests/climb_logic.test.js` checks it.
 

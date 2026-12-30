@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b2438">
 <link rel="icon" href="logo.svg">
+<script>/* data saving on: no 3D, no web fonts, no background pictures */if((navigator.connection||{}).saveData)document.documentElement.setAttribute("data-light","")</script>
 <link rel="stylesheet" href="climb.css">
 </head>
 <body class="loading">
@@ -17,7 +18,7 @@
 
 <header id="bar">
   <button id="home" class="ghost" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Mountain</span></button>
-  <p id="logo"><img src="logo.svg" alt="">Project Altiora</p>
+  <p id="logo"><img src="logo.svg" alt="" data-decoration>Project Altiora</p>
   <div id="alt" role="img" hidden><p><b>0</b> m</p><ol></ol></div>
   <div class="right">
     <button id="kitBtn" class="ghost" type="button">Kit</button>
@@ -75,9 +76,6 @@
 <script src="camps/camp-8.js"></script>
 <script src="camps/camp-9.js"></script>
 <script src="art/spots.js"></script>
-<script src="mountain-data.js"></script>
-<script src="rocks.js"></script>
-<script src="mountain.js"></script>
 <script src="world.js"></script>
 <script src="lessons.js"></script>
 <script src="pixel.js"></script>

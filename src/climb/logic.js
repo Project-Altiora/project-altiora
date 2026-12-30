@@ -134,5 +134,17 @@
     return me;
   }
 
-  return { pacer, matchAnswer, isCrisis, rarity, meaning, grade, newFight, strike, play, finish, summitFight, meter, retrain, TOP, metresAt, climbed, heightOf, isOpen, rankFor };
+  /* Camp numbers on a small screen: when some come closer together than a fingertip can tell apart, ease them apart along the route, and where even that leaves
+     too little room, step them left and right of it in turn.
+     Moves the spots ({x,y}) and answers how big each one's touch area can be without lying over its neighbour's. */
+  function spread(spots, least = 24) {
+    const gap = () => { let g = 44; for (let i = 1; i < spots.length; i++) for (let j = 1; j <= 3 && j <= i; j++) g = Math.min(g, Math.max(Math.abs(spots[i].x - spots[i - j].x), Math.abs(spots[i].y - spots[i - j].y))); return g; };
+    const last = spots.length - 1, closest = () => { let d = 44; for (let i = 1; i <= last; i++) d = Math.min(d, spots[i - 1].y - spots[i].y); return d; };
+    if (closest() < least && (spots[0].y - spots[last].y) / last > least + 1) for (let k = 0; k < 60 && closest() < least + .2; k++) for (let i = 1; i <= last; i++) { const short = (least + .6 - (spots[i - 1].y - spots[i].y)) / 2; if (short > 0) { spots[i - 1].y += short; spots[i].y -= short; } }
+    const down = closest(); if (down >= least) return { wide: 44, high: Math.floor(down) };
+    let lean = 0; for (let i = 1; i < spots.length; i++) lean += (i % 2 ? 1 : -1) * (spots[i].x - spots[i - 1].x); const s = (lean < 0 ? -1 : 1) * (least / 2 + 5); spots.forEach((p, i) => { p.x += i % 2 ? s : -s; });
+    const size = Math.max(least, Math.floor(gap())); return { wide: size, high: size };
+  }
+
+  return { spread, pacer, matchAnswer, isCrisis, rarity, meaning, grade, newFight, strike, play, finish, summitFight, meter, retrain, TOP, metresAt, climbed, heightOf, isOpen, rankFor };
 });
