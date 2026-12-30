@@ -1195,7 +1195,8 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
     veil(next) {
       veil = next;
       head.glass.veil(next);
-      if (film) film.redraw();
+      if (!film) return;
+      film.redraw();
       if (next) head.glass.run(performance.now());
     },
   };

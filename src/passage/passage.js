@@ -196,7 +196,11 @@ function createPassage(bar, heights) {
   const soon = (e) => {
     clearTimeout(hint);
     const url = e.target.closest && mine(e.target.closest('a[href]'));
-    if (url && !(home && url.pathname === house.pathname)) hint = setTimeout(() => load(url).catch(() => {}), e.type === 'pointerover' ? 70 : 0);
+    if (!url) return;
+    hint = setTimeout(() => {
+      if (!(home && url.pathname === house.pathname)) load(url).catch(() => {});
+      if (!goal) cloud.aim(height(shown.url), height(url));
+    }, e.type === 'pointerover' ? 70 : 0);
   };
   document.addEventListener('pointerdown', soon, { passive: true });
   if (!(navigator.connection || {}).saveData) for (const t of ['pointerover', 'focusin']) document.addEventListener(t, soon, { passive: true });

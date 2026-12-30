@@ -19,14 +19,14 @@ function* paintBank(g, { width, height, heads, under, unit, seed = 11 }) {
     const p = 5.8 * unit, count = round(r * dark / p), tilt = among(-.12, .1) * PI, hot = rnd() < .14;
     g.beginPath();
     g.ellipse(x, y, r, r * flat, 0, 0, 7);
-    g.rect(x - r, y, r * 2, r * .9);
+    g.rect(x - r * .62, y, r * 1.24, r * .96);
     g.fillStyle = CLOUD.body;
     g.fill();
     for (let i = 1; i <= count; i++) {
       const q = i / (count + 1), up = (.62 - .5 * q) * PI * among(.75, 1.15), turn = tilt + among(-.1, .1);
       arc(x - i * p * .1, y - i * p * .04, r - i * p, flat, turn - up, turn + .42 * PI, p * (.8 - .58 * q), .62, hot && i > count * .45 ? CLOUD.warm : undefined);
     }
-    arc(x, y, r, flat, -1.05 * PI, .14 * PI, (1.8 + dark * 1.5) * unit, .62 + dark * .2);
+    arc(x, y, r, flat, -1.24 * PI, .24 * PI, (1.8 + dark * 1.5) * unit, .6 + dark * .16);
   };
   function* range(base, floor, towers, last) {
     const all = [], many = round(width / (64 * unit)), from = base + 42 * unit;

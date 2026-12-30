@@ -68,16 +68,21 @@ function createCloud(host, ready = () => {}) {
     return new Promise((done) => setTimeout(() => done(mine === leg), D * 1000 + 8));
   }
 
+  function aim(from, to) {
+    const name = [from, to, size].join();
+    if (state !== 'off' || (ruler && ruler.name === name) || !paint(0)) return;
+    if (ruler) ruler.canvas.remove();
+    ruler = { name, ...paintRuler(G, from, to) };
+    sheet.append(ruler.canvas);
+  }
   function cover(rising, from, to) {
     if (state === 'over' || state === 'in') return full;
     paint(1e4);
     const fresh = state === 'off';
     if (fresh) {
+      aim(from, to);
       up = rising;
       came = up ? -G.high : G.H;
-      if (ruler) ruler.canvas.remove();
-      ruler = paintRuler(G, from, to);
-      sheet.append(ruler.canvas);
       sheet.style.willChange = 'transform';
       layer.style.visibility = 'visible';
     }
@@ -110,7 +115,7 @@ function createCloud(host, ready = () => {}) {
   }
   addEventListener('resize', prepare);
   return {
-    prepare, cover, off, quads,
+    prepare, aim, cover, off, quads,
     open: (rising) => leave(rising, rising ? .92 : .84, rising ? .1 : .7),
     undo: () => leave(!up, .6, .6),
     get state() { return state; },

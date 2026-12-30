@@ -30,7 +30,7 @@ function createMenus(bar) {
   const add = (file) => { const s = document.createElement('script'); s.src = here.replace(/[^/]*$/, file); s.dataset.stay = ''; document.body.append(s); };
   const load = () => {
     for (const s of signs) removeEventListener(s, load);
-    add('glass.cfb30e117b.js');
+    add('glass.e818f41010.js');
   };
   menus.home = bar.querySelector('.place').textContent;
   if (window.altioraStage) load();
@@ -41,6 +41,6 @@ function createMenus(bar) {
     if ((history.state || {}).y) scrollTo({ top: history.state.y, behavior: 'instant' });
   }
   addEventListener('popstate', () => { if (!window.altioraPassage && location.pathname !== page) location.reload(); });
-  addEventListener('load', () => setTimeout(add, 300, 'passage.b23870da7c.js'));
+  addEventListener('load', () => setTimeout(add, 300, 'passage.be1d2accff.js'));
 }
 })();
