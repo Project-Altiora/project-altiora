@@ -1,6 +1,7 @@
 """The list of opportunities while it changes: the wave through the list, the pressed box that stays under the pointer, quick
-changes of mind, the list as a sheet over the filters on small screens, and the same without motion (docs/FINDER.md). Runs in a
-real browser on a preview of every listing in the repository; needs Playwright and axe (ALTIORA_AXE)."""
+changes of mind, the list as a sheet over the filters on small screens, the same without motion, and what the search loads
+and when (docs/FINDER.md). Runs in a real browser on a preview of every listing in the repository; needs Playwright and axe
+(ALTIORA_AXE)."""
 import unittest
 
 from tests.browser_kit import drive, missing
@@ -29,6 +30,9 @@ class Finder(unittest.TestCase):
 
     def test_the_wave_through_the_list(self):
         self.drive('tide.js')
+
+    def test_what_the_search_loads_and_when(self):
+        self.drive('finder_search.js')
 
 
 if __name__ == '__main__':

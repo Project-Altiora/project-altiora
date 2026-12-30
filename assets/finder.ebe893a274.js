@@ -65,7 +65,7 @@ var o = byId[star.getAttribute('data-star')];
 if(o && o.status !== o.derived.status) star.querySelector('[data-star-status]').textContent = T(STATUS_LABEL[o.status]);
 });
 
-function whole(v){ return parseInt(S.digits(v), 10) || null; }
+function whole(v){ return parseInt(String(v || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function(c){ return c.charCodeAt(0) & 15; }), 10) || null; }
 function read(){
 var fd = new FormData(form);
 return { q: (fd.get('q') || '').trim(), live: fd.get('live') || '', age: whole(fd.get('age')),
@@ -154,10 +154,14 @@ return { ok: !fail.length, why: why, fail: fail };
 }
 
 var lastState = null, laid = cards.map(function(c){ return c.getAttribute('data-id'); }).join(), placed = laid, said = '';
+var rules = $('reader'), wave = $('tide'), owed = false;
+var UNSAID = {kinds: [], costs: [], place: null, rest: [], minus: {costs: '', kinds: ''}, unread: false};
+function understood(q){ return q ? S && S.understand(q, D.countries) : UNSAID; }
 function sift(){
 var st = read(); lastState = st;
-var words = S.understand(st.q, D.countries);
-S.needNow($('now'), S.urgent(st.q), words.place);
+var words = understood(st.q);
+if(!words) return null;
+if(S) S.needNow($('now'), !!st.q && S.urgent(st.q), words.place);
 var eff = JSON.parse(JSON.stringify(st));
 words.kinds.forEach(function(k){ if(eff.type.indexOf(k) < 0) eff.type.push(k); });
 words.costs.forEach(function(c){ if(eff.cost.indexOf(c) < 0) eff.cost.push(c); });
@@ -216,7 +220,35 @@ if(D.mode !== 'volunteer') window.altioraList = f.shown.map(function(o){ return 
 toUrl(f.st);
 syncButtons();
 }
-function apply(still){ clearTimeout(timer); lay(sift(), still === true); }
+function apply(still){
+clearTimeout(timer);
+var f = sift();
+owed = !f;
+if(f) return lay(f, still === true);
+learn(still === true);
+toUrl(lastState);
+syncButtons();
+}
+function bring(box, done){
+var left = [].map.call(box.content.querySelectorAll('script'), function(s){ return s.getAttribute('src'); });
+if(box.asked || Date.now() - (box.last || 0) < 1000) return;
+box.asked = true; box.last = Date.now();
+(function next(){
+if(!left.length) return done && done();
+var s = document.createElement('script');
+s.onload = next;
+s.onerror = function(){
+s.remove(); box.asked = false; box.lost = (box.lost || 0) + 1;
+if(done && box.lost < 4) setTimeout(function(){ bring(box, done); }, 1200);
+};
+s.src = left.shift();
+document.body.appendChild(s);
+})();
+}
+function learn(still){
+if(!S) bring(rules, function(){ S = window.AltioraSearch; if(rules.isConnected && read().q) apply(still); });
+}
+hear(document, 'page', function(){ if(owed) apply(true); });
 
 function steady(change){
 var wide = !narrow(), row = wide ? sheet.parentNode : $('found'), under = Math.max(0, bar.getBoundingClientRect().bottom) + 24, place = wide ? form.getBoundingClientRect().top : under;
@@ -284,7 +316,7 @@ emptyEl.appendChild(more);
 }
 }
 function relax(k){
-var st = read(), left = S.understand(st.q, D.countries).minus;
+var st = read(), left = (understood(st.q) || UNSAID).minus;
 if(k === 'q') st.q = ''; if(k === 'cost'){ st.cost = []; st.q = left.costs; } if(k === 'open') st.open = false; if(k === 'where') st.where = ''; if(k === 'language') st.language = '';
 if(k === 'type'){ st.type = []; st.q = left.kinds; } if(k === 'age') st.age = null; if(k === 'live') st.live = ''; if(k === 'saved') showOnly = null;
 write(st); apply(); countEl.focus({preventScroll:true});
@@ -405,7 +437,14 @@ if(open) form.live.focus({preventScroll:true, focusVisible:!e.detail});
 });
 
 var timer;
-function soon(e){ if(!/^(q|age)$/.test(e.target.name)) return; var f = sift(); clearTimeout(timer); timer = setTimeout(function(){ lay(f); }, 180); }
+function soon(e){
+if(!/^(q|age)$/.test(e.target.name)) return;
+var f = sift();
+clearTimeout(timer);
+owed = !f;
+if(f) timer = setTimeout(function(){ lay(f); }, 180); else learn();
+}
+['pointerover', 'focusin'].forEach(function(n){ field.addEventListener(n, function(){ learn(); }); });
 form.addEventListener('input', soon);
 if(!form.contains(field)) field.addEventListener('input', soon);
 form.addEventListener('change', function(e){ if(e.target.type === 'search' || e.target.type === 'text') return; apply(); });
@@ -427,11 +466,9 @@ if(e.persisted) restore(); else if(st.live !== lastState.live || st.age !== last
 });
 restore();
 
-var signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown'], coming = false;
-function fetchTide(){
-if(coming) return;
-coming = true;
-var s = document.createElement('script'); s.src = $('tide').content.firstElementChild.getAttribute('src'); document.body.appendChild(s);
-}
-signs.forEach(function(n){ hear(document, n, fetchTide, {passive: true}); });
+var hand = false, near = !window.IntersectionObserver;
+function ready(){ if(hand && near && wave.isConnected) bring(wave); }
+['pointermove', 'pointerdown', 'touchstart', 'keydown'].forEach(function(n){ hear(document, n, function(){ hand = true; ready(); }, {passive: true}); });
+field.addEventListener('focusin', function(){ near = true; ready(); });
+if(!near) new IntersectionObserver(function(seen){ if(seen.some(function(e){ return e.isIntersecting; })){ near = true; ready(); } }, {rootMargin: '0px 0px 40% 0px'}).observe($('found'));
 })();

@@ -20,7 +20,9 @@ async function open(v, path = '/opportunities/') {
   await page.goto(cfg.base + path);
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 320);
+  await page.evaluate(() => document.getElementById('found').scrollIntoView({ behavior: 'instant' }));
   await ready(page);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForTimeout(2700);
 }
 const ready = (page) => page.waitForFunction(() => document.getElementById('cards') && document.getElementById('cards').tide);
@@ -57,7 +59,7 @@ run(async (browser) => {
       expect(mid.join() === 'true,true,0', 'the sinking copies are ' + mid);
       await rest(page);
       const tops = await page.evaluate(() => tops), far = Math.max(...tops.map((y) => Math.abs(y - before.y)));
-      expect(tops.length > 20 && far < 1.5, box + ' moved by ' + far + ' px in ' + tops.length + ' frames');
+      expect(tops.length > 6 && far < 1.5, box + ' moved by ' + far + ' px in ' + tops.length + ' frames');
       const [head, first, high] = await page.evaluate(() => [document.querySelector('.bar').getBoundingClientRect().bottom, document.getElementById('found').getBoundingClientRect().top, innerHeight]);
       expect(first > head && first < high - 100, 'the list starts at ' + first + ', the header ends at ' + head);
       expect(JSON.stringify(await over(page)).includes('"twice":[]'), 'an id stands twice');

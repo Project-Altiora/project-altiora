@@ -286,7 +286,8 @@ def finder_page(ctx, assets, mode):
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>
 </div></div>
-<template id="tide"><script src="%(tide)s"></script></template>''' % {'tide': prefix + assets['tide.js'], 'search': '<div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n  ' if mode == 'volunteer' else '',
+<template id="tide"><script src="%(tide)s"></script></template>
+<template id="reader">%(reader)s</template>''' % {'tide': prefix + assets['tide.js'], 'reader': ''.join('<script src="%s"></script>' % (prefix + assets[n]) for n in search_scripts(ctx)), 'search': '<div class="field field-search"><label for="q">Search</label><input type="search" id="q" name="q" dir="auto" placeholder="e.g. science, essay, Egypt" autocomplete="off"></div>\n  ' if mode == 'volunteer' else '',
                    'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
                                else '<fieldset class="field"><legend>Kind</legend>%s</fieldset>' % types), 'n': len(shown),
                    's': '' if len(shown) == 1 else 's', 'cards': cards, 'pre': prefix, 'tell': tell and '  %s\n' % tell, 'now': now if mode == 'volunteer' else '',
@@ -298,7 +299,7 @@ def finder_page(ctx, assets, mode):
             'learn': on(ctx, 'learn'), 'planner': on(ctx, 'planner'), 'prefix': prefix, 'deadlines': on(ctx, 'deadlines'), 'directories': directories(ctx)}
     if spoken:
         data['languages'] = spoken
-    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=search_scripts(ctx) + ['deadlines.js'] + (['chart.js'] if mode != 'volunteer' else []) + ['finder.js'], styles=['finder.css'],
+    return route + 'index.html', layout(ctx, assets, route, title, body + need_now(ctx, prefix), description=lede, scripts=['deadlines.js'] + (['chart.js'] if mode != 'volunteer' else []) + ['finder.js'], styles=['finder.css'],
                                          data=data, sector='opportunity', active='volunteer' if mode == 'volunteer' else 'opportunities')
 
 

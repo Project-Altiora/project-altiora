@@ -16,10 +16,10 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 
 | Path | What it is |
 |---|---|
-| `content/home.json` | The words on the home page, scene by scene, and the founder's letter. `*Asterisks*` mark italics. The letter lies on two sheets of paper (`sheets`) and also appears on About. Each pillar's question and text also appear on What we do. |
+| `content/home.json` | The words on the home page, screen by screen, and the founder's letter. `*Asterisks*` mark words that stand out. The whole letter lies on two sheets of paper (`sheets`) on About; the home page shows its beginning (`home`). The large line and the text of Health, Knowledge and Opportunity also appear on What we do. `docs/WORDS.md` keeps every sentence that was cut in December 2026. |
 | `content/team.json` | The Team page's headline and introduction. The people are in no file: they come from the approved profiles in the database, and an admin sets the order and the groups ("The team page", below). |
-| `src/home.html`, `src/journey/`, `src/media/home/film/` | The home page and its scroll-led film through the hero, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are their own pages. Keep the design as it is. |
-| `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The words of three of them are the founder's (December 2026). Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones. A list of plans has a heading of its own (`list_title`: What we’re developing, or Potential areas of education), so that nobody takes a plan for something finished; take it away only once the thing exists. Change the words here, add no facts, numbers or partners, and bring `tests/new_copy.txt` along: the tests compare the pages with it. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
+| `src/home.html`, `src/journey/`, `src/media/home/` | The home page and its engraved film through the opening, Health, Knowledge and Opportunity. `docs/JOURNEY.md` explains how it is directed. What we do, Team and Start here are pages of their own. Keep the design as it is. |
+| `src/data/programmes.json` | The four programmes: What we do (`/programmes/`) and one page each (`/programmes/financial-digital-literacy/` and so on). The words of three of them are the founder's (December 2026). Youth Innovation & Entrepreneurship keeps its earlier words until it has new ones. A list of plans has a heading of its own (`list_title`: What we’re developing, or Potential areas of education), so that nobody takes a plan for something finished; take it away only once the thing exists. Each initiative has a name, one sentence that everybody sees (`sentence`) and the detail for whoever opens it (`intro`, `items`). Change the words here, add no facts, numbers or partners, and bring `tests/new_copy.txt` along: the tests compare the pages with it. Old addresses (`/programmes/#health/health-medical`) still lead to the right page through `content/legacy-routes.json`. |
 | `content/site.json` | Organisation details: the small line under the name on the home page (`byline`), contact email, social accounts, the review switch. Empty means hidden. With no contact email and no public form on, the Contact and Corrections pages and every link to them stay off the site. |
 | `content/modules.json` | Every page and tool, and whether it is switched on. |
 | `content/legal.json` | The words of the Privacy, Terms and Cookies pages ("The legal pages", below). |
@@ -29,6 +29,7 @@ http://localhost:8000). A preview build also shows records waiting for review, w
 | `content/members/` | On a laptop without a database only: approved member profiles and pictures, written by the server. On Railway they live in the database. Do not edit by hand. |
 | `content/forms/` | Form definitions (the member profile form and two switched-off examples). |
 | `content/learn/`, `content/planner/`, `content/apps/` | Switched-off modules. Each has a `_README.md` with the steps to publish. |
+| `content/heights.json` | How high each page lies: the numbers that pass by when somebody goes from page to page. They are part of the climb and never a fact about Altiora. A new public page needs one, or it loads without the cloud (`docs/PASSAGE.md`). |
 | `content/legacy-routes.json` | Old addresses and the page that now covers each. |
 | `altiora/` | The page generator and the forms server. Code, not content. |
 | `tools/` | Editor tools: `members.py` (accounts and database listings from the command line, and the way back in if nobody can open the admin area), `check.py`, `approve.py` (help records), `forms.py`. |
@@ -402,14 +403,15 @@ what waits for an editor, their picture now and the one waiting, the last decisi
 one (**Do not publish** asks for it, and it is optional), which parts an editor hid, and what the team changed, by whom
 and when. "Your profile is updated on the site" is said only when it is true for everything they changed.
 
-**The team page.** In the admin area, **Team page** sets who appears on the Team page and in the team scroll on the home
-page, in which order, and who leads. Give each person a number (1 comes first) or press **Leave out**, choose the
+**The team page.** In the admin area, **Team page** sets who appears on the Team page and on the home page, in which
+order, and who leads. Give each person a number (1 comes first) or press **Leave out**, choose the
 **Founder**, tick **Executive** or **Head** beside a name (or both), then **Save the team page**. The site updates at once,
 and the Audit log names each change and who made it. If somebody else saved the list after you opened it, nothing is
 saved and the page asks you to reload.
 
 The Team page stands in groups: Founder, Executives, Heads, then the four programmes, then Team members. A group with
-nobody in it does not show.
+nobody in it does not show. The page opens with everybody in orbit under the Earth, the first group nearest to it; the
+button **List** beside the headline shows the plain list.
 
 - Your numbers set the order inside each group. The home page shows each person once, in the order of the numbers.
 - Someone with two programmes stands under both, and someone who is an Executive and a Head stands in both groups.

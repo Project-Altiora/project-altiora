@@ -105,9 +105,24 @@ programs (`plate` 0 to 3 in `shader.js`), the first light a fifth, so no frame p
 
 Strong regular stripes over much of a screen can set off seizures in people with photosensitive epilepsy, and one of these screens is about
 the brain. The rule: **never more than 25 % of the screen strongly striped, at any position of the film, and no large area that turns
-dark, light and dark again within a move.** It follows what broadcasters keep to. Measured at 1440 by 900 the film stays between 8 and
-26 %. The dive from Health to Knowledge once had 94 %; `melt` and `thin` in the shader are what brought it down. Measure again after
-every change of spacing, tone or path. This is a measurement and not a medical test.
+dark, light and dark again within a move.** It follows what broadcasters keep to. This is a measurement and not a medical test.
+
+How it is measured: the picture alone, without words or header, is cut into windows two degrees wide as the eye sees them. A window counts
+when one regular pattern of 1.2 to 9 lines a degree holds more than a quarter of what changes in it, with more than 20 candelas between
+light and dark. A computer screen counts as 46 pixels a degree (55 cm away), a phone as 29 (30 cm away).
+
+| Window | Most of the screen striped, over the whole film | in first light |
+| --- | --- | --- |
+| 1440 by 900 | 26 % with the words counted in, 14 % in the two hardest moves without them | 11 % |
+| 1920 by 1080 and 2560 by 1440 | 21 % | 16 % |
+| 768 by 1024 and 1024 by 768 | 20 % | |
+| 390 by 844 | 17 % as a phone is held (21 % if it stood as far away as a computer) | 20 % |
+| 360 by 640 | 14 % as a phone is held (26 % at one moment if it stood as far away as a computer) | |
+| 844 by 390 | 9 % as a phone is held (23 %) | |
+
+Three moves needed help. The dive from Health to Knowledge once covered 94 % of the screen: `melt` and `thin` in the shader brought it down.
+On tall windows the folds of the scarf close as the dive begins (`shut`, `fold`), and the band in which the night opens round the Earth is
+narrower (`slit`). Measure again after every change of spacing, tone or path, on tall windows too.
 
 ### First light
 

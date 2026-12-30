@@ -362,7 +362,8 @@ void main(){
   bool past=turn>.5;
   if(!past&&d.b>.25){
     figure(both.y>0.?min(d.b,.75):d.b);
-    cov=cover(mix(T,ramp(T,melt.y,melt.z),melt.x)*(1.-rag(z.z)));
+    vec2 fold=C>.5?vec2(.33,5.):melt.yz;
+    cov=cover(mix(T,ramp(T,fold.x,fold.y),melt.x)*(1.-rag(z.z)));
     s=vec3(cov-cov*C,cov*C,0.);
     strokes(d,both.y>0.?0.:1.);
   } else {

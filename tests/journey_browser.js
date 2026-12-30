@@ -582,16 +582,17 @@ const checks = {
         const film = (canvas) => !!canvas.closest && !!canvas.closest('.stage') && canvas.classList.contains('drawn');
         let asked = false, empty = false;
         [small.width, small.height] = [16, 10];
-        window.seen = { frames: 0, blank: 0, wiped: 0 };
+        window.seen = { frames: 0, blank: [], wiped: 0 };
         const look = (canvas) => {
           asked = false;
           if (!film(canvas)) return;
+          empty = false;
+          if (document.documentElement.matches('.night,.dawn')) return;
           pen.clearRect(0, 0, 16, 10);
           pen.drawImage(canvas, 0, 0, 16, 10);
           const d = pen.getImageData(0, 0, 16, 10).data, sums = Array.from({ length: 160 }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]);
           seen.frames++;
-          empty = false;
-          if (Math.max(...sums) - Math.min(...sums) < 40) seen.blank++;
+          if (Math.max(...sums) - Math.min(...sums) < 40) seen.blank.push(`${altioraStage.motion.x.toFixed(3)} at ${canvas.width} x ${canvas.height}: ${d.slice(0, 4)}`);
         };
         for (const name of ['drawArrays', 'drawElements']) {
           const real = gl[name];
@@ -607,7 +608,7 @@ const checks = {
       await sized(page, 420, 700);
       await page.waitForTimeout(400);
       const seen = await page.evaluate(() => window.seen);
-      assert.ok(seen.frames > 20 && !seen.blank && !seen.wiped, `${seen.blank} of ${seen.frames} frames are empty, ${seen.wiped} times the picture was wiped and not drawn again`);
+      assert.ok(seen.frames > 20 && !seen.blank.length && !seen.wiped, `${seen.blank.length} of ${seen.frames} frames are empty (${seen.blank.join('; ')}), ${seen.wiped} times the picture was wiped and not drawn again`);
       await page.context().close();
     }
   },

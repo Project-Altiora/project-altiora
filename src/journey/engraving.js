@@ -384,7 +384,7 @@ function engrave(canvas, lid) {
     }
     const axis = n, tilt = L.th - th - 0.41 * soft(u3, 0.06, 1), day = [-axis[0], -axis[1], mix(-0.04, 0.8, soft(u3, 0.05, 0.95))], scale = u3 ? mix(L.R, small * 2 ** Math.round(Math.log2(L.R / small)), smooth(u3)) : L.R;
     const talk = s.talk || [0, 1, 2, 3, 4].map((q) => 1 - smooth(Math.abs(x - q) / 0.38)), after = s.since < 2 ? (1 - Math.exp(-7 * s.since)) * Math.exp(-2.1 * s.since) * (1 - smooth(s.since / 2)) : 0, gust = still ? 0 : (6 * Math.min(1, Math.abs(s.v) * 0.7) + 9 * after) * V / 900 * (1 - smooth(u3, 0.3, 0.6));
-    const deep = x > 1 && x < 2 ? smooth(u1, 0.01, 0.2) * (1 - smooth(u1, 0.72, 0.98)) : 0, shut = smooth(u1, 0.3, 0.52), size = k / (i ? Z : 1), bold = mix(2.9 * k, L.tall ? 5 : 7.5 * V / 900, hump);
+    const deep = x > 1 && x < 2 ? smooth(u1, 0.01, 0.2) * (1 - smooth(u1, 0.72, 0.98)) : 0, shut = L.tall ? smooth(u1, 0, 0.24) : smooth(u1, 0.3, 0.52), size = k / (i ? Z : 1), bold = mix(2.9 * k, L.tall ? 5 : 7.5 * V / 900, hump);
     if (i === 1 && wb > 0) for (let q = 0; q < 192; q++) {
       const at = W * q / 190;
       lines[0][q] = (person[1] + k * seam((at * Z + lensA[0] - person[0]) / k) - lensA[1]) / Z;
@@ -406,7 +406,7 @@ function engrave(canvas, lid) {
       corona: 1 / corona, crisp: Math.max(1, 1.8 * unit * s.ratio), folk: [0, 1 / L.stand], grit: [4 * unit * s.ratio * L.stand, detail(4, unit * s.ratio * L.stand), maps.cloud ? detail(maps.cloud.k, L.puff * s.ratio) : 0], cloud: [W * (L.tall ? 0.5 : 0.62) - 742 * L.puff + (x - 2) * W * 0.12, L.bank - 66 * L.puff + sink * H * (i > 1 ? 0.85 : 0.5), ...fades],
       thaw: front(mix(-0.25, 1.25, thaw)), night: [H * mix(-0.15, 1.2, clamp((u2 - 0.4) / 0.32)), 9 / H],
       globe: [c[0], c[1], R, x > 2 ? smooth(u2, 0, 0.22) : 0], ball: [c[0], c[1], 1 / R, x > 2 ? scale : 0], drift, crust: [scale / R, 1 / mix(0.13, 0.17, u3), detail(1024 / 2.04, R * s.ratio) + 1.6 * soft(u3, 0.3, 1), 1 - soft(u3, 0.2, 0.9)],
-      axis, spin: [Math.cos(tilt), Math.sin(tilt)], tile: [face / 2.04, 1 / 2.04], day: day.map((q) => q / Math.hypot(...day)), bite: mix(0.28, 0.55, soft(u3, 0.3, 1)), streams: 1.15 * clamp(V / 900, 0.9, 1.4) * (1 - smooth(u3, 0.02, 0.45)), every: mix(4, 6, smooth(u2, 0.1, 0.4)), blank: smooth(x, 2.42, 2.49), slit: [mix(R * 0.9 - V * 0.07, 1.15 * Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])), clamp((u3 - 0.1) / 0.5) ** 1.5), smooth(u3, 0.3, 0.6), 1 / (V * 0.14), 0], breath: [gust, t * 4.2],
+      axis, spin: [Math.cos(tilt), Math.sin(tilt)], tile: [face / 2.04, 1 / 2.04], day: day.map((q) => q / Math.hypot(...day)), bite: mix(0.28, 0.55, soft(u3, 0.3, 1)), streams: 1.15 * clamp(V / 900, 0.9, 1.4) * (1 - smooth(u3, 0.02, 0.45)), every: mix(4, 6, smooth(u2, 0.1, 0.4)), blank: smooth(x, 2.42, 2.49), slit: [mix(R * 0.9 - V * 0.07, 1.15 * Math.hypot(Math.max(c[0], W - c[0]), Math.max(c[1], H - c[1])), clamp((u3 - 0.1) / 0.5) ** 1.5), smooth(u3, 0.3, 0.6), 1 / (V * (L.tall ? 0.05 : 0.14)), 0], breath: [gust, t * 4.2],
       dawn: [L.X, L.hor, dawn.r, 1 / Math.min(V * (L.tall ? 0.055 : 0.08), dawn.r * 0.5 + 1)], push: [sun[0], sun[1], sun[2], sun[3] * up], high, deepInk: NIGHT, dusk: [PALE, [1, 0.8, 0.66], NIGHT].flatMap((q) => q.map((v, j) => v - NIGHT[j])), ember: [L.X, 1 / (W * (L.tall ? 0.34 : 0.2))],
       glass: [0, 0, 0, 0], lens: [0, 0], talk: [talk[i], talk[i + 1]], reach: L.sun[0][1], dry: x < 1 ? 1 : 1 - smooth(u1, 0, 0.2),
       paper: colours[0], tint: [colours[1], colours[2], WHITE].flatMap((q) => q.map((v, j) => v - colours[0][j])),
