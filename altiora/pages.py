@@ -274,8 +274,8 @@ def finder_page(ctx, assets, mode):
   <h2 class="sr-only">Listings</h2>
   <div class="cards" id="cards">%(cards)s</div>
   <div id="empty" class="empty" hidden></div>
-  <div class="tray" id="tray" hidden><span class="glass" aria-hidden="true"><i></i></span><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
-  <dialog id="compare-box" aria-labelledby="compare-h" style="max-width:min(960px,96vw);border:0;border-radius:20px;padding:24px"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
+  <div class="tray" id="tray" hidden><span id="tray-text"></span><span class="btns" style="margin:0"><button type="button" class="btn small" id="show-saved">Show saved</button>%(saved_ics)s<button type="button" class="btn small" id="show-compare">Compare</button><button type="button" class="btn small" id="clear-saved">Clear saved</button></span></div>
+  <dialog id="compare-box" aria-labelledby="compare-h" class="compare-box"><h2 class="h3" id="compare-h">Compare</h2><div class="table-wrap" id="compare-table"></div><div class="btns"><button type="button" class="btn small" id="compare-close">Close</button></div></dialog>
   <p class="small muted" style="margin-top:24px">Saved listings stay in this browser only, on this device. Nothing is sent to us. <button type="button" class="link-btn no-js-hide" id="forget">Delete what this site saved</button></p>
 %(tell)s</div>
 </div></div>''' % {'countries': country_options(ctx, blank='Prefer not to say'), 'kind_filter': ('<input type="hidden" name="type" value="volunteering">' if mode == 'volunteer'
@@ -380,7 +380,7 @@ def listing_body(ctx, r, show=plain):
 <div>
   <div class="opp-top" style="margin-bottom:18px">%(badges)s</div>
   %(review)s%(status_note)s%(minor)s
-  <div class="btns" style="margin-top:0">%(apply)s%(ics)s</div>
+  <div class="btns">%(apply)s%(ics)s</div>
   <p class="small muted" style="margin-top:10px">You apply on %(prov)s&rsquo;s own website. Altiora does not take applications or fees.</p>
   <h2 class="h3" style="margin-top:40px">Who can apply</h2>
   <table class="kv"><tbody>
@@ -636,7 +636,7 @@ def help_page(ctx, assets):
     lede = ('Pick a country and the kind of help you need. Your choices stay on this page: they are not saved, not added to the address, and not sent to us.'
             if local else 'Official directories, each checked by a team member before it appears here.' if glob
             else STILL_CHECKING)
-    body = head('Find local help', lede, crumbs=(('Home', '../'), ('Find local help', '')), eyebrow='Health') + '''<div class="wrap narrow">
+    body = head('Find local help', lede, crumbs=(('Home', '../'), ('Find local help', '')), eyebrow='Health') + '''<div class="wrap hang">
 <div class="emergency" role="note"><p><b>In danger right now?</b> Call your local emergency number. Altiora is an education project, not an emergency or medical service, and cannot send help.</p></div>%s
 <div class="section"><h2 class="h3">Learning about it, not support</h2><p>Altiora&rsquo;s own pages explain health topics in plain language. They are general education, not professional advice: %s.</p>
 %s</div>
@@ -771,13 +771,13 @@ def contact_page(ctx, assets):
         'id': k, 't': h(t), 'body': h(b), 'rows': sum(1 + len(x) // 42 for x in b.split('\n')), 'mail': '<a class="btn small" href="mailto:%s?subject=%s" aria-describedby="h-%s">Open in my email app</a>' % (h(email), h(t), k) if email else ''}
         for k, t, b in TEMPLATES)
     body = head('Contact', 'Questions, partnerships, volunteering, corrections and listing suggestions.', crumbs=(('Home', '../'), ('Contact', '')),
-                eyebrow='Get in touch') + '<div class="wrap narrow">%s%s%s<p class="small muted" style="margin-top:16px">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, who, soc, tpl)
+                eyebrow='Get in touch') + '<div class="wrap hang">%s%s%s<p class="small muted">Please do not send personal or medical details. Altiora cannot give individual advice. If you need help now, see <a href="../help/">Find local help</a>.</p>%s</div>' % (where, who, soc, tpl)
     return 'contact/index.html', layout(ctx, assets, 'contact/', 'Contact', body, description='How to reach Project Altiora.', scripts=['copy.js'], active='contact')
 
 
 def simple(ctx, assets, mid, title, lede, prose, eyebrow=''):
     route = ctx['mods'][mid]['route']
-    body = head(title, lede, crumbs=(('Home', '../'), (title, '')), eyebrow=eyebrow) + '<div class="wrap narrow prose" style="padding-bottom:40px">%s</div>' % prose
+    body = head(title, lede, crumbs=(('Home', '../'), (title, '')), eyebrow=eyebrow) + '<div class="wrap hang prose">%s</div>' % prose
     return route + 'index.html', layout(ctx, assets, route, title, body, description=lede, active=mid)
 
 
@@ -796,7 +796,7 @@ def about_prose(ctx):
 
 def about_built(ctx):
     """How Project Altiora is built: one purpose, three foundations, four programmes. From the old home page."""
-    cols = ''.join('<div data-sector="%s"><h3><i></i>%s</h3><ul>%s</ul></div>' % (
+    cols = ''.join('<div data-sector="%s"><h3>%s</h3><ul>%s</ul></div>' % (
         k, h(v), ''.join('<li><a href="../programmes/%s/">%s</a></li>' % (h(a['slug']), h(a['title'])) for a in ctx['areas'].values() if a['sector'] == k))
         for k, v in SECTOR_LABEL.items())
     return '''<section class="section" aria-labelledby="h-built"><div class="wrap">
@@ -812,8 +812,8 @@ def about_built(ctx):
 def about_page(ctx, assets, asset):
     lede = 'A youth-led project for equitable access to health, knowledge and opportunity.'
     body = (head('About Altiora', lede, crumbs=(('Home', '../'), ('About Altiora', '')), eyebrow='About', title_html='About <em>Altiora</em>')
-            + about_built(ctx) + '<div class="section"><div class="wrap">%s</div></div>' % home.letter(ctx, lambda path: asset(path, '../'), ' data-decoration')
-            + '<section class="section"><div class="wrap narrow prose">%s</div></section>' % about_prose(ctx))
+            + about_built(ctx) + home.letter(ctx, lambda path: asset(path, '../'), ' data-decoration')
+            + '<section class="section"><div class="wrap hang prose">%s</div></section>' % about_prose(ctx))
     return 'about/index.html', layout(ctx, assets, 'about/', 'About Altiora', body, description=lede, active='about', styles=['letter.css'])
 
 

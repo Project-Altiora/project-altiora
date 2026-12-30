@@ -210,16 +210,21 @@ NE_SVG = ICON('<path d="M5 19 19 5M6 5h13v13"/>')            # the home page's a
 MENU_SVG = ICON('<path d="M2 9h20M2 15h20"/>')
 
 
+UNDER_START = ('opportunities', 'volunteer', 'help', 'learn', 'planner')
+
+
 def nav_items(ctx, prefix, active=None):
     """The home page's six header links, in its order: the three foundations (each opens its view on the
-    home page), What we do, Team and Start here. Each is (label, address, foundation or None, current)."""
+    home page), What we do, Team and Start here. Each is (label, address, foundation or None, mark): the mark
+    is what the header's sun stands under, the page itself or, on the pages Start here leads to, Start here."""
     home = prefix or './'
-    items = [(v, '%s#%s' % (home, k), k, False) for k, v in SECTOR_LABEL.items()]
-    items.append(('What we do', prefix + 'programmes/', None, active == 'programmes'))
+    page, here = ' aria-current="page"', ' class="here"'
+    items = [(v, '%s#%s' % (home, k), k, '') for k, v in SECTOR_LABEL.items()]
+    items.append(('What we do', prefix + 'programmes/', None, page if active == 'programmes' else ''))
     for mid in ('team', 'start'):
         m = ctx['mods'].get(mid)
         if m and m['on'] and m.get('route'):
-            items.append((m['title'], prefix + m['route'], None, active == mid))
+            items.append((m['title'], prefix + m['route'], None, page if active == mid else here if mid == 'start' and active in UNDER_START else ''))
     return items
 
 
@@ -229,9 +234,8 @@ def layout(ctx, assets, route, title, body, description='', scripts=(), data=Non
         prefix = '../' * depth
     site = ctx['site']
     items = nav_items(ctx, prefix, active)
-    cur = lambda c: ' aria-current="page"' if c else ''
-    nav = ''.join('<a href="%s"%s>%s</a>' % (h(u), cur(c), h(t)) for t, u, k, c in items)
-    menu = ''.join('<a href="%s"%s><span>%s</span>%s</a>' % (h(u), cur(c), h(t), ARROW_SVG) for t, u, k, c in items)
+    nav = ''.join('<a href="%s"%s>%s</a>' % (h(u), c, h(t)) for t, u, k, c in items)
+    menu = ''.join('<a href="%s"%s><span>%s</span>%s</a>' % (h(u), c, h(t), ARROW_SVG) for t, u, k, c in items)
     preview = '<div class="preview-bar" role="note">Preview build: listings marked &ldquo;Waiting for review&rdquo; are not on the public site yet.</div>' if ctx['preview'] else ''
     canonical = site.get('base_url', '').rstrip('/') + '/' + route if site.get('base_url') else ''
     data_tag = '<script type="application/json" id="page-data">%s</script>' % js_json(data) if data is not None else ''
@@ -395,8 +399,8 @@ def static_assets(ctx, asset):
         css = css.replace('/*FONT:%s*/' % n, url.split('/')[-1])
     a['font'] = a['font:instrument-sans-variable']
     css = css.replace('/*LOGO:mask*/', asset(LOGO_MASK).split('/')[-1])
-    css = re.sub(r'/\*SKY:([a-z]+)\*/', lambda m: asset(os.path.join(ctx['src'], 'media', 'home', 'sky', m[1] + '.svg')).split('/')[-1], css)
-    bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', text, flags=re.S).encode('utf-8')
+    sky = lambda m: asset(os.path.join(ctx['src'], 'media', 'home', 'sky', m[1] + '.svg')).split('/')[-1]
+    bare = lambda text: re.sub(r'/\*.*?\*/\s*', '', re.sub(r'/\*SKY:([a-z]+)\*/', sky, text), flags=re.S).encode('utf-8')
     a['css'] = asset.add_bytes('site.css', bare(css))
     for path in (os.path.join(HERE, 'src', 'letter.css'), os.path.join(STATIC, 'programmes.css')):
         with open(path, encoding='utf-8') as f:

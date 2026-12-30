@@ -1127,5 +1127,7 @@ function createHeader(bar, menus, { slide = null, go = null, home = '' } = {}) {
   slim.addEventListener('change', build);
   build();
   if (film) film.lay(over);
+  window.altioraGlass = createGlass;
+  document.dispatchEvent(new Event('glass'));
 }
 })();

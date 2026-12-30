@@ -262,7 +262,7 @@
       if(s){ var on = saved.indexOf(id) > -1; s.setAttribute('aria-pressed', on); s.textContent = on ? T('Saved') : T('Save'); }
       if(m){ var on2 = compare.indexOf(id) > -1; m.setAttribute('aria-pressed', on2); m.textContent = on2 ? T('In compare') : T('Compare'); }
     });
-    var tray = $('tray'), t = $('tray-text');
+    var t = $('tray-text');
     var bits = [], ahead = savedAhead();
     if(saved.length) bits.push(T('{} saved', saved.length));
     if(D.deadlines && saved.length){
@@ -270,13 +270,37 @@
       bits.push(soon === 1 ? T('1 closes within {} days', DL.SOON_DAYS) : T('{} close within {} days', soon, DL.SOON_DAYS));
     }
     if(compare.length) bits.push(T(compare.length < 2 ? '{} to compare (pick one more)' : '{} to compare', compare.length));
-    tray.hidden = !bits.length;
+    tray.inert = !bits.length;
+    raise(bits.length > 0);
+    if(!bits.length) return;
     t.textContent = bits.join(' \u00b7 ') + (store.ok ? '' : ' ' + T('(this browser blocks saving, so the list goes when you leave)'));
     $('show-saved').hidden = !saved.length; $('clear-saved').hidden = !saved.length;
     $('show-saved').textContent = showOnly === 'saved' ? T('Show all') : T('Show saved');
     $('show-compare').hidden = compare.length < 2;
     if(D.deadlines) $('saved-ics').hidden = !ahead.length;
   }
+  var tray = $('tray'), glass = null, up = false;
+  function pane(){
+    var b = tray.getBoundingClientRect(), full = {x:0, y:0, w:b.width, h:b.height};
+    return {full:full, parts:[full], from:{x:b.width/2 - 34, y:b.height/2 - 17, w:68, h:34}};
+  }
+  function lens(from){
+    if(!window.altioraGlass || !up) return;
+    if(!glass) glass = altioraGlass(tray, {lazy:true, plan:pane, words:[$('tray-text')].concat([].slice.call(tray.querySelectorAll('button'))), step:function(){
+      tray.style.setProperty('--shown', Math.max(0, glass.shown*1.6 - .6).toFixed(3));
+    }});
+    glass.set(from); glass.begin(); glass.form(true);
+  }
+  function raise(on){
+    if(on === up) return;
+    up = on;
+    if(on){
+      if(tray.hidden){ tray.hidden = false; lens(0); }
+      else glass.form(true);
+    } else if(glass && glass.lens) glass.form(false, function(){ tray.hidden = true; glass.rest(); });
+    else tray.hidden = true;
+  }
+  document.addEventListener('glass', function(){ lens(1); });
   function savedAhead(){
     return saved.map(function(id){ return byId[id]; }).filter(function(o){ return o && o.derived.deadline_utc && (o.status === 'open' || o.status === 'upcoming'); });
   }

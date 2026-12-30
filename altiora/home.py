@@ -10,9 +10,6 @@ PRINTS = {'global-health-literacy': 'person', 'mental-health-wellbeing': 'wave',
           'financial-digital-literacy': 'mountain', 'youth-innovation-entrepreneurship': 'earth'}
 
 
-STROKE = '<svg viewBox="0 0 290 16" aria-hidden="true"><path d="M3 10.5C52 4.6 121 2.9 178 4.4c39 1 71 2.3 105-1.6-41 3.6-86 5-121 10.4"/></svg>'
-
-
 def words(ctx):
     with open(os.path.join(ctx['content_dir'], 'home.json'), encoding='utf-8') as f:
         return json.load(f)
@@ -22,28 +19,21 @@ def rich(text):
     return re.sub(r'\*([^*]+)\*', r'<em>\1</em>', h(text))
 
 
-def photo(ctx, letter, picture):
-    inside = '<span class="blank" aria-hidden="true"></span>'
-    if letter.get('photo'):
-        inside = '<img src="%s" alt="%s" loading="lazy" decoding="async">' % (picture(os.path.join(ctx['src'], 'media', 'home', letter['photo'])), h(letter.get('photo_description', '')))
-    return '<div class="photo">%s</div>' % inside
-
-
 def letter(ctx, picture, spare=''):
-    copy = words(ctx)['letter']
-    stamp = '<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"%s></div>\n' % (
-        picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare)
-    end = '\n<p class="farewell">%s</p>\n<p class="sign"><b>%s%s</b> <span>%s</span></p>' % (rich(copy['close']), rich(copy['name']), STROKE, rich(copy['role']))
-    sheets, last = '', len(copy['sheets']) - 1
+    copy, leaves = words(ctx)['letter'], ''
+    photo = '<img class="photo" src="%s" alt="%s" loading="lazy" decoding="async"%s>' % (
+        picture(os.path.join(ctx['src'], 'media', 'home', copy['photo'])), h(copy.get('photo_description', '')), spare) if copy.get('photo') else ''
     for i, sheet in enumerate(copy['sheets']):
-        sheets += '<div class="leaf">\n%s<p class="opening">%s</p>\n<div class="ruled">%s</div>%s\n</div>\n' % (
-            '' if i else stamp, rich(sheet['opening']), ''.join('<p>%s</p>' % rich(p) for p in sheet['text']), end if i == last else '')
-    return '''<section class="letter" aria-labelledby="letter-title">
-<div class="cover"><h2 id="letter-title">%s</h2>
-%s</div>
-<div class="sheets">
-%s</div>
-</section>''' % (rich(copy['title']), photo(ctx, copy, picture), sheets)
+        leaves += '<div class="leaf"><p class="opening">%s</p>\n%s<div class="hand">%s</div></div>\n' % (
+            rich(sheet['opening']), '' if i else photo, ''.join('<p>%s</p>' % rich(p) for p in sheet['text']))
+    return '''<section class="letter" aria-labelledby="letter-title"><div class="wrap">
+<h2 id="letter-title">%s</h2>
+<div class="sheet">
+<div class="stamp" aria-hidden="true"><img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async"%s>%s</div>
+%s<div class="last"><p class="farewell">%s</p>
+<p class="sign"><b>%s</b> <span>%s</span></p></div>
+</div>
+</div></section>''' % (rich(copy['title']), picture(os.path.join(ctx['src'], 'media', 'home', 'film', 'orb5.webp')), spare, postmark(), leaves, rich(copy['close']), rich(copy['name']), rich(copy['role']))
 
 
 def postmark():
@@ -101,18 +91,22 @@ def cards(ctx, copy, asset):
     return out
 
 
-def people(ctx, art, asset):
-    pictures = [art('orb%d' % i) for i in range(1, 8)]
+def even(n, columns):
+    return max((c for c in columns if c <= n), key=lambda c: (n % c or c) / c, default=n)
+
+
+def people(ctx, asset):
     if not ctx['team']:
-        return '<div class="orbs" aria-hidden="true">%s</div>' % ''.join(
-            '<img src="%s" width="192" height="192" alt="" loading="lazy" decoding="async">' % x for x in pictures)
+        return ''
     out = ''
-    for i, p in enumerate(ctx['team']):
+    for p in ctx['team']:
         small, large = (asset(os.path.join(os.path.dirname(ctx['src']), p[k])) if p.get(k) else '' for k in ('photo_small', 'photo'))
         sizes = ' srcset="%s 128w, %s 512w" sizes="(max-width: 700px) 28vw, 160px"' % (h(small), h(large)) if small and large else ''
-        out += '<li><a href="team/#%s"><img src="%s"%s width="160" height="160" alt="" loading="lazy" decoding="async"><span dir="auto">%s</span></a></li>' % (
-            h(p['id']), h(small or large or pictures[i % len(pictures)]), sizes, h(p['name']))
-    return '<ul class="faces" role="list" aria-label="Team members">%s</ul>' % out
+        face = '<img src="%s"%s width="160" height="160" alt="" loading="lazy" decoding="async">' % (h(small or large), sizes) if small or large else '<b aria-hidden="true"><i>%s</i></b>' % h(p['name'][:1])
+        out += '<li><a href="team/#%s">%s<span dir="auto">%s</span></a></li>' % (h(p['id']), face, h(p['name']))
+    n = len(ctx['team'])
+    return '<ul class="faces" role="list" aria-label="Team members" style="--wide:%d;--mid:%d">%s</ul>' % (
+        even(n, (5, 6, 7) if n < 22 else (7, 8, 9)) if n > 4 else 5, even(n, (4, 5)) if n > 3 else 4, out)
 
 
 def render(ctx, template, art, asset):
@@ -130,7 +124,7 @@ def render(ctx, template, art, asset):
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
     flat['help.text'] = flat['work.help.listed' if ctx['help'] else 'work.help.text']
     flat.update({'letter': short_letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, asset), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
-                 'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})
+                 'team.people': people(ctx, asset), 'foot.links': foot_links(ctx)})
     page = re.sub(r'\{\{if ([a-z-]+)\}\}(.*?)\{\{end\}\}', lambda m: m[2] if on(ctx, m[1]) else '', template, flags=re.S)
 
     def fill(m):
