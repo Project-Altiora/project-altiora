@@ -235,6 +235,21 @@ window.ClimbLessons = (() => {
       };
     },
 
+    /* everything that gets done to a picture before it is posted, done to a messy tent */
+    edit(l, t) {
+      return {
+        wide: true,
+        html: `<div class="editor"><figure class="post2"><div class="frame"><span class="turn"><img src="${l.img}" alt="${l.alt}" width="1400" height="1050"></span><i aria-hidden="true"></i><b hidden>just woke up here</b></div><figcaption>${l.name}</figcaption></figure><div class="side"><div class="picks tools">${l.tools.map(x => `<button class="pick" type="button" data-id="${x.id}" aria-pressed="false">${x.name}</button>`).join('')}</div><div class="after" aria-live="polite"><p>${l.left}</p></div><button class="line real" type="button" aria-pressed="false" hidden>${l.real}</button></div></div>`,
+        start(el) {
+          const on = new Set(), frame = $('.frame', el), out = $('.after', el), real = $('.real', el); let all = false;
+          const draw = () => { frame.className = `frame ${[...on].join(' ')}`; $('b', frame).hidden = !on.has('caption'); };
+          const peek = v => { real.setAttribute('aria-pressed', v); real.textContent = v ? l.back : l.real; if (v) { frame.className = 'frame'; $('b', frame).hidden = true; } else draw(); };
+          $$('.pick', el).forEach(b => { b.onclick = () => { const x = l.tools.find(q => q.id === b.dataset.id), was = on.has(x.id); was ? on.delete(x.id) : on.add(x.id); b.setAttribute('aria-pressed', !was); peek(false); real.hidden = !on.size; if (on.size === l.tools.length) all = true; out.innerHTML = all && on.size === l.tools.length ? done(l) : `<p>${was ? l.left : x.note}</p>`; }; });
+          real.onclick = () => peek(real.getAttribute('aria-pressed') !== 'true');
+        },
+      };
+    },
+
     feed(l, t) {
       return {
         html: '<div class="phone"></div>',

@@ -122,7 +122,7 @@ window.ClimbMountain = (() => {
     const step = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const bilinear = H => (x, y) => { const l = x * right[0] + y * right[1], t = x * fwd[0] + y * fwd[1], i = (l + D.lx) / (2 * D.lx) * (D.nl - 1), j = (t - D.t0) / (D.t1 - D.t0) * (D.nt - 1), a = Math.max(0, Math.min(D.nl - 2, i | 0)), b = Math.max(0, Math.min(D.nt - 2, j | 0)), u = i - a, v = j - b, k = b * D.nl + a; return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + D.nl] * (1 - u) + H[k + D.nl + 1] * u) * v; };
     const wild = bilinear(unpack(D.heights, D.nl * D.nt)), SIZE = 20, HA = 74, HB = 42;
-    const pads = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => {
+    const pads = D.camps.slice(1, -1).map((_, i) => i + 1).map(n => {
       const p = walk(n); let sx = 0, sy = 0, sxx = 0, syy = 0, sz = 0, N = 0; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const x = i * 18, y = j * 18, z = wild(p[0] + x, p[1] + y); sx += x * z; sy += y * z; sxx += x * x; syy += y * y; sz += z; N++; }
       const gx = sx / sxx, gy = sy / syy, G = Math.hypot(gx, gy), up = [gx / G, gy / G], X = [up[1], -up[0]], lean = Math.min(G, Math.tan(Math.max(Math.min(Math.atan(G), .20), Math.min(.40, Math.atan(G) * .55)))), z0 = sz / N * .5 + wild(p[0], p[1]) * .5;
       const Y = V.unit([up[0], up[1], lean]), E = [X[0], X[1], 0], Z = V.cross(E, Y), c = [p[0], p[1], z0]; let sunny = 1; for (let q = 60; q < 7000; q += 40) sunny = Math.min(sunny, step((c[2] + 18 + LOW[2] * q - wild(c[0] + LOW[0] * q, c[1] + LOW[1] * q)) / q, -.01, .035)); sunny = .34 + .66 * sunny;

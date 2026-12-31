@@ -49,7 +49,7 @@ globalThis.CLIMB_CAMP(7, {
         { q: '“I’m 17 and this is what my first month with a counsellor was like.”', options: ['One person’s story', 'Proof of what you’ve got', 'Ignore it'], right: 0, note: 'Stories are good for feeling less alone. They can’t tell you what’s going on with you.' },
         { q: '“Teenagers need 8 to 10 hours. Source: sleep medicine academy, linked.”', options: ['Selling something', 'Checkable', 'Just an opinion'], right: 1, note: 'It says where the number came from, so you can go and look.' },
       ],
-      done: 'If a post makes you wonder about yourself, take the question to a person. Camp 9 is about how.',
+      done: 'If a post makes you wonder about yourself, take the question to a person. Camp 10 is about how.',
     },
   ],
   prompts: [
