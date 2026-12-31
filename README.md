@@ -80,7 +80,7 @@ Railway". Any static host can still serve the built files alone (`index.html`, t
   on Your account, Listings. Until one is verified, the opportunity pages say that no listings are published yet.
   Local help listings are still published from the files (`python3 tools/approve.py --waiting`).
 - Learn for free, Start a local project and Apps are built and switched off (`content/modules.json`).
-- The Climb, a youth mental health course for ages 13 to 18, is built and switched off until a psychologist or school counsellor has read it: `docs/CLIMB.md`.
+- The Climb, a youth mental health course for ages 13 to 18, is switched on at `/climb/`. What is still to do for it: `docs/CLIMB.md`.
 - Site statistics (first-party, in the site's own database) are built and switched off until the privacy page
   wording is approved: `docs/ANALYTICS.md`. The inbox and contact requests are built and switched off: `docs/BACKEND.md`.
 - Deadline countdowns (Closes in 9 days, Closing soon, opening dates, calendar reminders for saved listings) are

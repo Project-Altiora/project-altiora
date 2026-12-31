@@ -1,6 +1,6 @@
 {
  "_about": "The words of the Privacy, Terms and Cookies pages. Each section has a heading and a body: a piece of text is a paragraph, a list is a bullet list. **Two stars** make words bold, and [words](contact/) makes a link to a page of this site. Then run python3 build.py. Everything here describes what the code really does (docs/BACKEND.md, altiora/pgschema.py): when the site starts keeping something new, or stops, change these words in the same commit and set updated to that day. cloudflare_measurement says whether Cloudflare Web Analytics is switched on for the site's domain. It is a setting in the Cloudflare dashboard, not in this repository, so nothing here can check it. Set it to false after switching it off there, and the pages stop mentioning it. A section with \"only\": \"cloudflare\" or \"no-cloudflare\" follows that switch. \"contact\" and \"no-contact\" work the same way and follow whether the site has a Contact page, which it has only while contact.email in content/site.json holds an address or a public form is on. One paragraph or bullet can have its own: {\"only\": \"contact\", \"text\": \"...\"}.",
- "updated": "2026-12-26",
+ "updated": "2026-12-31",
  "cloudflare_measurement": true,
  "privacy": {
   "title": "Privacy policy",
@@ -88,10 +88,11 @@
    {"heading": "What can be stored", "body": [[
      "**Sign-in cookie** (__Host-altiora-session). Set when a member signs in, so that they stay signed in. It lasts up to 30 days and goes when they sign out.",
      "**Saved opportunities** (altiora-saved). Kept in your browser when you press Save on a listing. It stays until you press “Delete what this site saved” on the [opportunities page](opportunities/). It is never sent to us.",
+     "**The Climb** (altiora-climb-v3). Saves which camps you have finished, your best scores and your settings in your browser. It stays until you press “Clear my progress on this device” in the course’s settings. Nothing you type is saved or sent.",
      "**The key from a setup link** (altiora-setup, or altiora-form and the form’s name). Kept while a member uses the link the team sent them, and gone when they finish or close the tab."]]},
    {"heading": "Cloudflare", "only": "cloudflare", "body": ["Cloudflare carries our traffic and measures how pages load. It says that this measuring uses no cookies and stores nothing on your device. If Cloudflare ever has to check that a visitor is not a robot, it may set a security cookie of its own. The [privacy policy](privacy/) has the details."]},
    {"heading": "Cloudflare", "only": "no-cloudflare", "body": ["Cloudflare carries our traffic. If it ever has to check that a visitor is not a robot, it may set a security cookie of its own."]},
-   {"heading": "Why there is no banner", "body": ["A consent banner is for things a site does not strictly need, such as advertising cookies. Everything in the list above is needed for something you asked for: signing in, saving a listing or opening a setup link. If we ever want to add anything else, we will ask first, and saying no will be as easy as saying yes."]},
+   {"heading": "Why there is no banner", "body": ["A consent banner is for things a site does not strictly need, such as advertising cookies. Everything in the list above is needed for something you asked for: signing in, saving a listing, keeping your place in The Climb or opening a setup link. If we ever want to add anything else, we will ask first, and saying no will be as easy as saying yes."]},
    {"heading": "How to remove them", "body": ["Sign out, press “Delete what this site saved”, or clear this site’s data in your browser’s settings. The site still works, but you will need to sign in and save your listings again."]}
   ]
  }

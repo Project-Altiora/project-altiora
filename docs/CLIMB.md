@@ -4,18 +4,19 @@ A free course on youth mental health for ages 13 to 18. Ten camps go up the nort
 
 It lives in `src/climb/` and has its own design, so it does not use `static/site.css` or `layout`. The build copies the folder to `/climb/` without changing it.
 
-## Before it goes live
+## Switched on, and what is still to do
 
-The course is switched off (`climb` in `content/modules.json`). It needs:
+The course is switched on (`climb` in `content/modules.json`) and stands at `/climb/`. The search on Start here finds it. It is not in the menu or the footer: `nav` and `footer` on the same line put it there. To switch it off, set `"enabled": false`, run `python3 build.py` and commit what it writes. The Cookies page names it, because progress is saved on the visitor's device, and the build refuses to run with the course on and that line gone.
 
-1. **A psychologist or school counsellor to read the wording.** Camp 8 (body image and body dysmorphia) matters most, then 9 (helping a friend) and 10 (getting help). Camp 8 follows eating disorder prevention advice: no weights, sizes, calories, before-and-after pictures or descriptions of disordered eating. Keep it that way; `tests/climb_logic.test.js` checks the words.
-2. **A source for five claims:** morning light and steady wake-up times, anger sitting on top of other feelings, exact words helping with feelings, pushed-away thoughts coming back, and "a couple of weeks" as the point to ask for help.
-3. **A line on the Cookies page**, because progress is saved on the visitor's device. The build refuses to switch the course on without one. A draft for `cookies` in `content/legal.json`: "The Climb saves which camps you have finished, your best scores and your settings in your browser, under the name altiora-climb-v3. Nothing you type is saved or sent. Clear it in the course's settings."
-4. **A try on a real iPhone and a cheap Android phone.** So far it has been tested in Chrome and in Safari's engine on a computer.
+Tick these off here, with a name and a date, as they are done:
 
-Then set `"enabled": true` and `"status": "published"` on `climb`, run `python3 build.py` and commit what it writes. The course is in English only.
+- [ ] **A psychologist or school counsellor has read the wording.** Camp 8 (body image and body dysmorphia) matters most, then 9 (helping a friend) and 10 (getting help). Camp 8 follows eating disorder prevention advice: no weights, sizes, calories, before-and-after pictures or descriptions of disordered eating. Keep it that way; `tests/climb_logic.test.js` checks the words.
+- [ ] **Five claims have a source:** morning light and steady wake-up times, anger sitting on top of other feelings, exact words helping with feelings, pushed-away thoughts coming back, and "a couple of weeks" as the point to ask for help.
+- [ ] **Somebody has tried it on a real iPhone and a cheap Android phone.** So far it has been tested in Chrome and in Safari's engine on a computer.
 
-To look at it first: `ALTIORA_ENABLE=climb python3 build.py --preview --out /tmp/altiora`, then open `/climb/` on a local server.
+The course is in English only.
+
+To look at a change first: `python3 build.py --preview --out /tmp/altiora`, then open `/climb/` on a local server.
 
 ## What is in the folder
 

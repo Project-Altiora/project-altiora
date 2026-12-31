@@ -220,7 +220,6 @@ Switched off on 17 December 2026, at the project lead's request:
 |---|---|---|
 | Learn for free | The four guides need a check by the Knowledge programme. | `content/learn/_README.md` |
 | Start a local project | The templates need a check, and an adult must review the permission questions. | `content/planner/_README.md` |
-| The Climb (`climb`) | A youth mental health course, added on 30 December 2026. A psychologist or school counsellor has not read the wording yet, and five claims still need a source. | `docs/CLIMB.md` |
 | Apps | No apps exist yet. Apps appear on their own programme page, not a separate apps page. | `content/apps/_README.md` |
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
@@ -235,6 +234,9 @@ Built on 23 December 2026 and off until the project lead switches them on:
 | Filter by language (`language-filter`) | Find opportunities and Volunteer can show only the listings that run in a chosen language, and say how many others fit but do not state one. | Fill in Languages on each listing from the provider's page (All listings, Open). On 24 December 2026, 34 of the 39 listing files did not state one. The chosen language goes into the page's address, so add it to what `content/legal.json` says about the filters, in the same commit. |
 | Costs that stop students (`student-costs`) | Every listing page also shows visa or passport costs, required tests, documents, device and data needs, and how payment is taken. | Fill them in on each listing first: "Costs that stop students" below. Until then each one says "Not stated" and no listing says "No costs". |
 | Help without a voice call (`help-without-call`) | Find local help gets a box, "Show only services I can reach without a voice call". It keeps the services with at least one route other than a call. The choice is never saved or sent. | Publish help services first: the box appears only while a listed service has such a route. |
+
+Switched on by the pull request "Switch on The Climb": a youth mental health course at `/climb/` (`climb`). `docs/CLIMB.md` says what is still to do
+for it and how to switch it off again.
 
 Switched on on 20 December 2026, at the project lead's request (live from the first deploy after that):
 
