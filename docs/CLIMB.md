@@ -28,10 +28,18 @@ To look at a change first: `python3 build.py --preview --out /tmp/altiora`, then
 | `pixel.js` | The 8-bit climber in Rare Finds. |
 | `world.js` | The camera, and what stands where. It fetches the mountain's code only when the mountain will be shown. |
 | `mountain.js`, `mountain-data.js`, `legs/` | The 3D mountain, drawn with WebGL 2 and no library, with the finer ground near each camp. |
+| `low.js`, `sky-low.webp` | The low-poly mountain and its sky. |
 | `rocks.js` | Generates the rocks and decides where they lie. The graphics card draws all copies of a stone in one go (instancing). |
 | `camps3d/` | The tents and gear of each camp. |
 
-Without WebGL 2 the course shows still pictures and works the same. Its first load is about 2 MB on a phone and 3 MB on a computer, far above the 150 KB of the other pages, because of the mountain. With Save-Data on it leaves out the mountain, the web fonts and the background pictures and stays under the limit (`tests/test_light_pages.py`). It asks for nothing outside the site, needs no account, and sends nothing. It is also the one page that never loads the visitor statistics, and the build stops if it does.
+On the first visit the course asks which mountain to show, **Realistic** or **Low-poly**, before it fetches anything heavy. The answer is kept with the progress and can be changed in Settings. The lessons are the same in both.
+
+| | Realistic | Low-poly |
+|---|---|---|
+| First load on a phone | about 2.3 MB | about 0.7 MB |
+| Ground | the real shape under a baked photo, finer near each camp (`mountain.webp`, `legs/`) | 4,700 flat triangles coloured from that photo, with the ledges built in (`low.js`, `sky-low.webp`) |
+
+Without WebGL 2 the course shows still pictures and works the same. Its first load is far above the 150 KB of the other pages, because of the mountain. With Save-Data on it leaves out the mountain, the web fonts and the background pictures and stays under the limit (`tests/test_light_pages.py`). It asks for nothing outside the site, needs no account, and sends nothing. It is also the one page that never loads the visitor statistics, and the build stops if it does.
 
 If somebody types something that suggests they may be in danger, or that they are starving themselves or making themselves sick, the course opens its Help page, stops the timer and clears what they typed. Keep that when you change `logic.js`: `tests/climb_logic.test.js` checks it.
 

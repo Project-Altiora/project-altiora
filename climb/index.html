@@ -52,11 +52,23 @@
   </form>
 </dialog>
 
+<dialog id="lookBox" aria-labelledby="lookTitle">
+  <form method="dialog">
+    <h2 id="lookTitle" tabindex="-1" autofocus>Pick your mountain</h2>
+    <div class="looks">
+      <button value="real"><img src="art/look-real.webp" alt="" loading="lazy" width="440" height="330"><b>Realistic</b><small>The north face of Everest, up close. Bigger download.</small></button>
+      <button value="low"><img src="art/look-low.webp" alt="" loading="lazy" width="440" height="330"><b>Low-poly</b><small>Simple shapes. Smoother on most phones.</small></button>
+    </div>
+    <p class="small">The course is the same in both. You can change this in Settings.</p>
+  </form>
+</dialog>
+
 <dialog id="setBox" aria-labelledby="setTitle">
   <form method="dialog">
     <h2 id="setTitle">Settings</h2>
     <label class="switch"><input type="checkbox" id="setTimer"><span>Timers<small>Rare Finds gives you 20 seconds. Turn this off to take as long as you like.</small></span></label>
     <label class="switch"><input type="checkbox" id="setMotion"><span>Movement<small>Turn this off to keep the mountain and everything else still.</small></span></label>
+    <label class="switch" id="setLowRow"><input type="checkbox" id="setLow"><span>Low-poly mountain<small>Simple shapes and a smaller download. It runs smoother on most phones.</small></span></label>
     <label class="switch"><input type="checkbox" id="setAll"><span>Open every camp<small>For teachers and testers. Camps normally open one after another.</small></span></label>
     <button id="wipe" class="plain" type="button">Clear my progress on this device</button>
     <p class="small">The mountain is the north face of Everest. Its shape comes from the Copernicus DEM GLO-30 and its surface from modified Copernicus Sentinel data, 2025. Rock textures and some objects are from Poly Haven. Camp heights are made up for the course.</p>
