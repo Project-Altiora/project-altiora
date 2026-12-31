@@ -2,11 +2,11 @@
 {
   const L = window.ClimbLogic, C = window.ClimbContent, W = window.ClimbWorld, K = window.ClimbLessons, SPOTS = window.CLIMB_SPOTS || {};
   const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
-  const stage = $('#stage'), KEY = 'altiora-climb-v2', fmt = n => Math.round(n).toLocaleString('en');
+  const stage = $('#stage'), KEY = 'altiora-climb-v3', NINE = 'altiora-climb-v2', fmt = n => Math.round(n).toLocaleString('en');
   const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   /* ---------- what is remembered, only on this device ---------- */
-  const store = { read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: play on without saving */ } } };
+  const store = { read() { try { const now = localStorage.getItem(KEY), was = !now && localStorage.getItem(NINE); return now ? JSON.parse(now) || {} : was ? L.carry(JSON.parse(was) || {}) : {}; } catch { return {}; } }, write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: play on without saving */ } } };
   const FRESH = { done: [], best: {}, at: null, timer: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, everything: false };
   let save = { ...FRESH, ...store.read() };
   const keep = change => { save = { ...save, ...change }; store.write(save); };
@@ -17,16 +17,16 @@
   let stops = [];
   const onLeave = f => stops.push(f);
   const say = text => { $('#say').textContent = ''; setTimeout(() => { $('#say').textContent = text; }, 60); };
-  const camp = n => n > 9 ? { ...C.summit, n: 10 } : C.camps[n];
-  const place = n => n > 9 ? 'Summit' : `Camp ${n}`;
+  const { CAMPS, SUMMIT } = L, camp = n => n > CAMPS ? { ...C.summit, n: SUMMIT } : C.camps[n];
+  const place = n => n > CAMPS ? 'Summit' : `Camp ${n}`;
 
   /* ---------- height: the altimeter ---------- */
   const STEPS = ['tent', 'l0', 'l1', 'l2', 'l3', 'rare', 'fight'], PEAK = ['brief', 'climb', 'rope', 'top'];
-  const UP = { tent: 0, l0: 126, l1: 270, l2: 423, l3: 576, rare: 702, fight: 765, done: 900, brief: 0, climb: 120, rope: 610, top: 749 };
+  const UP = { tent: 0, l0: 112, l1: 240, l2: 376, l3: 512, rare: 624, fight: 680, done: 800, brief: 0, climb: 160, rope: 700, top: 849 };
   const TITLE = { tent: 'The tent', l0: 'Ledge 1 of 4', l1: 'Ledge 2 of 4', l2: 'Ledge 3 of 4', l3: 'Ledge 4 of 4', rare: 'Supply cache', fight: 'The storm', brief: 'High Camp', climb: 'The week', rope: 'The rope', top: 'Summit' };
   let height = L.heightOf(save.done, save.everything), climb = 0;
   function altimeter(n, step) {
-    const box = $('#alt'), list = n > 9 ? PEAK : STEPS, i = list.indexOf(step), to = L.metresAt(n - 1) + UP[step];
+    const box = $('#alt'), list = n > CAMPS ? PEAK : STEPS, i = list.indexOf(step), to = L.metresAt(n - 1) + UP[step];
     box.hidden = false; box.setAttribute('aria-label', `${place(n)}. ${TITLE[step] || 'Arrived'}, ${fmt(to)} metres`);
     $('ol', box).innerHTML = list.map((s, k) => `<li class="${step === 'done' || k < i ? 'past' : k === i ? 'now' : ''}"></li>`).join('');
     rise(to);
@@ -43,7 +43,7 @@
     const on = step !== 'map'; document.body.dataset.screen = !on ? 'map' : /^l\d/.test(step) ? 'ledge' : step; $('#home').hidden = !on; $('#kitBtn').hidden = on; $('#logo').hidden = on; $('#pins').hidden = on; $('#alt').hidden = !on;
     if (step === 'map') map(n); else {
       altimeter(n, step); keep({ at: step === 'done' || step === 'top' ? null : { n, step } });
-      if (n > 9) peak[step](); else if (/^l\d/.test(step)) ledge(C.camps[n], +step[1]); else screens[step](C.camps[n]);
+      if (n > CAMPS) peak[step](); else if (/^l\d/.test(step)) ledge(C.camps[n], +step[1]); else screens[step](C.camps[n]);
     }
     scrollTo(0, 0); const h = $('h1', stage); if (h && on) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
@@ -52,16 +52,16 @@
   /* ---------- the mountain ---------- */
   function map(picked) {
     const top = L.climbed(save.done, save.everything), at = save.at && L.isOpen(save.at.n, save.done, save.everything) ? save.at : null;
-    const next = at ? at.n : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find(n => !save.done.includes(n) && L.isOpen(n, save.done, save.everything)) || 10;
+    const next = at ? at.n : [...Array(SUMMIT)].map((_, i) => i + 1).find(n => !save.done.includes(n) && L.isOpen(n, save.done, save.everything)) || SUMMIT;
     let near = 0, fitted = 0; height = L.metresAt(top); W.lights(save.done); W.reach(at ? Math.max(top, at.n - 1) : top);
     stage.innerHTML = `<section class="map"><div class="title"><h1>The Climb</h1><p>A short course on looking after your head, one camp at a time.</p></div><div class="card" id="card" aria-live="polite"></div></section>`;
     const pins = $('#pins'); pins.innerHTML = '';
-    const all = [...C.camps.filter(Boolean), camp(10)], els = all.map(c => {
-      const b = document.createElement('button'), open = L.isOpen(c.n, save.done, save.everything), done = save.done.includes(c.n); b.type = 'button'; b.className = `pin${done ? ' lit' : open ? ' open' : ' shut'}${c.n === next ? ' next' : ''}${c.n > 9 ? ' top' : ''}`;
-      b.innerHTML = `<b class="sr-only">${place(c.n)}: ${c.name}.${done ? ' Done.' : open ? '' : ' Not open yet.'}</b><i aria-hidden="true">${c.n > 9 ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v17M5 3h11l-3 4 3 4H5z"/></svg>' : c.n}</i><span aria-hidden="true">${c.name}</span>`;
+    const all = [...C.camps.filter(Boolean), camp(SUMMIT)], els = all.map(c => {
+      const b = document.createElement('button'), open = L.isOpen(c.n, save.done, save.everything), done = save.done.includes(c.n); b.type = 'button'; b.className = `pin${done ? ' lit' : open ? ' open' : ' shut'}${c.n === next ? ' next' : ''}${c.n > CAMPS ? ' top' : ''}`;
+      b.innerHTML = `<b class="sr-only">${place(c.n)}: ${c.name}.${done ? ' Done.' : open ? '' : ' Not open yet.'}</b><i aria-hidden="true">${c.n > CAMPS ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v17M5 3h11l-3 4 3 4H5z"/></svg>' : c.n}</i><span aria-hidden="true">${c.name}</span>`;
       b.onclick = () => zoom(c.n); pins.append(b); return b;
     });
-    W.pins((project, m) => { if (now.step !== 'map') return; const spots = all.map(({ n }) => { const c = m.at(n); return project(n === near && n < 10 ? [c[0], c[1], c[2] + 74] : c); }), room = near ? { wide: 44, high: 44 } : L.spread(spots); els.forEach((b, i) => { const p = spots[i], off = near && (!p.front || p.x < -20 || p.x > innerWidth + 20 || p.y < 40 || p.y > innerHeight); b.style.visibility = off ? 'hidden' : ''; b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; b.style.setProperty('--high', room.high + 'px'); b.style.setProperty('--wide', room.wide + 'px'); b.classList.toggle('left', p.x > innerWidth - 330); }); });
+    W.pins((project, m) => { if (now.step !== 'map') return; const spots = all.map(({ n }) => { const c = m.at(n); return project(n === near && n <= CAMPS ? [c[0], c[1], c[2] + 74] : c); }), room = near ? { wide: 44, high: 44 } : L.spread(spots); els.forEach((b, i) => { const p = spots[i], off = near && (!p.front || p.x < -20 || p.x > innerWidth + 20 || p.y < 40 || p.y > innerHeight); b.style.visibility = off ? 'hidden' : ''; b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`; b.style.setProperty('--high', room.high + 'px'); b.style.setProperty('--wide', room.wide + 'px'); b.classList.toggle('left', p.x > innerWidth - 330); }); });
 
     /* what the camera has to work round: the title above and the card below or beside */
     W.box = () => { const c = $('#card'), t = $('.map .title h1'); if (!c || now.step !== 'map') return null; const r = c.getBoundingClientRect(); fitted = c.offsetHeight; return { across: r.width > innerWidth * .7, card: r.top, top: t.getBoundingClientRect().bottom + 30, bottom: r.top - 38, left: r.right + 48 }; };
@@ -71,9 +71,9 @@
       const c = camp(n), open = L.isOpen(n, save.done, save.everything), done = save.done.includes(n), mid = at && at.n === n && at.step !== 'tent' && at.step !== 'brief', b = save.best[n] || {};
       els.forEach((e, i) => { e.classList.toggle('sel', i + 1 === n); if (i + 1 === n) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current'); });
       $('#card').innerHTML = `<p class="where"><span>${place(n)}</span><span>${fmt(L.metresAt(n))} m, ${L.rankFor(L.metresAt(n))}</span></p><h2>${c.name}</h2>` + (open
-        ? `${done ? `<p>Done.${b.rare !== undefined ? ` Rare Finds ${L.grade(b.rare)}.` : ''}${b.fight !== undefined ? ` Best health ${b.fight}.` : ''}</p>` : n === 9 && L.climbed(save.done, false) < 8 ? '<p>This one is always open. You don’t have to climb to it first.</p>' : ''}<div class="row"><button class="main" id="start" type="button">${mid ? 'Carry on' : done ? 'Climb it again' : `Start, about ${c.minutes} minutes`}</button>${mid ? '<button class="plain" id="over" type="button">Start over</button>' : ''}</div>`
-        : `<p>${n > 9 ? 'Opens when all nine camps are done.' : `Opens after Camp ${n - 1}.`}</p>`); if (!save.done.length && n === next) $('#card h2').insertAdjacentHTML('afterend', '<p class="tag">A short course on looking after your head, one camp at a time.</p>');
-      if (open) { const first = n > 9 ? 'brief' : 'tent'; $('#start').onclick = () => go(n, mid ? at.step : first); if (mid) $('#over').onclick = () => go(n, first); }
+        ? `${done ? `<p>Done.${b.rare !== undefined ? ` Rare Finds ${L.grade(b.rare)}.` : ''}${b.fight !== undefined ? ` Best health ${b.fight}.` : ''}</p>` : n === CAMPS && L.climbed(save.done, false) < CAMPS - 1 ? '<p>This one is always open. You don’t have to climb to it first.</p>' : ''}<div class="row"><button class="main" id="start" type="button">${mid ? 'Carry on' : done ? 'Climb it again' : `Start, about ${c.minutes} minutes`}</button>${mid ? '<button class="plain" id="over" type="button">Start over</button>' : ''}</div>`
+        : `<p>${n > CAMPS ? 'Opens when all ten camps are done.' : `Opens after Camp ${n - 1}.`}</p>`); if (!save.done.length && n === next) $('#card h2').insertAdjacentHTML('afterend', '<p class="tag">A short course on looking after your head, one camp at a time.</p>');
+      if (open) { const first = n > CAMPS ? 'brief' : 'tent'; $('#start').onclick = () => go(n, mid ? at.step : first); if (mid) $('#over').onclick = () => go(n, first); }
     }
     card(picked && picked > 0 ? picked : next); W.map(1600); { const o = new ResizeObserver(() => { const c = $('#card'); if (c && Math.abs(c.offsetHeight - fitted) > 2) W.again(350); }); o.observe($('#card')); onLeave(() => o.disconnect()); }
     if (!W.live) { const sel = els[(picked || next) - 1]; sel.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -156,12 +156,12 @@
     /* ---------- arriving ---------- */
     done(c) {
       const n = c.n, first = !save.done.includes(n); if (first) keep({ done: [...save.done, n].sort((a, b) => a - b) });
-      W.lights(save.done); W.camp(n); const b = save.best[n] || {}, top = L.climbed(save.done, save.everything), there = top >= n, rank = L.rankFor(L.metresAt(top)), left = 9 - save.done.filter(x => x < 10).length;
-      const nxt = [...Array(10).keys()].map(x => x + 1).find(x => !save.done.includes(x) && L.isOpen(x, save.done, save.everything));
-      panel(`<p class="where">${place(n)}. ${c.name}</p><h1>${there ? `${fmt(L.metresAt(n))} metres` : `Camp ${n} is lit`}</h1><p>${there ? `You’re at Camp ${n} and the lamp’s on. Your rank is ${rank}.` : 'You came here first, and that’s fine. The rest of the route is there whenever you want it.'} ${left ? `${left} ${left === 1 ? 'camp' : 'camps'} to go, and then the summit.` : 'That’s all nine. Only the summit is left.'}</p>
+      W.lights(save.done); W.camp(n); const b = save.best[n] || {}, top = L.climbed(save.done, save.everything), there = top >= n, rank = L.rankFor(L.metresAt(top)), left = CAMPS - save.done.filter(x => x <= CAMPS).length;
+      const nxt = [...Array(SUMMIT)].map((_, i) => i + 1).find(x => !save.done.includes(x) && L.isOpen(x, save.done, save.everything));
+      panel(`<p class="where">${place(n)}. ${c.name}</p><h1>${there ? `${fmt(L.metresAt(n))} metres` : `Camp ${n} is lit`}</h1><p>${there ? `You’re at Camp ${n} and the lamp’s on. Your rank is ${rank}.` : 'You came here first, and that’s fine. The rest of the route is there whenever you want it.'} ${left ? `${left} ${left === 1 ? 'camp' : 'camps'} to go, and then the summit.` : 'That’s all ten. Only the summit is left.'}</p>
         <dl class="sum"><div><dt>Rare Finds, best</dt><dd>${b.rare === undefined ? 'Not played' : `${L.grade(b.rare)} <small>${b.rare}</small>`}</dd></div><div><dt>Health after ${c.fight.name}, best</dt><dd>${b.fight === undefined ? 'Not played' : b.fight}</dd></div></dl>
         <h2>${first ? 'New in your kit' : 'In your kit'}</h2><ul class="new">${c.unlocks.map(id => `<li><b>${C.moves[id].name}</b>${C.moves[id].how}</li>`).join('')}</ul>
-        <div class="row"><button class="main" id="up" type="button">${nxt ? nxt > 9 ? 'Look up at the summit' : `On to Camp ${nxt}` : 'Back to the mountain'}</button><button class="line" id="rareAgain" type="button">Replay Rare Finds</button><button class="line" id="fightAgain" type="button">Replay ${c.fight.name}</button></div>
+        <div class="row"><button class="main" id="up" type="button">${nxt ? nxt > CAMPS ? 'Look up at the summit' : `On to Camp ${nxt}` : 'Back to the mountain'}</button><button class="line" id="rareAgain" type="button">Replay Rare Finds</button><button class="line" id="fightAgain" type="button">Replay ${c.fight.name}</button></div>
         <p class="tell">This is a test version. If anything felt boring, confusing or cringe, tell whoever sent you the link.</p>`, 'arrive');
       $('#up').onclick = () => go(nxt || n, 'map'); $('#rareAgain').onclick = () => go(n, 'rare'); $('#fightAgain').onclick = () => go(n, 'fight');
     },
@@ -200,8 +200,8 @@
     const slot = (html, act, label = '') => { $('#slot').innerHTML = `${html}<div class="row"><button class="main" id="next" type="button">${label}</button></div>`; $('#next').onclick = act; };
     const throwOn = t => {
       if (fight.look === 'calendar') { const cells = $$('.cal li b', heap); for (let k = 0; k < t.marks; k++) { const i = inked++, cell = cells[CELLS[i]]; later(() => { cell.textContent = INK[i]; cell.className = `on c${i % 4}${i === 19 ? ' exam' : ''}`; }, 100 + k * 120); } return; }
-      const ping = (t.look || fight.look) === 'ping';
-      t.pile.forEach((text, k) => { const [r, y] = TURN[placed % TURN.length], el = document.createElement('p'); el.className = `bit ${ping ? 'ping' : 'slip'}`; el.innerHTML = ping ? `<b>${esc(t.from || (summit ? t.name : name))}</b>${esc(text)}` : esc(text); el.style.cssText = `--r:${r * (ping ? .35 : 1)}deg;--y:${y}%;--x:${(placed * 37) % 23 - 7}%;z-index:${placed}`; placed++; later(() => heap.append(el), 100 + k * 220); });
+      const look = t.look || fight.look, ping = look === 'ping';
+      t.pile.forEach((text, k) => { const [r, y] = TURN[placed % TURN.length], el = document.createElement('p'); el.className = `bit ${ping ? 'ping' : look === 'glass' ? 'glass' : 'slip'}`; el.innerHTML = ping ? `<b>${esc(t.from || (summit ? t.name : name))}</b>${esc(text)}` : esc(text); el.style.cssText = `--r:${r * (ping ? .35 : 1)}deg;--y:${y}%;--x:${(placed * 37) % 23 - 7}%;z-index:${placed}`; placed++; later(() => heap.append(el), 100 + k * 220); });
     };
     /* a move that works blows some of it away */
     const blow = count => { if (fight.look === 'calendar') { const c = $('.cal', heap); c.classList.remove('lift'); void c.offsetWidth; c.classList.add('lift'); return; } const all = $$('.bit:not(.off)', heap); all.slice(-count).forEach((b, k) => later(() => { b.classList.add('off'); placed = Math.max(0, placed - 1); later(() => b.remove(), 900); }, k * 140)); };
@@ -246,19 +246,19 @@
   let week = null;
   const peak = {
     brief() {
-      W.ledge(10, 0); const missing = Object.keys(C.moves).length - owned().length;
+      W.ledge(SUMMIT, 0); const missing = Object.keys(C.moves).length - owned().length;
       panel(`<p class="where">High Camp. The final fight</p><h1>${C.summit.title}</h1>${C.summit.text.map(p => `<p class="lead">${p}</p>`).join('')}<p>${missing ? `You’ve packed ${owned().length} of ${Object.keys(C.moves).length} moves. You can go now or come back with more.` : 'You’ve packed all of them.'}</p><div class="row"><button class="main" id="next" type="button">Start the week</button><button class="line" id="kit2" type="button">Look through your kit</button></div>`);
-      $('#next').onclick = () => go(10, 'climb'); $('#kit2').onclick = openKit;
+      $('#next').onclick = () => go(SUMMIT, 'climb'); $('#kit2').onclick = openKit;
     },
     climb() {
-      const f = L.summitFight(C.summit, owned()); f.turns.forEach(t => { const c = C.camps.find(x => x && x.fight.name === t.name); t.look = c.fight.look === 'ping' ? 'ping' : 'slip'; });
-      battle({ n: 10, fight: f, name: C.summit.title, intro: 'Nine pressures in one week. Read what each one says before you choose.', summit: true, next: (s, real) => { week = { health: s.health, real }; go(10, 'rope'); }, again: () => go(10, 'climb') });
+      const f = L.summitFight(C.summit, owned()); f.turns.forEach(t => { const c = C.camps.find(x => x && x.fight.name === t.name); t.look = ['ping', 'glass'].includes(c.fight.look) ? c.fight.look : 'slip'; });
+      battle({ n: SUMMIT, fight: f, name: C.summit.title, intro: 'Ten pressures in one week. Read what each one says before you choose.', summit: true, next: (s, real) => { week = { health: s.health, real }; go(SUMMIT, 'rope'); }, again: () => go(SUMMIT, 'climb') });
     },
     rope() {
       const R = C.summit.rope, used = week ? week.real.map(r => r[0]) : [], key = ['friend', 'talk', 'ask', 'adult'].filter(k => used.includes(k)).sort((a, b) => used.indexOf(a) - used.indexOf(b))[0] || 'none', [who, why] = R.why[key], put = t => t.replaceAll('{who}', who); let i = 0;
       panel(`<p class="where">${C.summit.done}. ${week ? `${week.health} health left` : ''}</p><h1>${R.title}</h1><p class="lead">${put(R.text)} ${why}</p><p class="card" id="bit" aria-live="polite"></p><div class="row"><button class="main" id="next" type="button"></button></div>`);
-      const draw = () => { $('#bit').textContent = put(R.steps[i].t); $('#next').textContent = put(R.steps[i].b); W.pair(...[[9.60, 9.70], [9.655, 9.70], [9.74, 9.70], [9.76, 9.72], [9.80, 9.775]][i]); };
-      $('#next').onclick = () => { i++; if (i < R.steps.length) draw(); else { if (!save.done.includes(10)) keep({ done: [...save.done, 10] }); go(10, 'top'); } }; draw();
+      const draw = () => { $('#bit').textContent = put(R.steps[i].t); $('#next').textContent = put(R.steps[i].b); W.pair(...[[.60, .70], [.655, .70], [.74, .70], [.76, .72], [.80, .775]][i].map(x => CAMPS + x)); };
+      $('#next').onclick = () => { i++; if (i < R.steps.length) draw(); else { if (!save.done.includes(SUMMIT)) keep({ done: [...save.done, SUMMIT] }); go(SUMMIT, 'top'); } }; draw();
     },
     top() {
       W.lights(save.done); W.top(); const T = C.summit.top;
@@ -292,7 +292,7 @@
   $('#setTimer').onchange = e => { keep({ timer: e.target.checked }); if ($('#clockNote')) $('#clockNote').textContent = save.timer ? 'You get 20 seconds for each. You can turn the timer off in settings.' : 'The timer is off, so take as long as you like.'; };
   $('#setMotion').onchange = e => { keep({ motion: e.target.checked }); motion(); };
   $('#setAll').onchange = e => { keep({ everything: e.target.checked }); if (now.step === 'map') go(0, 'map'); };
-  $('#wipe').onclick = () => { try { localStorage.removeItem(KEY); } catch { /* nothing was saved */ } save = { ...FRESH, timer: save.timer, motion: save.motion }; $('#setBox').close(); go(0, 'map'); };
+  $('#wipe').onclick = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(NINE); } catch { /* nothing was saved */ } save = { ...FRESH, timer: save.timer, motion: save.motion }; $('#setBox').close(); go(0, 'map'); };
   $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
   addEventListener('scroll', () => $('#bar').classList.toggle('stuck', scrollY > 24), { passive: true });
 

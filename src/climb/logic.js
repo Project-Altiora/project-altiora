@@ -28,13 +28,14 @@
     return room > 0 && got.length >= 3 && distance(want, got) <= room;
   }
 
-  /* An answer lists phrases. A phrase matches when each of its words is somewhere in what was typed, in any order. */
+  /* An answer lists phrases. A phrase matches when each of its words is somewhere in what was typed, in any order.
+     A word this prompt already knows is never taken for a misspelling of another one: “walked” isn't “talked” with a typo. */
   function matchAnswer(prompt, text) {
-    const typed = words(text);
+    const known = new Set(prompt.answers.flatMap(a => a.any.flatMap(p => p.split(' ').map(stem)))), typed = words(text).map(w => ({ w, sure: known.has(stem(w)) }));
     let found = null;
     for (const a of prompt.answers) {
       if (found && a.points <= found.points) continue;
-      if (a.any.some(p => { const need = p.split(' '); return need.every(n => typed.some(t => same(n, t, need.length > 1))); })) found = a;
+      if (a.any.some(p => { const need = p.split(' '); return need.every(n => typed.some(t => t.sure ? stem(n) === stem(t.w) : same(n, t.w, need.length > 1))); })) found = a;
     }
     return found && { points: found.points, label: found.label };
   }
@@ -43,6 +44,8 @@
     /\bsuicid/, /\bkms\b/, /\bkill(ing)? (my ?self|me)\b/, /\b(want|wanna|going|gonna|wish i could|ready) (to )?die\b/, /\bwish i (was|were) dead\b/,
     /\bend(ing)? (my life|it all)\b/, /\b(hurt|harm|cut)(t?ing)? (my ?self)\b/, /\bself ?harm/, /\b(dont|do not) want to (be here|live|be alive|exist)\b/, /\bbetter off (dead|without me)\b/,
   ];
+  /* Not eating, or being sick on purpose, opens Help as well. */
+  CRISIS.push(/\bstarv(e|ing) my ?self\b/, /\bmak(e|ing) my ?self (be )?(sick|throw up|vomit|puke)\b/, /\bhate my (own )?body\b/);
   const isCrisis = text => { const t = words(text).join(' '); return CRISIS.some(r => r.test(t)); };
 
   /* The rarer the answer, the more ledges the climber goes up. Three of the rarest make twelve, which is the top. The words are Latin: middling, high, higher, highest. */
@@ -109,13 +112,16 @@
 
   /* ---------- Height, ranks, what is open ---------- */
 
-  const TOP = 8849, metresAt = n => n > 9 ? TOP : n * 900;
+  /* Ten camps, then the summit. Camp 10 is getting help. */
+  const CAMPS = 10, SUMMIT = CAMPS + 1, STAGE = 800, TOP = 8849, metresAt = n => n > CAMPS ? TOP : n * STAGE;
   const climbed = (done, everything) => { if (everything) return Math.max(0, ...done); let n = 0; while (done.includes(n + 1)) n++; return n; };
   const heightOf = (done, everything) => metresAt(climbed(done, everything));
   /* Getting help is never locked. */
-  const isOpen = (n, done, everything) => everything || n === 9 || n <= climbed(done, false) + 1 || done.includes(n);
+  const isOpen = (n, done, everything) => everything || n === CAMPS || n <= climbed(done, false) + 1 || done.includes(n);
 
-  const RANKS = [[8849, 'Summit'], [8100, 'High Camp'], [6300, 'Glacier'], [4500, 'Ridge'], [2700, 'Treeline'], [900, 'Foothills'], [0, 'Trailhead']];
+  const RANKS = [[8849, 'Summit'], [8000, 'High Camp'], [6400, 'Glacier'], [4000, 'Ridge'], [2400, 'Treeline'], [800, 'Foothills'], [0, 'Trailhead']];
+  /* Progress saved when there were nine camps: the body image camp went in as number 8, so everything from there up moves one along. */
+  const carry = old => { const to = n => n < 8 ? n : n + 1, best = {}; for (const n in old.best || {}) best[to(+n)] = old.best[n]; return { ...old, done: (old.done || []).map(to), best, at: old.at ? { ...old.at, n: to(old.at.n) } : null }; };
   const rankFor = metres => RANKS.find(r => metres >= r[0])[1];
 
   /* How sharp the mountain is drawn, from how long its frames take: 1 is full. It goes by what most frames take, so a pause while something loads changes nothing.
@@ -135,15 +141,20 @@
   }
 
   /* Camp numbers on a small screen: each needs a thumb's width of its own. When they lie closer than that, ease them apart along the route, and where that leaves too
-     little room, step them left and right of it in turn, like signs on either side of a path. Moves the spots ({x,y}) and answers how big a touch area each has to itself. */
+     little room, step them left and right of it in turn, like signs on either side of a path. On the very smallest screens that isn't enough either, so
+     they go in three columns. Moves the spots ({x,y}) and answers how big a touch area each has to itself. */
   function spread(spots, thumb = 44) {
-    const last = spots.length - 1, rise = i => spots[i - 1].y - spots[i].y, closest = () => { let d = thumb; for (let i = 1; i <= last; i++) d = Math.min(d, rise(i)); return d; };
+    const last = spots.length - 1, from = spots.map(p => p.x), rise = i => spots[i - 1].y - spots[i].y, closest = () => { let d = thumb; for (let i = 1; i <= last; i++) d = Math.min(d, rise(i)); return d; };
     if (closest() >= thumb) return { wide: thumb, high: thumb };
     if ((spots[0].y - spots[last].y) / last > thumb + 1) { for (let k = 0; k < 90 && closest() < thumb; k++) for (let i = 1; i <= last; i++) { const short = (thumb + .4 - rise(i)) / 2; if (short > 0) { spots[i - 1].y += short; spots[i].y -= short; } } return { wide: thumb, high: Math.floor(closest() + .01) }; }
     let lean = 0, step = 0; const way = i => i % 2 ? 1 : -1, over = i => spots[i].x - spots[i - 1].x; for (let i = 1; i <= last; i++) lean += way(i) * over(i); const side = lean < 0 ? -1 : 1;
     for (let i = 1; i <= last; i++) if (rise(i) < thumb) step = Math.max(step, (thumb + .4 - side * way(i) * over(i)) / 2); spots.forEach((p, i) => { p.x += side * way(i) * step; });
-    let high = thumb; for (let i = 1; i <= last; i++) for (let j = 2; j <= 6 && j <= i; j += 2) if (Math.abs(spots[i].x - spots[i - j].x) < thumb) high = Math.min(high, Math.abs(spots[i].y - spots[i - j].y)); return { wide: thumb, high: Math.max(24, Math.floor(high)) };
+    const near = (i, j) => Math.abs(spots[i].x - spots[j].x) < thumb, room = () => { let d = thumb; for (let i = 2; i <= last; i++) for (let j = 2; j <= 6 && j <= i; j += 2) if (near(i, i - j)) d = Math.min(d, Math.abs(spots[i].y - spots[i - j].y)); return d; };
+    if ((spots[0].y - spots[last].y) / last * 2 > thumb + 1) for (let k = 0; k < 120 && room() < thumb; k++) for (let i = 2; i <= last; i++) { const short = (thumb + .4 - spots[i - 2].y + spots[i].y) / 2; if (short > 0 && near(i, i - 2)) { spots[i - 2].y += short; spots[i].y -= short; } }
+    let high = room();
+    if (high < thumb) { const mid = (Math.min(...from) + Math.max(...from)) / 2; high = thumb; spots.forEach((p, i) => { p.x = mid + (i % 3 - 1) * (thumb + .4); if (i > 2) high = Math.min(high, spots[i - 3].y - p.y); }); }
+    return { wide: thumb, high: Math.max(24, Math.floor(high)) };
   }
 
-  return { spread, pacer, matchAnswer, isCrisis, rarity, meaning, grade, newFight, strike, play, finish, summitFight, meter, retrain, TOP, metresAt, climbed, heightOf, isOpen, rankFor };
+  return { CAMPS, SUMMIT, carry, spread, pacer, matchAnswer, isCrisis, rarity, meaning, grade, newFight, strike, play, finish, summitFight, meter, retrain, TOP, metresAt, climbed, heightOf, isOpen, rankFor };
 });

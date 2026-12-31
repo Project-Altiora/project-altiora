@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../src/climb/logic.js');
 const C = require('../src/climb/content.js');
-for (let n = 1; n <= 9; n++) require(`../src/climb/camps/camp-${n}.js`);
+for (let n = 1; n <= L.CAMPS; n++) require(`../src/climb/camps/camp-${n}.js`);
 
 const camps = C.camps.filter(Boolean), four = C.camps[4];
 const pts = (p, t) => { const m = L.matchAnswer(p, t); return m ? m.points : null; };
@@ -39,8 +39,8 @@ test('a move that takes the weight off makes every later hit smaller, but not th
   s = L.strike(s); assert.equal(s.damage, 15);
   s = L.strike(L.play(s, 'solo')); assert.equal(s.damage, 15); assert.equal(s.paid, 10);
 });
-test('asking for help ends the Camp 9 fight on the spot', () => {
-  let s = L.newFight(C.camps[9].fight);
+test('asking for help ends the last camp’s fight on the spot', () => {
+  let s = L.newFight(C.camps[L.CAMPS].fight);
   s = L.play(L.strike(s), 'name'); assert.equal(s.over, false);
   s = L.play(L.strike(s), 'ask'); assert.equal(s.over, true); assert.equal(s.stopped, true);
 });
@@ -66,16 +66,16 @@ test('every fight uses only moves the player has by then, two or more real ones 
 });
 test('every camp unlocks its own moves, and they get used in its own fight', () => {
   for (const c of camps) for (const id of c.unlocks) { assert.equal(C.moves[id].camp, c.n); assert.ok(c.fight.turns.some(t => id in t.moves), `${c.n} ${id}`); }
-  assert.equal(Object.values(C.moves).filter(m => m.camp > 0).length, 13);
+  assert.equal(Object.values(C.moves).filter(m => m.camp > 0).length, 14);
 });
 
 /* ---------- the summit ---------- */
 const all = Object.keys(C.moves);
-test('the summit brings all nine pressures, with the whole kit to choose from', () => {
+test('the summit brings all ten pressures, with the whole kit to choose from', () => {
   const f = L.summitFight(C.summit, all);
-  assert.equal(f.turns.length, 9);
+  assert.equal(f.turns.length, 10);
   assert.deepEqual(new Set(C.summit.turns.map(t => t.name)), new Set(camps.map(c => c.fight.name)));
-  for (const t of f.turns) { assert.equal(Object.keys(t.moves).length, 15); for (const id of all) assert.ok(t.lines[id] || C.moves[id].weak, id); }
+  for (const t of f.turns) { assert.equal(Object.keys(t.moves).length, 16); for (const id of all) assert.ok(t.lines[id] || C.moves[id].weak, id); }
 });
 test('at the summit, fitting moves see you through and quick fixes wear you out', () => {
   let s = L.newFight(L.summitFight(C.summit, all));
@@ -97,21 +97,25 @@ const HIDDEN = {
   5: [['fortune telling', 'predicting the future'], ['trying not to think about it', 'pushing it away'], ['what i would tell a friend', 'what would i say to a friend']],
   6: [['a weekend lie-in', 'sleeping in on sunday', 'lie in'], ['write it down', 'make a list'], ['carrying shopping', 'carrying groceries']],
   7: [['the other takes', 'all the other photos', '43 photos'], ['press not interested', 'click “not interested”'], ['it is selling something', 'they want to sell you a product']],
-  8: [['turning up to training', 'going to practice', 'football'], ['the school nurse', 'nurse'], ['in the car', 'while driving']],
-  9: [['a helpline', 'help line', 'the help button'], ['can i see someone else', 'can i have a different counsellor'], ['a note on your phone', 'my two sentences written down']],
+  8: [['laughed', 'i laughed', 'it laughed at a joke', 'giggling'], ['what got cropped out', 'cropping', 'you can crop it'], ['we saved you a spot', 'i saved you a seat', 'it’s not the same without you']],
+  9: [['turning up to training', 'going to practice', 'football'], ['the school nurse', 'nurse'], ['in the car', 'while driving']],
+  10: [['a helpline', 'help line', 'the help button'], ['can i see someone else', 'can i have a different counsellor'], ['a note on your phone', 'my two sentences written down']],
 };
-test('all 27 hidden answers score 100, however they are phrased', () => {
+test('all 30 hidden answers score 100, however they are phrased', () => {
   for (const c of camps) c.prompts.forEach((p, i) => { for (const t of HIDDEN[c.n][i]) assert.equal(pts(p, t), 100, `${c.n}.${i + 1} ${t}`); });
 });
 const PLAIN = {
   1: [['school', 'friends', 'sleep'], ['crying', 'going quiet'], ['me', 'my friend']], 2: [['scared', 'embarrassed'], ['boys', 'older people'], ['weakness', 'attention seeking']], 3: [['sadness', 'fear'], ['chest', 'stomach'], ['sad', 'angry']],
   4: [['sweating', 'my heart beats faster'], ['make a plan', 'take a break'], ['helps you focus', 'motivation']], 5: [['overthinking', 'worst case'], ['being alone', 'lying awake'], ['ask someone', 'look for proof']], 6: [['phone', 'coffee'], ['read', 'count sheep'], ['running', 'football']],
-  7: [['bad days', 'the truth'], ['unfollow', 'delete the app'], ['clickbait']], 8: [['texting', 'going out'], ['parent', 'teacher'], ['their house', 'a café']], 9: [['friend', 'parent'], ['what should i do'], ['a parent', 'a friend']],
+  7: [['bad days', 'the truth'], ['unfollow', 'delete the app'], ['clickbait']], 8: [['breathed', 'walked to school', 'kept my heart beating'], ['the light', 'a filter', 'the angle'], ['you’re funny', 'you are kind', 'you’re smart']], 9: [['texting', 'going out'], ['parent', 'teacher'], ['their house', 'a café']], 10: [['friend', 'parent'], ['what should i do'], ['a parent', 'a friend']],
 };
 test('the common answers from the contents page score 10', () => { for (const c of camps) c.prompts.forEach((p, i) => { for (const t of PLAIN[c.n][i]) assert.equal(pts(p, t), 10, `${c.n}.${i + 1} ${t}`); }); });
 test('ordinary answers land in the middle tiers', () => {
   const [body, relief, gain] = four.prompts;
   assert.equal(pts(body, 'headache'), 30); assert.equal(pts(body, 'clench my jaw'), 60); assert.equal(pts(relief, 'go for a walk'), 30); assert.equal(pts(relief, 'revise with a friend'), 60); assert.equal(pts(gain, 'quicker reactions'), 60); assert.equal(pts(gain, 'energy'), 30);
+});
+test('a word the prompt knows is not read as a misspelling of another one, and real misspellings still count', () => {
+  const [did] = C.camps[8].prompts, label = t => L.matchAnswer(did, t).label; assert.equal(label('walked'), 'Walked'); assert.equal(label('walking home'), 'Walked'); assert.equal(label('talked'), 'Talked or sang'); assert.equal(label('lauged'), 'Laughed'); assert.equal(label('breethed'), 'Breathed');
 });
 test('nonsense, blanks and near misses do not score', () => {
   for (const c of camps) for (const p of c.prompts) for (const t of ['', '   ', 'asdf', 'banana', 'the', 'qwerty', 'zzz', 'xk']) assert.equal(pts(p, t), null, `${c.n} ${p.q} ${t}`);
@@ -135,8 +139,8 @@ test('the total gets a word too, and Maximus is only for all three hidden answer
 
 /* ---------- lessons ---------- */
 test('every camp has a tent to look round and four lesson screens of a known kind', () => {
-  const kinds = ['days', 'line', 'guess', 'reveal', 'bins', 'talk', 'steps', 'zoom', 'pulse', 'meter', 'breathe', 'quiz', 'drift', 'feed', 'write'];
-  assert.equal(camps.length, 9);
+  const kinds = ['days', 'line', 'guess', 'reveal', 'bins', 'talk', 'steps', 'zoom', 'pulse', 'meter', 'breathe', 'quiz', 'drift', 'feed', 'write', 'edit'];
+  assert.equal(camps.length, 10);
   for (const c of camps) { assert.equal(c.lesson.length, 4); assert.ok(Object.keys(c.scene.items).length >= 3); assert.equal(new Set(c.lesson.map(l => l.id)).size, 4); for (const l of c.lesson) { assert.ok(kinds.includes(l.kind), l.kind); assert.ok(l.title && l.text.length, l.id); } }
 });
 test('the stress dial starts overloaded, comes back with help, and goes flat with nothing on', () => {
@@ -162,24 +166,40 @@ test('conversations always lead somewhere', () => {
 });
 
 /* ---------- height ---------- */
+const upTo = n => Array.from({ length: n }, (_, i) => i + 1);
 test('height is the top of the camps done in a row, or the highest one when every camp is open', () => {
-  assert.equal(L.heightOf([], false), 0); assert.equal(L.heightOf([1, 2, 3], false), 2700); assert.equal(L.heightOf([1, 2, 9], false), 1800); assert.equal(L.heightOf([4], true), 3600); assert.equal(L.heightOf([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], false), 8849);
+  assert.equal(L.heightOf([], false), 0); assert.equal(L.heightOf([1, 2, 3], false), 2400); assert.equal(L.heightOf([1, 2, 10], false), 1600); assert.equal(L.heightOf([4], true), 3200); assert.equal(L.heightOf(upTo(10), false), 8000); assert.equal(L.heightOf(upTo(11), false), 8849);
 });
 test('camps open in order, Getting help is always open, and one setting opens them all', () => {
-  const open = (done, all) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => L.isOpen(n, done, all));
-  assert.deepEqual(open([], false), [1, 9]); assert.deepEqual(open([1, 2], false), [1, 2, 3, 9]); assert.equal(open([], true).length, 10); assert.ok(!open([9], false).includes(10)); assert.ok(open([1, 2, 3, 4, 5, 6, 7, 8, 9], false).includes(10));
+  const open = (done, all) => upTo(11).filter(n => L.isOpen(n, done, all));
+  assert.deepEqual(open([], false), [1, 10]); assert.deepEqual(open([1, 2], false), [1, 2, 3, 10]); assert.equal(open([], true).length, 11); assert.ok(!open([10], false).includes(11)); assert.ok(open(upTo(10), false).includes(11));
 });
 test('ranks', () => {
-  for (const [m, r] of [[0, 'Trailhead'], [900, 'Foothills'], [2700, 'Treeline'], [3600, 'Treeline'], [4500, 'Ridge'], [6300, 'Glacier'], [8100, 'High Camp'], [8849, 'Summit']]) assert.equal(L.rankFor(m), r);
+  for (const [m, r] of [[0, 'Trailhead'], [800, 'Foothills'], [2400, 'Treeline'], [3200, 'Treeline'], [4000, 'Ridge'], [6400, 'Glacier'], [8000, 'High Camp'], [8849, 'Summit']]) assert.equal(L.rankFor(m), r);
+});
+test('progress from when there were nine camps moves along by one from Camp 8 up, and nothing is lost', () => {
+  const was = { done: [1, 7, 8, 9, 10], best: { 1: 100, 8: 60, 9: 300 }, all: true, used: { ask: 2 }, at: { n: 9, i: 2 } }, now = L.carry(was);
+  assert.deepEqual(now, { done: [1, 7, 9, 10, 11], best: { 1: 100, 9: 60, 10: 300 }, all: true, used: { ask: 2 }, at: { n: 10, i: 2 } });
+  assert.deepEqual(L.carry({}), { done: [], best: {}, at: null }); assert.deepEqual(L.carry({ at: { n: 7, i: 0 } }).at, { n: 7, i: 0 });
 });
 
 /* ---------- the words ---------- */
-test('house style: no emojis, no dashes as asides, no straight quotes, nothing about food or weight, suicide only in Camp 8', () => {
+test('house style: no emojis, no dashes as asides, no straight quotes, nothing about food or weight, suicide only in Camp 9', () => {
   const walk = (x, f, path = '') => typeof x === 'string' ? f(x, path) : x && typeof x === 'object' && Object.entries(x).forEach(([k, v]) => !['any', 'pile'].includes(k) && walk(v, f, `${path}.${k}`));
   walk({ ...C, camps }, (s, path) => {
     assert.ok(!/\p{Extended_Pictographic}/u.test(s), path); assert.ok(!/ [—–-] /.test(s), `${path}: ${s}`); assert.ok(!/["']/.test(s), `${path}: ${s}`);
-    assert.ok(!/\b(diet|calorie|weight loss|thin|fat)\b/i.test(s), `${path}: ${s}`); if (/suicid/i.test(s)) assert.ok(path.startsWith('.camps.7.lesson'), path);
+    assert.ok(!/\b(diet|calorie|weight loss|thin|fat)\b/i.test(s), `${path}: ${s}`); if (/suicid/i.test(s)) assert.ok(path.startsWith('.camps.8.lesson'), path);
   });
+});
+
+test('the body image camp has no measurements, no size words and nothing to copy, in its answers as well', () => {
+  const all = JSON.stringify(C.camps[8]) + JSON.stringify(C.summit.turns.find(t => t.name === C.camps[8].fight.name));
+  for (const w of [/\d ?(kg|kilos?|lbs?|pounds|stone|calories|kcal|cm|inches)\b/i, /\b(weigh|weight|weights|bmi|calories?|kcal|slim|skinny|overweight|underweight|obese|chubby|abs|six ?pack|waist|thigh|belly|gap|macros|purg|vomit|laxative|fasting|before and after)/i, /\b(anorexi|bulimi)/i]) assert.ok(!w.test(all), `${w}: ${(all.match(w) || [])[0]}`);
+  assert.ok(C.camps[8].lesson.some(l => l.help), 'a way to Help inside the lesson');
+});
+test('not eating or being sick on purpose opens Help, and ordinary lines about food do not', () => {
+  for (const t of ['starve myself', 'starving myself', 'making myself sick', 'make myself throw up', 'i hate my body']) assert.ok(L.isCrisis(t), t);
+  for (const t of ['i am starving', 'eat lunch', 'felt sick', 'be myself', 'i hate mondays', 'digested my breakfast']) assert.ok(!L.isCrisis(t), t);
 });
 
 /* ---------- how sharp the mountain is ---------- */
@@ -199,9 +219,9 @@ test('with no graphics chip it drops at once, then stops the drift', () => {
 test('a screen held at 30 frames a second is not called slow', () => { assert.equal(feed(L.pacer(), 33.4, 2000), 1); });
 test('a machine known to have no graphics chip starts low, and still comes up if it turns out to be quick', () => { const p = L.pacer(.5); assert.ok(p.frame(300) === .5); assert.equal(feed(L.pacer(.5), 16.7, 900), 1); });
 test('one crowded pair of camp numbers is eased apart, and the rest stay on the route', () => {
-  const p = [560, 510, 458, 406, 354, 300, 262, 212, 160, 110].map(y => ({ x: 200, y })), was = p.map(q => q.y); assert.deepEqual(L.spread(p), { wide: 44, high: 44 }); p.forEach((q, i) => { assert.equal(q.x, 200); assert.ok(Math.abs(q.y - was[i]) < 6); });
+  const p = [610, 560, 510, 458, 406, 354, 300, 262, 212, 160, 110].map(y => ({ x: 200, y })), was = p.map(q => q.y); assert.deepEqual(L.spread(p), { wide: 44, high: 44 }); p.forEach((q, i) => { assert.equal(q.x, 200); assert.ok(Math.abs(q.y - was[i]) < 6); });
 });
 test('every camp number has a thumb-sized area to itself, however small the screen', () => {
-  for (const step of [15, 17, 20, 23, 26, 31, 40, 46, 60]) for (const wander of [0, 4, -7, 12]) { const p = Array.from({ length: 10 }, (_, i) => ({ x: 160 + wander * Math.sin(i * 1.7), y: 600 - i * step })), { wide, high } = L.spread(p); assert.equal(wide, 44); if (step >= 22) assert.equal(high, 44); else assert.ok(high >= 28, `${high}`);
-    for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= wide - .01 || Math.abs(p[i].y - p[j].y) >= high - .01, `step ${step}, wander ${wander}: ${i} and ${j}`); }
+  for (const step of [15, 17, 20, 23, 26, 31, 40, 46, 60]) for (const wander of [0, 4, -7, 12]) { const p = Array.from({ length: 11 }, (_, i) => ({ x: 160 + wander * Math.sin(i * 1.7), y: 600 - i * step })), { wide, high } = L.spread(p); assert.equal(wide, 44); assert.equal(high, 44, `step ${step}, wander ${wander}`);
+    for (let i = 0; i < 11; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(p[i].x - p[j].x) >= wide - .01 || Math.abs(p[i].y - p[j].y) >= high - .01, `step ${step}, wander ${wander}: ${i} and ${j}`); }
 });

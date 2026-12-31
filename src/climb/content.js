@@ -13,7 +13,7 @@
   return {
     camps,
 
-    /* Thirteen moves from the camps, and one that everybody starts with. `how` is the real-life version. `weak` is said when a move doesn't fit the pressure at the summit. */
+    /* Fourteen moves from the camps, and one that everybody starts with. `how` is the real-life version. `weak` is said when a move doesn't fit the pressure at the summit. */
     moves: {
       minute: { name: 'Take a minute', camp: 0, how: 'Say you need a second, then take it.', weak: 'You take a minute. It’s a minute, and it helps about that much.' },
       honest: { name: 'Give a real answer', camp: 1, how: 'One true sentence. “Rough week, actually.”', weak: 'You say how it really is. It’s good to have said it.' },
@@ -26,9 +26,10 @@
       sleep: { name: 'Sleep', camp: 6, how: 'Phone across the room, lights off. Get up at about the same time each day if you can.', weak: 'You get some sleep. Most things are a bit smaller afterwards.' },
       moving: { name: 'Get moving', camp: 6, how: 'Ten minutes of anything. Walking to the shop counts.', weak: 'You go round the block. Your legs feel better than the rest of you.' },
       mute: { name: 'Mute it', camp: 7, how: 'Mute it, unfollow it or press “not interested”. You can always undo it.', weak: 'You mute something. It’s one less thing making a noise.' },
-      friend: { name: 'See a friend', camp: 8, how: 'In person if you can. You don’t have to talk about the problem.', weak: 'You go and see a friend. It doesn’t fix it, and it’s still the best hour of the day.' },
-      adult: { name: 'Tell an adult', camp: 8, how: 'Pick one you trust and tell them the part that worries you most.', weak: 'You tell an adult you trust. They take a corner of it.' },
-      ask: { name: 'Ask for help', camp: 9, how: 'Two sentences to one person. “I haven’t been doing well for about a month. Can you help me work out who to talk to?”', weak: 'You ask someone for help. They say yes, which people mostly do.' },
+      go: { name: 'Go anyway', camp: 8, how: 'Put on something comfortable and turn up for ten minutes. You’re allowed to leave after that.', weak: 'You turn up anyway, for ten minutes. It’s easier being there than it was getting there.' },
+      friend: { name: 'See a friend', camp: 9, how: 'In person if you can. You don’t have to talk about the problem.', weak: 'You go and see a friend. It doesn’t fix it, and it’s still the best hour of the day.' },
+      adult: { name: 'Tell an adult', camp: 9, how: 'Pick one you trust and tell them the part that worries you most.', weak: 'You tell an adult you trust. They take a corner of it.' },
+      ask: { name: 'Ask for help', camp: 10, how: 'Two sentences to one person. “I haven’t been doing well for about a month. Can you help me work out who to talk to?”', weak: 'You ask someone for help. They say yes, which people mostly do.' },
     },
 
     quick: {
@@ -38,6 +39,7 @@
       scroll: 'Scroll to see if that’s true', rewrite: 'Rewrite the timetable', notes: 'Compare notes with everyone', clock: 'Watch the clock',
       push: 'Push it away', reread: 'Reread the whole chat', plan: 'Plan every possible sentence', onemore: 'One more', reply: 'Reply to everybody now', snooze: 'Snooze',
       online: 'Check who’s online', look: 'Watch the story', screenshot: 'Send screenshots to people', stare: 'Watch the dots', post: 'Post so they’ll see it',
+      swap: 'Try a sixth shirt', zoom: 'Take a photo and zoom in', versus: 'Compare yourself with him', towel: 'Stay under a towel', hide: 'Hide in the toilets',
       solo: 'Handle it yourself', research: 'Read about it until 1am', act: 'Act normal', watch: 'Watch for a reply all night', promise: 'Promise to always be there',
       compare: 'Think of people who have it worse', wait: 'Give it another week', draft: 'Write it, then delete it',
     },
@@ -46,12 +48,12 @@
 
     ranks: 'Finishing camps moves you up. There’s no leaderboard and nobody else can see this.',
 
-    climbers: { Kofi: [1, 6], Noor: [2], Aisha: [3, 7], Tomás: [4, 9], Linh: [5], Jake: [8] },
+    climbers: { Kofi: [1, 6], Noor: [2], Aisha: [3, 7], Tomás: [4, 10], Linh: [5], Dev: [8], Jake: [9] },
 
     summit: {
       name: 'The final fight', minutes: 8,
       title: 'One rough week',
-      text: ['Monday to Friday brings one pressure a day. Saturday and Sunday bring two each. That’s all nine of them.', 'Your whole kit is available. Some moves fit a pressure better than others, and the same move twice in a row still counts for half.'],
+      text: ['Monday to Thursday brings one pressure a day. Friday, Saturday and Sunday bring two each. That’s all ten of them.', 'Your whole kit is available. Some moves fit a pressure better than others, and the same move twice in a row still counts for half.'],
       fallback: 8,
       turns: [
         { when: 'Monday', name: 'Exam Week', says: 'Two tests and an essay, all due Friday.', pile: ['test', 'test', 'essay'], damage: 20,
@@ -66,7 +68,10 @@
         { when: 'Thursday', name: 'What Will People Say', says: 'Everyone will find out.', pile: ['everyone will find out', 'they’ll talk'], damage: 25,
           fits: { talk: [30, 'You tell one person who gets it. “Oh, me too,” they say. So that’s one less person who’ll talk.'], honest: [20, 'You say it first, in your own words. It sounds much smaller like that.'], check: [20, 'Everyone? You can name two people, and one of them is on your side.'], friend: [25, 'You sit with a friend at lunch. If anyone’s looking, they’re looking at two of you.'] },
           quick: ['laugh', 5, 15, 'You make the joke before anybody else can. Nobody else was going to.'] },
-        { when: 'Friday', name: 'The Group Chat', says: '47 unread. One of them says your name.', pile: ['47 unread', 'one has your name in it', 'lol'], damage: 30,
+        { when: 'Friday morning', name: 'The Changing Room', says: 'Not that shirt. Not that one either.', pile: ['not that one', 'everyone’s going to notice'], damage: 25,
+          fits: { go: [30, 'The comfortable one, and out of the door. By second lesson you’ve forgotten which one it was.'], mute: [20, 'You mute the account that makes you feel like this. It was selling something anyway.'], honest: [20, '“Hated getting dressed today.” “Same,” says the person next to you.'], friend: [25, 'You get ready at a friend’s house. There’s one mirror, and they won’t get out of the way.'] },
+          quick: ['swap', 5, 15, 'A sixth shirt. It’s the first one again.'] },
+        { when: 'Friday night', name: 'The Group Chat', says: '47 unread. One of them says your name.', pile: ['47 unread', 'one has your name in it', 'lol'], damage: 30,
           fits: { mute: [30, 'Muted for the weekend. If it matters, someone will ring.'], check: [20, 'It was “ask her, she’ll know”. That’s all it was.'], friend: [30, 'You go to somebody’s house instead of reading about it.'], honest: [20, 'You message one person directly. They answer in a minute, like a person.'] },
           quick: ['reread', 5, 15, 'You read all 47, twice.'] },
         { when: 'Saturday morning', name: 'The Replay', says: 'Remember what you said on Tuesday?', pile: ['remember tuesday?', 'from the beginning'], damage: 25,
@@ -103,7 +108,7 @@
       },
       top: {
         title: '8,849 metres',
-        text: ['You’re at the top. Turn round. All nine of them are still down there, and they look a lot smaller from here.', 'They’ll come back, because weeks like that do. You know what to do with each of them now.'],
+        text: ['You’re at the top. Turn round. All ten of them are still down there, and they look a lot smaller from here.', 'They’ll come back, because weeks like that do. You know what to do with each of them now.'],
         card: 'Your card has the moves you used most. Hold the picture to save it, or use the button.',
       },
     },
