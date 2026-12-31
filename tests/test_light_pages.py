@@ -12,7 +12,7 @@ import unittest
 from altiora.server import App, WebServer, make_handler
 from altiora.util import load_json
 from tests.browser_kit import SHOTS, drive, missing
-from tests.helpers import REPO, TempContent, png, save
+from tests.helpers import OWN_DESIGN, REPO, TempContent, png, save
 from tests.test_every_page import LANGUAGES
 
 LIMIT = 150_000
@@ -127,7 +127,7 @@ class Styles(unittest.TestCase):
 
     def test_what_only_a_few_pages_show_has_its_own_stylesheet(self):
         with open(os.path.join(REPO, '.altiora-build.json'), encoding='utf-8') as f:
-            pages = [x for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES]
+            pages = [x for x in json.load(f)['files'] if x.endswith('/index.html') and x[:-11] not in LANGUAGES and x not in OWN_DESIGN]
         found = {}
         for x in pages:
             with open(os.path.join(REPO, x), encoding='utf-8') as f:

@@ -7,7 +7,7 @@ import re
 import unittest
 
 from tests.browser_kit import drive, missing
-from tests.helpers import REPO
+from tests.helpers import OWN_DESIGN, REPO
 from tests.test_every_page import pages, preview, serve
 
 
@@ -79,7 +79,7 @@ class InTheBrowser(unittest.TestCase):
         self.check('bending,light,edge')
 
     def test_the_bar_takes_the_tone_of_what_is_behind_it_on_every_page(self):
-        found = [p[1:] for p in pages(REPO) if p != '/']
+        found = [p[1:] for p in pages(REPO) if p != '/' and p[1:] + 'index.html' not in OWN_DESIGN]
         self.assertGreater(len(found), 20)
         self.assertGreaterEqual(self.check('tones', pages=found)['contrast'], 4.5)
 

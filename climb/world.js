@@ -1,10 +1,11 @@
 /* The mountain behind everything: where the camera stands, who is on the route, which camps are lit, what the weather is doing.
    If the browser can't draw it, the same calls swap between three still pictures instead. */
 window.ClimbWorld = (() => {
-  const canvas = document.getElementById('mountain'), stillBox = document.getElementById('still'), rad = Math.PI / 180;
+  let canvas = document.getElementById('mountain'); const stillBox = document.getElementById('still'), rad = Math.PI / 180;
   const { CAMPS, SUMMIT } = window.ClimbLogic, small = Math.min(screen.width, screen.height) < 700 || (navigator.deviceMemory || 8) <= 3;
   const narrow = () => innerWidth < 900;
-  let m = null, lit = [], place = null, pins = null, view = null, legs = {}, leg = 0, moving = true;
+  let m = null, lit = [], place = null, pins = null, view = null, legs = {}, leg = 0, moving = true, low = false, began = null;
+  const fetched = {}, fetchScript = src => fetched[src] = fetched[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { delete fetched[src]; no(new Error(src)); }; document.head.append(s); });
 
   const around = v => {
     const p = m.at(v.k), a = (v.az ?? 306) * rad;
@@ -44,7 +45,7 @@ window.ClimbWorld = (() => {
   }
 
   const VIEWS = {
-    map: () => fit(tall() ? { eye: [-6550, 7300, 7300], look: [-1000, 900, 7050], fov: 41, shift: [0, .13] } : { eye: [-7524, 5466, 6850], look: [-300, 300, 7180], fov: 33, shift: [innerWidth < 1200 ? .1 : .16, 0] }),
+    map: () => ({ ...fit(tall() ? { eye: [-6550, 7300, 7300], look: [-1000, 900, 7050], fov: 41, shift: [0, .13] } : { eye: [-7524, 5466, 6850], look: [-300, 300, 7180], fov: 33, shift: [innerWidth < 1200 ? .1 : .16, 0] }), limits: [-.30, .22, .004, .12] }),
     near,
     tent: n => room(around({ k: n - 1, dist: 420, az: 312, h: 60, up: 60, fov: 46 })),
     ledge: (n, i) => room(around({ k: n - 1 + [.14, .30, .47, .64][i], dist: tall() ? 1500 : 1300, az: [316, 298, 314, 300][i], h: [-20, 40, -10, 60][i], up: tall() ? 160 : 190, fov: 46 })),
@@ -71,12 +72,12 @@ window.ClimbWorld = (() => {
   }
 
   /* The ten camps are 3D models that stand in the world for good. Fetch the one that is needed next first. */
-  const packs = {}; window.MOUNTAIN_CAMP = (n, g) => { packs[n] = 2; m && m.camp(n, g); };
+  const packs = {}; window.MOUNTAIN_CAMP = (n, g) => { packs[n] = g; m && m.camp(n, g); };
   const pitch = n => new Promise(ok => { if (!m || n < 1 || n > CAMPS || packs[n]) return ok(); packs[n] = 1; const s = document.createElement('script'); s.src = `camps3d/${n}.js`; s.onload = ok; s.onerror = () => { packs[n] = 0; ok(); }; document.head.append(s); });
   /* sharper ground for the stretch being climbed */
   window.MOUNTAIN_LEG = (n, g) => { legs[n] = g; };
   function ground(n) {
-    pitch(n); pitch(n - 1); if (!m || leg === n || n < 1 || n > SUMMIT) return; leg = n;
+    pitch(n); pitch(n - 1); if (low) pitch(n + 1); if (low || !m || leg === n || n < 1 || n > SUMMIT) return; leg = n;
     const put = () => leg === n && m.leg(legs[n], `legs/${n}${small ? '-s' : ''}.webp`).catch(() => {});
     if (legs[n]) return put();
     const s = document.createElement('script'); s.src = `legs/${n}.js`; s.onload = put; s.onerror = () => { leg = 0; }; document.head.append(s);
@@ -87,17 +88,21 @@ window.ClimbWorld = (() => {
 
   const api = {
     get live() { return !!m; }, small, narrow,
-    async start({ motion, onReady, onLost }) {
-      moving = motion; if (document.documentElement.hasAttribute('data-light')) return false;
-      try { await Promise.all(['mountain-data.js', 'rocks.js', 'mountain.js'].map(src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.append(s); }))); } catch (e) { console.warn('No live mountain:', e.message); return false; }
-      try { m = window.ClimbMountain && window.ClimbMountain.create(canvas, { small, onFrame: p => pins && pins(p, m), onLost: () => { m = null; document.body.classList.remove('live'); onLost(); } }); } catch (e) { console.warn('No live mountain:', e.message); m = null; }
-      if (!m) return false;
+    /* look: 'low' is the low-poly mountain. It needs no photo, no grain and no finer ground, and fetches a camp's tents when that camp comes near */
+    async start({ motion, look: style, onReady, onLost }) {
+      moving = motion; low = style === 'low'; const mine = began = {}; document.documentElement.classList.toggle('low', low); const off = () => { document.documentElement.classList.remove('low'); return false; }; if (document.documentElement.hasAttribute('data-light')) return off();
+      try { await Promise.all(['mountain-data.js', 'rocks.js', ...low ? ['low.js'] : [], 'mountain.js'].map(fetchScript)); } catch (e) { console.warn('No live mountain:', e.message); return off(); }
+      if (began !== mine) return true;
+      try { m = window.ClimbMountain && window.ClimbMountain.create(canvas, { small, low, onFrame: p => pins && pins(p, m), onLost: () => { m = null; document.body.classList.remove('live'); onLost(); } }); } catch (e) { console.warn('No live mountain:', e.message); m = null; }
+      if (!m) return off();
       m.motion(motion);
-      try { await m.load({ land: small ? 'mountain-small.webp' : 'mountain.webp', sky: small ? 'sky-small.webp' : 'sky.webp' }); } catch (e) { console.warn('No live mountain:', e.message); m = null; return false; }
-      m.grain('grain.webp').catch(() => {});
+      try { await m.load({ land: small ? 'mountain-small.webp' : 'mountain.webp', sky: low ? 'sky-low.webp' : small ? 'sky-small.webp' : 'sky.webp' }); } catch (e) { if (began !== mine) return true; console.warn('No live mountain:', e.message); m = null; return off(); }
+      if (began !== mine) return true; const me = m; if (!low) m.grain('grain.webp').catch(() => {}); for (const n in packs) if (packs[n].data) m.camp(+n, packs[n]);
       for (const a of ['stand', 'stand-b', 'sit']) m.art(a, `art/${a}.webp`).then(() => m && m.redraw()).catch(() => {});
-      document.body.classList.add('live'); dress(); onReady(); (async () => { try { await m.rocks(); } catch (e) { console.warn('No rocks:', e.message); } for (let n = 1; n <= CAMPS; n++) await pitch(n); })(); return true;
+      document.body.classList.add('live'); dress(); onReady(); (async () => { try { await me.rocks(); } catch (e) { console.warn('No rocks:', e.message); } if (low) return; for (let n = 1; n <= CAMPS && m === me; n++) await pitch(n); })(); return true;
     },
+    /* change the look while the course is open: the old mountain goes, and a new one is built on a fresh canvas */
+    restyle(opts) { began = null; if (m) m.stop(); m = null; leg = 0; document.body.classList.remove('live'); const c = canvas.cloneNode(false); canvas.replaceWith(c); canvas = c; return this.start(opts); },
     lights(list) { lit = list; dress(); },
     reach(k, now) { m && m.reach(k, now); },
     motion(on) { moving = on; m && m.motion(on); },

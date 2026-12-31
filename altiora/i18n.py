@@ -15,7 +15,7 @@ from .util import h, js_json, load_json
 KEEP = {'Project Altiora', 'Altiora', 'Project <0>Altiora</0>'}     # the name is the same everywhere
 ENGLISH = {'code': 'en', 'name': 'English', 'dir': 'ltr'}
 LEGAL = ('privacy/', 'terms/', 'cookies/')        # the English text is the one that counts, so it is shown as it is
-ONLY_ENGLISH = ('account/', 'forms/', '404.html')  # signed-in and private pages
+ONLY_ENGLISH = ('account/', 'forms/', '404.html', 'climb/')  # signed-in and private pages, and the course that exists in English only
 SLOT = '<!--LANGS:%s-->'
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 DATE = re.compile(r'^(\d{1,2}) (%s) (\d{4})$' % '|'.join(MONTHS))
@@ -401,6 +401,8 @@ def page_data(d, lang):
         if it['type'] in ('programme', 'page'):
             it['words'] = ' '.join([it.get('words') or '', it['title']])
             it['title'], it['summary'] = lang.get(it['title']) or it['title'], lang.get(it['summary']) or it['summary']
+            if (it.get('url') or '').startswith(ONLY_ENGLISH):
+                it['url'] = '../' + it['url']     # there is no page in this language, so lead to the English one
     for o in d.get('opps') or []:
         o['search'] = ' '.join(str(o.get(k) or '') for k in ('where', 'who'))
         for k in ('who', 'age', 'where', 'cost', 'deadline'):

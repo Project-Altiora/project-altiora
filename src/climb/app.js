@@ -79,7 +79,7 @@
     if (!W.live) { const sel = els[(picked || next) - 1]; sel.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   }
   /* drag to look around */
-  { let p = null; const el = $('#mountain'); el.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (!p) return; W.turn((e.clientX - p[0]) / innerWidth * -.7, (e.clientY - p[1]) / innerHeight * .25); p = [e.clientX, e.clientY]; }); const up = () => { p = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+  { let p = null; const el = document; el.addEventListener('pointerdown', e => { if (e.target.id !== 'mountain') return; p = [e.clientX, e.clientY]; e.target.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (!p) return; W.turn((e.clientX - p[0]) / innerWidth * -.7, (e.clientY - p[1]) / innerHeight * .25); p = [e.clientX, e.clientY]; }); const up = () => { p = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
 
   const screens = {
     /* ---------- the tent ---------- */
@@ -287,15 +287,23 @@
     const have = owned(); $('#kitList').innerHTML = Object.entries(C.moves).map(([id, m]) => have.includes(id) ? `<li><b>${m.name}</b><span>${m.how}</span></li>` : `<li class="not"><b>${m.name}</b><span>${place(m.camp)}</span></li>`).join(''); $('#kitCount').textContent = `${have.length} of ${Object.keys(C.moves).length} packed. ${C.ranks}`; $('#kitBox').showModal(); $('#kitBox').scrollTop = 0; $('#kitTitle').focus({ preventScroll: true });
   }
   $('#help').onclick = () => openHelp(false); $('#kitBtn').onclick = openKit; $('#home').onclick = () => { const n = now.n, out = now.step === 'map'; go(n, 'map'); if (out && $('#pins').children[n - 1]) $('#pins').children[n - 1].focus({ preventScroll: true }); };
-  $('#gear').onclick = () => { $('#setTimer').checked = save.timer; $('#setMotion').checked = save.motion; $('#setAll').checked = save.everything; $('#setBox').showModal(); };
+  $('#gear').onclick = () => { $('#setTimer').checked = save.timer; $('#setMotion').checked = save.motion; $('#setAll').checked = save.everything; $('#setLow').checked = save.look === 'low'; $('#setLowRow').hidden = !able; $('#setBox').showModal(); };
   const motion = () => { document.documentElement.classList.toggle('still', !save.motion); W.motion(save.motion); };
   $('#setTimer').onchange = e => { keep({ timer: e.target.checked }); if ($('#clockNote')) $('#clockNote').textContent = save.timer ? 'You get 20 seconds for each. You can turn the timer off in settings.' : 'The timer is off, so take as long as you like.'; };
   $('#setMotion').onchange = e => { keep({ motion: e.target.checked }); motion(); };
   $('#setAll').onchange = e => { keep({ everything: e.target.checked }); if (now.step === 'map') go(0, 'map'); };
-  $('#wipe').onclick = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(NINE); } catch { /* nothing was saved */ } save = { ...FRESH, timer: save.timer, motion: save.motion }; $('#setBox').close(); go(0, 'map'); };
+  $('#wipe').onclick = () => { try { localStorage.removeItem(KEY); localStorage.removeItem(NINE); } catch { /* nothing was saved */ } save = { ...FRESH, timer: save.timer, motion: save.motion, look: save.look }; $('#setBox').close(); go(0, 'map'); };
   $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
   addEventListener('scroll', () => $('#bar').classList.toggle('stuck', scrollY > 24), { passive: true });
 
+  /* Which mountain: asked once, before anything heavy is fetched, and changed later in Settings. Where neither can be shown, there is nothing to ask. */
+  const able = !document.documentElement.hasAttribute('data-light') && (() => { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; const x = g.getExtension('WEBGL_lose_context'); x && x.loseContext(); return true; } catch { return false; } })();
+  const opts = () => ({ motion: save.motion, look: save.look, onReady: () => { document.body.classList.remove('loading'); if (now.step === 'map') go(now.n, 'map'); else W.again(); }, onLost: () => { if (now.step === 'map') go(0, 'map'); } });
+  const begin = f => f.call(W, opts()).then(ok => { if (!ok) { document.body.classList.remove('loading'); if (now.step === 'map') go(now.n, 'map'); } });
+  $('#setLow').onchange = e => { keep({ look: e.target.checked ? 'low' : 'real' }); begin(W.restyle); };
+  $$('#lookBox button').forEach(b => { b.onclick = () => { $('#lookBox').returnValue = b.value; }; });
+  $('#lookBox').addEventListener('close', () => { keep({ look: $('#lookBox').returnValue === 'low' ? 'low' : 'real' }); begin(W.start); });
+
   motion(); go(0, 'map');
-  W.start({ motion: save.motion, onReady: () => { document.body.classList.remove('loading'); if (now.step === 'map') go(now.n, 'map'); else W.again(); }, onLost: () => { if (now.step === 'map') go(0, 'map'); } }).then(ok => { if (!ok) document.body.classList.remove('loading'); });
+  if (able && !save.look) { $('#lookBox').returnValue = ''; $('#lookBox').showModal(); } else begin(W.start);
 }

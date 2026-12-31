@@ -4,7 +4,7 @@ import os
 import re
 import unittest
 
-from tests.helpers import REPO, TempContent, load, save
+from tests.helpers import OWN_DESIGN, REPO, TempContent, load, save
 
 MOTTO = 'Ad Altiora, Towards higher'
 NOTE = 'EDITOR-ONLY-NOTE: this sentence must never be published anywhere.'
@@ -44,7 +44,7 @@ class Production(unittest.TestCase):
         self.assertIn('999', self.files['help/index.html'])
 
     def test_every_footer_shows_the_motto_once_and_no_page_shows_the_old_line(self):
-        pages = {rel: text for rel, text in self.files.items() if rel.endswith('.html')}
+        pages = {rel: text for rel, text in self.files.items() if rel.endswith('.html') and rel not in OWN_DESIGN}
         self.assertGreater(len(pages), 170)
         words = os.path.join(REPO, 'content', 'i18n')
         said = {n[:-5]: load(os.path.join(words, n))['strings'][MOTTO] for n in os.listdir(words)}
