@@ -4,7 +4,7 @@
 of a page, {{if help}} ... {{end}} keeps a part only while that module is on."""
 import json, os, re
 
-from .site import ARROW_SVG, MENU_SVG, NE_SVG, SECTOR_LABEL, h, nav_items, on
+from .site import ARROW_SVG, MENU_SVG, NE_SVG, SECTOR_LABEL, STILL_CHECKING, h, nav_items, on
 
 ART = {'global-health-literacy': 'wave', 'mental-health-wellbeing': 'ring',
        'financial-digital-literacy': 'leaf', 'youth-innovation-entrepreneurship': 'rosette'}
@@ -105,6 +105,8 @@ def render(ctx, template, art, asset):
                     flat['%s.%s' % (part, k)] = lines(v)
                 elif k == 'list':
                     flat['%s.%s' % (part, k)] = ''.join('<li>%s</li>' % rich(x) for x in v)
+    if not ctx['help']:   # as on Start here: no page promises checked services before one is published
+        flat['work.help.text'] = h(STILL_CHECKING)
     flat.update({'name.' + k: h(v) for k, v in SECTOR_LABEL.items()})
     flat.update({'letter': letter(ctx, asset), 'nav': nav(ctx), 'menu': nav(ctx, arrows=True), 'cards': cards(ctx, copy, art), 'icon.menu': MENU_SVG, 'icon.out': NE_SVG,
                  'team.people': people(ctx, art, asset), 'foot.links': foot_links(ctx)})

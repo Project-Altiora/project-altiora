@@ -29,7 +29,11 @@
     var w = S.understand(q, D.countries), hits = find(w), costly = false;
     if(!hits.length && w.costs.length){ hits = find(Object.assign({}, w, {costs: []})); costly = hits.some(function(x){ return x[1].type === 'opportunity'; }); }
     var go = new URLSearchParams(); go.set('q', costly ? w.minus.costs : q);
-    S.needNow(now, urgent || !hits.length, w.place);
+    // Nothing found: a search for nothing but a kind of listing or a cost is told only that. Any other words may be
+    // somebody's own for a crisis, so the way to help stays on the screen, below the answer to the search.
+    var listing = !w.rest.length && (w.kinds.length || w.costs.length);
+    S.needNow(now, urgent || (!hits.length && !listing), w.place);
+    if(urgent || hits.length) sug.before(now); else out.after(now);
     var help = now.querySelector('b'), found = !hits.length ? T('No results') : hits.length === 1 ? T('1 result') : T('{} results', hits.length);
     tell(!help ? found : urgent ? help.textContent + ' ' + found : found + '. ' + help.textContent);
     if(urgent || !hits.length) sug.innerHTML = '';

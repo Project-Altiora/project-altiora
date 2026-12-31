@@ -45,7 +45,7 @@
   "rolling": true,
   "starts": null,
   "ends": null,
-  "notes": "Current course deadline is 31 December 2026 (end of day UTC); if extended into 2027, work done in 2026 carries forward. 2027 edition not yet confirmed."
+  "notes": "The course must be finished by 30 June 2027 (end of day UTC); the team may extend this."
  },
  "costs": {
   "application": {
@@ -91,6 +91,11 @@
  "source_url": "https://cs50.harvard.edu/x/faqs/",
  "evidence": [
   {
+   "fact": "deadline",
+   "quote": "the deadline to complete the course is 2027-06-30T23:59:00+00:00",
+   "url": "https://cs50.harvard.edu/x/syllabus/"
+  },
+  {
    "fact": "cost",
    "quote": "There is a “free” or “audit” option which requires no payment.",
    "url": "https://cs50.harvard.edu/x/faqs/"
@@ -112,7 +117,7 @@
   }
  ],
  "checks": {
-  "research_checked_on": "2026-12-17",
+  "research_checked_on": "2026-12-26",
   "research_method": "Read on the provider's own website by Claude (an AI assistant) for Project Altiora. Some pages came from a recent stored copy (8-17 December 2026).",
   "human_checked_on": null,
   "human_checked_by": null,

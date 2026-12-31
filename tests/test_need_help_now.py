@@ -57,13 +57,14 @@ class Built(unittest.TestCase):
         self.assertIn('Contact your local emergency services or an adult you trust', page)
         for gone in ('Coverage today', 'directories below', 'None published', 'id="directories"', 'data-help-country', 'Services we have checked', 'none yet', 'Pick a country'):
             self.assertNotIn(gone, page)
+        self.assertIn('We are still checking services. See what to do if you need help now.', files['index.html'])
         for rel in ('start/index.html', 'opportunities/index.html', 'volunteer/index.html'):
             line = self.line(files[rel])
             self.assertIn('Need help now? Contact your local emergency services or an adult you trust.', line)
             self.assertNotIn('we have checked', line)
             self.assertNotRegex(line, r'\d')
         for rel, text in files.items():
-            if rel.endswith('.html') and rel != 'index.html':
+            if rel.endswith('.html'):
                 text = re.sub(r'<script[^>]* id="i18n".*?</script>', '', text, flags=re.S)
                 self.assertNotRegex(text, 'official directories|services we have checked|hecked services', rel)
 

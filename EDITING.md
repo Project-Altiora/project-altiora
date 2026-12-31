@@ -118,8 +118,9 @@ good while keeping the file.
 **Help records marked `"sensitive": true`** (emergency numbers, crisis lines, protection hotlines): call
 or open the route yourself before you publish. A wrong number can hurt someone.
 
-**When someone searches for help in a crisis.** On Start here, words such as suicide, self harm, abuse or انتحار, and any
-search with no result, show a fixed "Need help now?" line that leads to Find local help. A crisis word never shows
+**When someone searches for help in a crisis.** On Start here, words such as suicide, self harm, abuse or انتحار show a
+fixed "Need help now?" line that leads to Find local help. A search with no result shows it too, below the answer,
+unless it names nothing but a kind of listing or a cost ("scholarship", "fully funded"). A crisis word never shows
 listings, and the listings page shows the same line for one. The line names a service only when the visitor also types
 a country with a published emergency or wellbeing record; until then it says to contact local emergency services or an
 adult you trust. The words are in `static/search.js` (`URGENT`), with a table of examples in
