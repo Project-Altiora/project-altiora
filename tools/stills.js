@@ -9,16 +9,16 @@ const root = path.join(__dirname, '..'), pictures = path.join(root, 'src', 'medi
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const SCENES = ['hero', 'health', 'knowledge', 'opportunity'];
 const STILLS = [
-  { name: 'wide', view: [1600, 1000], sharp: 1.5, calm: { hero: [[88, 96, 860, 270], [88, 366, 620, 170]], health: [[88, 170, 600, 640]], knowledge: [[88, 130, 600, 560]], opportunity: [[88, 180, 640, 580]] } },
-  { name: 'tall', view: [390, 700], sharp: 2, calm: { hero: [[22, 60, 346, 220]], health: [[22, 60, 346, 230]], knowledge: [[22, 60, 346, 230]], opportunity: [[22, 60, 346, 230]] } },
+  { name: 'wide', view: [1600, 1000], sharp: 1.5, windows: [1040, 1280, 1600, 1920, 2560] },
+  { name: 'tall', view: [390, 700], sharp: 2, calm: SCENES.map(() => [[22, 60, 346, 170]]) },
 ];
 const LARGE = 6;
 const PRINTS = [
-  { name: 'person', x: 1, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 144, 324, 110]] },
-  { name: 'wave', x: 0.33, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 144, 324, 66]] },
-  { name: 'mountain', x: 2, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 94, 324, 130]] },
-  { name: 'earth', x: 3, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 94, 324, 110]], margin: [[-40, 0, 4, 560], [356, 0, 400, 560]] },
-  { name: 'stamp', x: 4, view: [360, 480], stamp: { x: 80, y: 122, w: 200, h: 236 }, cut: [97, 157, 166, 166], calm: [[18, 14, 324, 60]] },
+  { name: 'person', x: 1, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 142, 313, 144], [18, 282, 193, 24]] },
+  { name: 'wave', x: 0.33, view: [360, 640], cut: [0, 130, 360, 480], calm: [[18, 142, 313, 104], [18, 242, 24, 24]] },
+  { name: 'mountain', x: 2, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 92, 313, 164], [18, 252, 277, 24]] },
+  { name: 'earth', x: 3, view: [360, 560], cut: [0, 80, 360, 480], calm: [[18, 92, 313, 144], [18, 232, 193, 24]], margin: [[-40, 0, 4, 560], [356, 0, 400, 560]] },
+  { name: 'stamp', x: 4, view: [360, 480], stamp: { x: 80, y: 122, w: 200, h: 236 }, cut: [97, 157, 166, 166], calm: [[18, 12, 313, 64], [18, 72, 253, 24]] },
 ];
 const PACK = `
 import os, sys
@@ -34,9 +34,37 @@ for name in sorted(n for n in os.listdir(folder) if n.startswith('still-')):
 `;
 
 function quiet(page, { calm, margin }) {
-  const block = calm.map(([left, top, width, height]) => `<p style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">${'M'.repeat(Math.ceil(width / 10) * Math.ceil(height / 20))}</p>`).join('');
-  return page.replace(/(<div class="words" data-stage="\d">)[\s\S]*?(<\/div>)/g, (all, open, close) => open + block + close)
-    .replace('<div class="stage"', `<div class="stage" data-margin="${JSON.stringify(margin)}"`).replace('</head>', '<style>.bar{display:none!important}.words{visibility:hidden}.words p{position:fixed;margin:0;overflow:hidden;font:20px/20px monospace;word-break:break-all;max-width:none!important}</style></head>');
+  const block = calm.map(([left, top, width, height]) => `<i class="solid" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px"></i>`).join('');
+  return page.replace(/(<div class="words" data-stage="\d">)[\s\S]*?(<\/div>)/g, (all, open, close) => `${open}<p>${block}</p>${close}`)
+    .replace('<div class="stage"', `<div class="stage" data-margin="${JSON.stringify(margin)}"`).replace('</head>', '<style>.bar{display:none!important}.words{visibility:hidden}.words p{position:fixed;height:1px;margin:0}.words .solid{position:fixed;min-height:0;padding:0}</style></head>');
+}
+
+async function room(browser, base, { view: [unit], windows }) {
+  const languages = ['', ...fs.readdirSync(path.join(root, 'content', 'i18n')).map((file) => path.basename(file, '.json') + '/')], rows = SCENES.map(() => []), STEP = 10;
+  for (const language of languages) {
+    const context = await browser.newContext({ reducedMotion: 'reduce' }), page = await context.newPage();
+    await page.goto(base + language);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of windows) {
+      await page.setViewportSize({ width, height: Math.round(width * 0.625) });
+      const lines = await page.evaluate(([scenes, k]) => scenes.map((name) => {
+        const scene = document.querySelector('.scene.' + name), { top } = scene.getBoundingClientRect(), walk = document.createTreeWalker(scene.querySelector('.words'), NodeFilter.SHOW_TEXT), found = [...scene.querySelectorAll('.solid')].map((e) => e.getBoundingClientRect());
+        for (let text = walk.nextNode(); text; text = walk.nextNode()) if (text.data.trim()) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          found.push(...range.getClientRects());
+        }
+        return found.filter((b) => b.width > 1).map((b) => [b.top - top, document.dir === 'rtl' ? innerWidth - b.left : b.right, b.bottom - top].map((v) => v * k));
+      }), [SCENES, unit / width]);
+      lines.forEach((list, n) => { for (const [b, c, d] of list) for (let i = Math.floor(b / STEP); i * STEP < d; i++) rows[n][i] = Math.max(rows[n][i] || 0, Math.ceil(c)); });
+    }
+    await context.close();
+  }
+  return rows.map((row) => row.reduce((blocks, wide, i) => {
+    const last = blocks[blocks.length - 1];
+    if (last && last[1] + last[3] === i * STEP && Math.abs(last[2] - wide) < STEP) { last[2] = Math.max(last[2], wide); last[3] += STEP; } else blocks.push([0, i * STEP, wide, STEP]);
+    return blocks;
+  }, []));
 }
 
 async function studio() {
@@ -74,15 +102,16 @@ async function studio() {
     await context.close();
     fs.writeFileSync(path.join(folder, name + '.png'), Buffer.from(data.split(',')[1], 'base64'));
   };
-  return { shoot, folder, close: async () => { await browser.close(); server.close(); fs.rmSync(folder, { recursive: true }); } };
+  return { shoot, folder, room: (shape) => room(browser, `http://127.0.0.1:${server.address().port}/`, shape), close: async () => { await browser.close(); server.close(); fs.rmSync(folder, { recursive: true }); } };
 }
 
 async function stills() {
-  const { shoot, folder, close } = await studio(), only = process.argv[2] || '';
+  const { shoot, folder, room, close } = await studio(), only = process.argv[2] || '';
   try {
-    for (const shape of STILLS) {
-      for (const [n, scene] of SCENES.entries()) if (`still-${scene}-${shape.name}`.includes(only)) await shoot(`still-${scene}-${shape.name}`, n, shape, shape.calm[scene]);
-      const mirrored = shape.calm.opportunity.map(([left, top, width, height]) => [shape.view[0] - left - width, top, width, height]);
+    for (const shape of STILLS.filter(({ name }) => SCENES.some((scene) => `still-${scene}-${name}-rtl`.includes(only)))) {
+      const calm = shape.calm || await room(shape);
+      for (const [n, scene] of SCENES.entries()) if (`still-${scene}-${shape.name}`.includes(only)) await shoot(`still-${scene}-${shape.name}`, n, shape, calm[n]);
+      const mirrored = calm[3].map(([left, top, width, height]) => [shape.view[0] - left - width, top, width, height]);
       if (`still-opportunity-${shape.name}-rtl`.includes(only)) await shoot(`still-opportunity-${shape.name}-rtl`, 3, shape, mirrored, 'ar/');
     }
     for (const { name, x, calm, ...shape } of PRINTS) if (`print-${name}`.includes(only)) await shoot('print-' + name, x, { ...shape, sharp: LARGE }, calm);

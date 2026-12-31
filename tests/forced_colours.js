@@ -78,7 +78,7 @@ const through = () => {
     if (pane && (['top', 'right', 'bottom', 'left'].some((side) => style[side] !== '0px') || style.content === 'none')) found.push('leaves part of itself without a ground: ' + e.outerHTML.slice(0, 90));
     if (e.querySelector('canvas')) found.push('is glass although the colours are forced: ' + e.outerHTML.slice(0, 90));
   }
-  if (!looked.some((x) => x === '.bar' || x === '.dock')) found.push('has no header to look at');
+  if (!looked.some((x) => x === '.bar' || x === '.dock') && !location.pathname.startsWith('/climb/')) found.push('has no header to look at');
   return found;
 };
 

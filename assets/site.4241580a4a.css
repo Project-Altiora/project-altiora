@@ -167,6 +167,7 @@ picture{display:contents}
  .bar::before,.dock::before{background:Canvas;border-color:CanvasText}
  .bar a{color:LinkText}
  .bar .logo{background:LinkText}
+ .brand{background:Canvas;padding-inline:6px;margin-inline-start:-6px}
  .nav a:is(.here,[aria-current="page"]){text-decoration:underline;text-decoration-thickness:3px}
 }
 @media print{.bar,.dock,.cover{display:none}}

@@ -196,7 +196,7 @@ class Film(unittest.TestCase):
         self.together('fits', 'line', 'letter')
 
     def test_the_words_over_the_picture(self):
-        self.together('legible', 'ring', limit=600)
+        self.together('legible', 'ring', 'summit', limit=600)
 
     def test_what_is_fetched_and_when(self):
         self.together('lighter', 'again', 'waiting')
@@ -208,7 +208,7 @@ class Film(unittest.TestCase):
         self.together('night')
 
     def test_without_the_film(self):
-        self.together('quiet', 'spaced', 'people')
+        self.together('quiet', 'spaced', 'people', 'printed')
 
 
 if __name__ == '__main__':

@@ -286,7 +286,7 @@ function createGlass(host, { words = [], plan, lazy = false, step = null } = {})
     begin, rest, end, place, wake, change, turn,
     run: tick,
     attach(gl, wakeFilm) { reel = { gl, wake: wakeFilm }; begin(); },
-    release() { reel = film = null; last = 0; begin(); wake(); },
+    release() { reel = film = null; last = 0; if (page) page.under(null); begin(); wake(); },
     hush() { reel = film = null; use(null); },
     meet(gl) { if (!plain.matches && !reels.has(gl)) reels.set(gl, createFilmLens(gl, host, {}, hear())); },
     hold(images) { kept = images; if (page) page.hold(images); },

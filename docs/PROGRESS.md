@@ -231,6 +231,12 @@ The site's own guides say how each part works and why: `docs/JOURNEY.md` (film, 
 - With forced colours the search fields had no border or no clear focus.
 - Two moves of the film were too strongly striped on phones (up to 38 % of the screen, now at most 26 % for a moment at 360 by 640).
 - The finder fetched the rules of the search and the wave for every visitor; now only for those who use them.
+- Leaving the film for another page, the glass went on showing the film until the clouds had gone.
+- The phone's bar said "Home" when a visit began at a sector.
+- On 16:9 screens the climber stood behind the header, and at 1440 by 900 a piece of the summit was missing. The headings now keep their distance to the header on every size, and on very large screens the lines break as on a laptop.
+- The still pictures (reduced motion, data saving, no WebGL) kept far too much room free: no sea beside the person, hardly any clouds, half of the sun's glow. They look like the film now, on every size and in both directions.
+- French, Portuguese and Bengali broke one heading at an ugly place.
+- With forced colours the logo of a phone lay on the picture without a ground of its own.
 
 ## Decisions
 

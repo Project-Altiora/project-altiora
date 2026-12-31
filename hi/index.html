@@ -153,6 +153,7 @@ svg{display:block;fill:none;stroke:currentColor}
  .bar::before,.dock::before{background:Canvas;border-color:CanvasText}
  .bar a{color:LinkText}
  .bar .logo{background:LinkText}
+ .brand{background:Canvas;padding-inline:6px;margin-inline-start:-6px}
  .nav a:is(.here,[aria-current="page"]){text-decoration:underline;text-decoration-thickness:3px}
 }
 @media print{.bar,.dock,.cover{display:none}}
@@ -169,7 +170,7 @@ svg{display:block;fill:none;stroke:currentColor}
 .still{display:block;grid-area:1/1;overflow:hidden}
 .still img{display:block;width:100%;height:100%;object-fit:cover}
 [dir="rtl"] .scene:not(.opportunity) .still img{scale:-1 1}
-.words{--s:1;--v:.625vw;grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,46em);margin:104px var(--side) calc(14*var(--v))}
+.words{--s:1;--v:.625vw;--over:calc(var(--under)*1.35);grid-area:1/1;position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(33vw,max(46em,60*var(--v)));margin:var(--over) var(--side) calc(14*var(--v))}
 .film .words{--v:1svh}
 .words>*{flex:none;max-width:100%}
 .hero .words{width:min(56vw,80em);justify-content:flex-start;padding-top:calc(4.5*var(--v))}
@@ -213,7 +214,8 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
  h1{font-size:max(28px,calc(clamp(34px,5vw,60px)*var(--s)))}
  .scene h2{font-size:max(23px,calc(clamp(28px,4vw,52px)*var(--s)))}
  .still{grid-area:1/2}
- .still img{position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;object-position:center bottom}
+ .still img{position:absolute;top:0;bottom:0;inset-inline-end:0;width:50%;object-position:center 78%}
+ .opportunity .still img{object-position:center 92%}
 }
 
 .film .stage{position:fixed;inset:0;height:100lvh;z-index:5;overflow:clip;background:var(--peach);touch-action:pinch-zoom}
@@ -229,11 +231,12 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 .film[data-at="hero"] .hero,.film[data-at="health"] .health,.film[data-at="knowledge"] .knowledge,.film[data-at="opportunity"] .opportunity{opacity:1}
 .film .scene.on .words{pointer-events:auto}
 .film .lifting .scene .words{pointer-events:none}
-.film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:104px;bottom:14svh}
+.film .words{--v:1svh!important;position:absolute;margin:0;inset-inline-start:var(--side);top:var(--over);bottom:14svh}
 .film.lifted :is(.picture,.inscription,.rim){display:none!important}
 .film.lifted .stage{pointer-events:none!important;background:none!important}
 .inscription{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--cream);stroke:none;font:560 1em var(--text);letter-spacing:.06em;opacity:calc(var(--said,0)*(1 - var(--away,0)))}
 .inscription+.inscription{opacity:1}
+@media (max-width:1020px){.words{--over:104px}}
 @media (max-width:1000px) and (min-aspect-ratio:95/100){.film .words,.film .hero .words,.film .knowledge .words{width:max(37vw,270px)}}
 @media (max-height:500px) and (min-aspect-ratio:95/100){.film .words{top:64px;bottom:16px}}
 @media (max-height:500px),(max-height:640px) and (max-width:500px){.film .answer{max-width:none}.film .scene .ways{gap:.45em 1.5em;margin-top:1.05em}}
@@ -385,7 +388,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
 <div class="stage">
   <canvas class="picture" aria-hidden="true"></canvas>
   <section class="scene hero" aria-labelledby="hero-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.a2d6e311e7.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.af30e5926d.webp" type="image/webp"><source srcset="../assets/still-hero-wide.5fe2b6e19d.avif" type="image/avif"><source srcset="../assets/still-hero-wide.e554226579.webp" type="image/webp"><img src="../assets/still-hero-wide.e554226579.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.c17af568e9.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-hero-tall.cd3ce0cd36.webp" type="image/webp"><source srcset="../assets/still-hero-wide.f5dca3e88b.avif" type="image/avif"><source srcset="../assets/still-hero-wide.e5696def3e.webp" type="image/webp"><img src="../assets/still-hero-wide.e5696def3e.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="0">
       <h1 id="hero-title"><span>Project Altiora को</span> <span>युवा चलाते हैं।</span></h1>
       <p class="plain">यह एक शैक्षिक परियोजना है, जिसके तीन क्षेत्र हैं:</p>
@@ -393,7 +396,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     </div>
   </section>
   <section class="scene health" id="health" aria-labelledby="health-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.e645aeeaa2.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.ece2ce5532.webp" type="image/webp"><source srcset="../assets/still-health-wide.8756f6dc6c.avif" type="image/avif"><source srcset="../assets/still-health-wide.4385e7e160.webp" type="image/webp"><img src="../assets/still-health-wide.4385e7e160.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.7c25521970.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-health-tall.390aa6722b.webp" type="image/webp"><source srcset="../assets/still-health-wide.04d1d1d387.avif" type="image/avif"><source srcset="../assets/still-health-wide.cbea8381c1.webp" type="image/webp"><img src="../assets/still-health-wide.cbea8381c1.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="1">
       <h2 id="health-title"><small>स्वास्थ्य</small> <span>ब्रेन कैंसर मुश्किल शब्द लेकर आता है।</span> <span>चिंता चुप्पी लेकर आती है।</span></h2>
       <p class="answer">युवा दोनों को आसान शब्दों में ढाल रहे हैं।</p>
@@ -401,7 +404,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     </div>
   </section>
   <section class="scene knowledge" id="knowledge" aria-labelledby="knowledge-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.430a7ec0fd.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.1013825566.webp" type="image/webp"><source srcset="../assets/still-knowledge-wide.e11e1ab97d.avif" type="image/avif"><source srcset="../assets/still-knowledge-wide.4831d83883.webp" type="image/webp"><img src="../assets/still-knowledge-wide.4831d83883.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.88c8fecf9c.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-knowledge-tall.38772316c1.webp" type="image/webp"><source srcset="../assets/still-knowledge-wide.4ad218f73c.avif" type="image/avif"><source srcset="../assets/still-knowledge-wide.e27c291942.webp" type="image/webp"><img src="../assets/still-knowledge-wide.e27c291942.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="2">
       <h2 id="knowledge-title"><small>ज्ञान</small> <span>पैसा बिना निर्देशों के आता है।</span> <span>एआई भी।</span></h2>
       <p class="answer">युवा उन्हें लिख रहे हैं।</p>
@@ -409,7 +412,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     </div>
   </section>
   <section class="scene opportunity" id="opportunity" aria-labelledby="opportunity-title">
-    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.ba961b3202.avif" data-rtl="../assets/still-opportunity-tall-rtl.9c693018bf.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.c1fc8bf5e5.webp" data-rtl="../assets/still-opportunity-tall-rtl.d002aea589.webp" type="image/webp"><source srcset="../assets/still-opportunity-wide.2af06ae894.avif" data-rtl="../assets/still-opportunity-wide-rtl.e03d27c8ba.avif" type="image/avif"><source srcset="../assets/still-opportunity-wide.58b4cc7bfb.webp" data-rtl="../assets/still-opportunity-wide-rtl.95948447bb.webp" type="image/webp"><img src="../assets/still-opportunity-wide.58b4cc7bfb.webp" data-rtl="../assets/still-opportunity-wide-rtl.95948447bb.webp" alt="" loading="lazy" decoding="async"></picture>
+    <picture class="still"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.37e1774feb.avif" data-rtl="../assets/still-opportunity-tall-rtl.f14d67ab19.avif" type="image/avif"><source media="(max-aspect-ratio: 95/100),(max-width: 1000px)" srcset="../assets/still-opportunity-tall.5395a1cb0b.webp" data-rtl="../assets/still-opportunity-tall-rtl.c20d5ba296.webp" type="image/webp"><source srcset="../assets/still-opportunity-wide.1e1a4596ba.avif" data-rtl="../assets/still-opportunity-wide-rtl.66946c6d6f.avif" type="image/avif"><source srcset="../assets/still-opportunity-wide.f731fed5fb.webp" data-rtl="../assets/still-opportunity-wide-rtl.41c94a3a10.webp" type="image/webp"><img src="../assets/still-opportunity-wide.f731fed5fb.webp" data-rtl="../assets/still-opportunity-wide-rtl.41c94a3a10.webp" alt="" loading="lazy" decoding="async"></picture>
     <div class="words" data-stage="3">
       <h2 id="opportunity-title"><small>अवसर</small> <span>“मुफ़्त” बारीक अक्षर लेकर आता है।</span> <span>युवा उन्हें बड़ा छापते हैं।</span></h2>
       <p class="plain">छात्रवृत्ति, प्रतियोगिता, इंटर्नशिप: एक-एक करके।</p>
@@ -445,7 +448,7 @@ h1{font-size:max(32px,calc(clamp(44px,min(7vw,11.6*var(--v)),190px)*var(--s)));l
     
   </section>
 </div>
-<template class="film-script"><script src="../assets/film.6c0cad4ce8.js"></script></template><script>(()=>{'use strict';
+<template class="film-script"><script src="../assets/film.07a6cd85a7.js"></script></template><script>(()=>{'use strict';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -915,7 +918,7 @@ film.onerror = () => lid.end();
 if (!lid.signal.aborted) document.body.append(film);
 } else watchScroll();
 })();</script>
-<script src="../assets/header.d85516356e.js" defer></script>
+<script src="../assets/header.d4004d94d3.js" defer></script>
 </main>
 <footer class="foot">
   <i class="sea" aria-hidden="true"></i>

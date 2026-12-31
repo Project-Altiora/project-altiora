@@ -94,6 +94,9 @@ programs (`plate` 0 to 3 in `shader.js`), the first light a fifth, so no frame p
   are the same person, small, on the summit.
 - **The plates cannot be cut again from this repository.** They were drawn once, by hand and by scripts that are not kept here. Replace a
   plate as a whole, in the same size and position.
+- On wide screens the summit goes as high as the header leaves room for the climber: the mountain first gets smaller, then sinks into
+  the clouds. Only words that show keep the lines away; a closed list in the header has places too, and once tore a hole into the summit
+  (`summit` in `tests/journey_browser.js`).
 - Everything has a second layout for tall screens (`isTall`, narrower than 0.95 times its height) and is mirrored for Arabic and Urdu,
   except the Earth: Africa may not be back to front.
 - Round the globe, as the line that follows its lower edge, runs tiny writing: the words of the four screens, in the visitor's language
@@ -182,6 +185,11 @@ there.
 cards (`print-*.svg`) as lines. Then run `python3 build.py`. It needs Playwright, and for the prints Python with numpy, Pillow and
 contourpy; set `PYTHON` to that Python. The site and the build need none of it. The globe of the Team page (`print-globe.svg`) is cut out of
 the print of the Earth in the same step.
+
+One wide still serves all eleven languages. So the tool first opens the page without the film in every language at five widths, notes
+which part of the picture a word ever covers, and keeps that part and the strip beside it empty; everything else stays whole. After new
+words or a new translation, make the stills again. `printed` in `tests/journey_browser.js` says when a word over a still no longer stands
+out (4.5 to 1). On tall screens the words stand above the picture.
 
 The prints are lines because a photograph of an engraving blurs or shimmers at every size but its own, and because they weigh less: 12 to
 38 KB for a picture that is sharp from a thumbnail to a whole screen. A page change draws them on a canvas, and there every browser has

@@ -472,7 +472,7 @@ const CHECKS = {
 
   async sun(browser) {
     const place = (page) => page.evaluate(() => { const s = altioraHeader.state, host = document.querySelector('.dock').offsetHeight ? '.dock' : '.bar', b = document.querySelector(host).getBoundingClientRect(), i = document.querySelector('.sky i').getBoundingClientRect(); return { x: b.left + s.at, y: b.top + b.height / 2, seen: i.left + i.width / 2, stops: s.stops.map((v) => v + b.left), goal: s.goal, up: s.up, suns: document.querySelectorAll('.sky').length }; });
-    for (const [address, size] of [['/team/', WIDE], ['/ar/team/', WIDE], ['/team/', PHONE], ['/ur/start/', PHONE]]) {
+    for (const [address, size] of [['/team/', WIDE], ['/ar/team/', WIDE], ['/team/', PHONE], ['/ur/start/', PHONE], ['/team/', LYING], ['/ar/team/', LYING]]) {
       const kit = await open(browser, address, size, { name: 'sun-' }), { page, low } = kit;
       await kit.step('the sun', async () => {
         await page.waitForTimeout(900);
@@ -490,6 +490,14 @@ const CHECKS = {
         if (low) expect((await page.locator('.dock .place').textContent()).trim() === links[to][0], 'the bar does not name the place under the sun');
         await page.mouse.up();
         await page.waitForFunction((to) => location.pathname + location.hash === to, links[to][1], { timeout: 15000 }).catch(() => { throw new Error('letting go does not open ' + links[to][1]); });
+      });
+      await kit.close();
+    }
+    for (const size of [PHONE, LYING]) {
+      const kit = await open(browser, '/#knowledge', size, { name: 'sun-' }), { page } = kit;
+      await kit.step('the bar names the stage a visit begins with', async () => {
+        const [name, stage] = await page.evaluate(() => [document.querySelector('.dock .place').textContent.trim(), document.querySelector('.menu-box > [data-scene="knowledge"]').textContent.trim()]);
+        expect(name === stage, 'the bar says ' + name + ' at ' + stage);
       });
       await kit.close();
     }

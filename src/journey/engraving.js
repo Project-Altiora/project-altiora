@@ -109,13 +109,13 @@ function* billow(c, k) {
   }
 }
 
-function layout(W, V, base, words) {
+function layout(W, V, base, words, roof) {
   const tall = isTall(W, V), X = W * (tall ? 0.36 : 0.5), low = words.map((l) => Math.max(0, ...l.map((b) => b[3])));
   const hor = V * (tall ? 0.765 : 0.69), r0 = Math.max(Math.min(tall ? W * 0.27 : V * 0.205, far(X, hor, words[0]) - 18), V * 0.1);
   const crown = Math.max(V * 0.42, low[1] + 14), k = tall ? Math.min(0.56 * W / 390, (V - crown) / 790) : 0.88 * V / 900;
   const o = [X - 112 * k, tall ? crown - 66 * k : V * 0.105], y1 = o[1] + 395 * k, r1 = Math.max(Math.min(185 * k, far(X, y1, words[1]) - 14), 120 * k);
   const sw = tall ? Math.min(0.62 * W / 390, 0.95 * V / 900) : V / 900;
-  const mk = tall ? (V - Math.max(V * 0.5, low[2] + 40)) / 665 : Math.max(W / 1420, V / 900) * 1.02, mo = [W * (tall ? 0.64 : 0.715) - 872 * mk, tall ? V - 675 * mk : V - 702 * mk];
+  const room = V * 0.984 - roof, mk = tall ? (V - Math.max(V * 0.5, low[2] + 40)) / 665 : Math.max(W / 1740, Math.min(Math.max(W / 1420, V / 900) * 1.02, room / 750, (room - 52) / 692)), sink = tall ? 27 * mk : Math.max(0, Math.max(58 * mk, 52) + 692 * mk - room), mo = [W * (tall ? 0.64 : 0.715) - 872 * mk, V - 702 * mk + sink];
   const ry = mo[1] + mk * ridgeline((X - mo[0]) / mk), r2 = Math.max(Math.min(tall ? W * 0.13 : V * 0.115, far(X, ry, words[2]) - 14), V * 0.045);
   let r3 = tall ? Math.min(W * 0.085, V * 0.045) : V * 0.066;
   let R = Math.min(V * 0.385, W * 0.27), c = [Math.min(W * 0.685, W - R * 1.12), V * 0.545];
@@ -254,10 +254,10 @@ function engrave(canvas, lid) {
     return mesh;
   };
 
-  const book = { key: '', all: [[], [], [], []], near: [[], [], [], []], top: [], plan: null }, margin = JSON.parse(stage.dataset.margin || '[]').map(([a, b, c, d]) => [a, b, c, d]);
+  const book = { key: '', all: [[], [], [], []], near: [[], [], [], []], top: [], roof: 8, plan: null }, margin = JSON.parse(stage.dataset.margin || '[]').map(([a, b, c, d]) => [a, b, c, d]);
   const boxes = (el) => {
     const out = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.data.trim()) continue; const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 1) out.push([b.left, b.top, b.right, b.bottom]); }
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.data.trim() || n.parentElement.closest('details:not([open])>:not(summary)')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 1) out.push([b.left, b.top, b.right, b.bottom]); }
     for (const l of el.querySelectorAll('.logo,.solid')) { const b = l.getBoundingClientRect(); out.push([b.left, b.top, b.right, b.bottom]); }
     return out;
   };
@@ -266,7 +266,9 @@ function engrave(canvas, lid) {
       book.all[n] = boxes(scene.querySelector('.words'));
       book.near[n] = book.all[n].map((q) => (face < 0 ? mirrored(W, q) : q));
     });
-    book.top = boxes(document.querySelector('.bar')).filter((q) => q[3] > 0 && q[1] < V * 0.3);
+    const bar = document.querySelector('.bar');
+    book.top = boxes(bar).filter((q) => q[3] > 0 && q[1] < V * 0.3);
+    book.roof = W > 1020 && innerHeight > 500 ? bar.getBoundingClientRect().bottom : 8;
   };
   const hush = (W, H, V) => {
     const w = clamp(Math.round(W / 8), 48, 168), h = Math.max(48, Math.round(w * H / W)), edge = 0.045 * Math.min(W, V) + 14;
@@ -347,7 +349,7 @@ function engrave(canvas, lid) {
     if (key === book.key) return book.plan;
     book.key = key;
     measure(W, V, face);
-    const L = book.plan = layout(W, V, base, book.near);
+    const L = book.plan = layout(W, V, base, book.near, book.roof);
     L.pitch = L.tall ? [clamp(W / 95, 3.4, 4.8), clamp(W / 78, 4, 6.5), clamp(W / 106, 3.4, 4.6)] : [clamp(V / 205, 3.6, 4.8), clamp(V / 150, 4.6, 8.5), clamp(V / 214, 3.6, 4.8)];
     L.zero = L.mo[1] + CREST[1] * L.mk + L.mk * CREST_LINE;
     hush(W, H, V);

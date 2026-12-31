@@ -155,7 +155,10 @@ const CHECKS = {
       await page.evaluate(() => altioraStage.go(2)); await page.waitForFunction(() => altioraStage.motion.x === 2, null, { timeout: 60000 }); await page.waitForTimeout(300);
       let s = await state(page);
       ok('the stage has its address', s.path.endsWith('#knowledge'), s.path);
-      await press(page, nav('team')); await still(page); s = await state(page);
+      const glass = page.evaluate(() => new Promise((done) => document.addEventListener('page', () => requestAnimationFrame(() => requestAnimationFrame(() => { const { lens } = altioraHeader.glass; done(!!lens && 'film' in lens && !lens.film); })), { once: true })));
+      await press(page, nav('team'));
+      ok('the glass lets go of the film together with the page', await glass);
+      await still(page); s = await state(page);
       ok('the Team page', s.same && /team\/$/.test(s.path) && s.sheets === 'site,team', s);
       let f = await film();
       ok('nothing of the film marks the Team page', !/film|opened|lifted/.test(f.names) && !f.at && f.stages === 0, f);

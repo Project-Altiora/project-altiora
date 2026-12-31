@@ -121,6 +121,42 @@ const watched = (browser, path, { before = () => {}, ...options } = {}) => open(
 } });
 const settled = async (page) => { await loaded(page); await page.waitForTimeout(500); };
 
+const lettering = (page, stage) => page.evaluate((stage) => {
+  const scene = document.querySelectorAll('.scene')[stage], from = scene.getBoundingClientRect();
+  return [...scene.querySelectorAll('.words[data-stage]:not(.pale) :is(h1 span,h2 small,h2 span,.plain,.answer,.sectors a,.way)')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 2).map((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    return { text: e.textContent.trim().slice(0, 40), color: getComputedStyle(e).color, boxes: [...range.getClientRects()].map((b) => [b.x - from.x, b.y - from.y, b.width, b.height]) };
+  });
+}, stage);
+const strength = (page, shot, lines) => page.evaluate(async ([data, lines]) => {
+  const image = new Image(), sheet = document.createElement('canvas');
+  image.src = 'data:image/png;base64,' + data;
+  await image.decode();
+  [sheet.width, sheet.height] = [image.width, image.height];
+  const pen = sheet.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(image, 0, 0);
+  const light = (r, g, b) => [r, g, b].map((v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, k) => sum + v * [.2126, .7152, .0722][k], 0);
+  return lines.map(({ text, color, boxes }) => {
+    const ink = light(...color.match(/[\d.]+/g).map(Number)), seen = [];
+    for (const [x, y, w, h] of boxes) {
+      if (w < 2) continue;
+      const d = pen.getImageData(x, y, w, h).data;
+      for (let k = 0; k < d.length; k += 4) {
+        const back = light(d[k], d[k + 1], d[k + 2]);
+        seen.push((Math.max(back, ink) + .05) / (Math.min(back, ink) + .05));
+      }
+    }
+    return [text, seen.sort((a, b) => a - b)[Math.floor(seen.length / 100)]];
+  });
+}, [shot.toString('base64'), lines]);
+const weak = async (page, stage, shoot, where) => {
+  const lines = await lettering(page, stage);
+  const hidden = await page.addStyleTag({ content: '.words,.bar,.dock,.skip{visibility:hidden!important}' }), found = await strength(page, await shoot(), lines);
+  await hidden.evaluate((e) => e.remove());
+  assert.ok(found.length > 1 && found[0][1], 'nothing was measured');
+  return found.filter(([, ratio]) => ratio < 4.5).map(([text, ratio]) => `${where} ${NAMES[stage]}: "${text}" has ${ratio.toFixed(2)}:1`);
+};
 const checks = {
   async gestures(browser) {
     const page = await open(browser);
@@ -463,46 +499,65 @@ const checks = {
     assert.deepEqual(page.errors, []);
   },
 
+  async summit(browser) {
+    const page = await open(browser, '', { drawn: true, contrast: 'more', viewport: { width: 1440, height: 900 } });
+    await page.addStyleTag({ content: '.words,.skip{visibility:hidden!important}.bar{opacity:0!important}' });
+    for (const [width, height] of [[1021, 700], [1366, 641], [1440, 900], [1920, 1080], [2560, 1440]]) {
+      await sized(page, width, height);
+      await settled(page);
+      for (let k = 0; k < 2; k++) {
+        await page.evaluate(() => altioraStage.seek(2));
+        await page.waitForTimeout(300);
+      }
+      const shot = (await page.screenshot()).toString('base64'), seen = await page.evaluate(async (data) => {
+        const image = new Image(), sheet = document.createElement('canvas'), at = Math.round(innerWidth * 0.715);
+        image.src = 'data:image/png;base64,' + data;
+        await image.decode();
+        [sheet.width, sheet.height] = [image.width, image.height];
+        const pen = sheet.getContext('2d', { willReadFrequently: true });
+        pen.drawImage(image, 0, 0);
+        const first = (x, thick) => {
+          const d = pen.getImageData(x, 0, 1, image.height).data;
+          for (let y = 0, run = 0; y < image.height; y++) {
+            run = d[y * 4] + d[y * 4 + 1] + d[y * 4 + 2] < 260 ? run + 1 : 0;
+            if (run === thick) return y - thick + 1;
+          }
+          return image.height;
+        };
+        return { bar: document.querySelector('.bar').getBoundingClientRect().bottom, head: Math.min(...[-3, -2, -1, 0, 1, 2, 3].map((x) => first(at + x, 8))), rock: first(Math.round(at + innerWidth * 0.025), 3) };
+      }, shot), what = `${width} by ${height}: ${JSON.stringify(seen)}`;
+      assert.ok(seen.head > seen.bar + 3 && seen.head < height * 0.25, what + ', the climber stands clear of the header');
+      assert.ok(seen.rock > seen.head && seen.rock - seen.head < width * 0.08, what + ', the rock reaches the summit');
+    }
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  },
+
   async legible(browser) {
     const low = [], jobs = [['', 1440, 900], ['', 390, 664], ['', 1024, 768], ['', 844, 390], ['ar/', 1440, 900], ['ar/', 390, 664], ['fr/', 1366, 650], ['fr/', 1100, 640], ['ru/', 360, 560], ['ur/', 667, 331]];
     const run = async () => {
       for (let job; (job = jobs.shift());) {
         const [lang, width, height] = job, page = await open(browser, lang, { drawn: true, viewport: { width, height }, hasTouch: width < 900 });
-        await page.addStyleTag({ content: '.words,.bar,.skip{visibility:hidden!important}' });
         for (let stage = 0; stage < 4; stage++) {
           await page.evaluate((x) => altioraStage.seek(x), stage);
           await page.waitForTimeout(300);
           await page.evaluate((x) => altioraStage.seek(x), stage);
-          const lines = await page.evaluate((stage) => [...document.querySelectorAll('.words')[stage].querySelectorAll('h1 span,h2 small,h2 span,.plain,.answer,.sectors a,.way')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 2).map((e) => {
-            const range = document.createRange();
-            range.selectNodeContents(e);
-            return { text: e.textContent.trim().slice(0, 40), color: getComputedStyle(e).color, boxes: [...range.getClientRects()].map((b) => [b.x, b.y, b.width, b.height]) };
-          }), stage);
-          const shot = (await page.screenshot()).toString('base64');
-          const found = await page.evaluate(async ([data, lines]) => {
-            const image = new Image(), sheet = document.createElement('canvas');
-            image.src = 'data:image/png;base64,' + data;
-            await image.decode();
-            [sheet.width, sheet.height] = [image.width, image.height];
-            const pen = sheet.getContext('2d', { willReadFrequently: true });
-            pen.drawImage(image, 0, 0);
-            const light = (r, g, b) => [r, g, b].map((v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, k) => sum + v * [.2126, .7152, .0722][k], 0);
-            return lines.map(({ text, color, boxes }) => {
-              const ink = light(...color.match(/[\d.]+/g).map(Number)), seen = [];
-              for (const [x, y, w, h] of boxes) {
-                if (w < 2) continue;
-                const d = pen.getImageData(x, y, w, h).data;
-                for (let k = 0; k < d.length; k += 4) {
-                  const back = light(d[k], d[k + 1], d[k + 2]);
-                  seen.push((Math.max(back, ink) + .05) / (Math.min(back, ink) + .05));
-                }
-              }
-              return [text, seen.sort((a, b) => a - b)[Math.floor(seen.length / 100)]];
-            });
-          }, [shot, lines]);
-          assert.ok(found.length > 1 && found[0][1], 'nothing was measured');
-          for (const [text, ratio] of found) if (ratio < 4.5) low.push(`${lang}${NAMES[stage]} at ${width} by ${height}: "${text}" has ${ratio.toFixed(2)}:1`);
+          low.push(...await weak(page, stage, () => page.screenshot(), `${lang}${width} by ${height}`));
         }
+        await page.context().close();
+      }
+    };
+    await Promise.all([run(), run(), run()]);
+    assert.deepEqual(low, []);
+  },
+
+  async printed(browser) {
+    const low = [], jobs = [...LANGUAGES.map((lang) => [lang, 1040, 700]), ['', 1440, 900], ['ar/', 1440, 900], ['ru/', 1920, 1080], ['fr/', 768, 1024], ['id/', 844, 390], ['ur/', 844, 390], ['', 390, 844]];
+    const run = async () => {
+      for (let job; (job = jobs.shift());) {
+        const [lang, width, height] = job, page = await open(browser, lang, { film: false, reducedMotion: 'reduce', viewport: { width, height } });
+        await page.evaluate(() => Promise.all([...document.querySelectorAll('.still img')].map((image) => { image.loading = 'eager'; return image.decode(); })));
+        for (let stage = 0; stage < 4; stage++) low.push(...await weak(page, stage, () => page.locator('.scene').nth(stage).screenshot(), `${lang}${width} by ${height}, the still picture,`));
         await page.context().close();
       }
     };

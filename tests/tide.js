@@ -97,7 +97,7 @@ run(async (browser) => {
       await page.evaluate((p) => document.querySelector(`a[href$="${p}"]`).click(), path);
       await there(path);
     }
-    await page.mouse.move(400, 300);
+    await page.hover('#count');
     await ready(page);
     for (const path of ['start/', 'opportunities/']) { await page.evaluate(() => history.back()); await there(path); }
     await page.evaluate(() => { document.querySelector('[name=type][value=competition]').click(); });

@@ -29,7 +29,7 @@ const bar = document.querySelector('.bar'), here = document.currentScript.src, c
 const signs = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'], menus = window.altioraMenus = createMenus(bar), page = location.pathname;
 const add = (file) => { const s = document.createElement('script'); s.src = here.replace(/[^/]*$/, file); s.dataset.stay = ''; document.body.append(s); return s; };
 let glass = null, folk = null, early = null;
-const load = () => { glass = glass || add('glass.3a023239da.js'); };
+const load = () => { glass = glass || add('glass.d347450a66.js'); };
 const people = () => {
 if (folk || window.altioraPerson) return;
 folk = add('person.79cd560a93.js');
