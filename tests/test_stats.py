@@ -12,7 +12,7 @@ import time
 import unittest
 
 import tests.test_server as T
-from tests.helpers import REPO, TODAY, TempContent, load, save, seed_cards
+from tests.helpers import OWN_DESIGN, REPO, TODAY, TempContent, load, save, seed_cards
 from altiora import accounts as A
 from altiora import api
 from altiora import stats as S
@@ -52,6 +52,9 @@ class Build(unittest.TestCase):
         self.assertIn('Site statistics', pages['privacy/index.html'])
         self.assertIn('Global Privacy Control', pages['privacy/index.html'])
         for rel, html in pages.items():
+            if rel in OWN_DESIGN:        # a mental health course for 13 to 18 year olds never counts its visitors
+                self.assertNotIn('stats.', html, rel)
+                continue
             self.assertRegex(html, r'<script src="[^"]*assets/stats\.[0-9a-f]{10}\.js" defer>', rel)
         for old, new in load(self.tc.path('analytics-privacy.json'))['replace']:
             for rel, html in pages.items():

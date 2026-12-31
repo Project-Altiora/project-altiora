@@ -40,6 +40,9 @@ class Climb(unittest.TestCase):
         for f in FILES:
             with open(os.path.join(SRC, f), 'rb') as a, open(os.path.join(tc.out, 'climb', f), 'rb') as b:
                 self.assertEqual(a.read(), b.read(), f)
+        modules = load(tc.path('modules.json'))
+        next(m for m in modules['modules'] if m['id'] == 'climb').update(enabled=False, status='review')
+        save(tc.path('modules.json'), modules)
         self.assertEqual(tc.build().returncode, 0)
         self.assertEqual(built(tc), [])
         self.assertFalse(os.path.exists(os.path.join(tc.out, 'climb', 'index.html')))
@@ -80,7 +83,20 @@ class Climb(unittest.TestCase):
     def test_everything_the_page_names_is_there(self):
         with open(os.path.join(SRC, 'index.html'), encoding='utf-8') as x:
             for name in re.findall(r'(?:src|href)="([^"#:]+)"', x.read()):
-                self.assertIn(name, FILES)
+                if name.startswith('../'):     # a page of the site, one level up
+                    self.assertTrue(os.path.isfile(os.path.join(REPO, name[3:], 'index.html')), name)
+                else:
+                    self.assertIn(name, FILES)
+
+    def test_the_search_in_other_languages_leads_to_the_english_course(self):
+        tc = self.content()
+        p = tc.build('--preview', env={'ALTIORA_ENABLE': 'climb'})
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        pages = tc.read_all()
+        for rel, url in (('start/index.html', 'climb/'), ('es/start/index.html', '../climb/'), ('ar/start/index.html', '../climb/')):
+            data = json.loads(re.search(r'id="page-data">(.*?)</script>', pages[rel], re.S).group(1))
+            self.assertEqual([x['url'] for x in data['index'] if x['title'] == 'The Climb'], [url], rel)
+        self.assertNotIn('es/climb/index.html', pages)
 
     @unittest.skipUnless(shutil.which('node'), 'needs Node')
     def test_the_rules_and_the_rocks(self):
