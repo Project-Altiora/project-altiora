@@ -180,6 +180,16 @@ uniform vec4 globe;
 uniform vec2 drift;
 float stream(vec2 q){ vec2 d=q-globe.xy; float r=globe.z*globe.z; return d.y*(1.-r/max(dot(d,d),r))*drift.x+drift.y; }
 #endif
+#if MOVE==0
+vec2 trail(vec2 q){
+const float END=1494.;
+if(q.x<END||waveOn<=0.) return q;
+vec3 box=vec3(-360.,-360.,8.);
+float k=q.y+field(waveField,q,box)[0].x, y=q.y;
+for(int i=0;i<3;i++) y=k-field(waveField,vec2(END,y),box)[0].x;
+return vec2(END,y-22.*(1.-exp((END-q.x)/110.)));
+}
+#endif
 #if MOVE<2
 vec3 before(vec2 w){
 vec3 r=vec3(w.y,0.,1.);
@@ -231,7 +241,7 @@ maps=vec4(0.);
 #endif
 #if MOVE==0
 wire=before(pos)-vec3(zero.x,0.,0.);
-maps=vec4(dress(pos),(pos-wave.xy)/wave.zw/vec2(1500.,1000.));
+maps=vec4(dress(pos),trail((pos-wave.xy)/wave.zw)/vec2(1500.,1000.));
 #elif MOVE==1
 near=lensA.w*lensA.z+lensB.w*lensB.z;
 float u=clamp(pos.x/size.x,0.,1.)*190., t=fract(u);

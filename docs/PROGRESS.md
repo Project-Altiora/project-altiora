@@ -236,6 +236,7 @@ The site's own guides say how each part works and why: `docs/JOURNEY.md` (film, 
 - On 16:9 screens the climber stood behind the header, and at 1440 by 900 a piece of the summit was missing. The headings now keep their distance to the header on every size, and on very large screens the lines break as on a laptop.
 - The still pictures (reduced motion, data saving, no WebGL) kept far too much room free: no sea beside the person, hardly any clouds, half of the sun's glow. They look like the film now, on every size and in both directions.
 - French, Portuguese and Bengali broke one heading at an ugly place.
+- On wide windows the back of the wave broke off in a hard corner and went on level. It runs out as a swell now.
 - With forced colours the logo of a phone lay on the picture without a ground of its own.
 
 ## Decisions

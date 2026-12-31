@@ -94,6 +94,8 @@ programs (`plate` 0 to 3 in `shader.js`), the first light a fifth, so no frame p
   are the same person, small, on the summit.
 - **The plates cannot be cut again from this repository.** They were drawn once, by hand and by scripts that are not kept here. Replace a
   plate as a whole, in the same size and position.
+- A wide window shows more than the wave's plate holds. Past its edge the shader follows every line back to where the plate still knows
+  it (`trail` in `shader.js`), so the back of the wave runs out as a swell instead of breaking off level.
 - On wide screens the summit goes as high as the header leaves room for the climber: the mountain first gets smaller, then sinks into
   the clouds. Only words that show keep the lines away; a closed list in the header has places too, and once tore a hole into the summit
   (`summit` in `tests/journey_browser.js`).

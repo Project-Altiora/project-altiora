@@ -157,6 +157,22 @@ const weak = async (page, stage, shoot, where) => {
   assert.ok(found.length > 1 && found[0][1], 'nothing was measured');
   return found.filter(([, ratio]) => ratio < 4.5).map(([text, ratio]) => `${where} ${NAMES[stage]}: "${text}" has ${ratio.toFixed(2)}:1`);
 };
+const darkFrom = async (page, columns) => page.evaluate(async ([data, columns]) => {
+  const image = new Image(), sheet = document.createElement('canvas');
+  image.src = 'data:image/png;base64,' + data;
+  await image.decode();
+  [sheet.width, sheet.height] = [image.width, image.height];
+  const pen = sheet.getContext('2d', { willReadFrequently: true });
+  pen.drawImage(image, 0, 0);
+  return columns.map(([x, thick]) => {
+    const d = pen.getImageData(x, 0, 1, image.height).data;
+    for (let y = 0, run = 0; y < image.height; y++) {
+      run = d[y * 4] + d[y * 4 + 1] + d[y * 4 + 2] < 260 ? run + 1 : 0;
+      if (run === thick) return y - thick + 1;
+    }
+    return image.height;
+  });
+}, [(await page.screenshot()).toString('base64'), columns]);
 const checks = {
   async gestures(browser) {
     const page = await open(browser);
@@ -502,32 +518,25 @@ const checks = {
   async summit(browser) {
     const page = await open(browser, '', { drawn: true, contrast: 'more', viewport: { width: 1440, height: 900 } });
     await page.addStyleTag({ content: '.words,.skip{visibility:hidden!important}.bar{opacity:0!important}' });
-    for (const [width, height] of [[1021, 700], [1366, 641], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    const look = async (x, width, height) => {
       await sized(page, width, height);
       await settled(page);
       for (let k = 0; k < 2; k++) {
-        await page.evaluate(() => altioraStage.seek(2));
+        await page.evaluate((x) => altioraStage.seek(x), x);
         await page.waitForTimeout(300);
       }
-      const shot = (await page.screenshot()).toString('base64'), seen = await page.evaluate(async (data) => {
-        const image = new Image(), sheet = document.createElement('canvas'), at = Math.round(innerWidth * 0.715);
-        image.src = 'data:image/png;base64,' + data;
-        await image.decode();
-        [sheet.width, sheet.height] = [image.width, image.height];
-        const pen = sheet.getContext('2d', { willReadFrequently: true });
-        pen.drawImage(image, 0, 0);
-        const first = (x, thick) => {
-          const d = pen.getImageData(x, 0, 1, image.height).data;
-          for (let y = 0, run = 0; y < image.height; y++) {
-            run = d[y * 4] + d[y * 4 + 1] + d[y * 4 + 2] < 260 ? run + 1 : 0;
-            if (run === thick) return y - thick + 1;
-          }
-          return image.height;
-        };
-        return { bar: document.querySelector('.bar').getBoundingClientRect().bottom, head: Math.min(...[-3, -2, -1, 0, 1, 2, 3].map((x) => first(at + x, 8))), rock: first(Math.round(at + innerWidth * 0.025), 3) };
-      }, shot), what = `${width} by ${height}: ${JSON.stringify(seen)}`;
+    };
+    for (const [width, height] of [[1021, 700], [1366, 641], [1440, 900], [1920, 1080], [2560, 1440]]) {
+      await look(2, width, height);
+      const at = Math.round(width * 0.715), tops = await darkFrom(page, [...[-3, -2, -1, 0, 1, 2, 3].map((x) => [at + x, 8]), [Math.round(at + width * 0.025), 3]]);
+      const seen = { bar: await page.evaluate(() => document.querySelector('.bar').getBoundingClientRect().bottom), head: Math.min(...tops.slice(0, 7)), rock: tops[7] }, what = `${width} by ${height}: ${JSON.stringify(seen)}`;
       assert.ok(seen.head > seen.bar + 3 && seen.head < height * 0.25, what + ', the climber stands clear of the header');
       assert.ok(seen.rock > seen.head && seen.rock - seen.head < width * 0.08, what + ', the rock reaches the summit');
+    }
+    for (const [width, height] of [[844, 390], [1440, 789], [1920, 900], [2560, 1080]]) {
+      await look(0.5, width, height);
+      const back = await darkFrom(page, [0.8, 0.84, 0.88, 0.92, 0.96].map((part) => [Math.round(width * part), 3])), falls = back.slice(2).map((y, i) => (y - back[i]) / width);
+      assert.ok(falls.every((fall) => fall > 0.012), `${width} by ${height}: the back of the wave runs out without a corner, ${back}`);
     }
     assert.deepEqual(page.errors, []);
     await page.context().close();
