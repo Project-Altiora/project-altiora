@@ -1,0 +1,22 @@
+const { open } = require('./three.js');
+const [out, engine = 'chromium', size = '1440x900', stage = '1', link = '.nav a[href*="programmes"]', path = '/'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), base = process.env.BASE || 'http://127.0.0.1:4820', phone = w < 700;
+(async () => {
+  const b = await open(engine), ctx = await b.newContext({ viewport: { width: w, height: h }, ...(phone && engine !== 'firefox' ? { isMobile: true, hasTouch: true } : {}) }), p = await ctx.newPage(), shots = [];
+  p.on('pageerror', (e) => console.log('error', e.stack.slice(0, 500)));
+  const shoot = async (name, times) => { const t = Date.now(); for (const at of times) { const left = at - (Date.now() - t); if (left > 0) await p.waitForTimeout(left); const s = await p.screenshot({ clip: +(process.env.FOOT || 0) ? { x: 0, y: h - 170, width: w, height: 170 } : { x: 0, y: 0, width: w, height: +(process.env.HIGH || 130) } }); shots.push([name + ' ' + (Date.now() - t), s.toString('base64')]); } };
+  await p.goto(base + path, { waitUntil: 'domcontentloaded' });
+  await p.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })));
+  await p.waitForFunction(() => window.altioraPassage && altioraPassage.cloud.mirror && window.altioraGuide && altioraStage.ready, null, { timeout: 60000 });
+  await p.evaluate((n) => altioraStage.go(+n), stage);
+  await p.waitForFunction((n) => altioraStage.motion.x === +n && !altioraStage.motion.v, stage, { timeout: 60000 }); await p.waitForTimeout(1500);
+  await shoot('at rest', [0]);
+  await p.evaluate((s) => { const a = document.querySelector(s); a.focus({ preventScroll: true }); a.click(); }, link);
+  await shoot('there', [60, 300, 550, 800, 1100, 1500, 2600]);
+  console.log(await p.evaluate(() => [location.pathname, altioraPassage.cloud.state].join()));
+  await p.evaluate(() => history.back());
+  await shoot('back', [60, 300, 550, 800, 1100, 1500, 2600, 4000]);
+  console.log(await p.evaluate(() => [location.pathname + location.hash, altioraPassage.cloud.state, altioraStage.motion.x].join()));
+  const q = await (await b.newContext({ viewport: { width: w + 100, height: 100 } })).newPage();
+  await q.setContent('<body style="margin:4px;font:12px Arial;background:#777;color:#fff">' + shots.map(([n, s]) => `<div style="display:flex;gap:6px;margin-bottom:4px"><img src="data:image/png;base64,${s}"><span>${n}</span></div>`).join(''));
+  await q.evaluate(() => Promise.all([...document.images].map((i) => i.decode()))); await q.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 88 }); await b.close();
+})().catch((e) => { console.log('FAILED', e.message.slice(0, 600)); process.exit(1); });

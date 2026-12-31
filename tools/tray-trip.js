@@ -1,0 +1,21 @@
+const { open } = require('./three.js');
+const [out, engine = 'chromium', size = '1440x900', link = 'team/'] = process.argv.slice(2), [w, h] = size.split('x').map(Number), base = process.env.BASE || 'http://127.0.0.1:4806', phone = w < 700, K = phone ? .6 : .42;
+(async () => {
+  const b = await open(engine), ctx = await b.newContext({ viewport: { width: w, height: h }, ...(phone && engine !== 'firefox' ? { isMobile: true, hasTouch: true } : {}) }), p = await ctx.newPage(), shots = [];
+  p.on('pageerror', (e) => console.log('error', e.stack.slice(0, 500)));
+  const shoot = async (name, times) => { const t = Date.now(); for (const at of times) { const left = at - (Date.now() - t); if (left > 0) await p.waitForTimeout(left); const now = Date.now() - t, s = await p.screenshot({ type: 'jpeg', quality: 92 }); shots.push([name + ' ' + now, s.toString('base64')]); } };
+  await p.goto(base + '/opportunities/');
+  await p.evaluate(() => dispatchEvent(new PointerEvent('pointermove', { clientX: 5, clientY: 5 })));
+  await p.waitForFunction(() => window.altioraPassage && altioraPassage.cloud.mirror && window.altioraGlass, null, { timeout: 60000 });
+  await p.evaluate(() => { for (const s of [...document.querySelectorAll('.opp button')].filter((x) => /save/i.test(x.textContent + x.className)).slice(0, 3)) s.click(); });
+  await p.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' })); await p.waitForTimeout(1800);
+  await shoot('rest', [0]);
+  await p.evaluate((s) => { const a = [...document.querySelectorAll('header a[href*="' + s + '"]')][0]; a.click(); }, link);
+  await shoot('there', [80, 400, 700, 1100, 2400]);
+  await p.evaluate(() => history.back());
+  await shoot('back', [80, 400, 700, 1000, 1300, 1700, 3200]);
+  console.log(await p.evaluate(() => [location.pathname, scrollY, document.querySelectorAll('.tray:not([hidden]) .lens').length, document.querySelectorAll('.lens').length].join()));
+  const q = await (await b.newContext({ viewport: { width: phone ? 1500 : 1900, height: 100 } })).newPage();
+  await q.setContent('<body style="margin:4px;font:12px Arial;background:#777;color:#fff;display:flex;flex-wrap:wrap;gap:6px">' + shots.map(([n, s]) => `<div><span>${n}</span><br><img style="width:${w * K}px" src="data:image/jpeg;base64,${s}"></div>`).join(''));
+  await q.evaluate(() => Promise.all([...document.images].map((i) => i.decode()))); await q.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 88 }); await b.close();
+})().catch((e) => { console.log('FAILED', e.message.slice(0, 600)); process.exit(1); });
