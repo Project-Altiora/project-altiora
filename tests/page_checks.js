@@ -155,9 +155,9 @@ async function ring(page) {
 }
 
 function reach() {
-  const found = [], root = document.documentElement;
+  const found = [], root = document.documentElement, modal = document.querySelector('dialog[open]');     // what lies under an open dialog cannot be reached until it closes
   for (const e of document.querySelectorAll('a[href], button:not(:disabled), input:not([type=hidden]), select, textarea, summary')) {
-    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .skip, header, dialog')) continue;
+    if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.sr-only, .skip, header, dialog') || modal) continue;
     for (const [from, way] of [[0, 'down'], [root.scrollHeight, 'up']]) {
       window.scrollTo(0, from); e.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       const r = e.getBoundingClientRect(); let clear = false;

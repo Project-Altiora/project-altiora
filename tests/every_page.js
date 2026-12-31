@@ -26,6 +26,11 @@ const USED = {
     await v.page.locator('.member .profile-link').first().press('Enter'); await v.page.waitForSelector('dialog[open]'); await v.page.waitForTimeout(400);
     await check(v, what, 'panel'); await stops(v.page, what); await v.page.keyboard.press('Escape');
   },
+  '/climb/': async (v, what) => {     // it first asks which mountain to show; the page itself is behind that question
+    const { page } = v; await page.locator('#lookBox button[value=low]').press('Enter'); await page.waitForSelector('#lookBox', { state: 'hidden' });
+    await page.waitForFunction(() => !document.body.classList.contains('loading'), null, { timeout: 60000 }); await page.waitForTimeout(600);
+    await check(v, what, 'map'); say(what, await page.evaluate(reach)); say(what, await page.evaluate(look)); await stops(page, what);
+  },
   '/opportunities/': async (v, what) => {
     const { page } = v, open = page.locator('.filters-toggle');
     if (await open.isVisible()) { await open.click(); await check(v, what + ' with the filters open', 'filters'); await stops(page, what + ' with the filters open'); await open.click(); }
