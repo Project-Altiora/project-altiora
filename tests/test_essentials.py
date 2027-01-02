@@ -65,6 +65,20 @@ class Essentials(unittest.TestCase):
             self.assertIsNone(re.search(r'\b(fetch\(|XMLHttpRequest|sendBeacon|WebSocket)', text), f)
             self.assertIsNone(re.search(r'(?:src=|url\()["\']?https?:', text), f)
 
+    def test_its_programme_page_opens_it_only_while_it_is_on(self):
+        self.assertIn('art/stall.webp', FILES)
+        tc = self.content()
+        for env, there in (({'ALTIORA_ENABLE': 'essentials'}, True), ({}, False)):
+            p = tc.build('--preview', env=env)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            for lang, button, up in (('', 'Open the course', '../../'), ('es/', 'Abrir el curso', '../../../')):
+                with open(os.path.join(tc.out, lang, 'programmes', 'youth-innovation-entrepreneurship', 'index.html'), encoding='utf-8') as f:
+                    page = f.read()
+                self.assertEqual('<a class="btn" href="%sessentials/">%s' % (up, button) in page, there, lang)
+                self.assertEqual('%sessentials/art/stall.webp' % up in page, there, lang)
+            with open(os.path.join(tc.out, 'programmes', 'mental-health-wellbeing', 'index.html'), encoding='utf-8') as f:
+                self.assertNotIn('essentials/', f.read())
+
     def test_the_3d_market_is_whole(self):
         with open(os.path.join(SRC, 'market3d', 'world.js'), encoding='utf-8') as f:
             world = f.read()

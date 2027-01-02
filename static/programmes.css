@@ -177,3 +177,12 @@ main{text-wrap:pretty}
     .prog-hero .art{height:calc(29svh + var(--under))}
   }
 }
+.course-band{background:linear-gradient(152deg,var(--night-1),var(--night-2) 58%,var(--night-3));color:var(--night-ink)}
+.course-band .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(24px,5vw,88px)}
+.course-band img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.course-band h2{font-size:clamp(38px,4.4vw,78px);text-wrap:balance}
+.course-band .lede{margin:18px 0 0;color:var(--night-ink)}
+.course-band .way{margin-top:clamp(20px,3.4vh,34px)}
+.course-band .btn{min-height:52px;padding-inline:1.5em;background:var(--night-ink);border-color:var(--night-ink);color:var(--wine);font-size:17px}
+.course-band .btn:hover{background:#fff;border-color:#fff}
+@media (max-width:900px){.course-band .wrap{grid-template-columns:minmax(0,1fr)}}

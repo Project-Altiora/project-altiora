@@ -34,6 +34,8 @@ Each lesson: a question first, the ideas, a true case with a decision to make, a
 - [ ] A line on the Cookies page names the course. The build refuses to switch it on without one. Draft for `cookies` in `content/legal.json`: "Essentials of Entrepreneurship saves your progress, your notes and your settings in your browser, under the name altiora-essentials-v1. Nothing you type is sent. Clear it in the course’s settings."
 - [ ] Tried on a real iPhone and a cheap Android phone.
 
+Once it is on, a band at the top of the Youth Innovation & Entrepreneurship page opens it (`courses` in `altiora/pages.py`; the words are its `title` and `summary` in `content/modules.json`). While it is off, that page stays as it was.
+
 To look at it on the site: `ALTIORA_ENABLE=essentials python3 build.py --preview --out /tmp/altiora`, then open `/essentials/` on a local server. To switch it on, set `"enabled": true` and `"status": "published"` on `essentials` in `content/modules.json`, run `python3 build.py` and commit what it writes.
 
 ## What is in the folder
@@ -49,7 +51,7 @@ To look at it on the site: `ALTIORA_ENABLE=essentials python3 build.py --preview
 | `market3d/shaders.js`, `view.js` | How it looks (wet ground, lanterns, drizzle, soft focus) and the camera. WebGL 2, no library. |
 | `market3d/world.js` | Joins the market to the page: loading, dragging, pins and views. |
 | `market3d/light.js`, `light-low.js` | How light falls on every surface. Made by `node tools/essentials_light.js` (about two minutes). Run it after any change to `model.js`; a test fails if you forget. |
-| `art/` | Still pictures of the same scene, shown while it loads and on devices that can't run it. |
+| `art/` | Still pictures of the same scene, shown while it loads and on devices that can't run it. `stall.webp` is for the programme page. |
 
 ## The two looks
 
