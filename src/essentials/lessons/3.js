@@ -1,0 +1,52 @@
+/* Lesson 3. Source: How we made it in Africa, interview with Nick Hughes (M-PESA). Safety advice follows NSPCC Learning guidance on research with children. */
+LESSONS['3'] = {
+  ask: { q: 'You want to sell lunches. Which question tells you more?', options: ['“Would you buy a healthy lunch from me?”', '“What did you have for lunch yesterday?”'], best: 1,
+    reply: 'The second one. Almost everybody says yes to the first because they’re being kind. Yesterday’s lunch already happened, so there’s nothing to be polite about.' },
+  ideas: [
+    { h: 'People are kind, and that’s the trouble', p: 'If you describe your idea and ask what someone thinks, they’ll look after your feelings. You walk away happy and no wiser.' },
+    { h: 'Ask about the past', list: [['Ask', 'when did this last happen? What did you do?'], ['Avoid', 'would you, could you, do you like']], after: 'What someone did last Tuesday is a fact. What they might do next month is a guess.', more: 'Money makes it clearer still. “How much did you spend on that last month?” beats “How much would you pay?”' },
+    { h: 'Choose a small group first', p: '“Everyone” is impossible to talk to. “First-year students who live more than an hour away” is a group you can find, and you’ll know when you’ve understood them.' },
+    { h: 'Your rival is whatever they do now', p: 'That might be another shop. It might be a packed lunch, a helpful aunt or putting up with it. Find out what people use today and what they’d miss if they stopped.', more: 'Talking to people yourself is called primary research. Reading what others have found, such as a council survey, is secondary research. Do the reading first and it’ll give you better questions.' },
+  ],
+  story: { title: 'The loans nobody asked about', place: 'Near Thika, Kenya, mid-2000s',
+    p: ['A team from a phone company built a way to pay back small loans by mobile phone. They tested it with a few hundred people, who were organised in groups with treasurers.', 'After a few weeks the numbers looked odd. People were putting in more money than their loans needed, and the extra kept growing.'],
+    q: 'What would you do?', options: [
+      ['Fix it, so people can only pay loans', 'Tidy, but it would have switched off the most interesting thing in the whole test.'],
+      ['Go and ask people what they’re doing', 'That’s what the team did.'],
+      ['Ignore it, because loans are going well', 'Easy to do. Many teams only look for the result they planned.']],
+    then: 'People were using it to pay friends and family. The team took out the loan features and launched a simple way to send money home in 2007. They called it M-PESA.',
+    point: 'They watched what people did, then asked about it. The customers had found a better idea than the one being tested.',
+    src: [['How we made it in Africa, interview with the founder', 'https://www.howwemadeitinafrica.com/father-m-pesa-innovative-africa/56456/']] },
+  game: { kind: 'talk', title: 'Five questions for Amina', how: 'You plan to sell cold lemon tea at the bus station. Amina waits there every evening. You have time for five questions, so choose well.', who: 'Amina', note: 'Amina is made up. Real people are less tidy.', rounds: [
+      [['Would you buy cold lemon tea here?', '“Oh, sure! Sounds lovely.”', 'nice', 'She’s being kind. You can’t plan around “sure”.'],
+       ['What did you do while you waited yesterday?', '“Stood, mostly. There’s one bench and it was full. I looked at my phone until it died.”', 'fact', 'She waits standing up, and her phone runs out.'],
+       ['Do you think people here get thirsty?', '“I suppose so. In summer, maybe?”', 'guess', 'She’s guessing about other people.']],
+      [['It’s a good idea, isn’t it?', '“It is! Good for you.”', 'nice', 'You asked for a compliment and got one.'],
+       ['How much would you pay for a really good one?', '“Um, two coins? Three?”', 'guess', 'She made that number up to help you.'],
+       ['When did you last buy a drink here?', '“Never, actually. I carry a bottle. It’s a long ride, so most of us do.”', 'fact', 'She already has an answer to being thirsty: her bottle.']],
+      [['How long did you wait last night?', '“Forty minutes. The board doesn’t say when it’s coming, so you can’t go anywhere.”', 'fact', 'The wait is long, and nobody knows how long.'],
+       ['Would your friends like it?', '“Maybe? I’d have to ask them.”', 'guess', 'You’d have to ask them too.'],
+       ['Would you come back every day?', '“Not every day. But yes!”', 'nice', 'A promise that costs her nothing.']],
+      [['If it were cheaper, would you buy one?', '“Of course.”', 'nice', 'Cheaper always sounds good. It isn’t a sale.'],
+       ['What’s the worst wait you’ve had here?', '“My sister’s birthday. The bus was an hour late, my phone was dead, and I couldn’t tell anyone.”', 'fact', 'The worst part is being cut off from everyone.'],
+       ['What should I sell, then?', '“Snacks? I don’t know. Whatever you think.”', 'guess', 'Working out the answer is your job, not hers.']],
+      [['Can I put you down as a maybe?', '“Sure, put me down.”', 'nice', 'A maybe is a polite no.'],
+       ['What have you tried for the dead phone?', '“I bought a battery pack and lent it to a friend. Never saw it again. Now I pay the corner shop a coin to charge it.”', 'fact', 'She already pays to solve this. That’s the strongest clue you can get.'],
+       ['Do you want to support a local student?', '“That’s nice. Yes.”', 'nice', 'Now it’s about you, not her problem.']]],
+    end: { q: 'What should you do about the tea?', options: [
+      ['Sell it anyway. She said it sounds lovely.', 'She also carries a bottle and has never bought a drink there. Trust what she did.', false],
+      ['Ask more people about waiting and dead phones', 'Yes. One person is a clue, not proof. If the next five say the same thing, you’ve found something.', true],
+      ['Start a phone-charging stall tomorrow', 'It might be a good idea, but so far it rests on one person. Ask a few more before you spend anything.', false]] } },
+  check: [
+    { q: 'Which question is most useful in an interview?', o: ['Would you use an app for this?', 'When did you last have to do this, and what happened?', 'Don’t you hate it when this happens?', 'How much would you pay?'], a: 1, say: 'It asks about something real, and it can’t be answered with yes.' },
+    { q: 'Six friends say your idea is brilliant. What have you learned?', o: ['You should launch now', 'You have six customers', 'Your friends like you', 'The price is right'], a: 2, say: 'That’s worth having, but it isn’t evidence. Has any of them paid, signed up or changed what they do?' },
+    { q: 'Nobody sells anything like your idea. Who’s your rival?', o: ['Nobody', 'Whatever people do about the problem today', 'The biggest company you can think of', 'Someone who might copy you'], a: 1, say: 'Doing nothing is free and familiar, so it’s a tough rival.' },
+    { q: 'What did the M-PESA team do when customers used it “wrongly”?', o: ['Blocked it', 'Ran the test again', 'Found out why, and changed the product', 'Raised the price'], a: 2, say: 'The surprise was the useful part.' },
+  ],
+  make: { title: 'Plan a real conversation', intro: 'Use the problem you chose in lesson 2, or any other.', fields: [
+      { id: 'assume', label: 'What has to be true for your idea to work?', hint: 'For example: nurses would rather buy a meal than bring one', long: true },
+      { id: 'people', label: 'Which three to five people will you ask?', hint: 'Describe them. Don’t write their names.' },
+      { id: 'q1', label: 'Question 1', check: true }, { id: 'q2', label: 'Question 2', check: true }, { id: 'q3', label: 'Question 3', check: true }],
+    real: { title: 'Then go and ask', p: 'Talk to people you know, or go through a school or club. Tell a parent, carer or teacher what you’re doing. People can skip any question, and you don’t need their names.', sheet: 'interview',
+      field: { id: 'heard', label: 'What did you hear that you didn’t expect?', long: true }, field2: { id: 'changed', label: 'What did you get wrong?', hint: 'Being wrong early is cheap. This one earns a badge.', long: true } } },
+};

@@ -1030,6 +1030,16 @@ def audience(a):
 <dl class="audience">%s</dl></div></section>''' % ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (h(who), h(text)) for who, text in a['audience'])
 
 
+def courses(ctx, a, prefix):
+    """The courses of this programme that are switched on (home_links in content/modules.json), first thing under its heading."""
+    return ''.join('''<section class="section course-band" aria-labelledby="h-%(id)s"><div class="wrap">
+<img src="%(url)sart/stall.webp" alt="" width="1280" height="960" loading="lazy" decoding="async" data-decoration>
+<div><h2 class="h2" id="h-%(id)s">%(title)s</h2><p class="lede">%(summary)s</p>
+<p class="way"><a class="btn" href="%(url)s">Open the course%(arrow)s</a></p></div></div></section>''' % {
+        'id': h(m['id']), 'url': h(prefix + m['route']), 'title': h(m['title']), 'summary': h(m['summary']), 'arrow': ARROW_SVG}
+        for m in ctx['modules'] if m['on'] and m['type'] == 'course' and 'programme:' + a['slug'] in m.get('home_links', []))
+
+
 def joining(ctx, a, prefix):
     partner = '%scontact/#partner' % prefix if on(ctx, 'contact') else ''
     if a.get('collaboration'):
@@ -1084,14 +1094,14 @@ def programme_page(ctx, assets, asset, a):
 <h2 class="eyebrow">Our mission</h2>
 <p class="aim">%(mission)s</p>
 %(facts)s</div></div>
-%(about)s
+%(courses)s%(about)s
 %(who)s
 <section class="section" aria-labelledby="h-ini"><div class="wrap"><h2 class="h2" id="h-ini">Core initiatives</h2><div class="initiatives">%(ini)s</div></div></section>
 %(steps)s%(impact)s%(join)s%(people)s%(apps)s
 <section class="section"><div class="wrap split"><div>%(care)s%(credit)s</div>
 <div><h2 class="h3 others">More programmes</h2><div class="rows">%(others)s</div></div></div></section>''' % {
         'art': art(assets, a.get('art', ''), prefix, eager=True), 'crumb': crumbs_html((('Home', prefix), ('What we do', prefix + 'programmes/'), (a['title'], ''))),
-        'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts,
+        'sector': h(SECTOR_LABEL[k]), 'title': h(a['title']), 'mission': h(a['mission']), 'facts': facts, 'courses': courses(ctx, a, prefix),
         'about': psection('About the programme', about, 'about'), 'who': audience(a), 'ini': ''.join(initiative(i, x) for i, x in enumerate(a['initiatives'])),
         'steps': steps, 'impact': impact, 'join': joining(ctx, a, prefix), 'people': people_html, 'apps': apps, 'care': care, 'credit': credit,
         'others': ''.join(programme_row(x, prefix) for x in others)}

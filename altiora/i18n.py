@@ -15,7 +15,7 @@ from .util import h, js_json, load_json
 KEEP = {'Project Altiora', 'Altiora', 'Project <0>Altiora</0>'}     # the name is the same everywhere
 ENGLISH = {'code': 'en', 'name': 'English', 'dir': 'ltr'}
 LEGAL = ('privacy/', 'terms/', 'cookies/')        # the English text is the one that counts, so it is shown as it is
-ONLY_ENGLISH = ('account/', 'forms/', '404.html', 'climb/')  # signed-in and private pages, and the course that exists in English only
+ONLY_ENGLISH = ('account/', 'forms/', '404.html', 'climb/', 'essentials/')  # signed-in and private pages, and the course that exists in English only
 SLOT = '<!--LANGS:%s-->'
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 DATE = re.compile(r'^(\d{1,2}) (%s) (\d{4})$' % '|'.join(MONTHS))

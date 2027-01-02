@@ -212,7 +212,8 @@ source builds" and "Every test, with PostgreSQL and a browser". The second one p
 `content/modules.json` lists every page and tool. A module is visible when **both**
 `"enabled": true` and `"status": "published"`. Each entry also says whether it appears in the top
 navigation (`nav`) and the footer (`footer`), and `home_links` adds a button to a foundation on What we
-do (for example `"sector:health"` puts Find local help beside Health). No code change is needed.
+do (for example `"sector:health"` puts Find local help beside Health). For a course, `"programme:youth-innovation-entrepreneurship"`
+puts it at the top of that programme's page. No code change is needed.
 
 Switched off on 17 December 2026, at the project lead's request:
 
@@ -224,6 +225,7 @@ Switched off on 17 December 2026, at the project lead's request:
 | Site statistics (`analytics`) | Built on 19 December 2026; the privacy page wording waits for the project lead. | `docs/ANALYTICS.md` |
 | Inbox (`inbox`) | Built on 19 December 2026; needs member accounts. Email delivery is not built. | `docs/BACKEND.md`, Inbox and contact requests |
 | Ask to contact a member (`contact-requests`) | Built on 19 December 2026. A member of any age switches it on by ticking I consent; an editor reads every request first. Needs the inbox. | `docs/BACKEND.md`, Inbox and contact requests |
+| Essentials of Entrepreneurship (`essentials`) | Prototype of 2 January 2027. The lessons need a reader with business experience. Once it is on, it also stands at the top of the Youth Innovation & Entrepreneurship page. | `docs/ESSENTIALS.md` |
 | Deadline countdowns (`deadlines`) | Built on 20 December 2026; waits for the project lead. | "Deadlines" below |
 
 Built on 23 December 2026 and off until the project lead switches them on:
