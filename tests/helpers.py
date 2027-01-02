@@ -15,7 +15,7 @@ TODAY = '2026-12-17'
 sys.path.insert(0, REPO)
 
 
-OWN_DESIGN = ('climb/index.html',)     # public pages that do not use the site's layout, menu, footer or languages (docs/CLIMB.md)
+OWN_DESIGN = ('climb/index.html', 'essentials/index.html')     # public pages that do not use the site's layout, menu, footer or languages (docs/CLIMB.md, docs/ESSENTIALS.md)
 
 
 def fixture(name):

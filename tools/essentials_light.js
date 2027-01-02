@@ -1,0 +1,59 @@
+// Works out how light falls in the market square of Essentials of Entrepreneurship, and writes it beside the model.
+//   node tools/essentials_light.js        about two minutes; run it after any change to src/essentials/market3d/model.js
+// Four numbers for every corner of every shape: open sky, your lamp, the lamps on your sign, the lanterns on your awning. Light is traced with shadows
+// and one bounce. The page mixes the four as lessons switch things on, so nothing has to be worked out on a phone.
+const fs = require('fs'), path = require('path'), DIR = path.join(__dirname, '..', 'src', 'essentials', 'market3d'), { MODEL, K } = require(path.join(DIR, 'model.js'));
+const only = process.argv[2];
+let seed = 1; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// a box tree over triangles
+function tree(tris, N) {   // tris: Float32Array 9 per triangle
+  const id = new Uint32Array(N), cx = new Float32Array(N * 3); for (let i = 0; i < N; i++) { id[i] = i; for (let k = 0; k < 3; k++) cx[i * 3 + k] = (tris[i * 9 + k] + tris[i * 9 + 3 + k] + tris[i * 9 + 6 + k]) / 3; }
+  const box = [], kid = []; const make = (a, b) => {
+    const me = kid.length / 2; kid.push(0, 0); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], cl = [1e9, 1e9, 1e9], ch = [-1e9, -1e9, -1e9];
+    for (let i = a; i < b; i++) { const t = id[i]; for (let k = 0; k < 3; k++) { for (let v = 0; v < 3; v++) { const q = tris[t * 9 + v * 3 + k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } const c = cx[t * 3 + k]; if (c < cl[k]) cl[k] = c; if (c > ch[k]) ch[k] = c; } }
+    for (let k = 0; k < 3; k++) box[me * 6 + k] = lo[k], box[me * 6 + 3 + k] = hi[k];
+    const ax = [0, 1, 2].reduce((m, k) => ch[k] - cl[k] > ch[m] - cl[m] ? k : m, 0); if (b - a <= 4 || ch[ax] - cl[ax] < 1e-6) { kid[me * 2] = -a - 1; kid[me * 2 + 1] = b - a; return me; }
+    const mid = (cl[ax] + ch[ax]) / 2; let i = a, j = b - 1; while (i <= j) { if (cx[id[i] * 3 + ax] < mid) i++; else { const t = id[i]; id[i] = id[j]; id[j--] = t; } } if (i === a || i === b) { const S = id.slice(a, b).sort((p, q) => cx[p * 3 + ax] - cx[q * 3 + ax]); id.set(S, a); i = a + b >> 1; }
+    kid[me * 2] = make(a, i); kid[me * 2 + 1] = make(i, b); return me; };
+  make(0, N); return { tris, id, box: new Float32Array(box), kid: new Int32Array(kid) };
+}
+const stack = new Int32Array(128);
+function hit(T, ox, oy, oz, dx, dy, dz, far, any) {   // returns the triangle, or -1; hit.t is the distance
+  const { tris, id, box, kid } = T, ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let sp = 0, best = far, tri = -1; stack[sp++] = 0;
+  while (sp) { const n = stack[--sp], b = n * 6; let a0 = (box[b] - ox) * ix, a1 = (box[b + 3] - ox) * ix, t0 = Math.min(a0, a1), t1 = Math.max(a0, a1); a0 = (box[b + 1] - oy) * iy; a1 = (box[b + 4] - oy) * iy; t0 = Math.max(t0, Math.min(a0, a1)); t1 = Math.min(t1, Math.max(a0, a1)); a0 = (box[b + 2] - oz) * iz; a1 = (box[b + 5] - oz) * iz; t0 = Math.max(t0, Math.min(a0, a1)); t1 = Math.min(t1, Math.max(a0, a1)); if (!(t1 >= Math.max(t0, 0) && t0 < best)) continue;
+    if (kid[n * 2] >= 0) { stack[sp++] = kid[n * 2]; stack[sp++] = kid[n * 2 + 1]; continue; }
+    for (let i = -kid[n * 2] - 1, e = i + kid[n * 2 + 1]; i < e; i++) { const q = id[i] * 9, e1x = tris[q + 3] - tris[q], e1y = tris[q + 4] - tris[q + 1], e1z = tris[q + 5] - tris[q + 2], e2x = tris[q + 6] - tris[q], e2y = tris[q + 7] - tris[q + 1], e2z = tris[q + 8] - tris[q + 2], px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue; const f = 1 / det, sx = ox - tris[q], sy = oy - tris[q + 1], sz = oz - tris[q + 2], u = f * (sx * px + sy * py + sz * pz); if (u < 0 || u > 1) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (dx * qx + dy * qy + dz * qz); if (v < 0 || u + v > 1) continue; const t = f * (e2x * qx + e2y * qy + e2z * qz); if (t > 1e-4 && t < best) { best = t; tri = id[i]; if (any) { hit.t = t; return tri; } } } }
+  hit.t = best; return tri;
+}
+const SKIP = new Set([K.bulb, K.paper, K.clear, K.leaf]), THIN = .34;   // cloth lets about a third through
+function shade(o, name, parts, sky, full) {
+  let N = 0; for (const [m] of parts) N += m.i.length / 3; const tris = new Float32Array(N * 9), alb = new Float32Array(N), thin = new Uint8Array(N); let w = 0;
+  for (const [m, c] of parts) { const a = c ? c.r : 0, ca = Math.cos(a), sa = Math.sin(a); for (let t = 0; t < m.i.length; t += 3) { const mat = m.m[m.i[t] * 4]; if (SKIP.has(mat)) continue; for (let v = 0; v < 3; v++) { const q = m.i[t + v] * 3, x = m.p[q], y = m.p[q + 1], z = m.p[q + 2]; tris.set(c ? [x * ca + z * sa + c.p[0], y + c.p[1], z * ca - x * sa + c.p[2]] : [x, y, z], w * 9 + v * 3); } const q = m.i[t] * 3; alb[w] = Math.pow((m.c[q] * .5 + m.c[q + 1] * .4 + m.c[q + 2] * .1) / 255, 2.2); thin[w] = mat === K.cloth; w++; } }
+  const T = tree(tris.slice(0, w * 9), w), L = o.lamps, clear = (x, y, z, l) => { let dx = l[0] - x, dy = l[1] - y, dz = l[2] - z; const d = Math.hypot(dx, dy, dz); dx /= d; dy /= d; dz /= d; let g = 1, s = 0, left = d - .03; for (let k = 0; k < 4 && left > 0; k++) { const t = hit(T, x + dx * s, y + dy * s, z + dz * s, dx, dy, dz, left, false); if (t < 0) return g; if (!thin[t]) return 0; g *= THIN; s += hit.t + 2e-3; left -= hit.t + 2e-3; } return g; };
+  const jit = (l, r) => [l[0] + (rnd() - .5) * r, l[1] + (rnd() - .5) * r, l[2] + (rnd() - .5) * r];
+  // direct light at a point, one number for each of the three switches
+  const direct = (x, y, z, nx, ny, nz, n, out) => { const one = (l, ch, pow, down) => { const dx = l[0] - x, dy = l[1] - y, dz = l[2] - z, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2), c = (nx * dx + ny * dy + nz * dz) / d; if (c <= 0) return; const e = pow * c / (d2 + .006) * (down ? .1 + .9 * Math.min(1, Math.max(0, (dy / d + .12) / .5)) : 1); if (e < 4e-4) return; out[ch] += e * clear(x, y, z, l); };
+    for (let k = 0; k < n; k++) { one(jit(L.lamp, .1), 0, 1 / n, true); for (const l of L.sign) one(jit(l, name === 'booth' ? .05 : .5), 1, .5 / n, true); if (n > 1) for (const l of L.row) one(jit(l, .18), 2, 1 / 6 / n); else one(jit(L.row[Math.floor(rnd() * 6)], .18), 2, 1); } };
+  const res = {}; for (const [key, m] of full) { const B = new Uint8Array(m.n * 4), RAYS = o.hi ? 44 : 64; for (let i = 0; i < m.n; i++) { const mat = m.m[i * 4], two = mat === K.cloth || mat === K.leaf, acc = [0, 0, 0, 0], P = [m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2]], N0 = [m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]], sides = two ? [[1, .62], [-1, .44]] : [[1, 1]];
+      for (const [s, share] of sides) { const N = N0.map((q) => q * s), E = 6e-3, x = P[0] + N[0] * E, y = Math.max(2e-3, P[1] + N[1] * E), z = P[2] + N[2] * E, D = [0, 0, 0]; if (Math.hypot(x, z) < 16) direct(x, y, z, ...N, name === 'ground' ? 9 : name === 'stall' ? 12 : 4, D); let up = 0; const a = Math.abs(N[1]) > .9 ? [1, 0, 0] : [0, 1, 0], U = [a[1] * N[2] - a[2] * N[1], a[2] * N[0] - a[0] * N[2], a[0] * N[1] - a[1] * N[0]], ul = Math.hypot(...U), u = U.map((q) => q / ul), v = [N[1] * u[2] - N[2] * u[1], N[2] * u[0] - N[0] * u[2], N[0] * u[1] - N[1] * u[0]];
+        for (let k = 0; k < RAYS; k++) { const r1 = (k + rnd()) / RAYS, r2 = (k * .61803399 + rnd() * .1) * 2 * Math.PI, sr = Math.sqrt(r1), c = Math.sqrt(1 - r1), dx = u[0] * sr * Math.cos(r2) + v[0] * sr * Math.sin(r2) + N[0] * c, dy = u[1] * sr * Math.cos(r2) + v[1] * sr * Math.sin(r2) + N[1] * c, dz = u[2] * sr * Math.cos(r2) + v[2] * sr * Math.sin(r2) + N[2] * c;
+          const t = hit(T, x, y, z, dx, dy, dz, 30, false), ground = dy < 0 ? -y / dy : 1e9; if (t < 0 && ground > 30) { up += dy > 0 ? .55 + .45 * dy : .25; continue; } const d = t < 0 ? ground : Math.min(hit.t, ground), g = ground < (t < 0 ? 1e9 : hit.t); if (t >= 0 && !g && thin[t]) up += .2; if (d > 6) { up += .1; continue; } up += .06 * Math.min(1, d / 2);
+          const hx = x + dx * d, hy = y + dy * d, hz = z + dz * d; let n; if (g) n = [0, 1, 0]; else { const q = t * 9, A = T.tris, e1 = [A[q + 3] - A[q], A[q + 4] - A[q + 1], A[q + 5] - A[q + 2]], e2 = [A[q + 6] - A[q], A[q + 7] - A[q + 1], A[q + 8] - A[q + 2]]; n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...n) || 1, f = n[0] * dx + n[1] * dy + n[2] * dz > 0 ? -1 : 1; n = n.map((q) => q * f / l); }
+          if (Math.hypot(hx, hz) < 9) { const B1 = [0, 0, 0]; direct(hx + n[0] * .004, hy + n[1] * .004, hz + n[2] * .004, ...n, 1, B1); const k2 = (g ? .05 : alb[t]) * 1.15 / RAYS; for (let c = 0; c < 3; c++) D[c] += Math.min(3, B1[c]) * k2; } }
+        acc[0] += share * up / RAYS; for (let c = 0; c < 3; c++) acc[c + 1] += share * D[c]; }
+      if (acc.some(Number.isNaN)) throw new Error('light went wrong at ' + key + ' ' + i);
+      B[i * 4] = Math.min(255, 255 * Math.sqrt(Math.min(1, acc[0]))); for (let c = 0; c < 3; c++) B[i * 4 + c + 1] = Math.min(255, 255 * Math.sqrt(Math.min(1, acc[c + 1] / 8))); }
+    res[key] = B; } return res;
+}
+for (const hi of [true, false]) { if (only && only !== (hi ? 'hi' : 'lo')) continue; const o = MODEL(hi), M = o.mesh, t0 = Date.now(), all = {}, run = (n, parts, keys) => { Object.assign(all, shade(o, n, parts, 1, keys.map((k) => [k, M[k]]))); console.log(hi ? 'realistic' : 'low-poly', n, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); };
+  const mine = ['stall', 'p1', 'p2', 'p4', 'p7'].map((k) => [M[k]]), booths = o.copies.booth.map((c) => [M.booth, c]), trees = o.copies.tree.map((c) => [M.tree, c]);
+  run('stall', [...mine, [M.p3], [M.p5], [M.square]], ['stall', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']); run('ground', [[M.stall], [M.p1], [M.p2], ...booths, ...trees, [M.square]], ['ground']); run('square', [...mine, [M.square], ...booths], ['square']);
+  // the counter again without the awning, without the goods, and without either, so that nothing leaves a shadow before it is there
+  const more = [[], ['p4'], ['p7']].map((have) => shade(o, 'stall', ['stall', 'p1', 'p2', ...have].map((k) => [M[k]]).concat([[M.square]]), 1, ['stall', 'p1'].map((k) => [k, M[k]]))); console.log('counter', ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+  // copies are lit by their own lamps, so each is worked out once, standing alone in front of a wall
+  const alone = (key, lamp, extra = []) => { const save = o.lamps; o.lamps = { lamp: lamp[0], sign: lamp.length > 1 ? [lamp[1], lamp[1]] : [[0, -50, 0], [0, -50, 0]], row: save.row.map(() => [0, -50, 0]) }; run(key, [[M[key]], ...extra], [key]); o.lamps = save; };
+  alone('booth', [[-.6, 1.82, .05], [.6, 1.82, .05]]); { const b = all.booth; for (let i = 0; i < b.length; i += 4) { const a = (b[i + 1] / 255) ** 2 * 8, c = (b[i + 2] / 255) ** 2 * 8 * 1; b[i + 1] = Math.min(255, 255 * Math.sqrt(Math.min(1, (a + c) / 8))); b[i + 2] = 0; } }
+  for (const k of ['tree', 'person', 'umbrella', 'lantern']) alone(k, [[0, -50, 0]], k === 'person' ? [[M.umbrella]] : []);
+  const list = [...Object.keys(M).map((k) => all[k]), ...more.flatMap((v) => [v.stall, v.p1])], size = list.reduce((n, b) => n + b.length, 0), buf = Buffer.alloc(size); let at = 0; for (const b of list) { buf.set(b, at); at += b.length; } const flat = Buffer.alloc(size), n = size / 4; for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) flat[c * n + i] = buf[i * 4 + c];   // one kind of light after another packs smaller
+  const f = path.join(DIR, hi ? 'light.js' : 'light-low.js'); fs.writeFileSync(f, `/* Made by tools/essentials_light.js. Do not edit. */\nwindow.MARKET_LIGHT=window.MARKET_LIGHT||{};MARKET_LIGHT.${hi ? 'real' : 'low'}="${flat.toString('base64')}";\n`); console.log(f, (fs.statSync(f).size / 1024).toFixed(0) + ' KB'); }

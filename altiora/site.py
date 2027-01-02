@@ -170,6 +170,9 @@ def load(content_dir, src, preview=False, today=None, enable=(), without=()):
     if mods.get('climb') and mods['climb']['on'] and not preview and 'The Climb' not in json.dumps(legal.get('cookies', {})):
         problems.append('modules.json: The Climb is switched on, but the Cookies page does not say that it saves progress on the visitor\'s device. '
                         'Add a line naming The Climb to cookies in content/legal.json (docs/CLIMB.md has a draft).')
+    if mods.get('essentials') and mods['essentials']['on'] and not preview and 'Essentials of Entrepreneurship' not in json.dumps(legal.get('cookies', {})):
+        problems.append('modules.json: Essentials of Entrepreneurship is switched on, but the Cookies page does not say that it saves progress '
+                        'on the visitor\'s device. Add a line naming it to cookies in content/legal.json (docs/ESSENTIALS.md has a draft).')
     for part in (x for page in legal.values() if isinstance(page, dict) for s in page['sections'] for x in [s] + [y for b in s['body'] for y in (b if isinstance(b, list) else [b])]):
         if isinstance(part, dict) and part.get('only', 'contact').removeprefix('no-') not in ('cloudflare', 'contact'):
             problems.append('content/legal.json: "only" can be cloudflare, no-cloudflare, contact or no-contact, not "%s".' % part['only'])
@@ -454,6 +457,17 @@ def climb(ctx):
                 yield link(ctx, 'climb', '') + os.path.relpath(path, root).replace(os.sep, '/'), f.read()
 
 
+def essentials(ctx):
+    """Essentials of Entrepreneurship, a course with its own design (docs/ESSENTIALS.md): the files of src/essentials/,
+    copied as they are."""
+    root = os.path.join(ctx['src'], 'essentials')
+    for folder, _, names in sorted(os.walk(root)) if on(ctx, 'essentials') else []:
+        for name in sorted(names):
+            path = os.path.join(folder, name)
+            with open(path, 'rb') as f:
+                yield link(ctx, 'essentials', '') + os.path.relpath(path, root).replace(os.sep, '/'), f.read()
+
+
 def build_pages(ctx, out, asset, extra=(), home=None):
     """Write every page, in every language. home: the finished home page, which build.py makes. extra: (path, text)
     pages built elsewhere."""
@@ -473,6 +487,8 @@ def build_pages(ctx, out, asset, extra=(), home=None):
             text = leave_addresses(text if rel in first else arabic.mark(text))
         write(out, rel, text, written)
     for rel, data in climb(ctx):
+        write(out, rel, data, written)
+    for rel, data in essentials(ctx):
         write(out, rel, data, written)
     if home:
         written.remove('index.html')   # build.py lists the home page itself
@@ -507,9 +523,11 @@ def statistics_honesty(ctx, out, files):
     if counting and says_none:
         problems.append('%d pages load the statistics script while the privacy page says the site runs no statistics' % len(counting))
     # The Climb never counts its visitors: it is a mental health course for 13 to 18 year olds (docs/CLIMB.md)
-    silent = [rel for rel in pages if rel not in counting and not rel.startswith('climb/')]
+    silent = [rel for rel in pages if rel not in counting and not rel.startswith(('climb/', 'essentials/'))]
     if on(ctx, 'analytics') and silent:
         problems.append('statistics are on, but %d pages do not load the statistics script' % len(silent))
+    if any(rel.startswith('essentials/') for rel in counting):
+        problems.append('Essentials of Entrepreneurship loads the statistics script, and it says that nothing is sent')
     if any(rel.startswith('climb/') for rel in counting):
         problems.append('The Climb loads the statistics script, and it must never count its visitors')
     if not on(ctx, 'analytics') and counting:
